@@ -1,0 +1,8 @@
+{
+  "name": "F.G.B. — Fuori Giri Bikers",
+  "short_name": "F.G.B.",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#05070b",
+  "theme_color": "#05070b"
+}

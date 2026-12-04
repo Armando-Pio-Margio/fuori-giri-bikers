@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>F.G.B. — Fuori Giri Bikers</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#05070b" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <canvas id="fxCanvas"></canvas>
+
+  <!-- TOP BAR -->
+  <header class="top-nav">
+    <div class="brand-box">
+      <svg class="brand-mark" viewBox="0 0 48 48" fill="none">
+        <circle cx="24" cy="24" r="21" fill="#10141d" stroke="#e10600" stroke-width="2.5"/>
+        <path d="M13 28c2-7 8-12 16-12 3 0 6 1 8 3" stroke="#ff5500" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="16" cy="30" r="4" stroke="#f6f8fc" stroke-width="2"/>
+        <circle cx="32" cy="30" r="4" stroke="#f6f8fc" stroke-width="2"/>
+      </svg>
+      <div>
+        <div class="brand-title">Fuori Giri Bikers</div>
+        <span class="brand-sub num" id="topClock">FGB // LIVE</span>
+      </div>
+    </div>
+    <div class="top-btns">
+      <a href="#" id="topIg" target="_blank" class="pill-social">IG</a>
+      <button class="pill-access" id="topLoginBtn" onclick="openPop('loginPop')">Accedi</button>
+    </div>
+  </header>
+
+  <main class="stage">
+
+    <!-- AVVISO FISSO IN HOME SE IL MEMBRO LOGGATO NON HA ANCORA CARICATO LA FOTO -->
+    <div id="globalPhotoAlertMount"></div>
+
+    <!-- 1ª MARCIA (2.000 RPM): REGOLAMENTO -->
+    <section id="view-regolamento" class="page-view active">
+      <div class="page-banner">
+        <span class="page-rpm-tag num">1ª Marcia · 2.000 RPM · Regolamento</span>
+        <h1>Regolamento Ufficiale F.G.B.</h1>
+        <p>Le regole chiare per far girare il gruppo unito, sicuro e senza casini.</p>
+      </div>
+      <div id="regolamentoMount"></div>
+    </section>
+
+    <!-- 2ª MARCIA (4.500 RPM): PARTNER -->
+    <section id="view-sponsor" class="page-view">
+      <div class="page-banner">
+        <span class="page-rpm-tag num">2ª Marcia · 4.500 RPM · Convenzioni</span>
+        <h1>Partner &amp; Sconti Reali</h1>
+        <p>Vantaggi dedicati ai rider F.G.B. con Spia Verde (100%) o Spia Gialla / Riserva (50%).</p>
+      </div>
+      <div id="sponsorMount"></div>
+    </section>
+
+    <!-- 3ª MARCIA (7.000 RPM): BACHECA -->
+    <section id="view-eventi" class="page-view">
+      <div class="page-banner">
+        <span class="page-rpm-tag num">3ª Marcia · 7.000 RPM · Bacheca</span>
+        <h1>Uscite &amp; Comunicazioni Ufficiali</h1>
+        <p>Tutto ciò che è ufficiale passa da qui: uscite confermate, sondaggi e avvisi del gruppo.</p>
+      </div>
+      <div id="eventiMount"></div>
+    </section>
+
+    <!-- 4ª MARCIA (9.500 RPM): MEMBRI PUBBLICI (CON FOTO MAGLIA) -->
+    <section id="view-membri" class="page-view">
+      <div class="page-banner">
+        <span class="page-rpm-tag num">4ª Marcia · 9.500 RPM · Line-Up Pubblica</span>
+        <h1>Membri del Gruppo F.G.B.</h1>
+        <p>Elenco pubblico dei rider Fuori Giri Bikers con la maglia del gruppo.</p>
+      </div>
+      <div id="membriMount"></div>
+    </section>
+
+    <!-- 5ª MARCIA (11.500 RPM): TEAM RADIO -->
+    <section id="view-radio" class="page-view">
+      <div class="page-banner">
+        <span class="page-rpm-tag num">5ª Marcia · 11.500 RPM · Interfono</span>
+        <h1>Team Radio · Staff F.G.B.</h1>
+        <p>Scrivi direttamente allo Staff per domande, tessere o comunicazioni sul gruppo.</p>
+      </div>
+      <div class="race-card">
+        <input id="chatNome" class="modern-input" type="text" placeholder="Il tuo nome o nickname" />
+        <div id="chatLog" style="max-height:220px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; background:#080b11; border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px;"></div>
+        <div style="display:flex; gap:8px;">
+          <input id="chatMsg" class="modern-input" style="margin-bottom:0;" type="text" placeholder="Scrivi un messaggio allo Staff..." />
+          <button class="btn-plasma" onclick="sendChatMsg()">Invia</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6ª MARCIA (14.000 RPM): PASSAPORTO, SPIE & COMPLETA PROFILO -->
+    <section id="view-cruscotto" class="page-view">
+      <div class="page-banner">
+        <span class="page-rpm-tag num">6ª Marcia · 14.000 RPM · Fuori Giri</span>
+        <h1>Passaporto &amp; Profilo Rider</h1>
+        <p>Completa il tuo profilo obbligatorio, carica la foto con la maglia e controlla la spia del Passaporto.</p>
+      </div>
+      <div id="profileEditorMount"></div>
+      <div id="cockpitMount"></div>
+    </section>
+
+  </main>
+
+  <!-- POP-UP ACCESSO -->
+  <div class="pop-backdrop" id="loginPop">
+    <div class="pop-card">
+      <div class="pop-head">
+        <span class="pop-title">Accesso Membri F.G.B.</span>
+        <button class="pop-x" onclick="closePop('loginPop')">✕</button>
+      </div>
+      <p class="item-desc">Accesso riservato ai soli membri registrati del gruppo con username e password assegnata.</p>
+      <input id="inUser" class="modern-input" type="text" placeholder="Username membro (es. mario.rossi)" />
+      <input id="inPass" class="modern-input" type="password" placeholder="Password" />
+      <button class="btn-plasma" style="width:100%;" onclick="doLogin()">Entra nel Profilo</button>
+      <button class="btn-outline-glass" id="outBtn" style="width:100%; margin-top:8px; display:none;" onclick="doLogout()">Esci dall'account</button>
+    </div>
+  </div>
+
+  <!-- POP-UP SCONTRINO -->
+  <div class="pop-backdrop" id="scontrinoPop">
+    <div class="pop-card">
+      <div class="pop-head">
+        <span class="pop-title">Manda lo Scontrino</span>
+        <button class="pop-x" onclick="closePop('scontrinoPop')">✕</button>
+      </div>
+      <p class="item-desc">Scegli il partner e l'importo: apriamo WhatsApp verso il numero ufficiale F.G.B. così allega la foto.</p>
+      <select id="selPartner" class="modern-input"></select>
+      <input id="inEuro" class="modern-input" type="number" placeholder="Importo in € (es. 55)" />
+      <a href="#" id="waGo" target="_blank" class="btn-plasma" style="width:100%;">Invia su WhatsApp</a>
+    </div>
+  </div>
+
+  <!-- CONTAGIRI A SEMICERCHIO A 6 SPICCHI -->
+  <div class="semi-dock">
+    <div class="semi-stage">
+      <svg class="semi-svg" viewBox="0 0 346 172">
+        <defs>
+          <linearGradient id="tftLineGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#00e676"/>
+            <stop offset="45%" stop-color="#ffd000"/>
+            <stop offset="78%" stop-color="#ff5500"/>
+            <stop offset="100%" stop-color="#e10600"/>
+          </linearGradient>
+        </defs>
+
+        <!-- 1: Regole -->
+        <g class="slice-seg active" data-view="regolamento" data-gear="1" data-rpm-num="2000" data-title="REGOLE" data-prog="0.16" onclick="selectSlice(this)">
+          <path d="M 27 158 A 146 146 0 0 1 46.5 85 L 108.9 121 A 74 74 0 0 0 99 158 Z" fill="#173828" stroke="#00e676" stroke-width="1.5"/>
+          <text class="slice-label active" x="65" y="125" transform="rotate(-15 65 125)">1·REGOLE</text>
+        </g>
+
+        <!-- 2: Partner -->
+        <g class="slice-seg" data-view="sponsor" data-gear="2" data-rpm-num="4500" data-title="PARTNER" data-prog="0.33" onclick="selectSlice(this)">
+          <path d="M 46.5 85 A 146 146 0 0 1 100 31.5 L 136 93.9 A 74 74 0 0 0 108.9 121 Z" fill="#1b3a29" stroke="#00e676" stroke-width="1.5"/>
+          <text class="slice-label" x="97" y="74" transform="rotate(-45 97 74)">2·PARTNER</text>
+        </g>
+
+        <!-- 3: Bacheca -->
+        <g class="slice-seg" data-view="eventi" data-gear="3" data-rpm-num="7000" data-title="BACHECA" data-prog="0.50" onclick="selectSlice(this)">
+          <path d="M 100 31.5 A 146 146 0 0 1 173 12 L 173 84 A 74 74 0 0 0 136 93.9 Z" fill="#3a3214" stroke="#ffd000" stroke-width="1.5"/>
+          <text class="slice-label" x="145" y="47" transform="rotate(-75 145 47)">3·BACHECA</text>
+        </g>
+
+        <!-- 4: Membri Pubblici -->
+        <g class="slice-seg" data-view="membri" data-gear="4" data-rpm-num="9500" data-title="MEMBRI" data-prog="0.67" onclick="selectSlice(this)">
+          <path d="M 173 12 A 146 146 0 0 1 246 31.5 L 210 93.9 A 74 74 0 0 0 173 84 Z" fill="#3d2612" stroke="#ff8800" stroke-width="1.5"/>
+          <text class="slice-label" x="201" y="47" transform="rotate(75 201 47)">4·MEMBRI</text>
+        </g>
+
+        <!-- 5: Radio -->
+        <g class="slice-seg" data-view="radio" data-gear="5" data-rpm-num="11500" data-title="RADIO" data-prog="0.84" onclick="selectSlice(this)">
+          <path d="M 246 31.5 A 146 146 0 0 1 299.5 85 L 237.1 121 A 74 74 0 0 0 210 93.9 Z" fill="#421912" stroke="#ff5500" stroke-width="1.5"/>
+          <text class="slice-label" x="249" y="74" transform="rotate(45 249 74)">5·RADIO</text>
+        </g>
+
+        <!-- 6: Passaporto -->
+        <g class="slice-seg" data-view="cruscotto" data-gear="6" data-rpm-num="14000" data-title="PASSAPORTO" data-prog="1.00" onclick="selectSlice(this)">
+          <path d="M 299.5 85 A 146 146 0 0 1 319 158 L 247 158 A 74 74 0 0 0 237.1 121 Z" fill="#450c0c" stroke="#e10600" stroke-width="1.5"/>
+          <text class="slice-label" x="281" y="125" transform="rotate(15 281 125)">6·PASS</text>
+        </g>
+
+        <!-- Traccia e linea luminosa giri -->
+        <path d="M 19 158 A 154 154 0 0 1 327 158" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="4.5" stroke-linecap="round"/>
+        <path id="rpmGlowArc" d="M 19 158 A 154 154 0 0 1 327 158" fill="none" stroke="url(#tftLineGrad)" stroke-width="5" stroke-linecap="round"
+          stroke-dasharray="483.8" stroke-dashoffset="406"/>
+
+        <!-- Lancetta -->
+        <g id="semiNeedle" style="transform: rotate(-58deg);">
+          <line x1="173" y1="158" x2="173" y2="52" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="173" cy="158" r="6.5" fill="#e10600"/>
+        </g>
+      </svg>
+
+      <!-- MARCIA GRANDE AL CENTRO -->
+      <div class="semi-center-hub num">
+        <span class="center-gear-num" id="gearVal">1</span>
+        <span class="center-rpm-txt" id="rpmValue">2.000 RPM</span>
+        <span class="center-page-txt" id="semiSectionName">REGOLE</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script src="firebase-config.js"></script>
+  <script src="dati.js"></script>
+  <script src="firebase-sync.js"></script>
+  <script src="hud-fx.js"></script>
+
+  <script>
+    let curUserKey = null;
+    let curUser = null;
+    let curGreen = false;
+    let cloudChatList = [];
+
+    const WA_NUM = (typeof FGB_CONFIG !== "undefined" && FGB_CONFIG.whatsappNumero)
+      ? FGB_CONFIG.whatsappNumero
+      : FGB_DATA.whatsappNumero;
+
+    const ARC_LEN = 483.8;
+    let currentProg = 0.16;
+    let currentRpm = 2000;
+    let targetProg = 0.16;
+    let targetRpm = 2000;
+    let moveRaf = null;
+    let jitterRaf = null;
+
+    const frasiRiserva = [
+      "Spia riserva accesa: al momento vale il 50% dello sconto base. Invia almeno 50€ di scontrini per fare il pieno!",
+      "Serbatoio in riserva: passa dai partner e manda lo scontrino su WhatsApp per sbloccare il 100%."
+    ];
+
+    const frasiPieno = [
+      "Serbatoio verde attivo: hai il 100% delle convenzioni F.G.B. sbloccate!",
+      "Pieno fatto e spia verde accesa: sei in tiro con tutti i partner."
+    ];
+
+    function isCoreProfileComplete(m) {
+      if (!m) return false;
+      const moto = (m.moto || "").trim();
+      const nick = (m.nickname || "").trim();
+      const bio = (m.bio || "").trim();
+      const isPlaceholderMoto = !moto || moto.toLowerCase() === "moto f.g.b." || moto.toLowerCase() === "moto da completare";
+      return !isPlaceholderMoto && nick.length > 0 && bio.length > 0;
+    }
+
+    function hasJerseyPhoto(m) {
+      return !!(m && (m.fotoMaglia || "").trim().length > 0);
+    }
+
+    function setNeedleAndLine(prog, rpmVal, jitterDeg = 0) {
+      const clamped = Math.max(0, Math.min(1, prog));
+      const dashOffset = ARC_LEN * (1 - clamped);
+      const angleDeg = -85 + clamped * 170 + jitterDeg;
+
+      const glowArc = document.getElementById("rpmGlowArc");
+      const needle = document.getElementById("semiNeedle");
+      const rpmTxt = document.getElementById("rpmValue");
+
+      if (glowArc) {
+        glowArc.setAttribute("stroke-dashoffset", dashOffset.toFixed(1));
+        if (clamped >= 0.82) glowArc.classList.add("rpm-flash");
+        else glowArc.classList.remove("rpm-flash");
+      }
+      if (needle) needle.style.transform = `rotate(${angleDeg.toFixed(2)}deg)`;
+      if (rpmTxt) rpmTxt.textContent = `${Math.round(rpmVal).toLocaleString("it-IT")} RPM`;
+    }
+
+    function startRedlineJitter() {
+      if (jitterRaf) cancelAnimationFrame(jitterRaf);
+      function tickJitter(now) {
+        if (targetProg >= 0.82) {
+          const shake = Math.sin(now * 0.085) * 1.9 + Math.cos(now * 0.14) * 1.1;
+          const rpmShake = targetRpm + Math.sin(now * 0.06) * 85;
+          setNeedleAndLine(targetProg, rpmShake, shake);
+          jitterRaf = requestAnimationFrame(tickJitter);
+        } else {
+          setNeedleAndLine(targetProg, targetRpm, 0);
+        }
+      }
+      jitterRaf = requestAnimationFrame(tickJitter);
+    }
+
+    function animateTachTo(newProg, newRpm) {
+      if (moveRaf) cancelAnimationFrame(moveRaf);
+      if (jitterRaf) cancelAnimationFrame(jitterRaf);
+
+      targetProg = newProg;
+      targetRpm = newRpm;
+
+      const startProg = currentProg;
+      const startRpm = currentRpm;
+      const duration = 260;
+      const t0 = performance.now();
+
+      function step(now) {
+        const t = Math.min(1, (now - t0) / duration);
+        const ease = 1 - Math.pow(1 - t, 2.4);
+        currentProg = startProg + (targetProg - startProg) * ease;
+        currentRpm = startRpm + (targetRpm - startRpm) * ease;
+
+        setNeedleAndLine(currentProg, currentRpm, 0);
+
+        if (t < 1) {
+          moveRaf = requestAnimationFrame(step);
+        } else {
+          currentProg = targetProg;
+          currentRpm = targetRpm;
+          setNeedleAndLine(targetProg, targetRpm, 0);
+          if (targetProg >= 0.82) startRedlineJitter();
+        }
+      }
+      moveRaf = requestAnimationFrame(step);
+    }
+
+    function openPop(id) {
+      if (id === "scontrinoPop") initScontrino();
+      document.getElementById(id).classList.add("open");
+    }
+    function closePop(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function goToProfileTab() {
+      const slice = document.querySelector('[data-view="cruscotto"]');
+      if (slice) selectSlice(slice);
+    }
+
+    function selectSlice(el) {
+      const name = el.dataset.view;
+
+      if (curUser && !isCoreProfileComplete(curUser) && name !== "cruscotto") {
+        alert("Completa prima tutti i dati obbligatori del tuo profilo rider (Moto, Soprannome e Nota/Città) per sbloccare l'app!");
+        goToProfileTab();
+        return;
+      }
+
+      document.querySelectorAll(".page-view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".slice-seg").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll(".slice-label").forEach(l => l.classList.remove("active"));
+
+      document.getElementById("view-" + name).classList.add("active");
+      el.classList.add("active");
+      const lbl = el.querySelector(".slice-label");
+      if (lbl) lbl.classList.add("active");
+
+      const gearEl = document.getElementById("gearVal");
+      gearEl.textContent = el.dataset.gear;
+      gearEl.classList.remove("gear-punch");
+      void gearEl.offsetWidth;
+      gearEl.classList.add("gear-punch");
+
+      document.getElementById("semiSectionName").textContent = el.dataset.title;
+
+      const tProg = parseFloat(el.dataset.prog || "0.16");
+      const tRpm = parseFloat(el.dataset.rpmNum || "2000");
+      animateTachTo(tProg, tRpm);
+
+      if (name === "radio") renderChat();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function pingPod() {
+      const el = document.getElementById("cockpitPod");
+      if (!el) return;
+      el.classList.remove("check-anim");
+      void el.offsetWidth;
+      el.classList.add("check-anim");
+    }
+
+    function handleMemberPhotoUpload(fileInput) {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+          const maxSide = 680;
+          let w = img.width, h = img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w > h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+            else { w = Math.round((w * maxSide) / h); h = maxSide; }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          document.getElementById("profMagliaUrl").value = dataUrl;
+          const prevImg = document.getElementById("profMagliaPreview");
+          if (prevImg) {
+            prevImg.src = dataUrl;
+            prevImg.style.display = "block";
+          }
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function initScontrino() {
+      const sel = document.getElementById("selPartner");
+      sel.innerHTML = "";
+      (FGB_DATA.sponsor || []).forEach(s => {
+        const op = document.createElement("option");
+        op.value = s.nome;
+        op.textContent = s.nome;
+        sel.appendChild(op);
+      });
+      syncWaLink();
+      sel.onchange = syncWaLink;
+      document.getElementById("inEuro").oninput = syncWaLink;
+    }
+
+    function syncWaLink() {
+      const sp = document.getElementById("selPartner").value || "Partner F.G.B.";
+      const eu = document.getElementById("inEuro").value || "50";
+      const who = curUser ? `${curUser.nome} (${curUser.numeroTessera})` : "Rider F.G.B.";
+      const txt = encodeURIComponent(`Ciao! Sono ${who}. Ti mando lo scontrino da ${eu}€ da ${sp} per il Passaporto F.G.B.`);
+      document.getElementById("waGo").href = `https://wa.me/${WA_NUM}?text=${txt}`;
+    }
+
+    function getChatStore() {
+      if (cloudChatList && cloudChatList.length) return cloudChatList;
+      try { return JSON.parse(localStorage.getItem("fgb_team_radio") || "[]"); }
+      catch { return []; }
+    }
+
+    function renderChat() {
+      const box = document.getElementById("chatLog");
+      if (!box) return;
+      const list = getChatStore();
+      const savedName = localStorage.getItem("fgb_chat_name") || (curUser ? curUser.nome : "");
+      if (savedName && !document.getElementById("chatNome").value) {
+        document.getElementById("chatNome").value = savedName;
+      }
+      if (!list.length) {
+        box.innerHTML = `<div class="msg-bubble msg-staff"><div class="msg-meta">Staff F.G.B.</div>Scrivi qui un messaggio per contattare lo Staff.</div>`;
+        return;
+      }
+      box.innerHTML = list.map(m => `
+        <div class="msg-bubble ${m.fromStaff ? "msg-staff" : "msg-user"}">
+          <div class="msg-meta">${m.sender} · ${m.ora}</div>
+          <div>${m.testo}</div>
+        </div>
+      `).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendChatMsg() {
+      const inpNome = document.getElementById("chatNome");
+      const inpMsg = document.getElementById("chatMsg");
+      const testo = inpMsg.value.trim();
+      if (!testo) return;
+      const sender = inpNome.value.trim() || (curUser ? curUser.nome : "Rider / Ospite");
+      localStorage.setItem("fgb_chat_name", sender);
+
+      const list = [...getChatStore()];
+      const ora = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+      list.push({ sender, testo, ora, fromStaff: false });
+      cloudChatList = list;
+      localStorage.setItem("fgb_team_radio", JSON.stringify(list));
+      inpMsg.value = "";
+      renderChat();
+
+      if (window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
+        await window.FGB_CLOUD.pushState({
+          membri: FGB_DATA.membri,
+          sponsor: FGB_DATA.sponsor,
+          eventiFuturi: FGB_DATA.eventiFuturi,
+          chatRadio: list
+        });
+      }
+    }
+
+    function doLogin() {
+      const u = document.getElementById("inUser").value.trim().toLowerCase();
+      const p = document.getElementById("inPass").value.trim();
+      const m = FGB_DATA.membri && FGB_DATA.membri[u];
+      if (m && m.password === p) {
+        localStorage.setItem("fgb_hud_user", u);
+        closePop("loginPop");
+        renderApp();
+        if (!isCoreProfileComplete(m) || !hasJerseyPhoto(m)) {
+          goToProfileTab();
+        }
+      } else {
+        alert("Accesso riservato ai membri registrati del gruppo: controlla username e password.");
+      }
+    }
+
+    function doLogout() {
+      localStorage.removeItem("fgb_hud_user");
+      closePop("loginPop");
+      renderApp();
+    }
+
+    async function saveMemberProfile() {
+      if (!curUserKey || !FGB_DATA.membri[curUserKey]) return;
+      const motoVal = document.getElementById("profMoto").value.trim();
+      const nickVal = document.getElementById("profNick").value.trim();
+      const noteVal = document.getElementById("profNote").value.trim();
+      const magliaVal = document.getElementById("profMagliaUrl").value.trim();
+
+      if (!motoVal || motoVal.toLowerCase() === "moto f.g.b." || motoVal.toLowerCase() === "moto da completare") {
+        alert("Inserisci il modello reale della tua moto per completare il profilo!");
+        return;
+      }
+      if (!nickVal) {
+        alert("Inserisci il tuo soprannome o nickname!");
+        return;
+      }
+      if (!noteVal) {
+        alert("Inserisci la tua città o una breve nota rider!");
+        return;
+      }
+
+      FGB_DATA.membri[curUserKey].moto = motoVal;
+      FGB_DATA.membri[curUserKey].nickname = nickVal;
+      FGB_DATA.membri[curUserKey].bio = noteVal;
+      FGB_DATA.membri[curUserKey].fotoMaglia = magliaVal;
+
+      const payload = {
+        membri: FGB_DATA.membri,
+        eventiFuturi: FGB_DATA.eventiFuturi || [],
+        sponsor: FGB_DATA.sponsor || [],
+        chatRadio: getChatStore()
+      };
+
+      try {
+        localStorage.setItem("fgb_admin_state_v1", JSON.stringify(payload));
+      } catch {}
+
+      if (window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
+        await window.FGB_CLOUD.pushState(payload);
+      }
+
+      if (!magliaVal) {
+        alert("Dati profilo salvati! Ricorda che ti resta l'avviso in Home finché non carichi anche la tua foto con la maglia F.G.B.");
+      } else {
+        alert("Profilo completo al 100% con foto maglia salvato e sincronizzato!");
+      }
+      renderApp();
+    }
+
+    function renderGlobalPhotoAlert() {
+      const mount = document.getElementById("globalPhotoAlertMount");
+      if (!curUser) {
+        mount.innerHTML = "";
+        return;
+      }
+
+      const coreOk = isCoreProfileComplete(curUser);
+      const photoOk = hasJerseyPhoto(curUser);
+
+      if (!coreOk) {
+        mount.innerHTML = `
+          <div class="race-card" style="border-color: var(--gp-red); background: linear-gradient(135deg, rgba(225,6,0,0.28), rgba(16,20,29,0.98));">
+            <div class="row-between" style="margin-bottom:4px;">
+              <div class="item-title" style="color:#ff6b66;">Profilo Obbligatorio Incompleto</div>
+              <span class="pill-tag">Azione Richiesta</span>
+            </div>
+            <p class="item-desc" style="margin-bottom:10px;">
+              Ciao <strong>${curUser.nome}</strong>, per usare il Passaporto devi prima compilare <strong>Moto, Soprannome e Nota/Città</strong> (e caricare la foto con la maglia).
+            </p>
+            <button class="btn-plasma" style="width:100%;" onclick="goToProfileTab()">Completa Subito il Profilo</button>
+          </div>
+        `;
+      } else if (!photoOk) {
+        mount.innerHTML = `
+          <div class="race-card" style="border-color: var(--spia-yellow); background: linear-gradient(135deg, rgba(255,208,0,0.18), rgba(16,20,29,0.98));">
+            <div class="row-between" style="margin-bottom:4px;">
+              <div class="item-title" style="color:var(--spia-yellow);">Manca la Tua Foto con la Maglia F.G.B.</div>
+              <span class="pill-tag">Avviso Profilo</span>
+            </div>
+            <p class="item-desc" style="margin-bottom:10px;">
+              Hai compilato i dati, ma nella scheda pubblica dei membri manca ancora la tua <strong>foto con la maglia</strong>. Caricala appena puoi per rimuovere questo avviso!
+            </p>
+            <button class="btn-outline-glass" style="width:100%; border-color:var(--spia-yellow); color:var(--spia-yellow);" onclick="goToProfileTab()">Carica Foto con la Maglia</button>
+          </div>
+        `;
+      } else {
+        mount.innerHTML = "";
+      }
+    }
+
+    function renderRegolamento() {
+      const mount = document.getElementById("regolamentoMount");
+      if (!FGB_DATA.regolamento || !FGB_DATA.regolamento.length) {
+        mount.innerHTML = `<div class="race-card"><p class="item-desc" style="margin:0;">Regolamento in aggiornamento.</p></div>`;
+        return;
+      }
+      mount.innerHTML = FGB_DATA.regolamento.map(sec => `
+        <div class="rule-card">
+          <div class="rule-title">${sec.titolo}</div>
+          ${sec.punti.map(pt => `<div class="rule-line">• ${pt}</div>`).join("")}
+        </div>
+      `).join("");
+    }
+
+    function renderMembriPubblici() {
+      const mount = document.getElementById("membriMount");
+      const keys = Object.keys(FGB_DATA.membri || {});
+      if (!keys.length) {
+        mount.innerHTML = `<div class="race-card"><p class="item-desc" style="margin:0;">Nessun membro presente.</p></div>`;
+        return;
+      }
+
+      const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
+
+      const cardsHtml = keys.map(k => {
+        const m = FGB_DATA.membri[k];
+        const scad = new Date((m.scadenzaPassaporto || "2025-01-01") + "T23:59:59");
+        const verde = (Number(m.spesoTotale || 0) >= 50) && (scad >= oggi);
+        const fotoMaglia = (m.fotoMaglia || "").trim();
+
+        const mediaBlock = fotoMaglia
+          ? `<img src="${fotoMaglia}" alt="Maglia ${m.nome}" class="member-jersey-img" />`
+          : `<div class="member-jersey-placeholder">Foto Maglia F.G.B.<br/>Non ancora caricata</div>`;
+
+        return `
+          <div class="member-card">
+            ${mediaBlock}
+            <div class="row-between" style="margin-bottom:2px;">
+              <div class="member-name-line">${m.nome}</div>
+              <span class="pill-tag">${m.numeroTessera || "FGB"}</span>
+            </div>
+            <div class="member-meta-line">${m.nickname ? `"${m.nickname}" · ` : ""}${m.moto || "Moto da completare"}</div>
+            ${m.bio ? `<div class="member-bio-line">${m.bio}</div>` : ""}
+            <div>
+              <span class="${verde ? "perk-ok" : "perk-warn"}" style="font-size:0.72rem;">
+                ${verde ? "● Spia Verde" : "● Riserva"}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      mount.innerHTML = `<div class="members-grid">${cardsHtml}</div>`;
+    }
+
+    function renderCockpit(key) {
+      const m = FGB_DATA.membri[key];
+      const mount = document.getElementById("cockpitMount");
+      const profMount = document.getElementById("profileEditorMount");
+      const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
+      const scad = new Date(m.scadenzaPassaporto + "T23:59:59");
+      const verde = (m.spesoTotale >= 50) && (scad >= oggi);
+
+      curUserKey = key;
+      curUser = m;
+      curGreen = verde;
+      document.getElementById("topLoginBtn").textContent = m.numeroTessera;
+      document.getElementById("outBtn").style.display = "block";
+
+      const coreOk = isCoreProfileComplete(m);
+      const photoOk = hasJerseyPhoto(m);
+
+      profMount.innerHTML = `
+        <div class="race-card" style="border-color: ${!coreOk ? "var(--gp-red)" : (!photoOk ? "var(--spia-yellow)" : "var(--spia-green)")};">
+          <div class="row-between">
+            <div class="item-title">${!coreOk ? "Completa il Profilo (Obbligatorio)" : "Il Tuo Profilo Rider"}</div>
+            <span class="pill-tag">${coreOk && photoOk ? "100% Completo" : (!coreOk ? "Dati Mancanti" : "Manca Foto Maglia")}</span>
+          </div>
+          <p class="item-desc">
+            ${!coreOk
+              ? "Inserisci la tua moto reale, il soprannome e una nota per sbloccare il Passaporto. La foto con la maglia puoi caricarla subito o dopo (ti resterà l'avviso in Home)."
+              : (!photoOk
+                ? "Dati salvati! Carica anche la tua foto con la maglia F.G.B. qui sotto per togliere l'avviso in Home."
+                : "Profilo completo con foto maglia attiva nella lista pubblica del gruppo.")}
+          </p>
+
+          <label class="field-lbl">La Tua Moto *</label>
+          <input id="profMoto" class="modern-input" type="text" value="${(m.moto && m.moto !== "Moto F.G.B.") ? m.moto : ""}" placeholder="es. Kawasaki Z800e" />
+
+          <label class="field-lbl">Soprannome / Nickname *</label>
+          <input id="profNick" class="modern-input" type="text" value="${m.nickname || ""}" placeholder="es. FuoriGiri" />
+
+          <label class="field-lbl">Città / Nota Rider *</label>
+          <input id="profNote" class="modern-input" type="text" value="${m.bio || ""}" placeholder="es. Carinaro · Passi & Raduni" />
+
+          <label class="field-lbl">Foto con la Maglia F.G.B. (Carica dal telefono o incolla link)</label>
+          <input id="profMagliaFile" class="modern-input" type="file" accept="image/*" onchange="handleMemberPhotoUpload(this)" />
+          <input id="profMagliaUrl" class="modern-input" type="text" value="${m.fotoMaglia || ""}" placeholder="Oppure incolla link immagine (opzionale ora)" />
+
+          ${m.fotoMaglia
+            ? `<img id="profMagliaPreview" src="${m.fotoMaglia}" alt="Anteprima Maglia" class="member-jersey-img" style="margin-bottom:10px;" />`
+            : `<img id="profMagliaPreview" src="" alt="Anteprima Maglia" class="member-jersey-img" style="margin-bottom:10px; display:none;" />`}
+
+          <button class="btn-plasma" style="width:100%;" onclick="saveMemberProfile()">Salva Profilo &amp; Foto</button>
+        </div>
+      `;
+
+      if (!coreOk) {
+        mount.innerHTML = `
+          <div class="race-card" style="opacity:0.75;">
+            <div class="item-title" style="margin-bottom:4px;">Passaporto Bloccato</div>
+            <p class="item-desc" style="margin:0;">Compila e salva i campi obbligatori qui sopra (Moto, Soprannome e Nota/Città) per attivare il tuo Passaporto e le spie.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const modeCls = verde ? "stato-verde" : "stato-gialla";
+      const hex = verde ? "#00e676" : "#ffd000";
+      const pct = verde ? "100%" : "50%";
+      const offset = verde ? "0" : "113";
+      const spiaTxt = verde ? "Spia Verde · Sconto Pieno (100%)" : "Spia Gialla · Riserva (50%)";
+      const frase = verde ? frasiPieno[0] : frasiRiserva[0];
+      const nota = verde
+        ? "Sconto pieno attivo su tutti i partner convenzionati."
+        : "Riserva attiva: sconto dimezzato finché non raggiungi 50€ di scontrini.";
+
+      mount.innerHTML = `
+        <div class="cluster-3000 ${modeCls}" id="cockpitPod">
+          <div class="cluster-top">
+            <div class="spia-pill"><span>${spiaTxt}</span></div>
+            <span class="live-badge num" id="podClock">--/--/---- · --:--:--</span>
+          </div>
+
+          <div class="spie-grid-4">
+            <div class="spia-box ${verde ? "on-green" : "on-yellow"}" onclick="pingPod()">
+              <div class="spia-dot"></div>
+              <span>${verde ? "PIENO" : "RISERVA"}</span>
+            </div>
+            <div class="spia-box on-blue" onclick="pingPod()">
+              <div class="spia-dot"></div>
+              <span>ABS / REGOLE</span>
+            </div>
+            <div class="spia-box ${m.idoneoSorteggioGiugno ? "on-green" : "on-yellow"}" onclick="pingPod()">
+              <div class="spia-dot"></div>
+              <span>TCS CICLI</span>
+            </div>
+            <div class="spia-box on-green" onclick="document.querySelector('[data-view=\"radio\"]').click()">
+              <div class="spia-dot"></div>
+              <span>TEAM RADIO</span>
+            </div>
+          </div>
+
+          <div class="rider-hero-row">
+            <div class="arc-wrap">
+              <svg viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="36" fill="rgba(0,0,0,0.45)" stroke="rgba(255,255,255,0.09)" stroke-width="8"/>
+                <circle cx="50" cy="50" r="36" fill="none" stroke="${hex}" stroke-width="8"
+                  stroke-dasharray="226" stroke-dashoffset="${offset}" stroke-linecap="round"
+                  transform="rotate(-90 50 50)"/>
+              </svg>
+              <div class="arc-label num">
+                <div class="arc-val">${pct}</div>
+                <div class="arc-sub">${verde ? "PIENO" : "RISERVA"}</div>
+              </div>
+            </div>
+
+            <div>
+              <div class="rider-name">${m.nome}</div>
+              <div class="rider-bike num">${m.numeroTessera} · ${m.moto}</div>
+              <div class="discount-callout">${verde ? "SBLOCCATO 100% SCONTO" : "ATTIVO 50% SCONTO BASE"}</div>
+            </div>
+          </div>
+
+          <div class="tank-quote">
+            <div class="tank-quote-title">${verde ? "STATO SERBATOIO · VERDE" : "STATO SERBATOIO · RISERVA"}</div>
+            <div class="tank-quote-text">"${frase}"</div>
+            <div class="tank-quote-sub">${nota}</div>
+          </div>
+
+          <div class="spie-row-2 num">
+            <div class="spia-card-sm">
+              <span class="sm-kicker">Scadenza Passaporto</span>
+              <span class="sm-value">${verde ? scad.toLocaleDateString("it-IT") : "In riserva"}</span>
+            </div>
+            <div class="spia-card-sm">
+              <span class="sm-kicker">Cicli Consecutivi</span>
+              <span class="sm-value">${m.cicliConsecutivi} cicli</span>
+            </div>
+          </div>
+
+          <div class="cluster-btns">
+            <button class="btn-plasma" onclick="openPop('scontrinoPop')">Manda Scontrino</button>
+            <button class="btn-outline-glass" onclick="pingPod()">Check Spie</button>
+          </div>
+        </div>
+      `;
+
+      updateLiveClocks();
+    }
+
+    function renderSponsor() {
+      const mount = document.getElementById("sponsorMount");
+      mount.innerHTML = "";
+
+      if (curUser) {
+        mount.innerHTML += `
+          <div class="race-card" style="border-color:${curGreen ? "var(--spia-green)" : "var(--spia-yellow)"};">
+            <div class="item-title" style="color:${curGreen ? "var(--spia-green)" : "var(--spia-yellow)"}; margin-bottom:4px;">
+              ${curUser.nome} · ${curGreen ? "Spia Verde (100%)" : "Spia Gialla / Riserva (50%)"}
+            </div>
+            <p class="item-desc" style="margin-bottom:0;">${curGreen ? "Hai lo sconto pieno sbloccato presso i partner." : "Sei in riserva: vale la metà dello sconto finché non raggiungi 50€ di scontrini."}</p>
+          </div>
+        `;
+      }
+
+      (FGB_DATA.sponsor || []).forEach(s => {
+        let rows = "";
+        if (curUser && curGreen) {
+          rows = `<span class="perk-ok">PER TE ORA: ${s.scontoPieno}</span>`;
+        } else if (curUser && !curGreen) {
+          rows = `
+            <span class="perk-warn">PER TE ORA: ${s.scontoBase}</span>
+            <span class="item-desc" style="margin:0; font-size:0.78rem;">Con Spia Verde: ${s.scontoPieno}</span>
+          `;
+        } else {
+          rows = `
+            <span class="perk-ok">Spia Verde: ${s.scontoPieno}</span>
+            <span class="perk-warn">Spia Gialla (Riserva): ${s.scontoBase}</span>
+          `;
+        }
+
+        const imgSopra = (s.fotoCopertina || "").trim()
+          ? `<img src="${s.fotoCopertina}" alt="${s.nome}" class="partner-hero-img" />`
+          : "";
+
+        const logoAccanto = (s.logoUrl || "").trim()
+          ? `<img src="${s.logoUrl}" alt="Logo ${s.nome}" class="partner-logo-sm" />`
+          : "";
+
+        mount.innerHTML += `
+          <div class="race-card">
+            ${imgSopra}
+            <div class="row-between">
+              <div class="partner-title-row">
+                ${logoAccanto}
+                <div class="item-title">${s.nome}</div>
+              </div>
+              <span class="pill-tag">${s.categoria}</span>
+            </div>
+            <p class="item-desc">${s.descrizione}</p>
+            <div class="perk-box">${rows}</div>
+          </div>
+        `;
+      });
+    }
+
+    function renderApp() {
+      curUserKey = null;
+      curUser = null;
+      curGreen = false;
+      document.getElementById("topLoginBtn").textContent = "Accedi";
+      document.getElementById("outBtn").style.display = "none";
+      document.getElementById("profileEditorMount").innerHTML = "";
+
+      const igUrl = (typeof FGB_CONFIG !== "undefined" && FGB_CONFIG.instagramUrl)
+        ? FGB_CONFIG.instagramUrl
+        : FGB_DATA.instagramUrl;
+      document.getElementById("topIg").href = igUrl;
+
+      renderRegolamento();
+
+      const saved = localStorage.getItem("fgb_hud_user");
+      const mount = document.getElementById("cockpitMount");
+      if (saved && FGB_DATA.membri && FGB_DATA.membri[saved]) {
+        renderCockpit(saved);
+      } else {
+        mount.innerHTML = `
+          <div class="race-card">
+            <div class="item-title" style="margin-bottom:6px;">Area Riservata ai Membri F.G.B.</div>
+            <p class="item-desc">Accedi con il tuo account membro per vedere la spia del Passaporto, completare il tuo profilo e inviare scontrini.</p>
+            <button class="btn-plasma" style="width:100%;" onclick="openPop('loginPop')">Accedi come Membro</button>
+          </div>
+        `;
+      }
+
+      renderGlobalPhotoAlert();
+      renderSponsor();
+      renderMembriPubblici();
+
+      const evMount = document.getElementById("eventiMount");
+      if (!FGB_DATA.eventiFuturi || !FGB_DATA.eventiFuturi.length) {
+        evMount.innerHTML = `
+          <div class="race-card">
+            <div class="item-title" style="margin-bottom:6px;">Nessuna Uscita Ufficializzata al Momento</div>
+            <p class="item-desc" style="margin-bottom:0;">Le uscite ufficiali si propongono e si confermano in Bacheca: quando lo Staff pubblica una nuova data, comparirà qui.</p>
+          </div>
+        `;
+      } else {
+        evMount.innerHTML = FGB_DATA.eventiFuturi.map(e => `
+          <div class="race-card">
+            <div class="row-between">
+              <div class="item-title">${e.titolo}</div>
+              <span class="pill-tag">${e.badge || "Ufficiale"}</span>
+            </div>
+            <div class="num" style="font-size:0.78rem; color:var(--gp-cyan); font-weight:700; margin-bottom:6px;">${e.data} · ${e.luogo}</div>
+            <p class="item-desc" style="margin-bottom:0;">${e.dettagli}</p>
+          </div>
+        `).join("");
+      }
+
+      setNeedleAndLine(currentProg, currentRpm, 0);
+      renderChat();
+      updateLiveClocks();
+
+      if (curUser && !isCoreProfileComplete(curUser)) {
+        const currentView = document.querySelector(".page-view.active");
+        if (!currentView || currentView.id !== "view-cruscotto") {
+          goToProfileTab();
+        }
+      }
+    }
+
+    function applyCloudPayload(data) {
+      if (!data) return;
+      if (data.membri && Object.keys(data.membri).length) FGB_DATA.membri = data.membri;
+      if (Array.isArray(data.eventiFuturi)) FGB_DATA.eventiFuturi = data.eventiFuturi;
+      if (Array.isArray(data.sponsor)) FGB_DATA.sponsor = data.sponsor;
+      if (Array.isArray(data.chatRadio)) {
+        cloudChatList = data.chatRadio;
+        localStorage.setItem("fgb_team_radio", JSON.stringify(data.chatRadio));
+      }
+      try {
+        localStorage.setItem("fgb_admin_state_v1", JSON.stringify({
+          membri: FGB_DATA.membri,
+          eventiFuturi: FGB_DATA.eventiFuturi,
+          sponsor: FGB_DATA.sponsor
+        }));
+      } catch {}
+      renderApp();
+    }
+
+    try {
+      const savedAdmin = localStorage.getItem("fgb_admin_state_v1");
+      if (savedAdmin) {
+        const parsed = JSON.parse(savedAdmin);
+        if (parsed.membri) FGB_DATA.membri = parsed.membri;
+        if (parsed.eventiFuturi) FGB_DATA.eventiFuturi = parsed.eventiFuturi;
+        if (parsed.sponsor) FGB_DATA.sponsor = parsed.sponsor;
+      }
+    } catch {}
+    renderApp();
+
+    if (window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
+      window.FGB_CLOUD.pullState().then(async (cloudData) => {
+        if (cloudData) {
+          applyCloudPayload(cloudData);
+        } else {
+          await window.FGB_CLOUD.pushState({
+            membri: FGB_DATA.membri,
+            sponsor: FGB_DATA.sponsor,
+            eventiFuturi: FGB_DATA.eventiFuturi,
+            chatRadio: getChatStore()
+          });
+        }
+        window.FGB_CLOUD.listenState((liveData) => {
+          applyCloudPayload(liveData);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
