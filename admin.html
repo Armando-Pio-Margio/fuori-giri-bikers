@@ -707,8 +707,20 @@
 
     async function deleteRider(key) {
       if (!confirm("Rimuovere questo membro?")) return;
-      delete state.membri[key];
-      await saveState();
+      if (!state.membri || !Object.prototype.hasOwnProperty.call(state.membri, key)) return;
+
+      const nextMembri = { ...state.membri };
+      delete nextMembri[key];
+      state.membri = nextMembri;
+      FGB_DATA.membri = nextMembri;
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAllAdmin();
+
+      if (window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
+        const ok = await window.FGB_CLOUD.pushState(state);
+        setBadgeStatus(ok);
+      }
     }
 
     function renderRidersList() {
