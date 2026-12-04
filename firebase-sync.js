@@ -1,4 +1,4 @@
-// firebase-sync.js — Sincronizzazione Cloud Firestore in tempo reale per F.G.B.
+// firebase-sync.js — Sincronizzazione Cloud Firestore in tempo reale per F.G.B. 2030
 (function () {
   const DOC_COLLECTION = "fgb_app";
   const DOC_ID = "main_state";
@@ -66,6 +66,11 @@
           pendingMembers: payload.pendingMembers || {},
           sponsor: payload.sponsor || [],
           eventiFuturi: payload.eventiFuturi || [],
+          proposteMembri: payload.proposteMembri || [],
+          galleryMomenti: payload.galleryMomenti || [],
+          eventiPassati: payload.eventiPassati || [],
+          pitBoard: payload.pitBoard || { attivo: false, tipo: "info", titolo: "PIT BOARD", messaggio: "" },
+          weeklySystem: payload.weeklySystem || null,
           chatRadio: payload.chatRadio || [],
           updatedAt: new Date().toISOString()
         });
