@@ -61,17 +61,14 @@
       const database = initDb();
       if (!database) return false;
       try {
-        await database.collection(DOC_COLLECTION).doc(DOC_ID).set(
-          {
-            membri: payload.membri || {},
-            pendingMembers: payload.pendingMembers || {},
-            sponsor: payload.sponsor || [],
-            eventiFuturi: payload.eventiFuturi || [],
-            chatRadio: payload.chatRadio || [],
-            updatedAt: new Date().toISOString()
-          },
-          { merge: true }
-        );
+        await database.collection(DOC_COLLECTION).doc(DOC_ID).set({
+          membri: payload.membri || {},
+          pendingMembers: payload.pendingMembers || {},
+          sponsor: payload.sponsor || [],
+          eventiFuturi: payload.eventiFuturi || [],
+          chatRadio: payload.chatRadio || [],
+          updatedAt: new Date().toISOString()
+        });
         return true;
       } catch (err) {
         console.error("Errore scrittura Firestore:", err);
