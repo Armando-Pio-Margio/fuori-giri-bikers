@@ -37,6 +37,7 @@
       background: rgba(0, 0, 0, 0.42);
       border: 1px solid var(--line);
       margin-bottom: 8px;
+      flex-wrap: wrap;
     }
     .btn-del {
       background: rgba(225, 6, 0, 0.18);
@@ -53,6 +54,17 @@
       background: rgba(0, 229, 255, 0.12);
       color: var(--gp-cyan);
       border: 1px solid rgba(0, 229, 255, 0.35);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 0.7rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .btn-approve {
+      background: rgba(0, 230, 118, 0.18);
+      color: var(--spia-green);
+      border: 1px solid rgba(0, 230, 118, 0.45);
       border-radius: 8px;
       padding: 8px 11px;
       font-size: 0.7rem;
@@ -79,6 +91,16 @@
       background: rgba(255, 208, 0, 0.15);
       color: var(--spia-yellow);
       border: 1px solid rgba(255, 208, 0, 0.35);
+    }
+    .status-pill-none {
+      font-size: 0.65rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      border: 1px solid var(--line-hi);
     }
     pre.export-box {
       background: #070a0f;
@@ -125,7 +147,7 @@
     <div class="page-banner">
       <span class="page-rpm-tag num">Pit Wall · Accesso Riservato Staff</span>
       <h1>Pannello Gestione F.G.B.</h1>
-      <p>Inserisci la password Staff per gestire Membri, Partner, Bacheca e Team Radio in tempo reale per tutti.</p>
+      <p>Inserisci la password Staff per approvare membri, gestire spie, partner, bacheca e Team Radio in tempo reale.</p>
     </div>
     <div class="race-card">
       <label class="field-lbl">Password Staff</label>
@@ -141,8 +163,8 @@
         <span class="page-rpm-tag num" style="margin:0;">Pit Wall Attivo · Fuori Giri Bikers</span>
         <span class="status-pill-warn" id="cloudStatusBadge">Connessione Cloud...</span>
       </div>
-      <h1>Gestione Membri, Partner &amp; Bacheca</h1>
-      <p>Ogni salvataggio qui si sincronizza istantaneamente su Firebase per tutti i telefoni del gruppo.</p>
+      <h1>Gestione Membri, Spie, Partner &amp; Bacheca</h1>
+      <p>Approvi tu i nuovi membri e attivi/disattivi tu manualmente la spia gialla e verde.</p>
     </div>
 
     <div class="tabs-bar">
@@ -153,8 +175,13 @@
       <button class="tab-btn" data-tab="export" onclick="switchTab('export', this)">Backup</button>
     </div>
 
-    <!-- TAB 1: MEMBRI & FOTO MAGLIA -->
+    <!-- TAB 1: RICHIESTE IN ATTESA + MEMBRI + SPIE MANUALI -->
     <section id="tab-riders" class="admin-tab">
+      <div class="race-card">
+        <div class="item-title" style="margin-bottom:8px;">Richieste Membri in Attesa di Approvazione</div>
+        <div id="pendingRidersMount"></div>
+      </div>
+
       <div class="race-card">
         <div class="row-between">
           <div class="item-title" id="riderFormTitle">Aggiungi / Modifica Membro</div>
@@ -189,8 +216,12 @@
             <input id="rMoto" class="modern-input" type="text" placeholder="es. Moto F.G.B." />
           </div>
           <div>
-            <label class="field-lbl">Speso Totale (€ · ≥ 50€ = Spia Verde)</label>
-            <input id="rSpeso" class="modern-input" type="number" step="1" value="0" />
+            <label class="field-lbl">Spia / Livello Benefici (Gestione Manuale)</label>
+            <select id="rSpyLevel" class="modern-input">
+              <option value="none">Nessuna Spia (Solo Vetrina)</option>
+              <option value="yellow">Spia Gialla (Maglia · Benefici Base)</option>
+              <option value="green">Spia Verde (Soglia · 100% Benefici)</option>
+            </select>
           </div>
         </div>
 
@@ -227,7 +258,7 @@
       </div>
 
       <div class="race-card">
-        <div class="item-title" style="margin-bottom:10px;">Membri del Gruppo</div>
+        <div class="item-title" style="margin-bottom:10px;">Membri Approvati del Gruppo</div>
         <div id="ridersListMount"></div>
       </div>
     </section>
@@ -257,7 +288,7 @@
             <input id="pFull" class="modern-input" type="text" placeholder="es. 50% di sconto" />
           </div>
           <div>
-            <label class="field-lbl">Sconto Riserva (Spia Gialla 50%)</label>
+            <label class="field-lbl">Sconto Riserva (Spia Gialla)</label>
             <input id="pBase" class="modern-input" type="text" placeholder="es. 25% in riserva" />
           </div>
         </div>
@@ -331,7 +362,7 @@
       </div>
     </section>
 
-    <!-- TAB 4: TEAM RADIO (RISPOSTE STAFF) -->
+    <!-- TAB 4: TEAM RADIO -->
     <section id="tab-radio" class="admin-tab" style="display:none;">
       <div class="race-card">
         <div class="item-title" style="margin-bottom:8px;">Messaggi Team Radio &amp; Risposta Staff</div>
@@ -371,6 +402,15 @@
     const AUTH_KEY = "fgb_admin_auth_ok";
     let editingPartnerIndex = null;
 
+    function normalizeSpyLevel(m) {
+      if (!m) return "none";
+      if (m.spyLevel === "green" || m.spyLevel === "yellow" || m.spyLevel === "none") {
+        return m.spyLevel;
+      }
+      if (Number(m.spesoTotale || 0) >= 50) return "green";
+      return "yellow";
+    }
+
     function loadInitialState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -378,6 +418,7 @@
           const parsed = JSON.parse(raw);
           return {
             membri: parsed.membri || JSON.parse(JSON.stringify(FGB_DATA.membri || {})),
+            pendingMembers: parsed.pendingMembers || {},
             eventiFuturi: parsed.eventiFuturi || JSON.parse(JSON.stringify(FGB_DATA.eventiFuturi || [])),
             sponsor: parsed.sponsor || JSON.parse(JSON.stringify(FGB_DATA.sponsor || [])),
             chatRadio: parsed.chatRadio || []
@@ -386,6 +427,7 @@
       } catch {}
       return {
         membri: JSON.parse(JSON.stringify(FGB_DATA.membri || {})),
+        pendingMembers: {},
         eventiFuturi: JSON.parse(JSON.stringify(FGB_DATA.eventiFuturi || [])),
         sponsor: JSON.parse(JSON.stringify(FGB_DATA.sponsor || [])),
         chatRadio: []
@@ -429,6 +471,7 @@
       const cloudData = await window.FGB_CLOUD.pullState();
       if (cloudData) {
         if (cloudData.membri) state.membri = cloudData.membri;
+        if (cloudData.pendingMembers) state.pendingMembers = cloudData.pendingMembers;
         if (Array.isArray(cloudData.eventiFuturi)) state.eventiFuturi = cloudData.eventiFuturi;
         if (Array.isArray(cloudData.sponsor)) state.sponsor = cloudData.sponsor;
         if (Array.isArray(cloudData.chatRadio)) state.chatRadio = cloudData.chatRadio;
@@ -494,6 +537,7 @@
         window.FGB_CLOUD.listenState((liveData) => {
           if (!liveData) return;
           if (liveData.membri) state.membri = liveData.membri;
+          if (liveData.pendingMembers) state.pendingMembers = liveData.pendingMembers;
           if (Array.isArray(liveData.eventiFuturi)) state.eventiFuturi = liveData.eventiFuturi;
           if (Array.isArray(liveData.sponsor)) state.sponsor = liveData.sponsor;
           if (Array.isArray(liveData.chatRadio)) state.chatRadio = liveData.chatRadio;
@@ -512,6 +556,70 @@
       if (tabName === "radio") renderAdminChat();
     }
 
+    async function approvePendingRider(key) {
+      const req = state.pendingMembers && state.pendingMembers[key];
+      if (!req) return;
+      const count = Object.keys(state.membri || {}).length + 1;
+      const tessera = "FGB-" + String(count).padStart(3, "0");
+
+      state.membri[key] = {
+        nome: req.nome || key,
+        password: req.password || "fgb",
+        numeroTessera: tessera,
+        moto: req.moto || "",
+        nickname: req.nickname || "",
+        bio: req.bio || "",
+        fotoMaglia: req.fotoMaglia || "",
+        spyLevel: "none",
+        scadenzaPassaporto: "2027-06-30",
+        cicliConsecutivi: 0,
+        idoneoSorteggioGiugno: false
+      };
+
+      delete state.pendingMembers[key];
+      await saveState();
+      alert(`Membro "${key}" approvato! Ora parte con Nessuna Spia (Vetrina) finché non gliela assegni tu.`);
+    }
+
+    async function rejectPendingRider(key) {
+      if (!confirm("Rifiutare ed eliminare questa richiesta di iscrizione?")) return;
+      delete state.pendingMembers[key];
+      await saveState();
+    }
+
+    async function setMemberSpy(key, level) {
+      if (!state.membri[key]) return;
+      state.membri[key].spyLevel = level;
+      await saveState();
+    }
+
+    function renderPendingRiders() {
+      const mount = document.getElementById("pendingRidersMount");
+      const keys = Object.keys(state.pendingMembers || {});
+      if (!keys.length) {
+        mount.innerHTML = `<p class="item-desc" style="margin:0;">Nessuna richiesta di iscrizione in attesa.</p>`;
+        return;
+      }
+
+      mount.innerHTML = keys.map(k => {
+        const p = state.pendingMembers[k];
+        return `
+          <div class="list-row">
+            <div>
+              <div style="font-weight:900; font-size:0.9rem;">${p.nome || k} <span style="color:var(--gp-cyan); font-size:0.76rem;">(@${k})</span></div>
+              <div style="font-size:0.74rem; color:var(--muted); margin-top:2px;">
+                Richiesta inviata: ${p.richiestaIl || "recente"} · Stato: In attesa
+              </div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn-approve" onclick="approvePendingRider('${k}')">Approva</button>
+              <button class="btn-del" onclick="rejectPendingRider('${k}')">Rifiuta</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
     function resetRiderForm() {
       document.getElementById("riderFormTitle").textContent = "Aggiungi / Modifica Membro";
       document.getElementById("rUser").value = "";
@@ -520,7 +628,7 @@
       document.getElementById("rNome").value = "";
       document.getElementById("rTessera").value = "";
       document.getElementById("rMoto").value = "";
-      document.getElementById("rSpeso").value = "0";
+      document.getElementById("rSpyLevel").value = "none";
       document.getElementById("rScad").value = "2027-06-30";
       document.getElementById("rCicli").value = "0";
       document.getElementById("rSorteggio").value = "true";
@@ -538,7 +646,7 @@
       document.getElementById("rNome").value = m.nome || "";
       document.getElementById("rTessera").value = m.numeroTessera || "";
       document.getElementById("rMoto").value = m.moto || "";
-      document.getElementById("rSpeso").value = m.spesoTotale ?? 0;
+      document.getElementById("rSpyLevel").value = normalizeSpyLevel(m);
       document.getElementById("rScad").value = m.scadenzaPassaporto || "2027-06-30";
       document.getElementById("rCicli").value = m.cicliConsecutivi ?? 0;
       document.getElementById("rSorteggio").value = m.idoneoSorteggioGiugno ? "true" : "false";
@@ -555,13 +663,16 @@
       }
 
       const prev = state.membri[key] || {};
+      const spyLevel = document.getElementById("rSpyLevel").value;
+
       state.membri[key] = {
         ...prev,
         nome,
         password: document.getElementById("rPass").value.trim() || "fgb",
         numeroTessera: document.getElementById("rTessera").value.trim() || "FGB-NEW",
-        moto: document.getElementById("rMoto").value.trim() || "Moto F.G.B.",
-        spesoTotale: Number(document.getElementById("rSpeso").value || 0),
+        moto: document.getElementById("rMoto").value.trim() || "",
+        spyLevel,
+        spesoTotale: spyLevel === "green" ? 100 : (spyLevel === "yellow" ? 25 : 0),
         scadenzaPassaporto: document.getElementById("rScad").value || "2027-06-30",
         cicliConsecutivi: Number(document.getElementById("rCicli").value || 0),
         idoneoSorteggioGiugno: document.getElementById("rSorteggio").value === "true",
@@ -585,21 +696,27 @@
         mount.innerHTML = `<p class="item-desc" style="margin:0;">Nessun membro presente.</p>`;
         return;
       }
-      const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
 
       mount.innerHTML = keys.map(k => {
         const m = state.membri[k];
-        const scad = new Date((m.scadenzaPassaporto || "2025-01-01") + "T23:59:59");
-        const verde = (Number(m.spesoTotale || 0) >= 50) && (scad >= oggi);
+        const spy = normalizeSpyLevel(m);
+        const badgeClass = spy === "green" ? "status-pill-ok" : (spy === "yellow" ? "status-pill-warn" : "status-pill-none");
+        const badgeText = spy === "green" ? "Spia Verde · 100%" : (spy === "yellow" ? "Spia Gialla · Maglia" : "Nessuna Spia · Vetrina");
+
         return `
           <div class="list-row">
             <div>
-              <div style="font-weight:900; font-size:0.9rem;">${m.nome} <span style="color:var(--muted); font-size:0.74rem;">(${k} · ${m.numeroTessera})</span></div>
+              <div style="font-weight:900; font-size:0.9rem;">${m.nome} <span style="color:var(--muted); font-size:0.74rem;">(${k} · ${m.numeroTessera || "FGB"})</span></div>
               <div style="font-size:0.76rem; color:var(--muted); margin-top:2px;">
-                ${m.moto} · Speso: <strong>${m.spesoTotale}€</strong> · Maglia: ${m.fotoMaglia ? "Sì" : "No"}
+                ${m.moto || "Moto da completare"} · Maglia foto: ${m.fotoMaglia ? "Sì" : "No"}
               </div>
-              <div style="margin-top:5px;">
-                <span class="${verde ? "status-pill-ok" : "status-pill-warn"}">${verde ? "Spia Verde 100%" : "Riserva 50%"}</span>
+              <div style="margin-top:6px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span class="${badgeClass}">${badgeText}</span>
+                <select class="modern-input" style="width:auto; padding:4px 8px; font-size:0.72rem; margin-bottom:0;" onchange="setMemberSpy('${k}', this.value)">
+                  <option value="none" ${spy === "none" ? "selected" : ""}>Nessuna Spia (Vetrina)</option>
+                  <option value="yellow" ${spy === "yellow" ? "selected" : ""}>Spia Gialla (Maglia)</option>
+                  <option value="green" ${spy === "green" ? "selected" : ""}>Spia Verde (100%)</option>
+                </select>
               </div>
             </div>
             <div style="display:flex; gap:6px; flex-shrink:0;">
@@ -651,7 +768,7 @@
         nome,
         categoria: document.getElementById("pCat").value.trim() || "Convenzione",
         scontoPieno: document.getElementById("pFull").value.trim() || "Sconto dedicato",
-        scontoBase: document.getElementById("pBase").value.trim() || "50% in riserva",
+        scontoBase: document.getElementById("pBase").value.trim() || "Sconto base spia gialla",
         descrizione: document.getElementById("pDesc").value.trim() || "Partner convenzionato Fuori Giri Bikers.",
         fotoCopertina: document.getElementById("pFotoUrl").value.trim(),
         logoUrl: document.getElementById("pLogoUrl").value.trim()
@@ -682,8 +799,8 @@
         <div class="list-row">
           <div>
             <div style="font-weight:900; font-size:0.9rem;">${s.nome} <span class="pill-tag" style="margin-left:6px;">${s.categoria}</span></div>
-            <div style="font-size:0.78rem; color:var(--spia-green); margin-top:3px;">Verde: ${s.scontoPieno}</div>
-            <div style="font-size:0.76rem; color:var(--spia-yellow);">Riserva: ${s.scontoBase}</div>
+            <div style="font-size:0.78rem; color:var(--spia-green); margin-top:3px;">Spia Verde (100%): ${s.scontoPieno}</div>
+            <div style="font-size:0.76rem; color:var(--spia-yellow);">Spia Gialla: ${s.scontoBase}</div>
             <div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">
               Foto sopra: ${s.fotoCopertina ? "Sì" : "No"} · Logo: ${s.logoUrl ? "Sì" : "No"}
             </div>
@@ -793,6 +910,7 @@
     }
 
     function renderAllAdmin() {
+      renderPendingRiders();
       renderRidersList();
       renderEventiAdmin();
       renderPartnerAdmin();
