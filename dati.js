@@ -4,7 +4,6 @@ const FGB_DATA = {
   instagramUrl: "https://www.instagram.com/fuori.giri.bikers/",
   motto: "Fuori Giri Bikers · Passione, Strada e Rispetto",
 
-  // Pit Board (Avviso lampo muretto box gestito da Admin)
   pitBoard: {
     attivo: false,
     tipo: "info", // "info" | "warn" | "alert"
@@ -12,59 +11,29 @@ const FGB_DATA = {
     messaggio: "Controlla meteo e puntello prima di partire!"
   },
 
-  // Mete prestabilite per il sondaggio automatico settimanale (Martedì -> Venerdì)
-  mete DomenicaDefault: [
-    {
-      id: "matese",
-      nome: "Passo del Matese & Bocca della Selva",
-      ritrovo: "Carinaro · Bar Puntello Ore 08:45",
-      dettagli: "Curve veloci, sosta caffè in quota e rientro per pranzo.",
-      lat: 41.378,
-      lon: 14.512,
-      meteo3b: "https://www.3bmeteo.com/meteo/bocca+della+selva",
-      ilmeteo: "https://www.ilmeteo.it/meteo/Piedimonte+Matese"
+  // Mete preimpostate per il sondaggio del Martedì -> Venerdì (partono da 0, editabili in Admin)
+  meteDomenicaDefault: [],
+
+  // Configurazione editabile degli appuntamenti fissi Venerdì BKLF e Sabato
+  eventiSettimanaliConfig: {
+    venerdi: {
+      attivo: true,
+      titolo: "Venerdì BKLF",
+      giornoLabel: "Ogni Venerdì",
+      orario: "Serale · Puntello BKLF",
+      luogo: "BKLF Academy",
+      dettagli: "Ritrovo serale del venerdì per chiacchiere, moto e gruppo."
     },
-    {
-      id: "montevergine",
-      nome: "Santuario di Montevergine",
-      ritrovo: "Carinaro · Bar Puntello Ore 09:00",
-      dettagli: "Salita tecnica con tornanti e vista panoramica.",
-      lat: 40.936,
-      lon: 14.729,
-      meteo3b: "https://www.3bmeteo.com/meteo/montevergine",
-      ilmeteo: "https://www.ilmeteo.it/meteo/Mercogliano"
+    sabato: {
+      attivo: true,
+      titolo: "Uscita / Ritrovo del Sabato",
+      giornoLabel: "Ogni Sabato",
+      orario: "Pomeriggio / Serale",
+      luogo: "Base F.G.B.",
+      dettagli: "Appuntamento del sabato: conferma se ci sei o no."
     },
-    {
-      id: "taburno",
-      nome: "Monte Taburno & Camposauro",
-      ritrovo: "Carinaro · Bar Puntello Ore 09:00",
-      dettagli: "Itinerario immerso nel verde tra curve e rettilinei.",
-      lat: 41.106,
-      lon: 14.602,
-      meteo3b: "https://www.3bmeteo.com/meteo/monte+taburno",
-      ilmeteo: "https://www.ilmeteo.it/meteo/Montesarchio"
-    },
-    {
-      id: "costiera",
-      nome: "Costiera Amalfitana & Valico di Chiunzi",
-      ritrovo: "Carinaro · Bar Puntello Ore 08:30",
-      dettagli: "Valico di Chiunzi, vista mare e sosta panino.",
-      lat: 40.718,
-      lon: 14.618,
-      meteo3b: "https://www.3bmeteo.com/meteo/ravello",
-      ilmeteo: "https://www.ilmeteo.it/meteo/Tramonti"
-    },
-    {
-      id: "laceno",
-      nome: "Lago Laceno & Terminio",
-      ritrovo: "Carinaro · Bar Puntello Ore 08:30",
-      dettagli: "Giro lungo su passi irpini e sosta al lago.",
-      lat: 40.803,
-      lon: 15.098,
-      meteo3b: "https://www.3bmeteo.com/meteo/lago+laceno",
-      ilmeteo: "https://www.ilmeteo.it/meteo/Bagnoli+Irpino"
-    }
-  ],
+    domenicaDefaultOra: "Ore 08:45 · Puntello Domenica"
+  },
 
   regolamento: [
     {
@@ -100,11 +69,11 @@ const FGB_DATA = {
       password: "fgb",
       numeroTessera: "FGB-001",
       moto: "Kawasaki Z800",
-      motoAnno: "2013",
-      motoScarico: "SC-Project GP-M2",
-      motoGomme: "Metzeler Sportec M5",
-      motoMod: "Pompa radiale RCB + Tubi in treccia Allegri",
-      bio: "Founder & Staff F.G.B. · Carinaro",
+      motoAnno: "",
+      motoScarico: "",
+      motoGomme: "",
+      motoMod: "",
+      bio: "Founder & Staff F.G.B.",
       fotoMaglia: "",
       spyLevel: "green",
       spesoTotale: 100,
@@ -170,15 +139,5 @@ const FGB_DATA = {
   eventiFuturi: [],
   proposteMembri: [],
   galleryMomenti: [],
-
-  // Albo d'Oro / Storico Uscite & Raduni
-  eventiPassati: [
-    {
-      titolo: "Raduno F.G.B. @ BKLF Academy",
-      data: "Giugno 2026",
-      luogo: "BKLF Academy",
-      km: "Raduno Ufficiale",
-      descrizione: "Raduno auto e moto con club ospiti, contest e partner ufficiali Fuori Giri Bikers."
-    }
-  ]
+  eventiPassati: []
 };
