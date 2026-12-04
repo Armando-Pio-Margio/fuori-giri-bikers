@@ -7,20 +7,44 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#05070b" />
   <link rel="stylesheet" href="style.css" />
+  <style>
+    .fgb-logo-slot {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #10141d;
+      border: 1px solid rgba(225, 6, 0, 0.55);
+    }
+    .fgb-brand-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+  </style>
 </head>
 <body>
 
   <canvas id="fxCanvas"></canvas>
 
-  <!-- TOP BAR -->
+  <!-- TOP BAR CON LOGO F.G.B. -->
   <header class="top-nav">
     <div class="brand-box">
-      <svg class="brand-mark" viewBox="0 0 48 48" fill="none">
-        <circle cx="24" cy="24" r="21" fill="#10141d" stroke="#e10600" stroke-width="2.5"/>
-        <path d="M13 28c2-7 8-12 16-12 3 0 6 1 8 3" stroke="#ff5500" stroke-width="2.2" stroke-linecap="round"/>
-        <circle cx="16" cy="30" r="4" stroke="#f6f8fc" stroke-width="2"/>
-        <circle cx="32" cy="30" r="4" stroke="#f6f8fc" stroke-width="2"/>
-      </svg>
+      <div class="fgb-logo-slot" id="topBrandLogo">
+        <img src="logo-fgb.png" alt="Logo Fuori Giri Bikers" class="fgb-brand-img"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+        <svg class="brand-mark" viewBox="0 0 48 48" fill="none" style="display:none;">
+          <circle cx="24" cy="24" r="21" fill="#10141d" stroke="#e10600" stroke-width="2.5"/>
+          <path d="M13 28c2-7 8-12 16-12 3 0 6 1 8 3" stroke="#ff5500" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="16" cy="30" r="4" stroke="#f6f8fc" stroke-width="2"/>
+          <circle cx="32" cy="30" r="4" stroke="#f6f8fc" stroke-width="2"/>
+        </svg>
+      </div>
       <div>
         <div class="brand-title">Fuori Giri Bikers</div>
         <span class="brand-sub num" id="topClock">FGB // LIVE</span>
@@ -34,6 +58,9 @@
   </header>
 
   <main class="stage">
+
+    <!-- GUIDA RAPIDA PER METTERE L'APP SULLA HOME -->
+    <div id="homeInstallBannerMount"></div>
 
     <!-- AVVISO FISSO IN HOME SE IL MEMBRO LOGGATO NON HA ANCORA CARICATO LA FOTO -->
     <div id="globalPhotoAlertMount"></div>
@@ -113,7 +140,11 @@
   <div class="pop-backdrop" id="loginPop">
     <div class="pop-card">
       <div class="pop-head">
-        <span class="pop-title">Accesso F.G.B.</span>
+        <div class="partner-title-row">
+          <img src="logo-fgb.png" alt="F.G.B." class="partner-logo-sm"
+            onerror="this.style.display='none';" />
+          <span class="pop-title">Accesso F.G.B.</span>
+        </div>
         <button class="pop-x" onclick="closePop('loginPop')">✕</button>
       </div>
 
@@ -124,7 +155,7 @@
 
       <div id="authLoginBox">
         <p class="item-desc">Entra con il tuo nome utente e la tua password (solo account già approvati dallo Staff).</p>
-        <input id="inUser" class="modern-input" type="text" placeholder="Nome utente (es. mario.rossi)" />
+        <input id="inUser" class="modern-input" type="text" placeholder="Nome utente (es. armando.zonta)" />
         <input id="inPass" class="modern-input" type="password" placeholder="La tua password" />
         <button class="btn-plasma" style="width:100%;" onclick="doLogin()">Entra come Membro</button>
       </div>
@@ -132,7 +163,7 @@
       <div id="authRegisterBox" style="display:none;">
         <p class="item-desc">Sei un membro F.G.B.? Inserisci il tuo nome utente, il nome e crea la tua password. La richiesta andrà allo Staff per l'approvazione.</p>
         <input id="regNome" class="modern-input" type="text" placeholder="Nome e Cognome" />
-        <input id="regUser" class="modern-input" type="text" placeholder="Scegli nome utente (es. lorenzo.v4)" />
+        <input id="regUser" class="modern-input" type="text" placeholder="Scegli nome utente (es. nome.cognome)" />
         <input id="regPass" class="modern-input" type="password" placeholder="Crea la tua password" />
         <button class="btn-plasma" style="width:100%;" onclick="doRegisterMember()">Invia Richiesta Membro</button>
       </div>
@@ -153,7 +184,7 @@
       </div>
       <p class="item-desc">Scegli il partner e l'importo: apriamo WhatsApp verso il numero ufficiale F.G.B. così allega la foto.</p>
       <select id="selPartner" class="modern-input"></select>
-      <input id="inEuro" class="modern-input" type="number" placeholder="Importo in € (es. 55)" />
+      <input id="inEuro" class="modern-input" type="number" placeholder="Importo in € (es. 50)" />
       <a href="#" id="waGo" target="_blank" class="btn-plasma" style="width:100%;">Invia su WhatsApp</a>
     </div>
   </div>
@@ -240,7 +271,7 @@
   <script>
     let curUserKey = null;
     let curUser = null;
-    let curSpy = "none"; // "none" | "yellow" | "green"
+    let curSpy = "none";
     let pendingMembersStore = {};
     let cloudChatList = [];
 
@@ -261,10 +292,7 @@
       if (m.spyLevel === "green" || m.spyLevel === "yellow" || m.spyLevel === "none") {
         return m.spyLevel;
       }
-      const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
-      const scad = new Date((m.scadenzaPassaporto || "2025-01-01") + "T23:59:59");
-      if (Number(m.spesoTotale || 0) >= 50 && scad >= oggi) return "green";
-      if (Number(m.spesoTotale || 0) > 0) return "yellow";
+      if (Number(m.spesoTotale || 0) >= 50) return "green";
       return "none";
     }
 
@@ -279,6 +307,32 @@
 
     function hasJerseyPhoto(m) {
       return !!(m && (m.fotoMaglia || "").trim().length > 0);
+    }
+
+    function dismissHomeBanner() {
+      localStorage.setItem("fgb_home_banner_hidden", "1");
+      renderHomeInstallBanner();
+    }
+
+    function renderHomeInstallBanner() {
+      const mount = document.getElementById("homeInstallBannerMount");
+      if (!mount) return;
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      const hidden = localStorage.getItem("fgb_home_banner_hidden") === "1";
+      if (isStandalone || hidden) {
+        mount.innerHTML = "";
+        return;
+      }
+      mount.innerHTML = `
+        <div class="race-card" style="border-color: var(--gp-cyan); background: rgba(12, 18, 28, 0.96);">
+          <div class="row-between" style="margin-bottom:4px;">
+            <div class="item-title" style="color:var(--gp-cyan); font-size:0.9rem;">Metti F.G.B. sulla Home (10 secondi)</div>
+            <button class="pop-x" style="width:26px; height:26px; font-size:0.75rem;" onclick="dismissHomeBanner()">✕</button>
+          </div>
+          <div class="rule-line" style="margin-bottom:2px;">• <strong>iPhone (Safari):</strong> tocca <strong>Condividi</strong> → <strong>Aggiungi alla schermata Home</strong>.</div>
+          <div class="rule-line" style="margin-bottom:0;">• <strong>Android (Chrome):</strong> tocca i <strong>tre puntini</strong> in alto → <strong>Aggiungi a schermata Home</strong>.</div>
+        </div>
+      `;
     }
 
     function setNeedleAndLine(prog, rpmVal, jitterDeg = 0) {
@@ -753,7 +807,7 @@
       const profMount = document.getElementById("profileEditorMount");
       const spy = getUserSpyLevel(m);
       const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
-      const scad = new Date((m.scadenzaPassaporto || "2027-06-30") + "T23:59:59");
+      const scad = new Date((m.scadenzaPassaporto || "2027-12-31") + "T23:59:59");
 
       curUserKey = key;
       curUser = m;
@@ -780,13 +834,13 @@
           </p>
 
           <label class="field-lbl">La Tua Moto *</label>
-          <input id="profMoto" class="modern-input" type="text" value="${(m.moto && m.moto !== "Moto F.G.B.") ? m.moto : ""}" placeholder="es. Kawasaki Z800e" />
+          <input id="profMoto" class="modern-input" type="text" value="${(m.moto && m.moto !== "Moto F.G.B.") ? m.moto : ""}" placeholder="es. Kawasaki Z800" />
 
           <label class="field-lbl">Soprannome / Nickname *</label>
-          <input id="profNick" class="modern-input" type="text" value="${m.nickname || ""}" placeholder="es. FuoriGiri" />
+          <input id="profNick" class="modern-input" type="text" value="${m.nickname || ""}" placeholder="es. Zonta" />
 
           <label class="field-lbl">Città / Nota Rider *</label>
-          <input id="profNote" class="modern-input" type="text" value="${m.bio || ""}" placeholder="es. Carinaro · Passi & Raduni" />
+          <input id="profNote" class="modern-input" type="text" value="${m.bio || ""}" placeholder="es. Carinaro" />
 
           <label class="field-lbl">Foto con la Maglia F.G.B. (Carica dal telefono o incolla link)</label>
           <input id="profMagliaFile" class="modern-input" type="file" accept="image/*" onchange="handleMemberPhotoUpload(this)" />
@@ -822,7 +876,7 @@
       const frase = isGreen
         ? "Spia verde attiva: hai sbloccato il 100% dei benefici F.G.B.!"
         : (isYellow
-          ? "Spia gialla attiva: hai la maglia e il primo livello di benefici. Raggiungi la soglia per il 100%."
+          ? "Spia gialla attiva: hai la maglia e il primo livello di benefici."
           : "Nessuna spia attiva: vedi i benefici in vetrina ma non li puoi ancora riscattare.");
       const nota = isGreen
         ? "Pacchetto completo sbloccato presso i partner convenzionati."
@@ -993,6 +1047,7 @@
         : FGB_DATA.instagramUrl;
       document.getElementById("topIg").href = igUrl;
 
+      renderHomeInstallBanner();
       renderRegolamento();
       renderLevelsGuide();
 
