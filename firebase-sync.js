@@ -64,6 +64,7 @@
         await database.collection(DOC_COLLECTION).doc(DOC_ID).set(
           {
             membri: payload.membri || {},
+            pendingMembers: payload.pendingMembers || {},
             sponsor: payload.sponsor || [],
             eventiFuturi: payload.eventiFuturi || [],
             chatRadio: payload.chatRadio || [],
