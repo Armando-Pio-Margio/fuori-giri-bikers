@@ -69,8 +69,10 @@
           proposteMembri: payload.proposteMembri || [],
           galleryMomenti: payload.galleryMomenti || [],
           eventiPassati: payload.eventiPassati || [],
+          meteDomenicaDefault: payload.meteDomenicaDefault || [],
+          eventiSettimanaliConfig: payload.eventiSettimanaliConfig || null,
+          weeklyPollState: payload.weeklyPollState || null,
           pitBoard: payload.pitBoard || { attivo: false, tipo: "info", titolo: "PIT BOARD", messaggio: "" },
-          weeklySystem: payload.weeklySystem || null,
           chatRadio: payload.chatRadio || [],
           updatedAt: new Date().toISOString()
         });
