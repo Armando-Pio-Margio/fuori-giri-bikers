@@ -27,8 +27,9 @@
       </div>
     </div>
     <div class="top-btns">
+      <span class="pill-social" id="modeBadge">Ospite</span>
       <a href="#" id="topIg" target="_blank" class="pill-social">IG</a>
-      <button class="pill-access" id="topLoginBtn" onclick="openPop('loginPop')">Accedi</button>
+      <button class="pill-access" id="topLoginBtn" onclick="openPop('loginPop')">Area Membri</button>
     </div>
   </header>
 
@@ -47,13 +48,14 @@
       <div id="regolamentoMount"></div>
     </section>
 
-    <!-- 2ª MARCIA (4.500 RPM): PARTNER -->
+    <!-- 2ª MARCIA (4.500 RPM): PARTNER & BENEFICI -->
     <section id="view-sponsor" class="page-view">
       <div class="page-banner">
         <span class="page-rpm-tag num">2ª Marcia · 4.500 RPM · Convenzioni</span>
-        <h1>Partner &amp; Sconti Reali</h1>
-        <p>Vantaggi dedicati ai rider F.G.B. con Spia Verde (100%) o Spia Gialla / Riserva (50%).</p>
+        <h1>Partner &amp; Livelli Benefici</h1>
+        <p>Vedi i 3 livelli F.G.B. e cosa sblocchi con Spia Gialla o Spia Verde.</p>
       </div>
+      <div id="levelsGuideMount"></div>
       <div id="sponsorMount"></div>
     </section>
 
@@ -72,7 +74,7 @@
       <div class="page-banner">
         <span class="page-rpm-tag num">4ª Marcia · 9.500 RPM · Line-Up Pubblica</span>
         <h1>Membri del Gruppo F.G.B.</h1>
-        <p>Elenco pubblico dei rider Fuori Giri Bikers con la maglia del gruppo.</p>
+        <p>Elenco dei rider Fuori Giri Bikers approvati dallo Staff.</p>
       </div>
       <div id="membriMount"></div>
     </section>
@@ -99,7 +101,7 @@
       <div class="page-banner">
         <span class="page-rpm-tag num">6ª Marcia · 14.000 RPM · Fuori Giri</span>
         <h1>Passaporto &amp; Profilo Rider</h1>
-        <p>Completa il tuo profilo obbligatorio, carica la foto con la maglia e controlla la spia del Passaporto.</p>
+        <p>Completa il tuo profilo, carica la foto con la maglia e controlla il tuo livello di spie.</p>
       </div>
       <div id="profileEditorMount"></div>
       <div id="cockpitMount"></div>
@@ -107,18 +109,38 @@
 
   </main>
 
-  <!-- POP-UP ACCESSO -->
+  <!-- POP-UP ACCESSO SEPARATO: MEMBRO (LOGIN / REGISTRAZIONE IN ATTESA) & OSPITE -->
   <div class="pop-backdrop" id="loginPop">
     <div class="pop-card">
       <div class="pop-head">
-        <span class="pop-title">Accesso Membri F.G.B.</span>
+        <span class="pop-title">Accesso F.G.B.</span>
         <button class="pop-x" onclick="closePop('loginPop')">✕</button>
       </div>
-      <p class="item-desc">Accesso riservato ai soli membri registrati del gruppo con username e password assegnata.</p>
-      <input id="inUser" class="modern-input" type="text" placeholder="Username membro (es. mario.rossi)" />
-      <input id="inPass" class="modern-input" type="password" placeholder="Password" />
-      <button class="btn-plasma" style="width:100%;" onclick="doLogin()">Entra nel Profilo</button>
-      <button class="btn-outline-glass" id="outBtn" style="width:100%; margin-top:8px; display:none;" onclick="doLogout()">Esci dall'account</button>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
+        <button class="btn-plasma" id="tabAuthLogin" onclick="switchAuthMode('login')">Accedi Membro</button>
+        <button class="btn-outline-glass" id="tabAuthReg" onclick="switchAuthMode('register')">Registrati Membro</button>
+      </div>
+
+      <div id="authLoginBox">
+        <p class="item-desc">Entra con il tuo nome utente e la tua password (solo account già approvati dallo Staff).</p>
+        <input id="inUser" class="modern-input" type="text" placeholder="Nome utente (es. mario.rossi)" />
+        <input id="inPass" class="modern-input" type="password" placeholder="La tua password" />
+        <button class="btn-plasma" style="width:100%;" onclick="doLogin()">Entra come Membro</button>
+      </div>
+
+      <div id="authRegisterBox" style="display:none;">
+        <p class="item-desc">Sei un membro F.G.B.? Inserisci il tuo nome utente, il nome e crea la tua password. La richiesta andrà allo Staff per l'approvazione.</p>
+        <input id="regNome" class="modern-input" type="text" placeholder="Nome e Cognome" />
+        <input id="regUser" class="modern-input" type="text" placeholder="Scegli nome utente (es. lorenzo.v4)" />
+        <input id="regPass" class="modern-input" type="password" placeholder="Crea la tua password" />
+        <button class="btn-plasma" style="width:100%;" onclick="doRegisterMember()">Invia Richiesta Membro</button>
+      </div>
+
+      <hr style="border:none; border-top:1px solid var(--line); margin:12px 0;" />
+
+      <button class="btn-outline-glass" style="width:100%;" onclick="enterAsGuest()">Continua come Ospite (Sola Lettura)</button>
+      <button class="btn-outline-glass" id="outBtn" style="width:100%; margin-top:8px; display:none; border-color:rgba(225,6,0,0.45); color:#ff6b66;" onclick="doLogout()">Esci dall'account Membro</button>
     </div>
   </div>
 
@@ -218,7 +240,8 @@
   <script>
     let curUserKey = null;
     let curUser = null;
-    let curGreen = false;
+    let curSpy = "none"; // "none" | "yellow" | "green"
+    let pendingMembersStore = {};
     let cloudChatList = [];
 
     const WA_NUM = (typeof FGB_CONFIG !== "undefined" && FGB_CONFIG.whatsappNumero)
@@ -233,15 +256,17 @@
     let moveRaf = null;
     let jitterRaf = null;
 
-    const frasiRiserva = [
-      "Spia riserva accesa: al momento vale il 50% dello sconto base. Invia almeno 50€ di scontrini per fare il pieno!",
-      "Serbatoio in riserva: passa dai partner e manda lo scontrino su WhatsApp per sbloccare il 100%."
-    ];
-
-    const frasiPieno = [
-      "Serbatoio verde attivo: hai il 100% delle convenzioni F.G.B. sbloccate!",
-      "Pieno fatto e spia verde accesa: sei in tiro con tutti i partner."
-    ];
+    function getUserSpyLevel(m) {
+      if (!m) return "none";
+      if (m.spyLevel === "green" || m.spyLevel === "yellow" || m.spyLevel === "none") {
+        return m.spyLevel;
+      }
+      const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
+      const scad = new Date((m.scadenzaPassaporto || "2025-01-01") + "T23:59:59");
+      if (Number(m.spesoTotale || 0) >= 50 && scad >= oggi) return "green";
+      if (Number(m.spesoTotale || 0) > 0) return "yellow";
+      return "none";
+    }
 
     function isCoreProfileComplete(m) {
       if (!m) return false;
@@ -327,6 +352,74 @@
     }
     function closePop(id) {
       document.getElementById(id).classList.remove("open");
+    }
+
+    function switchAuthMode(mode) {
+      const loginBox = document.getElementById("authLoginBox");
+      const regBox = document.getElementById("authRegisterBox");
+      const btnL = document.getElementById("tabAuthLogin");
+      const btnR = document.getElementById("tabAuthReg");
+      if (mode === "register") {
+        loginBox.style.display = "none";
+        regBox.style.display = "block";
+        btnR.className = "btn-plasma";
+        btnL.className = "btn-outline-glass";
+      } else {
+        loginBox.style.display = "block";
+        regBox.style.display = "none";
+        btnL.className = "btn-plasma";
+        btnR.className = "btn-outline-glass";
+      }
+    }
+
+    function enterAsGuest() {
+      localStorage.removeItem("fgb_hud_user");
+      closePop("loginPop");
+      renderApp();
+    }
+
+    async function doRegisterMember() {
+      const nome = document.getElementById("regNome").value.trim();
+      const user = document.getElementById("regUser").value.trim().toLowerCase().replace(/\s+/g, ".");
+      const pass = document.getElementById("regPass").value.trim();
+
+      if (!nome || !user || !pass) {
+        alert("Compila Nome, Nome Utente e Password per inviare la richiesta.");
+        return;
+      }
+
+      if ((FGB_DATA.membri && FGB_DATA.membri[user]) || pendingMembersStore[user]) {
+        alert("Questo nome utente è già presente o già in attesa di approvazione.");
+        return;
+      }
+
+      pendingMembersStore[user] = {
+        nome,
+        password: pass,
+        richiestaIl: new Date().toLocaleDateString("it-IT")
+      };
+
+      try {
+        const raw = JSON.parse(localStorage.getItem("fgb_admin_state_v1") || "{}");
+        raw.pendingMembers = pendingMembersStore;
+        localStorage.setItem("fgb_admin_state_v1", JSON.stringify(raw));
+      } catch {}
+
+      if (window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
+        await window.FGB_CLOUD.pushState({
+          membri: FGB_DATA.membri || {},
+          pendingMembers: pendingMembersStore,
+          sponsor: FGB_DATA.sponsor || [],
+          eventiFuturi: FGB_DATA.eventiFuturi || [],
+          chatRadio: getChatStore()
+        });
+      }
+
+      document.getElementById("regNome").value = "";
+      document.getElementById("regUser").value = "";
+      document.getElementById("regPass").value = "";
+      closePop("loginPop");
+      alert("Richiesta inviata! Il tuo account è in attesa di approvazione da parte dello Staff F.G.B.");
     }
 
     function goToProfileTab() {
@@ -460,7 +553,7 @@
       const inpMsg = document.getElementById("chatMsg");
       const testo = inpMsg.value.trim();
       if (!testo) return;
-      const sender = inpNome.value.trim() || (curUser ? curUser.nome : "Rider / Ospite");
+      const sender = inpNome.value.trim() || (curUser ? curUser.nome : "Ospite");
       localStorage.setItem("fgb_chat_name", sender);
 
       const list = [...getChatStore()];
@@ -474,6 +567,7 @@
       if (window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
         await window.FGB_CLOUD.pushState({
           membri: FGB_DATA.membri,
+          pendingMembers: pendingMembersStore,
           sponsor: FGB_DATA.sponsor,
           eventiFuturi: FGB_DATA.eventiFuturi,
           chatRadio: list
@@ -484,6 +578,12 @@
     function doLogin() {
       const u = document.getElementById("inUser").value.trim().toLowerCase();
       const p = document.getElementById("inPass").value.trim();
+
+      if (pendingMembersStore && pendingMembersStore[u]) {
+        alert("Il tuo account è ancora in attesa di approvazione da parte dello Staff F.G.B.");
+        return;
+      }
+
       const m = FGB_DATA.membri && FGB_DATA.membri[u];
       if (m && m.password === p) {
         localStorage.setItem("fgb_hud_user", u);
@@ -493,7 +593,7 @@
           goToProfileTab();
         }
       } else {
-        alert("Accesso riservato ai membri registrati del gruppo: controlla username e password.");
+        alert("Credenziali non valide o account non ancora approvato. Se sei un membro nuovo, usa 'Registrati Membro'.");
       }
     }
 
@@ -530,6 +630,7 @@
 
       const payload = {
         membri: FGB_DATA.membri,
+        pendingMembers: pendingMembersStore,
         eventiFuturi: FGB_DATA.eventiFuturi || [],
         sponsor: FGB_DATA.sponsor || [],
         chatRadio: getChatStore()
@@ -614,17 +715,20 @@
         return;
       }
 
-      const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
-
       const cardsHtml = keys.map(k => {
         const m = FGB_DATA.membri[k];
-        const scad = new Date((m.scadenzaPassaporto || "2025-01-01") + "T23:59:59");
-        const verde = (Number(m.spesoTotale || 0) >= 50) && (scad >= oggi);
+        const spy = getUserSpyLevel(m);
         const fotoMaglia = (m.fotoMaglia || "").trim();
 
         const mediaBlock = fotoMaglia
           ? `<img src="${fotoMaglia}" alt="Maglia ${m.nome}" class="member-jersey-img" />`
           : `<div class="member-jersey-placeholder">Foto Maglia F.G.B.<br/>Non ancora caricata</div>`;
+
+        const spyBadge = spy === "green"
+          ? `<span class="perk-ok" style="font-size:0.72rem;">● Spia Verde</span>`
+          : (spy === "yellow"
+            ? `<span class="perk-warn" style="font-size:0.72rem;">● Spia Gialla</span>`
+            : `<span style="font-size:0.72rem; color:var(--muted); font-weight:800;">○ Vetrina</span>`);
 
         return `
           <div class="member-card">
@@ -635,11 +739,7 @@
             </div>
             <div class="member-meta-line">${m.nickname ? `"${m.nickname}" · ` : ""}${m.moto || "Moto da completare"}</div>
             ${m.bio ? `<div class="member-bio-line">${m.bio}</div>` : ""}
-            <div>
-              <span class="${verde ? "perk-ok" : "perk-warn"}" style="font-size:0.72rem;">
-                ${verde ? "● Spia Verde" : "● Riserva"}
-              </span>
-            </div>
+            <div>${spyBadge}</div>
           </div>
         `;
       }).join("");
@@ -651,14 +751,15 @@
       const m = FGB_DATA.membri[key];
       const mount = document.getElementById("cockpitMount");
       const profMount = document.getElementById("profileEditorMount");
+      const spy = getUserSpyLevel(m);
       const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
-      const scad = new Date(m.scadenzaPassaporto + "T23:59:59");
-      const verde = (m.spesoTotale >= 50) && (scad >= oggi);
+      const scad = new Date((m.scadenzaPassaporto || "2027-06-30") + "T23:59:59");
 
       curUserKey = key;
       curUser = m;
-      curGreen = verde;
-      document.getElementById("topLoginBtn").textContent = m.numeroTessera;
+      curSpy = spy;
+      document.getElementById("modeBadge").textContent = "Membro";
+      document.getElementById("topLoginBtn").textContent = m.numeroTessera || "Profilo";
       document.getElementById("outBtn").style.display = "block";
 
       const coreOk = isCoreProfileComplete(m);
@@ -709,15 +810,23 @@
         return;
       }
 
-      const modeCls = verde ? "stato-verde" : "stato-gialla";
-      const hex = verde ? "#00e676" : "#ffd000";
-      const pct = verde ? "100%" : "50%";
-      const offset = verde ? "0" : "113";
-      const spiaTxt = verde ? "Spia Verde · Sconto Pieno (100%)" : "Spia Gialla · Riserva (50%)";
-      const frase = verde ? frasiPieno[0] : frasiRiserva[0];
-      const nota = verde
-        ? "Sconto pieno attivo su tutti i partner convenzionati."
-        : "Riserva attiva: sconto dimezzato finché non raggiungi 50€ di scontrini.";
+      const isGreen = spy === "green";
+      const isYellow = spy === "yellow";
+      const modeCls = isGreen ? "stato-verde" : "stato-gialla";
+      const hex = isGreen ? "#00e676" : (isYellow ? "#ffd000" : "#9aa6ba");
+      const pct = isGreen ? "100%" : (isYellow ? "50%" : "0%");
+      const offset = isGreen ? "0" : (isYellow ? "113" : "226");
+      const spiaTxt = isGreen
+        ? "Spia Verde · 100% Benefici"
+        : (isYellow ? "Spia Gialla · Maglia Attiva" : "Nessuna Spia · Solo Vetrina");
+      const frase = isGreen
+        ? "Spia verde attiva: hai sbloccato il 100% dei benefici F.G.B.!"
+        : (isYellow
+          ? "Spia gialla attiva: hai la maglia e il primo livello di benefici. Raggiungi la soglia per il 100%."
+          : "Nessuna spia attiva: vedi i benefici in vetrina ma non li puoi ancora riscattare.");
+      const nota = isGreen
+        ? "Pacchetto completo sbloccato presso i partner convenzionati."
+        : "L'attivazione delle spie avviene manualmente dallo Staff dopo verifica.";
 
       mount.innerHTML = `
         <div class="cluster-3000 ${modeCls}" id="cockpitPod">
@@ -727,17 +836,17 @@
           </div>
 
           <div class="spie-grid-4">
-            <div class="spia-box ${verde ? "on-green" : "on-yellow"}" onclick="pingPod()">
+            <div class="spia-box ${isGreen ? "on-green" : (isYellow ? "on-yellow" : "")}" onclick="pingPod()">
               <div class="spia-dot"></div>
-              <span>${verde ? "PIENO" : "RISERVA"}</span>
+              <span>${isGreen ? "VERDE 100%" : (isYellow ? "GIALLA" : "VETRINA")}</span>
             </div>
             <div class="spia-box on-blue" onclick="pingPod()">
               <div class="spia-dot"></div>
-              <span>ABS / REGOLE</span>
+              <span>REGOLE</span>
             </div>
             <div class="spia-box ${m.idoneoSorteggioGiugno ? "on-green" : "on-yellow"}" onclick="pingPod()">
               <div class="spia-dot"></div>
-              <span>TCS CICLI</span>
+              <span>CICLI</span>
             </div>
             <div class="spia-box on-green" onclick="document.querySelector('[data-view=\"radio\"]').click()">
               <div class="spia-dot"></div>
@@ -755,19 +864,19 @@
               </svg>
               <div class="arc-label num">
                 <div class="arc-val">${pct}</div>
-                <div class="arc-sub">${verde ? "PIENO" : "RISERVA"}</div>
+                <div class="arc-sub">${isGreen ? "100%" : (isYellow ? "MAGLIA" : "LOCK")}</div>
               </div>
             </div>
 
             <div>
               <div class="rider-name">${m.nome}</div>
               <div class="rider-bike num">${m.numeroTessera} · ${m.moto}</div>
-              <div class="discount-callout">${verde ? "SBLOCCATO 100% SCONTO" : "ATTIVO 50% SCONTO BASE"}</div>
+              <div class="discount-callout">${spiaTxt}</div>
             </div>
           </div>
 
           <div class="tank-quote">
-            <div class="tank-quote-title">${verde ? "STATO SERBATOIO · VERDE" : "STATO SERBATOIO · RISERVA"}</div>
+            <div class="tank-quote-title">STATO BENEFICI F.G.B.</div>
             <div class="tank-quote-text">"${frase}"</div>
             <div class="tank-quote-sub">${nota}</div>
           </div>
@@ -775,11 +884,11 @@
           <div class="spie-row-2 num">
             <div class="spia-card-sm">
               <span class="sm-kicker">Scadenza Passaporto</span>
-              <span class="sm-value">${verde ? scad.toLocaleDateString("it-IT") : "In riserva"}</span>
+              <span class="sm-value">${isGreen ? scad.toLocaleDateString("it-IT") : "In attesa soglia"}</span>
             </div>
             <div class="spia-card-sm">
               <span class="sm-kicker">Cicli Consecutivi</span>
-              <span class="sm-value">${m.cicliConsecutivi} cicli</span>
+              <span class="sm-value">${m.cicliConsecutivi || 0} cicli</span>
             </div>
           </div>
 
@@ -793,34 +902,55 @@
       updateLiveClocks();
     }
 
+    function renderLevelsGuide() {
+      const mount = document.getElementById("levelsGuideMount");
+      if (!mount) return;
+      mount.innerHTML = `
+        <div class="race-card" style="border-color: var(--gp-orange);">
+          <div class="item-title" style="margin-bottom:6px;">Come Funzionano i 3 Livelli F.G.B.</div>
+          <div class="rule-line">• <strong>Nessuna Spia (Vetrina):</strong> vedi partner e benefici in anteprima bloccata ("cosa ti stai perdendo"), senza poterli riscattare.</div>
+          <div class="rule-line">• <strong>Spia Gialla (Maglia):</strong> hai preso la maglia F.G.B. e sblocchi il primo livello di benefici.</div>
+          <div class="rule-line" style="margin-bottom:0;">• <strong>Spia Verde (100%):</strong> hai raggiunto la soglia prevista e sblocchi tutti i benefici al completo. <em>(Spie gestite manualmente dallo Staff).</em></div>
+        </div>
+      `;
+    }
+
     function renderSponsor() {
       const mount = document.getElementById("sponsorMount");
       mount.innerHTML = "";
 
-      if (curUser) {
+      const canUseGreen = !!(curUser && curSpy === "green");
+      const canUseYellow = !!(curUser && (curSpy === "yellow" || curSpy === "green"));
+
+      if (!curUser || curSpy === "none") {
         mount.innerHTML += `
-          <div class="race-card" style="border-color:${curGreen ? "var(--spia-green)" : "var(--spia-yellow)"};">
-            <div class="item-title" style="color:${curGreen ? "var(--spia-green)" : "var(--spia-yellow)"}; margin-bottom:4px;">
-              ${curUser.nome} · ${curGreen ? "Spia Verde (100%)" : "Spia Gialla / Riserva (50%)"}
+          <div class="race-card" style="border-color: var(--spia-yellow);">
+            <div class="row-between" style="margin-bottom:4px;">
+              <div class="item-title" style="color:var(--spia-yellow);">🔒 Anteprima Benefici (Modalità Vetrina)</div>
+              <span class="pill-tag">Bloccato</span>
             </div>
-            <p class="item-desc" style="margin-bottom:0;">${curGreen ? "Hai lo sconto pieno sbloccato presso i partner." : "Sei in riserva: vale la metà dello sconto finché non raggiungi 50€ di scontrini."}</p>
+            <p class="item-desc" style="margin-bottom:0;">
+              ${!curUser
+                ? "Stai navigando come <strong>Ospite</strong>: puoi vedere cosa offre il gruppo, ma i benefici sono bloccati."
+                : "Hai ancora <strong>Nessuna Spia</strong>: vedi cosa ti stai perdendo, ma non puoi ancora attivare i benefici."}
+            </p>
           </div>
         `;
       }
 
       (FGB_DATA.sponsor || []).forEach(s => {
         let rows = "";
-        if (curUser && curGreen) {
-          rows = `<span class="perk-ok">PER TE ORA: ${s.scontoPieno}</span>`;
-        } else if (curUser && !curGreen) {
+        if (canUseGreen) {
+          rows = `<span class="perk-ok">✓ SBLOCCATO (SPIA VERDE 100%): ${s.scontoPieno}</span>`;
+        } else if (canUseYellow) {
           rows = `
-            <span class="perk-warn">PER TE ORA: ${s.scontoBase}</span>
-            <span class="item-desc" style="margin:0; font-size:0.78rem;">Con Spia Verde: ${s.scontoPieno}</span>
+            <span class="perk-warn">✓ ATTIVO (SPIA GIALLA): ${s.scontoBase}</span>
+            <span class="item-desc" style="margin:0; font-size:0.78rem;">🔒 Con Spia Verde (100%): ${s.scontoPieno}</span>
           `;
         } else {
           rows = `
-            <span class="perk-ok">Spia Verde: ${s.scontoPieno}</span>
-            <span class="perk-warn">Spia Gialla (Riserva): ${s.scontoBase}</span>
+            <span class="item-desc" style="margin:0; font-size:0.78rem;">🔒 Anteprima Spia Gialla (Maglia): ${s.scontoBase}</span>
+            <span class="item-desc" style="margin:0; font-size:0.78rem;">🔒 Anteprima Spia Verde (100%): ${s.scontoPieno}</span>
           `;
         }
 
@@ -833,7 +963,7 @@
           : "";
 
         mount.innerHTML += `
-          <div class="race-card">
+          <div class="race-card" style="${!canUseYellow ? "opacity:0.9;" : ""}">
             ${imgSopra}
             <div class="row-between">
               <div class="partner-title-row">
@@ -852,8 +982,9 @@
     function renderApp() {
       curUserKey = null;
       curUser = null;
-      curGreen = false;
-      document.getElementById("topLoginBtn").textContent = "Accedi";
+      curSpy = "none";
+      document.getElementById("modeBadge").textContent = "Ospite";
+      document.getElementById("topLoginBtn").textContent = "Area Membri";
       document.getElementById("outBtn").style.display = "none";
       document.getElementById("profileEditorMount").innerHTML = "";
 
@@ -863,6 +994,7 @@
       document.getElementById("topIg").href = igUrl;
 
       renderRegolamento();
+      renderLevelsGuide();
 
       const saved = localStorage.getItem("fgb_hud_user");
       const mount = document.getElementById("cockpitMount");
@@ -871,9 +1003,9 @@
       } else {
         mount.innerHTML = `
           <div class="race-card">
-            <div class="item-title" style="margin-bottom:6px;">Area Riservata ai Membri F.G.B.</div>
-            <p class="item-desc">Accedi con il tuo account membro per vedere la spia del Passaporto, completare il tuo profilo e inviare scontrini.</p>
-            <button class="btn-plasma" style="width:100%;" onclick="openPop('loginPop')">Accedi come Membro</button>
+            <div class="item-title" style="margin-bottom:6px;">Modalità Ospite Attiva</div>
+            <p class="item-desc">Puoi consultare regolamento, bacheca, membri e anteprima partner. Se sei un membro F.G.B., entra o invia la richiesta di registrazione.</p>
+            <button class="btn-plasma" style="width:100%;" onclick="openPop('loginPop')">Accedi o Registrati come Membro</button>
           </div>
         `;
       }
@@ -918,6 +1050,7 @@
     function applyCloudPayload(data) {
       if (!data) return;
       if (data.membri && Object.keys(data.membri).length) FGB_DATA.membri = data.membri;
+      if (data.pendingMembers) pendingMembersStore = data.pendingMembers;
       if (Array.isArray(data.eventiFuturi)) FGB_DATA.eventiFuturi = data.eventiFuturi;
       if (Array.isArray(data.sponsor)) FGB_DATA.sponsor = data.sponsor;
       if (Array.isArray(data.chatRadio)) {
@@ -927,6 +1060,7 @@
       try {
         localStorage.setItem("fgb_admin_state_v1", JSON.stringify({
           membri: FGB_DATA.membri,
+          pendingMembers: pendingMembersStore,
           eventiFuturi: FGB_DATA.eventiFuturi,
           sponsor: FGB_DATA.sponsor
         }));
@@ -939,6 +1073,7 @@
       if (savedAdmin) {
         const parsed = JSON.parse(savedAdmin);
         if (parsed.membri) FGB_DATA.membri = parsed.membri;
+        if (parsed.pendingMembers) pendingMembersStore = parsed.pendingMembers;
         if (parsed.eventiFuturi) FGB_DATA.eventiFuturi = parsed.eventiFuturi;
         if (parsed.sponsor) FGB_DATA.sponsor = parsed.sponsor;
       }
@@ -952,6 +1087,7 @@
         } else {
           await window.FGB_CLOUD.pushState({
             membri: FGB_DATA.membri,
+            pendingMembers: pendingMembersStore,
             sponsor: FGB_DATA.sponsor,
             eventiFuturi: FGB_DATA.eventiFuturi,
             chatRadio: getChatStore()
