@@ -308,6 +308,7 @@
       <div id="lbCaption" class="item-desc" style="margin:0;"></div>
     </div>
   </div>
+
   <!-- MODALE GALLERIA & RACCONTO ALBO D'ORO -->
   <div class="pop-backdrop" id="alboModalPop" onclick="closePop('alboModalPop')">
     <div class="pop-card" style="max-width:680px; max-height:85vh; overflow-y:auto;" onclick="event.stopPropagation()">
@@ -436,7 +437,7 @@
         sabato: { yes: [], no: [] },
         domenica: { yes: [], no: [] }
       },
-      customEventVotes: {} // { eventKey: { yes: [], no: [] } }
+      customEventVotes: {}
     };
 
     const WEATHER_ZONES = {
@@ -587,6 +588,7 @@
       document.getElementById("lbCaption").textContent = caption || "";
       openPop("lightboxPop");
     }
+
     function openAlboModal(idx) {
       const item = (FGB_DATA.eventiPassati || [])[idx];
       if (!item) return;
@@ -1485,7 +1487,6 @@
         `;
       }
 
-      const passati = FGB_DATA.eventiPassati || [];
       const passati = FGB_DATA.eventiPassati || [];
       if (!passati.length) {
         alboMount.innerHTML = `<p class="item-desc" style="margin:0;">Archivio uscite in aggiornamento.</p>`;
