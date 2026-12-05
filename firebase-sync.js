@@ -73,6 +73,9 @@
           eventiSettimanaliConfig: payload.eventiSettimanaliConfig || null,
           weeklyPollState: payload.weeklyPollState || null,
           pitBoard: payload.pitBoard || { attivo: false, tipo: "info", titolo: "PIT BOARD", messaggio: "" },
+          appConfig: payload.appConfig || null,
+          regolamento: payload.regolamento || null,
+          comandiApp: payload.comandiApp || [],
           chatRadio: payload.chatRadio || [],
           updatedAt: new Date().toISOString()
         });
