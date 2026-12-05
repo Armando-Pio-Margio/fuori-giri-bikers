@@ -308,6 +308,18 @@
       <div id="lbCaption" class="item-desc" style="margin:0;"></div>
     </div>
   </div>
+  <!-- MODALE GALLERIA & RACCONTO ALBO D'ORO -->
+  <div class="pop-backdrop" id="alboModalPop" onclick="closePop('alboModalPop')">
+    <div class="pop-card" style="max-width:680px; max-height:85vh; overflow-y:auto;" onclick="event.stopPropagation()">
+      <div class="pop-head">
+        <span class="pop-title" id="alboModTitle">Dettaglio Uscita</span>
+        <button class="pop-x" onclick="closePop('alboModalPop')">✕</button>
+      </div>
+      <div id="alboModMeta" class="num" style="font-size:0.76rem; color:var(--gp-cyan); font-weight:800; margin-bottom:8px;"></div>
+      <div id="alboModStory" class="item-desc" style="white-space:pre-line; color:#fff; margin-bottom:12px;"></div>
+      <div id="alboModGrid" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:10px;"></div>
+    </div>
+  </div>
 
   <!-- POP-UP SCONTRINO -->
   <div class="pop-backdrop" id="scontrinoPop">
@@ -574,6 +586,33 @@
       document.getElementById("lbTitle").textContent = title || "Anteprima";
       document.getElementById("lbCaption").textContent = caption || "";
       openPop("lightboxPop");
+    }
+    function openAlboModal(idx) {
+      const item = (FGB_DATA.eventiPassati || [])[idx];
+      if (!item) return;
+
+      document.getElementById("alboModTitle").textContent = item.titolo || "Uscita F.G.B.";
+      document.getElementById("alboModMeta").textContent = [item.data, item.luogo, item.km].filter(Boolean).join(" · ");
+      document.getElementById("alboModStory").textContent = item.racconto || item.descrizione || "Nessuna descrizione aggiuntiva.";
+
+      const fotos = Array.isArray(item.galleria) && item.galleria.length
+        ? item.galleria
+        : (item.fotoCopertina ? [{ url: item.fotoCopertina, didascalia: "" }] : []);
+
+      const grid = document.getElementById("alboModGrid");
+      if (!fotos.length) {
+        grid.innerHTML = `<div class="item-desc" style="grid-column:1/-1; margin:0;">Nessuna foto allegata a questa uscita.</div>`;
+      } else {
+        grid.innerHTML = fotos.map((f) => `
+          <div style="border-radius:12px; overflow:hidden; border:1px solid var(--line); background:rgba(255,255,255,0.03); cursor:pointer;"
+               onclick="openLightbox('${(f.url || "").replace(/'/g, "\\\\'")}', '${(item.titolo || "").replace(/'/g, "\\\\'")}', '${(f.didascalia || "").replace(/'/g, "\\\\'")}')">
+            <img src="${f.url}" alt="${f.didascalia || item.titolo}" style="width:100%; height:145px; object-fit:cover; display:block;" />
+            ${f.didascalia ? `<div style="padding:6px 8px; font-size:0.72rem; color:var(--muted);">${f.didascalia}</div>` : ""}
+          </div>
+        `).join("");
+      }
+
+      openPop("alboModalPop");
     }
 
     function setEngineMap(mode) {
@@ -1447,19 +1486,29 @@
       }
 
       const passati = FGB_DATA.eventiPassati || [];
+      const passati = FGB_DATA.eventiPassati || [];
       if (!passati.length) {
         alboMount.innerHTML = `<p class="item-desc" style="margin:0;">Archivio uscite in aggiornamento.</p>`;
       } else {
-        alboMount.innerHTML = passati.map(p => `
-          <div class="vote-option-row" style="margin-bottom:6px;">
-            <div class="row-between" style="margin-bottom:2px;">
-              <strong style="font-size:0.86rem; color:#fff;">${p.titolo}</strong>
-              <span class="pill-tag">${p.data || "Storico"}</span>
+        alboMount.innerHTML = passati.map((p, idx) => {
+          const cover = p.fotoCopertina || (p.galleria && p.galleria[0] && p.galleria[0].url) || "";
+          const nFoto = Array.isArray(p.galleria) ? p.galleria.length : (cover ? 1 : 0);
+          return `
+            <div class="vote-option-row" style="margin-bottom:8px; cursor:pointer;" onclick="openAlboModal(${idx})">
+              ${cover ? `<img src="${cover}" alt="${p.titolo}" style="width:100%; height:140px; object-fit:cover; border-radius:10px; margin-bottom:8px; display:block;" />` : ""}
+              <div class="row-between" style="margin-bottom:2px;">
+                <strong style="font-size:0.88rem; color:#fff; text-decoration:underline; text-decoration-color:rgba(0,240,255,0.45);">${p.titolo}</strong>
+                <div style="display:flex; gap:5px; align-items:center;">
+                  ${nFoto > 0 ? `<span class="pill-tag">📷 ${nFoto}</span>` : ""}
+                  <span class="pill-tag">${p.data || "Storico"}</span>
+                </div>
+              </div>
+              <div style="font-size:0.73rem; color:var(--gp-cyan);">${p.luogo || ""} ${p.km ? "· " + p.km : ""}</div>
+              ${p.descrizione ? `<div style="font-size:0.76rem; color:var(--muted); margin-top:3px;">${p.descrizione}</div>` : ""}
+              <div style="font-size:0.7rem; color:var(--gp-cyan); font-weight:800; margin-top:5px;">Tocca per aprire galleria e racconto →</div>
             </div>
-            <div style="font-size:0.73rem; color:var(--gp-cyan);">${p.luogo || ""} ${p.km ? "· " + p.km : ""}</div>
-            ${p.descrizione ? `<div style="font-size:0.76rem; color:var(--muted); margin-top:3px;">${p.descrizione}</div>` : ""}
-          </div>
-        `).join("");
+          `;
+        }).join("");
       }
     }
 
