@@ -36,6 +36,24 @@
       border-color: var(--gp-cyan);
       color: #fff;
     }
+    .partner-actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .attach-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(0, 240, 255, 0.06);
+      border: 1px solid rgba(0, 240, 255, 0.24);
+      font-size: 0.76rem;
+    }
+    .cmd-banner-card {
+      border-color: var(--gp-cyan);
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.12), rgba(10, 15, 24, 0.95));
+    }
   </style>
 </head>
 <body class="map-sport">
@@ -83,6 +101,9 @@
 
     <!-- PIT BOARD AVVISI LAMPO DELLO STAFF -->
     <div id="pitBoardMount"></div>
+
+    <!-- COMANDI / MESSAGGI MIRATI INVIATI DALL'ADMIN -->
+    <div id="adminCommandsMount"></div>
 
     <!-- GUIDA RAPIDA PER METTERE L'APP SULLA HOME -->
     <div id="homeInstallBannerMount"></div>
@@ -142,7 +163,7 @@
       <div class="page-banner">
         <span class="page-rpm-tag num">4ª Marcia · 9.500 RPM · Bacheca &amp; Meteo</span>
         <h1>Sondaggi, Presenze &amp; Meteo</h1>
-        <p>Sondaggio mete (Martedì → Venerdì), uscita della domenica, Venerdì BKLF, Sabato e meteo ora per ora.</p>
+        <p>Sondaggio mete (Martedì → Venerdì), uscita della domenica, Venerdì BKLF, Sabato, eventi periodici e meteo ora per ora.</p>
       </div>
 
       <div id="bachecaPollMount"></div>
@@ -178,8 +199,8 @@
           <div class="item-title">Proponi un Giro ai Rider</div>
           <span class="pill-tag">Paddock</span>
         </div>
-        <p class="item-desc">Suggerisci una meta, data o puntello: lo Staff può trasformarla in uscita ufficiale o in meta del sondaggio.</p>
-        <input id="propTitolo" class="modern-input" type="text" placeholder="Meta proposta (es. Forca d'Acero / Terminio)" />
+        <p class="item-desc">Suggerisci una meta, data o puntello: lo Staff può promuoverla nella raccolta mete o in bacheca.</p>
+        <input id="propTitolo" class="modern-input" type="text" placeholder="Meta proposta (es. Monte Matese / Anicrè Chill)" />
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <input id="propData" class="modern-input" type="text" placeholder="Giorno / Orario" />
           <input id="propLuogo" class="modern-input" type="text" placeholder="Puntello" />
@@ -397,12 +418,13 @@
 
     let weeklyPollState = {
       weekKey: "",
-      votesByUser: {}, // { userIdOrGuestId: metaId }
+      votesByUser: {},
       rsvp: {
         venerdi: { yes: [], no: [] },
         sabato: { yes: [], no: [] },
         domenica: { yes: [], no: [] }
-      }
+      },
+      customEventVotes: {} // { eventKey: { yes: [], no: [] } }
     };
 
     const WEATHER_ZONES = {
@@ -441,10 +463,9 @@
     let moveRaf = null;
     let jitterRaf = null;
 
-    // Chiave settimana ancorata al MARTEDÌ alle 00:00
     function getTuesdayWeekKey(nowDate = new Date()) {
       const d = new Date(nowDate);
-      const day = d.getDay(); // 0=Dom, 1=Lun, 2=Mar, 3=Mer, 4=Gio, 5=Ven, 6=Sab
+      const day = d.getDay();
       const diffToTuesday = (day + 7 - 2) % 7;
       d.setDate(d.getDate() - diffToTuesday);
       d.setHours(0, 0, 0, 0);
@@ -454,10 +475,23 @@
       return `${y}-${m}-${dt}`;
     }
 
-    // Vero se siamo Venerdì (5), Sabato (6) o Domenica (0)
+    function getPeriodKey(resetMode, everyDays) {
+      if (resetMode === "none") return "permanent";
+      if (resetMode === "every_n_days") {
+        const days = Math.max(1, parseInt(everyDays || 7, 10));
+        const epochDay = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
+        return "days_" + Math.floor(epochDay / days);
+      }
+      return getTuesdayWeekKey();
+    }
+
     function isFridayOrWeekend(nowDate = new Date()) {
       const day = nowDate.getDay();
       return day === 5 || day === 6 || day === 0;
+    }
+
+    function getActivePollMete() {
+      return (FGB_DATA.meteDomenicaDefault || []).filter(m => m && m.attivaSondaggio !== false);
     }
 
     function getActorId() {
@@ -485,7 +519,8 @@
             venerdi: { yes: [], no: [] },
             sabato: { yes: [], no: [] },
             domenica: { yes: [], no: [] }
-          }
+          },
+          customEventVotes: {}
         };
       }
       if (!weeklyPollState.rsvp) {
@@ -495,21 +530,23 @@
           domenica: { yes: [], no: [] }
         };
       }
+      if (!weeklyPollState.customEventVotes) {
+        weeklyPollState.customEventVotes = {};
+      }
 
-      const mete = FGB_DATA.meteDomenicaDefault || [];
-      // Rimuove eventuali vecchie uscite auto-generate della settimana precedente
+      const meteAttive = getActivePollMete();
       FGB_DATA.eventiFuturi = (FGB_DATA.eventiFuturi || []).filter(ev => !ev.autoSunday);
 
-      if (mete.length > 0 && isFridayOrWeekend()) {
+      if (meteAttive.length > 0 && isFridayOrWeekend()) {
         const counts = {};
-        mete.forEach(m => { counts[m.id] = 0; });
+        meteAttive.forEach(m => { counts[m.id] = 0; });
         Object.values(weeklyPollState.votesByUser || {}).forEach(mId => {
           if (Object.prototype.hasOwnProperty.call(counts, mId)) counts[mId] += 1;
         });
 
-        let winner = mete[0];
+        let winner = meteAttive[0];
         let maxVotes = -1;
-        mete.forEach(m => {
+        meteAttive.forEach(m => {
           if (counts[m.id] > maxVotes) {
             maxVotes = counts[m.id];
             winner = m;
@@ -521,8 +558,8 @@
           id: "auto_sunday_" + currentWeek,
           autoSunday: true,
           titolo: "Uscita Domenica · " + winner.nome,
-          data: "Domenica · " + (cfg.domenicaDefaultOra || "Ore 08:45"),
-          luogo: winner.ritrovo || "Base F.G.B.",
+          data: "Domenica · " + (cfg.domenicaDefaultOra || "Ore 09:00 · Puntello Domenica"),
+          luogo: winner.ritrovo || (FGB_DATA.appConfig && FGB_DATA.appConfig.ritrovoBase) || "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
           dettagli: winner.dettagli || "Meta scelta dal sondaggio settimanale del gruppo.",
           badge: "Domenica Auto",
           inEvidenza: true,
@@ -732,6 +769,9 @@
         eventiSettimanaliConfig: FGB_DATA.eventiSettimanaliConfig || null,
         weeklyPollState: weeklyPollState || null,
         pitBoard: FGB_DATA.pitBoard || { attivo: false, tipo: "info", titolo: "PIT BOARD", messaggio: "" },
+        appConfig: FGB_DATA.appConfig || null,
+        regolamento: FGB_DATA.regolamento || null,
+        comandiApp: FGB_DATA.comandiApp || [],
         chatRadio: getChatStore()
       };
       try {
@@ -776,8 +816,18 @@
       if (slice) selectSlice(slice);
     }
 
+    function isSectionVisible(viewName) {
+      const vis = (FGB_DATA.appConfig && FGB_DATA.appConfig.sezioniVisibili) || {};
+      return vis[viewName] !== false;
+    }
+
     function selectSlice(el) {
       const name = el.dataset.view;
+
+      if (!isSectionVisible(name)) {
+        alert("Questa sezione è momentaneamente nascosta dallo Staff.");
+        return;
+      }
 
       if (curUser && !isCoreProfileComplete(curUser) && name !== "cruscotto") {
         alert("Completa prima i dati obbligatori del tuo profilo rider (Moto, Soprannome e Nota/Città) per sbloccare l'app!");
@@ -854,7 +904,6 @@
       reader.readAsDataURL(file);
     }
 
-    /* MODALE PROFILO COMPLETO DALL'ICONA UTENTE IN ALTO */
     function openProfileModal() {
       if (!curUser || !curUserKey) {
         openPop("loginPop");
@@ -949,7 +998,6 @@
       renderApp();
     }
 
-    /* SONDAGGIO SETTIMANALE (MARTEDÌ -> VENERDÌ) & PRESENZE VEN / SAB / DOM */
     async function voteSundayMeta(metaId) {
       ensureWeeklyEngine();
       const actor = getActorId();
@@ -976,9 +1024,30 @@
       renderApp();
     }
 
+    async function setCustomEventRsvp(eventIndex, resetMode, everyDays, status) {
+      ensureWeeklyEngine();
+      const actor = getActorId();
+      const label = getActorDisplayName();
+      const period = getPeriodKey(resetMode || "none", everyDays || 7);
+      const bucketKey = `ev_${eventIndex}_${period}`;
+
+      if (!weeklyPollState.customEventVotes[bucketKey]) {
+        weeklyPollState.customEventVotes[bucketKey] = { yes: [], no: [] };
+      }
+      const slot = weeklyPollState.customEventVotes[bucketKey];
+      slot.yes = (slot.yes || []).filter(x => x.id !== actor);
+      slot.no = (slot.no || []).filter(x => x.id !== actor);
+
+      if (status === "yes") slot.yes.push({ id: actor, name: label });
+      if (status === "no") slot.no.push({ id: actor, name: label });
+
+      await pushFullCloudState();
+      renderApp();
+    }
+
     function buildSundayPollHtml() {
       ensureWeeklyEngine();
-      const mete = FGB_DATA.meteDomenicaDefault || [];
+      const mete = getActivePollMete();
       if (!mete.length) {
         return `
           <div class="race-card">
@@ -986,7 +1055,7 @@
               <div class="item-title">Sondaggio Mete Domenica</div>
               <span class="pill-tag">Settimanale</span>
             </div>
-            <p class="item-desc" style="margin:0;">Nessuna meta preimpostata al momento: puoi aggiungerne o modificarne quante vuoi nel portale Admin.</p>
+            <p class="item-desc" style="margin:0;">Nessuna meta attiva per il sondaggio di questa settimana: attivala dalla Raccolta Mete nel portale Admin.</p>
           </div>
         `;
       }
@@ -1012,6 +1081,7 @@
               <span class="pill-tag num">${v} voti (${pct}%)</span>
             </div>
             <div style="font-size:0.72rem; color:var(--muted);">${m.ritrovo || ""}</div>
+            ${m.dettagli ? `<div style="font-size:0.71rem; color:var(--gp-cyan); margin-top:2px;">${m.dettagli}</div>` : ""}
             <div class="vote-bar-track"><div class="vote-bar-fill" style="width:${pct}%;"></div></div>
             ${!closedByFriday
               ? `<button class="${isMine ? "btn-plasma" : "btn-outline-glass"}" style="padding:7px 12px; font-size:0.72rem;" onclick="voteSundayMeta('${m.id}')">${isMine ? "✓ Votata" : "Vota questa meta"}</button>`
@@ -1100,7 +1170,6 @@
       }).join("");
     }
 
-    /* METEO ORA PER ORA INTEGRATO (OPEN-METEO) + LINK RAPIDI 3B METEO / ILMETEO.IT */
     function selectWeatherZone(zoneKey) {
       activeWeatherZone = zoneKey;
       document.querySelectorAll(".zone-tab-btn").forEach(b => b.classList.remove("active"));
@@ -1201,7 +1270,7 @@
       FGB_DATA.proposteMembri.unshift({
         titolo,
         data: data || "Da definire",
-        luogo: luogo || "Puntello da concordare",
+        luogo: luogo || (FGB_DATA.appConfig && FGB_DATA.appConfig.ritrovoBase) || "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
         autore: curUser.nickname || curUser.nome
       });
       document.getElementById("propTitolo").value = "";
@@ -1247,6 +1316,43 @@
       `;
     }
 
+    function renderAdminCommands() {
+      const mount = document.getElementById("adminCommandsMount");
+      if (!mount) return;
+      const cmds = (FGB_DATA.comandiApp || []).filter(c => c && c.attivo !== false);
+      if (!cmds.length) {
+        mount.innerHTML = "";
+        return;
+      }
+      const visibleCmds = cmds.filter(c => {
+        if (!c.target || c.target === "all") return true;
+        if (c.target === "member") return !!curUser;
+        if (c.target === "yellow") return curUser && curSpy === "yellow";
+        if (c.target === "green") return curUser && curSpy === "green";
+        if (c.target === "user" && c.targetUser) {
+          const u = c.targetUser.toLowerCase();
+          return curUserKey === u || (curUser && (curUser.nome || "").toLowerCase().includes(u));
+        }
+        return true;
+      });
+
+      if (!visibleCmds.length) {
+        mount.innerHTML = "";
+        return;
+      }
+
+      mount.innerHTML = visibleCmds.map(c => `
+        <div class="race-card cmd-banner-card">
+          <div class="row-between" style="margin-bottom:3px;">
+            <div class="item-title" style="color:var(--gp-cyan);">${c.titolo || "Messaggio Direzione F.G.B."}</div>
+            <span class="pill-tag">${c.tipoComando || "Messaggio"}</span>
+          </div>
+          <div style="font-size:0.83rem; font-weight:700; color:#fff;">${c.testo || ""}</div>
+          ${c.linkUrl ? `<a href="${c.linkUrl}" target="_blank" rel="noopener" class="pill-social" style="margin-top:8px; display:inline-block;">${c.linkLabel || "Apri Collegamento"}</a>` : ""}
+        </div>
+      `).join("");
+    }
+
     function renderHomePage() {
       ensureWeeklyEngine();
       const heroMount = document.getElementById("homeHeroMount");
@@ -1255,11 +1361,11 @@
       const homeGalMount = document.getElementById("homeGalleryMount");
       const alboMount = document.getElementById("alboOroMount");
 
+      const cfgApp = FGB_DATA.appConfig || {};
       const displayName = curUser
         ? (curUser.nickname ? `${curUser.nome} (${curUser.nickname})` : curUser.nome)
         : "Rider";
 
-      // 5 Spie collegate alle funzioni dell'app
       const sLevelCls = !curUser ? "" : (curSpy === "green" ? "led-green" : (curSpy === "yellow" ? "led-yellow" : "led-red"));
       const sLevelLbl = !curUser ? "Ospite" : (curSpy === "green" ? "100% Verde" : (curSpy === "yellow" ? "Maglia Gialla" : "No Spia"));
 
@@ -1294,16 +1400,17 @@
 
       heroMount.innerHTML = `
         <div class="hero-2030">
-          <span class="hero-kicker num">Fuori Giri Bikers · Digital Cockpit 2030</span>
+          <span class="hero-kicker num">${cfgApp.heroKicker || "Fuori Giri Bikers · Digital Cockpit 2030"}</span>
           <div class="hero-logo-ring">
             <div class="hero-logo-inner">
               <img src="logo-fgb.png" alt="Logo Fuori Giri Bikers" />
             </div>
           </div>
-          <h1 class="hero-welcome">Benvenuto nell'app, <span>${displayName}!</span></h1>
+          <h1 class="hero-welcome">${cfgApp.heroTitlePrefix || "Benvenuto nell'app,"} <span>${displayName}!</span></h1>
           <p class="hero-sub">
-            Quartier generale <strong>Fuori Giri Bikers</strong>: votazioni settimanali, presenze in griglia, meteo ora per ora e passaporto pilota.
+            ${cfgApp.heroSubtitle || "Quartier generale <strong>Fuori Giri Bikers</strong>: votazioni settimanali, presenze in griglia, meteo ora per ora e passaporto pilota."}
           </p>
+          ${cfgApp.ritrovoBase ? `<div style="font-size:0.73rem; color:var(--gp-cyan); font-weight:800; margin-top:6px;">📍 Ritrovo base: ${cfgApp.ritrovoBase}</div>` : ""}
 
           <div class="func-spie-bar">
             <div class="f-spia ${sLevelCls}" onclick="goToProfileTab()"><div class="f-spia-led"></div>${sLevelLbl}</div>
@@ -1622,8 +1729,8 @@
         <div class="race-card" style="border-color: var(--gp-orange);">
           <div class="item-title" style="margin-bottom:6px;">Come Funzionano i 3 Livelli F.G.B.</div>
           <div class="rule-line">• <strong>Nessuna Spia (Vetrina):</strong> vedi partner e benefici in anteprima bloccata.</div>
-          <div class="rule-line">• <strong>Spia Gialla (Maglia):</strong> hai preso la maglia F.G.B. e sblocchi il primo livello di benefici.</div>
-          <div class="rule-line" style="margin-bottom:0;">• <strong>Spia Verde (100%):</strong> soglia raggiunta, tutti i benefici sbloccati.</div>
+          <div class="rule-line">• <strong>Spia Gialla (Maglia):</strong> metà del vantaggio / sconto base riservato a chi ha la maglia F.G.B.</div>
+          <div class="rule-line" style="margin-bottom:0;">• <strong>Spia Verde (100%):</strong> soglia raggiunta, 100% dei benefici partner sbloccati.</div>
         </div>
       `;
     }
@@ -1659,7 +1766,11 @@
           : "";
 
         const socialLinkBtn = (s.socialUrl || "").trim()
-          ? `<a href="${s.socialUrl}" target="_blank" rel="noopener" class="pill-social" style="margin-top:8px; display:inline-block;">Profilo Social / Pagina</a>`
+          ? `<a href="${s.socialUrl}" target="_blank" rel="noopener" class="pill-social">Instagram / Pagina</a>`
+          : "";
+
+        const contactBadge = (s.contatto || "").trim()
+          ? `<span class="pill-tag">Contatto: ${s.contatto}</span>`
           : "";
 
         mount.innerHTML += `
@@ -1674,7 +1785,7 @@
             </div>
             <p class="item-desc">${s.descrizione}</p>
             <div class="perk-box">${rows}</div>
-            ${socialLinkBtn}
+            ${(socialLinkBtn || contactBadge) ? `<div class="partner-actions-row">${socialLinkBtn}${contactBadge}</div>` : ""}
           </div>
         `;
       });
@@ -1719,8 +1830,52 @@
       const allEvents = FGB_DATA.eventiFuturi || [];
       const featured = allEvents.find(e => e.inEvidenza);
       const others = allEvents.filter(e => e !== featured);
+      const actor = getActorId();
+
+      const buildAttachmentsHtml = (ev) => {
+        let out = "";
+        if (ev.fotoUrl) {
+          out += `<img src="${ev.fotoUrl}" alt="${ev.titolo}" class="partner-hero-img" style="margin-top:8px;" onclick="openLightbox('${ev.fotoUrl.replace(/'/g, "\\'")}', '${(ev.titolo || "").replace(/'/g, "\\'")}', '${(ev.luogo || "").replace(/'/g, "\\'")}')" />`;
+        }
+        if (ev.linkUrl || ev.fileDataUrl) {
+          const linkBtn = ev.linkUrl
+            ? `<a href="${ev.linkUrl}" target="_blank" rel="noopener" class="pill-social" style="display:inline-block;">${ev.linkLabel || "Apri Collegamento"}</a>`
+            : "";
+          const fileBtn = ev.fileDataUrl
+            ? `<a href="${ev.fileDataUrl}" download="${ev.fileName || "allegato-fgb"}" class="pill-tag" style="display:inline-block; text-decoration:none;">📎 Scarica File: ${ev.fileName || "Allegato"}</a>`
+            : "";
+          out += `<div class="attach-box"><div class="partner-actions-row" style="margin-top:0;">${linkBtn}${fileBtn}</div></div>`;
+        }
+        return out;
+      };
+
+      const buildEventRsvpHtml = (ev, idx) => {
+        if (!ev.abilitaVoto) return "";
+        const period = getPeriodKey(ev.resetMode || "none", ev.resetEveryDays || 7);
+        const bucketKey = `ev_${idx}_${period}`;
+        const r = (weeklyPollState.customEventVotes && weeklyPollState.customEventVotes[bucketKey]) || { yes: [], no: [] };
+        const mySt = r.yes.some(x => x.id === actor) ? "yes" : (r.no.some(x => x.id === actor) ? "no" : "");
+        const yesNames = (r.yes || []).map(x => x.name).join(", ") || "Nessuno ancora";
+        const resetTxt = ev.resetMode === "every_n_days"
+          ? `Reset ogni ${ev.resetEveryDays || 7} gg`
+          : (ev.resetMode === "none" ? "Nessun reset" : "Reset settimanale (Mar)");
+        return `
+          <div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--line);">
+            <div class="row-between" style="margin-bottom:4px;">
+              <span style="font-size:0.7rem; color:var(--gp-cyan); font-weight:800;">${resetTxt}</span>
+              <span class="pill-tag num">✓ ${(r.yes || []).length} · ✕ ${(r.no || []).length}</span>
+            </div>
+            <div style="font-size:0.72rem; color:var(--spia-green); font-weight:700;">Ci saranno: ${yesNames}</div>
+            <div class="grid-rsvp-btns">
+              <button class="${mySt === "yes" ? "btn-plasma" : "btn-outline-glass"}" style="padding:7px;" onclick="setCustomEventRsvp(${idx}, '${ev.resetMode || "none"}', ${ev.resetEveryDays || 7}, 'yes')">✓ Ci sarò</button>
+              <button class="${mySt === "no" ? "btn-plasma" : "btn-outline-glass"}" style="padding:7px;" onclick="setCustomEventRsvp(${idx}, '${ev.resetMode || "none"}', ${ev.resetEveryDays || 7}, 'no')">✕ Non ci sarò</button>
+            </div>
+          </div>
+        `;
+      };
 
       if (featured) {
+        const featIdx = allEvents.indexOf(featured);
         featMount.innerHTML = `
           <div class="race-card" style="border-color: var(--gp-orange); background: linear-gradient(135deg, rgba(255,106,0,0.18), rgba(12,16,26,0.96));">
             <div class="row-between">
@@ -1730,6 +1885,8 @@
             <div class="num" style="font-size:0.8rem; color:var(--gp-cyan); font-weight:800; margin-bottom:4px;">${featured.data} · ${featured.luogo}</div>
             ${featured.isoDate ? `<div id="featuredCountdownBox" data-target="${featured.isoDate}"></div>` : ""}
             <p class="item-desc" style="margin-bottom:0;">${featured.dettagli || ""}</p>
+            ${buildAttachmentsHtml(featured)}
+            ${buildEventRsvpHtml(featured, featIdx)}
           </div>
         `;
         updateCountdownBoxes();
@@ -1740,16 +1897,21 @@
         if (countdownTimerId) clearInterval(countdownTimerId);
       }
 
-      evMount.innerHTML = others.map(e => `
-        <div class="race-card">
-          <div class="row-between">
-            <div class="item-title">${e.titolo}</div>
-            <span class="pill-tag">${e.badge || "Ufficiale"}</span>
+      evMount.innerHTML = others.map((e) => {
+        const realIdx = allEvents.indexOf(e);
+        return `
+          <div class="race-card">
+            <div class="row-between">
+              <div class="item-title">${e.titolo}</div>
+              <span class="pill-tag">${e.badge || "Ufficiale"}</span>
+            </div>
+            <div class="num" style="font-size:0.78rem; color:var(--gp-cyan); font-weight:700; margin-bottom:6px;">${e.data} · ${e.luogo}</div>
+            <p class="item-desc" style="margin-bottom:0;">${e.dettagli || ""}</p>
+            ${buildAttachmentsHtml(e)}
+            ${buildEventRsvpHtml(e, realIdx)}
           </div>
-          <div class="num" style="font-size:0.78rem; color:var(--gp-cyan); font-weight:700; margin-bottom:6px;">${e.data} · ${e.luogo}</div>
-          <p class="item-desc" style="margin-bottom:0;">${e.dettagli || ""}</p>
-        </div>
-      `).join("");
+        `;
+      }).join("");
 
       renderProposals();
     }
@@ -1877,6 +2039,13 @@
       renderApp();
     }
 
+    function applySectionVisibility() {
+      document.querySelectorAll(".slice-seg").forEach(seg => {
+        const v = seg.dataset.view;
+        seg.style.opacity = isSectionVisible(v) ? "1" : "0.28";
+      });
+    }
+
     function renderApp() {
       curUserKey = null;
       curUser = null;
@@ -1904,7 +2073,9 @@
         `;
       }
 
+      applySectionVisibility();
       renderPitBoard();
+      renderAdminCommands();
       renderHomeInstallBanner();
       renderGlobalPhotoAlert();
       renderHomePage();
@@ -1923,7 +2094,6 @@
 
     function applyCloudPayload(data) {
       if (!data) return;
-      // Preserva sempre i membri esistenti unendoli senza perdere registrazioni/approvazioni
       if (data.membri && typeof data.membri === "object") {
         FGB_DATA.membri = { ...(FGB_DATA.membri || {}), ...data.membri };
       }
@@ -1938,6 +2108,9 @@
       if (Array.isArray(data.meteDomenicaDefault)) FGB_DATA.meteDomenicaDefault = data.meteDomenicaDefault;
       if (data.eventiSettimanaliConfig) FGB_DATA.eventiSettimanaliConfig = data.eventiSettimanaliConfig;
       if (data.pitBoard) FGB_DATA.pitBoard = data.pitBoard;
+      if (data.appConfig) FGB_DATA.appConfig = { ...(FGB_DATA.appConfig || {}), ...data.appConfig };
+      if (Array.isArray(data.regolamento) && data.regolamento.length) FGB_DATA.regolamento = data.regolamento;
+      if (Array.isArray(data.comandiApp)) FGB_DATA.comandiApp = data.comandiApp;
       if (data.weeklyPollState) weeklyPollState = data.weeklyPollState;
       if (Array.isArray(data.chatRadio)) {
         cloudChatList = data.chatRadio;
