@@ -2,7 +2,7 @@ const FGB_CONFIG = {
   appName: "Fuori Giri Bikers",
   whatsappNumero: "393514772936",
   instagramUrl: "https://www.instagram.com/fuori.giri.bikers/",
-  adminPassword: "fgb-admin-2026",
+  adminPassword: "22072009nina",
   firebase: {
     apiKey: "AIzaSyC48w58LvfB7GX4W2_PbIYW_58AtWJXx6U",
     authDomain: "fuori-giri-bikers.firebaseapp.com",
