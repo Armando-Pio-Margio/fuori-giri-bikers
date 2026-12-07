@@ -1,4 +1,4 @@
-/* style.css — F.G.B. COCKPIT 2030 UI (MotoGP / F1 Telemetry Edition · v7) */
+/* style.css — F.G.B. COCKPIT v10 UI (MotoGP / F1 Telemetry Edition) */
 :root {
   --bg: #030509;
   --panel: rgba(11, 16, 26, 0.74);
@@ -115,7 +115,7 @@ body::before {
   letter-spacing: 0.03em;
 }
 
-/* TOP NAV GLASS 2030 CON ICONA PROFILO UTENTE */
+/* TOP NAV GLASS */
 .top-nav {
   position: sticky;
   top: 0;
@@ -196,7 +196,6 @@ body::before {
   cursor: pointer;
 }
 
-/* ICONA UTENTE IN ALTO (APRE SCHEDA PROFILO COMPLETA) */
 .user-icon-btn {
   width: 34px;
   height: 34px;
@@ -232,6 +231,9 @@ body::before {
   letter-spacing: 0.04em;
   cursor: pointer;
   box-shadow: 0 4px 16px var(--map-glow);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
 }
 
 /* BARRA MAPPA MOTORE RAPIDA (ROAD / SPORT / RACE) */
@@ -277,7 +279,7 @@ body::before {
   z-index: 10;
   max-width: 760px;
   margin: 0 auto;
-  padding: 12px 14px 225px;
+  padding: 12px 14px 235px;
 }
 
 .page-view {
@@ -294,7 +296,7 @@ body::before {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* HERO 2030 IN HOME */
+/* HERO IN HOME */
 .hero-2030 {
   position: relative;
   border-radius: 24px;
@@ -382,11 +384,10 @@ body::before {
 .hero-sub {
   font-size: 0.82rem;
   color: var(--muted);
-  max-width: 500px;
+  max-width: 520px;
   margin: 0 auto 12px;
 }
 
-/* DATI GRUPPO IN HOME */
 .group-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -417,7 +418,7 @@ body::before {
   text-transform: uppercase;
 }
 
-/* SPIE CRUSCOTTO COLLEGATE ALLE FUNZIONI DELL'APP */
+/* SPIE CRUSCOTTO */
 .func-spie-bar {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -517,7 +518,7 @@ body::before {
 }
 
 .rule-title {
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   color: var(--gp-cyan);
 }
 
@@ -618,7 +619,7 @@ body::before {
   margin-bottom: 4px;
 }
 
-/* SONDAGGI SETTIMANALI & PRESENZE IN GRIGLIA */
+/* SONDAGGI & LISTE */
 .vote-option-row {
   padding: 10px 12px;
   border-radius: 13px;
@@ -648,30 +649,7 @@ body::before {
   transition: width 0.3s ease;
 }
 
-.grid-rsvp-btns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-/* METEO ORA PER ORA INTEGRATO */
-.hourly-strip {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin: 8px 0 10px;
-}
-
-.hour-chip {
-  background: rgba(0, 0, 0, 0.48);
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  padding: 8px 4px;
-  text-align: center;
-}
-
-/* LICENZA PILOTA OLOGRAFICA 3D */
+/* LICENZA PILOTA OLOGRAFICA */
 .holo-license {
   position: relative;
   border-radius: 22px;
@@ -839,17 +817,7 @@ body::before {
   gap: 8px;
 }
 
-.check-anim {
-  animation: podPulse 0.32s ease;
-}
-
-@keyframes podPulse {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.015); }
-  100% { transform: scale(1); }
-}
-
-/* MEDAGLIE & MIO BOX */
+/* MEDAGLIE */
 .medals-row {
   display: flex;
   flex-wrap: wrap;
@@ -879,26 +847,6 @@ body::before {
   display: flex;
   align-items: center;
   gap: 9px;
-}
-
-.partner-hero-img {
-  width: 100%;
-  height: 155px;
-  object-fit: cover;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  margin-bottom: 10px;
-  display: block;
-  cursor: zoom-in;
-}
-
-.partner-logo-sm {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 1px solid var(--line-hi);
-  flex-shrink: 0;
 }
 
 .perk-box {
@@ -949,33 +897,6 @@ body::before {
   margin: 4px 0 6px;
 }
 
-.member-jersey-img {
-  width: 100%;
-  height: 150px;
-  object-fit: cover;
-  border-radius: 12px;
-  margin-bottom: 8px;
-  display: block;
-  border: 1px solid var(--line);
-  cursor: zoom-in;
-}
-
-.member-jersey-placeholder {
-  width: 100%;
-  height: 105px;
-  border-radius: 12px;
-  margin-bottom: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: var(--muted);
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px dashed var(--line-hi);
-}
-
 .gallery-card img {
   width: 100%;
   height: 155px;
@@ -985,48 +906,6 @@ body::before {
 }
 
 .gallery-meta { padding: 10px 12px; }
-
-.spec-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 6px 0;
-}
-
-.spec-pill {
-  font-size: 0.64rem;
-  font-weight: 800;
-  padding: 3px 7px;
-  border-radius: 6px;
-  background: rgba(0, 240, 255, 0.09);
-  border: 1px solid rgba(0, 240, 255, 0.25);
-  color: var(--gp-cyan);
-}
-
-/* COUNTDOWN */
-.countdown-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin: 10px 0;
-}
-
-.cd-box {
-  background: rgba(0, 0, 0, 0.58);
-  border: 1px solid rgba(255, 106, 0, 0.45);
-  border-radius: 12px;
-  padding: 8px 4px;
-  text-align: center;
-}
-
-.cd-num { font-size: 1.12rem; font-weight: 900; color: #fff; display: block; }
-.cd-lbl { font-size: 0.58rem; font-weight: 800; text-transform: uppercase; color: var(--gp-orange); }
-
-/* TEAM RADIO */
-.msg-bubble { padding: 9px 12px; border-radius: 12px; font-size: 0.81rem; }
-.msg-staff { background: rgba(255, 85, 0, 0.14); border: 1px solid rgba(255, 85, 0, 0.35); }
-.msg-user { background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); }
-.msg-meta { font-size: 0.65rem; font-weight: 800; color: var(--gp-cyan); margin-bottom: 2px; }
 
 /* POPUP / LIGHTBOX */
 .pop-backdrop {
@@ -1063,8 +942,6 @@ body::before {
   margin-bottom: 12px;
 }
 
-.pop-title { font-size: 1rem; font-weight: 900; }
-
 .pop-x {
   width: 30px;
   height: 30px;
@@ -1075,7 +952,9 @@ body::before {
   cursor: pointer;
 }
 
-/* CONTAGIRI 2030 + SHIFT-LIGHT BAR 8 LED + LOGO AL CENTRO */
+/* ============================================================================
+   DOCK CONTAGIRI + SHIFT LIGHTS + LOGO AL CENTRO (PULITO, NO SOVRAPPOSIZIONI)
+   ============================================================================ */
 .semi-dock {
   position: fixed;
   bottom: 0;
@@ -1086,8 +965,8 @@ body::before {
   flex-direction: column;
   align-items: center;
   pointer-events: none;
-  padding: 0 6px;
-  background: linear-gradient(to top, rgba(3, 5, 9, 0.99) 62%, rgba(3, 5, 9, 0));
+  padding: 0 6px 4px;
+  background: linear-gradient(to top, rgba(3, 5, 9, 0.99) 64%, rgba(3, 5, 9, 0));
 }
 
 .shift-lights-bar {
@@ -1095,7 +974,7 @@ body::before {
   gap: 7px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(10, 14, 24, 0.9);
+  background: rgba(10, 14, 24, 0.92);
   border: 1px solid var(--line);
   margin-bottom: 2px;
   pointer-events: auto;
@@ -1126,7 +1005,7 @@ body::before {
 .semi-stage {
   position: relative;
   width: 356px;
-  height: 174px;
+  height: 176px;
   pointer-events: auto;
 }
 
@@ -1137,39 +1016,39 @@ body::before {
 }
 
 .slice-seg { cursor: pointer; }
-.slice-seg path { opacity: 0.42; transition: opacity 0.2s ease, filter 0.2s ease; }
-.slice-seg.active path { opacity: 0.95; filter: drop-shadow(0 0 10px var(--map-glow)); }
+.slice-seg path { opacity: 0.48; transition: opacity 0.2s ease, filter 0.2s ease; }
+.slice-seg.active path { opacity: 0.96; filter: drop-shadow(0 0 10px var(--map-glow)); }
 
 .slice-label {
-  fill: #9fb0cc;
-  font-size: 8.5px;
+  fill: #b8c7e0;
+  font-size: 7.5px;
   font-weight: 900;
   text-anchor: middle;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   pointer-events: none;
+  paint-order: stroke;
+  stroke: rgba(3, 5, 9, 0.9);
+  stroke-width: 2.4px;
 }
 .slice-label.active { fill: #ffffff; }
 
-#semiNeedle { transform-origin: 178px 162px; }
-
-.rpm-flash { animation: redlinePulse 0.32s infinite alternate; }
-@keyframes redlinePulse {
-  from { filter: drop-shadow(0 0 4px #ff1e1e); }
-  to { filter: drop-shadow(0 0 15px #ff1e1e); }
+#semiNeedle {
+  transform-origin: 178px 164px;
+  pointer-events: none;
 }
 
 /* LOGO F.G.B. AL CENTRO ACCERCHIATO DAL CONTAGIRI */
 .semi-logo-hub {
   position: absolute;
   left: 50%;
-  bottom: 8px;
+  bottom: 6px;
   transform: translateX(-50%);
-  width: 102px;
-  height: 102px;
+  width: 96px;
+  height: 96px;
   border-radius: 50%;
   padding: 4px;
-  background: radial-gradient(circle, var(--map-glow), rgba(8, 11, 18, 0.97) 72%);
-  border: 2px solid rgba(255, 255, 255, 0.22);
+  background: radial-gradient(circle, var(--map-glow), rgba(8, 11, 18, 0.98) 72%);
+  border: 2px solid rgba(255, 255, 255, 0.24);
   box-shadow: 0 0 26px var(--map-glow), inset 0 0 12px rgba(0, 0, 0, 0.85);
   display: flex;
   flex-direction: column;
@@ -1179,11 +1058,11 @@ body::before {
 }
 
 .semi-logo-circle {
-  width: 80px;
-  height: 80px;
+  width: 74px;
+  height: 74px;
   border-radius: 50%;
   overflow: hidden;
-  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
   background: #070a10;
 }
 
@@ -1196,21 +1075,21 @@ body::before {
 
 .semi-hud-pill {
   position: absolute;
-  bottom: -4px;
+  bottom: -5px;
   background: #080c14;
   border: 1px solid var(--map-accent);
   color: #fff;
-  font-size: 0.61rem;
+  font-size: 0.6rem;
   font-weight: 900;
   padding: 2px 8px;
   border-radius: 999px;
   white-space: nowrap;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.85);
 }
 
 .gear-punch { animation: gearPop 0.22s ease; }
 @keyframes gearPop {
-  0% { transform: scale(1.25); }
+  0% { transform: scale(1.22); }
   100% { transform: scale(1); }
 }
 
