@@ -20,7 +20,7 @@
         #05080f;
       min-height: 100vh;
     }
-    .admin-wrap { max-width: 980px; margin: 0 auto; padding: 14px 14px 90px; }
+    .admin-wrap { max-width: 980px; margin: 0 auto; padding: 14px 14px 40px; }
     .admin-top {
       display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
       background: var(--hub-card); border: 1px solid var(--hub-border); border-radius: 18px;
@@ -98,6 +98,19 @@
       display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--text);
       padding: 6px 0; cursor: pointer;
     }
+    .fgb-admin-footer {
+      margin-top: 20px;
+      padding: 14px 12px;
+      border-radius: 16px;
+      border: 1px solid var(--hub-border);
+      background: var(--hub-card);
+      text-align: center;
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .fgb-admin-footer strong { color: #fff; }
+    .fgb-admin-footer .ver-line { color: var(--gp-cyan); font-weight: 800; margin-top: 3px; }
   </style>
 </head>
 <body class="admin-cockpit">
@@ -112,6 +125,9 @@
     <button class="btn-plasma" style="width:100%;" onclick="unlockAdmin()">Entra nel Pannello Admin</button>
     <p id="gateErr" style="color:#ff6b66; font-size:0.8rem; margin-top:8px; display:none;">Password errata.</p>
     <a href="index.html" class="back-link">← Torna all'app pubblica</a>
+    <div style="margin-top:14px; font-size:0.7rem; color:var(--muted); text-align:center;">
+      App creata e sviluppata da <strong style="color:#fff;">Armando Pio Margio</strong> · v2.4 (07/12/2026)
+    </div>
   </div>
 
   <div id="panelBox" class="admin-wrap" style="display:none;">
@@ -686,6 +702,12 @@
         </div>
       </div>
     </section>
+
+    <!-- FOOTER CREDITI & VERSIONE ADMIN -->
+    <footer class="fgb-admin-footer">
+      <div>App e Pannello Admin creati e sviluppati da <strong>Armando Pio Margio</strong> · Founder <strong>Fuori Giri Bikers</strong></div>
+      <div class="ver-line num" id="adminBuildFooter">F.G.B. Admin Cockpit · v2.4 · Aggiornato il 07/12/2026</div>
+    </footer>
   </div>
 
   <!-- Firebase SDK (compat) -->
@@ -697,6 +719,11 @@
   <script src="firebase-sync.js"></script>
 
   <script>
+    const ADMIN_BUILD_INFO = {
+      version: "v2.4",
+      updatedAt: "07/12/2026"
+    };
+
     const ADMIN_PASS = (typeof FGB_CONFIG !== "undefined" && FGB_CONFIG.adminPassword)
       ? FGB_CONFIG.adminPassword
       : "fgbadmin2026";
@@ -778,6 +805,13 @@
       return merged;
     }
 
+    function updateAdminFooterTimestamp(isoStr) {
+      const el = document.getElementById("adminBuildFooter");
+      if (!el) return;
+      const syncTxt = isoStr ? new Date(isoStr).toLocaleString("it-IT") : ADMIN_BUILD_INFO.updatedAt;
+      el.textContent = `F.G.B. Admin Cockpit · ${ADMIN_BUILD_INFO.version} · Build ${ADMIN_BUILD_INFO.updatedAt} · Cloud Sync: ${syncTxt}`;
+    }
+
     function setSyncBadge(cls, text) {
       const el = document.getElementById("cloudSyncBadge");
       if (!el) return;
@@ -816,6 +850,7 @@
         const ok = await window.FGB_CLOUD.pushState(state);
         if (ok) {
           setSyncBadge("ok", "Cloud: sincronizzato");
+          updateAdminFooterTimestamp(new Date().toISOString());
         } else {
           setSyncBadge("err", "Cloud: errore salvataggio");
         }
@@ -841,6 +876,7 @@
           localStorage.setItem("fgb_team_radio", JSON.stringify(state.chatRadio));
         }
         setSyncBadge("ok", "Cloud: aggiornato");
+        updateAdminFooterTimestamp(remote.updatedAt);
         renderAllAdmin();
       } else {
         setSyncBadge("ok", "Cloud: nessun dato remoto ancora");
@@ -861,6 +897,7 @@
             if (!live) return;
             state = normalizeState(live);
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            updateAdminFooterTimestamp(live.updatedAt);
             renderAllAdmin();
             setSyncBadge("ok", "Cloud: live");
           });
