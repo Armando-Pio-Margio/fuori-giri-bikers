@@ -1,94 +1,91 @@
-// firebase-sync.js — Sincronizzazione Cloud Firestore in tempo reale per F.G.B. 2030 (v7)
-(function () {
-  const DOC_COLLECTION = "fgb_app";
-  const DOC_ID = "main_state";
-  let db = null;
-  let initialized = false;
+/* ============================================================================
+   FGB COCKPIT v7 - SINCRONIZZAZIONE FIRESTORE PROTETTA (NO DATA WIPE)
+   ============================================================================ */
 
-  function initDb() {
-    if (initialized) return db;
-    initialized = true;
+(function () {
+  const FGB_DOC_PATH = ["fgb_cockpit_v7", "main_state"];
+
+  function getFirestoreInstance() {
     try {
-      if (typeof firebase === "undefined" || typeof FGB_CONFIG === "undefined" || !FGB_CONFIG.firebase) {
-        console.warn("Firebase SDK o FGB_CONFIG non trovati: uso modalità locale.");
-        return null;
+      if (typeof firebase !== "undefined" && firebase.apps && firebase.apps.length > 0 && typeof firebase.firestore === "function") {
+        return firebase.firestore();
       }
-      if (!firebase.apps.length) {
-        firebase.initializeApp(FGB_CONFIG.firebase);
+    } catch (e) {
+      console.warn("Firestore non disponibile:", e);
+    }
+    return null;
+  }
+
+  // Evita che un payload remoto vuoto o incompleto cancelli dati già presenti
+  function protectAgainstEmptyOverwrite(localData, remoteData) {
+    const safeLocal = mergeWithDefaults(localData);
+    const safeRemote = mergeWithDefaults(remoteData);
+
+    const arrayKeys = [
+      "photographersRadar",
+      "motorsportFeed",
+      "boardDestinations",
+      "alboEvents",
+      "pendingRidePhotos",
+      "partners",
+      "rulesList",
+      "polls"
+    ];
+
+    arrayKeys.forEach((key) => {
+      if ((!safeRemote[key] || safeRemote[key].length === 0) && safeLocal[key] && safeLocal[key].length > 0) {
+        safeRemote[key] = safeLocal[key];
       }
-      db = firebase.firestore();
-      return db;
+    });
+
+    if (!safeRemote.riderProfile?.name && safeLocal.riderProfile?.name) {
+      safeRemote.riderProfile = safeLocal.riderProfile;
+    }
+
+    return safeRemote;
+  }
+
+  async function pullFromCloud(currentLocalData) {
+    const db = getFirestoreInstance();
+    const baseLocal = mergeWithDefaults(currentLocalData || loadLocalAppData());
+    if (!db) return baseLocal;
+
+    try {
+      const snap = await db.collection(FGB_DOC_PATH[0]).doc(FGB_DOC_PATH[1]).get();
+      if (!snap.exists) {
+        return baseLocal;
+      }
+      const remoteRaw = snap.data();
+      const merged = protectAgainstEmptyOverwrite(baseLocal, remoteRaw);
+      saveLocalAppData(merged);
+      return merged;
     } catch (err) {
-      console.error("Errore init Firebase:", err);
-      return null;
+      console.warn("Pull Firestore fallito, mantengo dati locali:", err);
+      return baseLocal;
     }
   }
 
-  window.FGB_CLOUD = {
-    isReady: function () {
-      return !!initDb();
-    },
+  async function pushToCloud(dataToPush) {
+    const cleanData = mergeWithDefaults(dataToPush);
+    cleanData.meta.updatedAt = new Date().toISOString();
+    saveLocalAppData(cleanData);
 
-    pullState: async function () {
-      const database = initDb();
-      if (!database) return null;
-      try {
-        const snap = await database.collection(DOC_COLLECTION).doc(DOC_ID).get();
-        if (snap.exists) {
-          return snap.data();
-        }
-        return null;
-      } catch (err) {
-        console.error("Errore lettura Firestore:", err);
-        return null;
-      }
-    },
-
-    listenState: function (onDataCallback) {
-      const database = initDb();
-      if (!database) return null;
-      return database.collection(DOC_COLLECTION).doc(DOC_ID).onSnapshot(
-        (snap) => {
-          if (snap.exists && typeof onDataCallback === "function") {
-            onDataCallback(snap.data());
-          }
-        },
-        (err) => console.error("Errore listener Firestore:", err)
-      );
-    },
-
-    pushState: async function (payload) {
-      const database = initDb();
-      if (!database) return false;
-      try {
-        await database.collection(DOC_COLLECTION).doc(DOC_ID).set({
-          dataVersion: payload.dataVersion || "v7",
-          membri: payload.membri || {},
-          pendingMembers: payload.pendingMembers || {},
-          sponsor: payload.sponsor || [],
-          eventiFuturi: payload.eventiFuturi || [],
-          proposteMembri: payload.proposteMembri || [],
-          galleryMomenti: payload.galleryMomenti || [],
-          eventiPassati: payload.eventiPassati || [],
-          pendingRidePhotos: payload.pendingRidePhotos || [],
-          meteDomenicaDefault: payload.meteDomenicaDefault || [],
-          eventiSettimanaliConfig: payload.eventiSettimanaliConfig || null,
-          weeklyPollState: payload.weeklyPollState || null,
-          pitBoard: payload.pitBoard || { attivo: false, tipo: "info", titolo: "PIT BOARD", messaggio: "" },
-          appConfig: payload.appConfig || null,
-          regolamento: payload.regolamento || null,
-          comandiApp: payload.comandiApp || [],
-          raduniOps: payload.raduniOps || null,
-          photographersRadar: payload.photographersRadar || [],
-          motorsportFeed: payload.motorsportFeed || [],
-          chatRadio: payload.chatRadio || [],
-          updatedAt: new Date().toISOString()
-        });
-        return true;
-      } catch (err) {
-        console.error("Errore scrittura Firestore:", err);
-        return false;
-      }
+    const db = getFirestoreInstance();
+    if (!db) {
+      return { ok: true, mode: "local_only" };
     }
+
+    try {
+      await db.collection(FGB_DOC_PATH[0]).doc(FGB_DOC_PATH[1]).set(cleanData, { merge: true });
+      return { ok: true, mode: "firestore" };
+    } catch (err) {
+      console.warn("Push Firestore fallito, salvato in locale:", err);
+      return { ok: false, mode: "local_fallback", error: err };
+    }
+  }
+
+  window.FGBSync = {
+    pullFromCloud,
+    pushToCloud
   };
 })();
