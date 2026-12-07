@@ -28,10 +28,8 @@
 
   function normalizeRemoteData(raw) {
     if (!raw || typeof raw !== "object") return null;
-
     const out = { ...raw };
 
-    // Compatibilità se in Firestore esistono vecchi campi o campi parziali
     if (!out.weeklyRsvp && raw.rsvp && typeof raw.rsvp === "object") {
       const days = ["venerdi", "sabato", "domenica"];
       const mapped = {};
