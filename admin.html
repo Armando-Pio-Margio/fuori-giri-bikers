@@ -88,6 +88,13 @@
       color: var(--spia-green);
       background: rgba(0, 230, 118, 0.1);
     }
+    .block-builder-box {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px dashed rgba(0, 240, 255, 0.35);
+      background: rgba(0, 240, 255, 0.04);
+      margin-bottom: 10px;
+    }
     .fgb-admin-footer {
       margin-top: 20px;
       padding: 14px 12px;
@@ -133,7 +140,7 @@
       <div class="row-between" style="gap:8px; flex-wrap:wrap;">
         <div>
           <div class="item-title" style="color:var(--gp-cyan);">Pannello Controllo Fuori Giri Bikers · v3</div>
-          <div class="item-desc" style="margin:2px 0 0;">Gestione membri, routine settimanale, gallery, partner/albo d'oro, raduni e versione app.</div>
+          <div class="item-desc" style="margin:2px 0 0;">Gestione membri, routine settimanale, gallery, partner/albo d'oro con articoli misti foto+testo e raduni.</div>
         </div>
         <span class="sync-status-pill num" id="cloudSyncBadge">Firestore: In attesa...</span>
       </div>
@@ -154,7 +161,7 @@
         <button class="admin-tab-btn active" data-panel="panel-membri" onclick="switchAdminTab(this)">Membri</button>
         <button class="admin-tab-btn" data-panel="panel-eventi" onclick="switchAdminTab(this)">Mete &amp; Eventi</button>
         <button class="admin-tab-btn" data-panel="panel-routine" onclick="switchAdminTab(this)">Routine &amp; Gal</button>
-        <button class="admin-tab-btn" data-panel="panel-partner" onclick="switchAdminTab(this)">Partner &amp; Albo</button>
+        <button class="admin-tab-btn" data-panel="panel-partner" onclick="switchAdminTab(this)">Albo &amp; Partner</button>
         <button class="admin-tab-btn" data-panel="panel-raduni" onclick="switchAdminTab(this)">Raduni Ops</button>
         <button class="admin-tab-btn" data-panel="panel-sistema" onclick="switchAdminTab(this)">Pit &amp; Versione</button>
       </div>
@@ -295,8 +302,54 @@
         </div>
       </div>
 
-      <!-- TAB 4: PARTNER & ALBO D'ORO -->
+      <!-- TAB 4: ALBO D'ORO (EVENTI PASSATI) & PARTNER -->
       <div id="panel-partner" class="admin-panel">
+        <div class="race-card" style="border-color: var(--gp-cyan);">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title" id="alboFormTitle" style="color:var(--gp-cyan);">Albo d'Oro · Eventi Passati &amp; Raduni (Notizia + Foto Miste)</div>
+            <span class="pill-tag">Home &amp; Storico</span>
+          </div>
+          <p class="item-desc">Inserisci qui gli eventi passati (es. <strong>Raduno alla BKLF di Giugno</strong>). Nella Home comparirà la scheda con titolo e info principali; cliccandoci si aprirà la notizia completa con testo e foto miste.</p>
+
+          <div class="grid-3">
+            <input id="alboTitolo" class="modern-input" type="text" placeholder="Titolo (es. Raduno BKLF Academy)" />
+            <input id="alboData" class="modern-input" type="text" placeholder="Data (es. 07 Giugno 2026)" />
+            <input id="alboLuogo" class="modern-input" type="text" placeholder="Luogo / Info (es. Lago Patria · 150+ Mezzi)" />
+          </div>
+
+          <label class="field-lbl">Foto di Copertina Principale (Carica file o incolla URL)</label>
+          <div class="grid-2">
+            <input id="alboCoverFile" class="modern-input" type="file" accept="image/*" onchange="handleAdminImageUpload(this, 'alboCoverUrl', 'alboCoverPreview')" />
+            <input id="alboCoverUrl" class="modern-input" type="text" placeholder="URL foto copertina (opzionale se carichi file)" />
+          </div>
+          <img id="alboCoverPreview" src="" alt="Anteprima copertina" style="display:none; width:100%; max-height:170px; object-fit:cover; border-radius:12px; margin-bottom:10px;" />
+
+          <label class="field-lbl">Anteprima / Introduzione Breve (visibile subito nella card della Home)</label>
+          <textarea id="alboIntro" class="modern-input" rows="2" placeholder="Breve descrizione introduttiva visibile nella card..."></textarea>
+
+          <div class="block-builder-box">
+            <div class="row-between" style="margin-bottom:6px;">
+              <strong style="font-size:0.78rem; color:var(--gp-cyan);">Contenuto Notizia in Sovrimpressione (Blocchi Misti Testo + Foto)</strong>
+              <span class="pill-tag num" id="alboBlocksCount">0 blocchi</span>
+            </div>
+            <p class="item-desc" style="font-size:0.72rem; margin-bottom:8px;">Aggiungi paragrafi di racconto e foto nell'ordine che preferisci: verranno mostrati alternati o in sequenza quando l'utente apre l'evento.</p>
+
+            <div class="grid-2" style="margin-bottom:6px;">
+              <button type="button" class="btn-outline-glass" style="padding:7px; font-size:0.74rem;" onclick="addAlboContentBlock('text')">+ Aggiungi Blocco Testo</button>
+              <button type="button" class="btn-outline-glass" style="padding:7px; font-size:0.74rem; border-color:var(--gp-cyan); color:var(--gp-cyan);" onclick="addAlboContentBlock('photo')">+ Aggiungi Blocco Foto + Didascalia</button>
+            </div>
+
+            <div id="alboBlocksEditorMount"></div>
+          </div>
+
+          <div style="display:flex; gap:8px;">
+            <button class="btn-plasma" style="flex:1;" onclick="saveAlboItem()">Pubblica / Salva Evento Passato</button>
+            <button type="button" class="btn-outline-glass" onclick="resetAlboForm()">Annulla / Pulisci</button>
+          </div>
+
+          <div id="alboAdminMount" style="margin-top:12px;"></div>
+        </div>
+
         <div class="race-card">
           <div class="row-between" style="margin-bottom:6px;">
             <div class="item-title" id="sponsorFormTitle">Nuovo Partner / Convenzione</div>
@@ -316,24 +369,6 @@
             <button type="button" class="btn-outline-glass" onclick="resetSponsorForm()">Pulisci</button>
           </div>
           <div id="sponsorListMount" style="margin-top:10px;"></div>
-        </div>
-
-        <div class="race-card">
-          <div class="row-between" style="margin-bottom:6px;">
-            <div class="item-title" id="alboFormTitle">Aggiungi / Modifica Uscita Albo d'Oro</div>
-            <span class="pill-tag">Storico</span>
-          </div>
-          <div class="grid-3">
-            <input id="alboTitolo" class="modern-input" type="text" placeholder="Titolo uscita" />
-            <input id="alboData" class="modern-input" type="text" placeholder="Data" />
-            <input id="alboLuogo" class="modern-input" type="text" placeholder="Luogo / Km" />
-          </div>
-          <textarea id="alboRacconto" class="modern-input" rows="2" placeholder="Racconto o note dell'uscita"></textarea>
-          <div style="display:flex; gap:8px;">
-            <button class="btn-plasma" style="flex:1;" onclick="saveAlboItem()">Salva nell'Albo d'Oro</button>
-            <button type="button" class="btn-outline-glass" onclick="resetAlboForm()">Pulisci</button>
-          </div>
-          <div id="alboAdminMount" style="margin-top:10px;"></div>
         </div>
       </div>
 
@@ -465,6 +500,7 @@
     let chatRadioList = [];
     let editingSponsorIdx = null;
     let editingAlboIdx = null;
+    let draftAlboBlocks = [];
 
     let raduniOps = {
       sponsorQuote: [],
@@ -516,6 +552,41 @@
       btn.classList.add("active");
       const panel = document.getElementById(btn.dataset.panel);
       if (panel) panel.classList.add("active");
+    }
+
+    function compressImageFile(file, callback) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+          const maxSide = 760;
+          let w = img.width, h = img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w > h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+            else { w = Math.round((w * maxSide) / h); h = maxSide; }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          callback(canvas.toDataURL("image/jpeg", 0.72));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleAdminImageUpload(fileInput, urlInputId, previewImgId) {
+      const file = fileInput.files && fileInput.files[0];
+      compressImageFile(file, (dataUrl) => {
+        const inp = document.getElementById(urlInputId);
+        if (inp) inp.value = dataUrl;
+        const prev = document.getElementById(previewImgId);
+        if (prev) {
+          prev.src = dataUrl;
+          prev.style.display = "block";
+        }
+      });
     }
 
     async function forceSaveAndSync(showFeedback = false) {
@@ -753,6 +824,203 @@
       await forceSaveAndSync();
     }
 
+    /* === GESTIONE ALBO D'ORO / EVENTI PASSATI CON BLOCCHI MISTI TESTO + FOTO === */
+    function addAlboContentBlock(type) {
+      if (type === "photo") {
+        draftAlboBlocks.push({ type: "photo", url: "", caption: "" });
+      } else {
+        draftAlboBlocks.push({ type: "text", text: "" });
+      }
+      renderAlboBlocksEditor();
+    }
+
+    function removeAlboContentBlock(bIdx) {
+      draftAlboBlocks.splice(bIdx, 1);
+      renderAlboBlocksEditor();
+    }
+
+    function moveAlboContentBlock(bIdx, dir) {
+      const target = bIdx + dir;
+      if (target < 0 || target >= draftAlboBlocks.length) return;
+      const tmp = draftAlboBlocks[bIdx];
+      draftAlboBlocks[bIdx] = draftAlboBlocks[target];
+      draftAlboBlocks[target] = tmp;
+      renderAlboBlocksEditor();
+    }
+
+    function uploadAlboBlockPhoto(bIdx, fileInput) {
+      const file = fileInput.files && fileInput.files[0];
+      compressImageFile(file, (dataUrl) => {
+        if (!draftAlboBlocks[bIdx]) return;
+        draftAlboBlocks[bIdx].url = dataUrl;
+        renderAlboBlocksEditor();
+      });
+    }
+
+    function renderAlboBlocksEditor() {
+      const mount = document.getElementById("alboBlocksEditorMount");
+      const badge = document.getElementById("alboBlocksCount");
+      if (badge) badge.textContent = `${draftAlboBlocks.length} blocchi`;
+      if (!mount) return;
+
+      if (!draftAlboBlocks.length) {
+        mount.innerHTML = `<div style="font-size:0.72rem; color:var(--muted);">Nessun blocco aggiuntivo inserito. Usa i pulsanti sopra per alternare paragrafi e foto dell'evento.</div>`;
+        return;
+      }
+
+      mount.innerHTML = draftAlboBlocks.map((blk, idx) => {
+        const controls = `
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="btn-outline-glass" style="padding:2px 7px; font-size:0.68rem;" onclick="moveAlboContentBlock(${idx}, -1)">↑</button>
+            <button type="button" class="btn-outline-glass" style="padding:2px 7px; font-size:0.68rem;" onclick="moveAlboContentBlock(${idx}, 1)">↓</button>
+            <button type="button" class="btn-outline-glass" style="padding:2px 7px; font-size:0.68rem; border-color:rgba(255,50,50,0.45); color:#ff6b66;" onclick="removeAlboContentBlock(${idx})">✕</button>
+          </div>
+        `;
+
+        if (blk.type === "photo") {
+          return `
+            <div class="list-row-card" style="padding:9px; margin-bottom:8px;">
+              <div class="row-between" style="margin-bottom:6px;">
+                <span class="pill-tag">📷 Blocco #${idx + 1} · Foto</span>
+                ${controls}
+              </div>
+              <div class="grid-2">
+                <input type="file" accept="image/*" class="modern-input" style="margin-bottom:6px; font-size:0.74rem;" onchange="uploadAlboBlockPhoto(${idx}, this)" />
+                <input type="text" class="modern-input" style="margin-bottom:6px;" placeholder="Oppure incolla URL foto" value="${blk.url || ""}" oninput="draftAlboBlocks[${idx}].url = this.value" />
+              </div>
+              <input type="text" class="modern-input" style="margin-bottom:4px;" placeholder="Didascalia / racconto sotto questa foto" value="${blk.caption || ""}" oninput="draftAlboBlocks[${idx}].caption = this.value" />
+              ${blk.url ? `<img src="${blk.url}" alt="Anteprima" style="width:100%; max-height:130px; object-fit:cover; border-radius:8px; margin-top:4px;" />` : ""}
+            </div>
+          `;
+        }
+
+        return `
+          <div class="list-row-card" style="padding:9px; margin-bottom:8px;">
+            <div class="row-between" style="margin-bottom:6px;">
+              <span class="pill-tag">📝 Blocco #${idx + 1} · Testo</span>
+              ${controls}
+            </div>
+            <textarea class="modern-input" rows="3" style="margin-bottom:0;" placeholder="Scrivi il racconto o il dettaglio di questa parte dell'evento..." oninput="draftAlboBlocks[${idx}].text = this.value">${blk.text || ""}</textarea>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function resetAlboForm() {
+      editingAlboIdx = null;
+      draftAlboBlocks = [];
+      document.getElementById("alboFormTitle").textContent = "Albo d'Oro · Eventi Passati & Raduni (Notizia + Foto Miste)";
+      ["alboTitolo", "alboData", "alboLuogo", "alboCoverUrl", "alboIntro"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      const fileEl = document.getElementById("alboCoverFile");
+      if (fileEl) fileEl.value = "";
+      const prev = document.getElementById("alboCoverPreview");
+      if (prev) { prev.src = ""; prev.style.display = "none"; }
+      renderAlboBlocksEditor();
+    }
+
+    function editAlboItem(idx) {
+      const p = (FGB_DATA.eventiPassati || [])[idx];
+      if (!p) return;
+      editingAlboIdx = idx;
+      document.getElementById("alboFormTitle").textContent = "Modifica Evento Passato #" + (idx + 1);
+      document.getElementById("alboTitolo").value = p.titolo || "";
+      document.getElementById("alboData").value = p.data || "";
+      document.getElementById("alboLuogo").value = p.luogo || "";
+      document.getElementById("alboCoverUrl").value = p.fotoCopertina || "";
+      document.getElementById("alboIntro").value = p.descrizione || "";
+
+      const prev = document.getElementById("alboCoverPreview");
+      if (prev) {
+        if (p.fotoCopertina) {
+          prev.src = p.fotoCopertina;
+          prev.style.display = "block";
+        } else {
+          prev.src = "";
+          prev.style.display = "none";
+        }
+      }
+
+      if (Array.isArray(p.blocchiContenuto) && p.blocchiContenuto.length) {
+        draftAlboBlocks = JSON.parse(JSON.stringify(p.blocchiContenuto));
+      } else {
+        draftAlboBlocks = [];
+        if (p.racconto && p.racconto !== p.descrizione) {
+          draftAlboBlocks.push({ type: "text", text: p.racconto });
+        }
+        if (Array.isArray(p.galleria)) {
+          p.galleria.forEach(g => {
+            if (g && g.url) draftAlboBlocks.push({ type: "photo", url: g.url, caption: g.didascalia || "" });
+          });
+        }
+      }
+      renderAlboBlocksEditor();
+    }
+
+    async function saveAlboItem() {
+      const titolo = document.getElementById("alboTitolo").value.trim();
+      if (!titolo) {
+        alert("Inserisci almeno il titolo dell'evento passato.");
+        return;
+      }
+      FGB_DATA.eventiPassati = FGB_DATA.eventiPassati || [];
+      const intro = document.getElementById("alboIntro").value.trim();
+      const cover = document.getElementById("alboCoverUrl").value.trim();
+      const cleanBlocks = draftAlboBlocks.filter(b => (b.type === "text" && (b.text || "").trim()) || (b.type === "photo" && (b.url || "").trim()));
+      const derivedGallery = cleanBlocks
+        .filter(b => b.type === "photo")
+        .map(b => ({ url: b.url, didascalia: b.caption || "" }));
+
+      const item = {
+        ...(editingAlboIdx !== null && FGB_DATA.eventiPassati[editingAlboIdx] ? FGB_DATA.eventiPassati[editingAlboIdx] : {}),
+        titolo,
+        data: document.getElementById("alboData").value.trim(),
+        luogo: document.getElementById("alboLuogo").value.trim(),
+        fotoCopertina: cover,
+        descrizione: intro,
+        racconto: intro,
+        blocchiContenuto: cleanBlocks,
+        galleria: derivedGallery
+      };
+
+      if (editingAlboIdx !== null) FGB_DATA.eventiPassati[editingAlboIdx] = item;
+      else FGB_DATA.eventiPassati.unshift(item);
+
+      resetAlboForm();
+      renderAlboAdmin();
+      await forceSaveAndSync(true);
+    }
+
+    function renderAlboAdmin() {
+      const mount = document.getElementById("alboAdminMount");
+      mount.innerHTML = (FGB_DATA.eventiPassati || []).map((p, i) => {
+        const nBlocks = Array.isArray(p.blocchiContenuto) ? p.blocchiContenuto.length : (Array.isArray(p.galleria) ? p.galleria.length : 0);
+        return `
+          <div class="list-row-card row-between" style="gap:8px; flex-wrap:wrap;">
+            <div>
+              <strong style="color:#fff;">${p.titolo}</strong>
+              <div style="font-size:0.72rem; color:var(--gp-cyan);">${p.data || ""} · ${p.luogo || ""} · ${nBlocks} blocchi</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn-outline-glass" style="padding:5px 10px; font-size:0.7rem;" onclick="editAlboItem(${i})">Modifica</button>
+              <button class="btn-outline-glass" style="padding:5px 10px; font-size:0.7rem; border-color:rgba(255,50,50,0.45); color:#ff6b66;" onclick="removeAlboItem(${i})">Elimina</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function removeAlboItem(idx) {
+      if (!confirm("Eliminare questo evento passato dall'Albo d'Oro?")) return;
+      FGB_DATA.eventiPassati.splice(idx, 1);
+      if (editingAlboIdx === idx) resetAlboForm();
+      renderAlboAdmin();
+      await forceSaveAndSync();
+    }
+
+    /* === PARTNER === */
     function resetSponsorForm() {
       editingSponsorIdx = null;
       document.getElementById("sponsorFormTitle").textContent = "Nuovo Partner / Convenzione";
@@ -802,51 +1070,7 @@
       await forceSaveAndSync();
     }
 
-    function resetAlboForm() {
-      editingAlboIdx = null;
-      document.getElementById("alboFormTitle").textContent = "Aggiungi / Modifica Uscita Albo d'Oro";
-      ["alboTitolo", "alboData", "alboLuogo", "alboRacconto"].forEach(id => { document.getElementById(id).value = ""; });
-    }
-
-    function editAlboItem(idx) {
-      const p = (FGB_DATA.eventiPassati || [])[idx];
-      if (!p) return;
-      editingAlboIdx = idx;
-      document.getElementById("alboFormTitle").textContent = "Modifica Uscita Albo #" + (idx + 1);
-      document.getElementById("alboTitolo").value = p.titolo || "";
-      document.getElementById("alboData").value = p.data || "";
-      document.getElementById("alboLuogo").value = p.luogo || "";
-      document.getElementById("alboRacconto").value = p.racconto || p.descrizione || "";
-    }
-
-    async function saveAlboItem() {
-      const titolo = document.getElementById("alboTitolo").value.trim();
-      if (!titolo) return;
-      FGB_DATA.eventiPassati = FGB_DATA.eventiPassati || [];
-      const racconto = document.getElementById("alboRacconto").value.trim();
-      const item = {
-        ...(editingAlboIdx !== null && FGB_DATA.eventiPassati[editingAlboIdx] ? FGB_DATA.eventiPassati[editingAlboIdx] : {}),
-        titolo, data: document.getElementById("alboData").value.trim(), luogo: document.getElementById("alboLuogo").value.trim(), descrizione: racconto, racconto
-      };
-      if (editingAlboIdx !== null) FGB_DATA.eventiPassati[editingAlboIdx] = item;
-      else FGB_DATA.eventiPassati.unshift(item);
-      resetAlboForm();
-      renderAlboAdmin();
-      await forceSaveAndSync();
-    }
-
-    function renderAlboAdmin() {
-      const mount = document.getElementById("alboAdminMount");
-      mount.innerHTML = (FGB_DATA.eventiPassati || []).map((p, i) => `<div class="list-row-card row-between" style="gap:8px; flex-wrap:wrap;"><div><strong style="color:#fff;">${p.titolo}</strong><div style="font-size:0.72rem; color:var(--gp-cyan);">${p.data || ""} · ${p.luogo || ""}</div></div><div style="display:flex; gap:6px;"><button class="btn-outline-glass" style="padding:5px 10px; font-size:0.7rem;" onclick="editAlboItem(${i})">Modifica</button><button class="btn-outline-glass" style="padding:5px 10px; font-size:0.7rem; border-color:rgba(255,50,50,0.45); color:#ff6b66;" onclick="removeAlboItem(${i})">Elimina</button></div></div>`).join("");
-    }
-
-    async function removeAlboItem(idx) {
-      FGB_DATA.eventiPassati.splice(idx, 1);
-      if (editingAlboIdx === idx) resetAlboForm();
-      renderAlboAdmin();
-      await forceSaveAndSync();
-    }
-
+    /* === RADUNI OPS === */
     async function addSponsorTracker() {
       const nome = document.getElementById("spqNome").value.trim();
       if (!nome) return;
@@ -958,6 +1182,7 @@
       renderGalleryAdmin();
       renderSponsorAdmin();
       renderAlboAdmin();
+      renderAlboBlocksEditor();
       renderRaduniOps();
       hydrateSystemInputs();
     }
