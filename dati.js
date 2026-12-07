@@ -1,13 +1,9 @@
 const FGB_DATA = {
-  whatsappNumero: "393514772936",
-  instagramUrl: "https://www.instagram.com/fuori.giri.bikers/",
-
   appConfig: {
-    minAppVersion: "v3.2",
     heroKicker: "Fuori Giri Bikers · Digital Cockpit",
     heroTitlePrefix: "Benvenuto nell'app,",
-    heroSubtitle: "Quartier generale <strong>Fuori Giri Bikers</strong>: raduni ufficiali, votazioni settimanali, presenze in griglia e passaporto pilota.",
-    ritrovoBase: "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
+    heroSubtitle: "Passaporto digitale, uscite del weekend, sondaggi, partner convenzionati e telemetria di squadra in un unico cockpit.",
+    ritrovoBase: "McDonald's Carinaro / Carrefour 24h Aversa",
     sezioniVisibili: {
       home: true,
       regolamento: true,
@@ -16,110 +12,134 @@ const FGB_DATA = {
       eventi: true
     }
   },
-
+  whatsappNumero: "393514772936",
+  instagramUrl: "https://www.instagram.com/fuori.giri.bikers/",
   pitBoard: {
     attivo: false,
-    tipo: "info",
-    titolo: "PIT BOARD F.G.B.",
+    titolo: "",
     messaggio: ""
   },
-
-  comandiApp: [],
-
   eventiSettimanaliConfig: {
-    settimana: "Settimana 08-14/12/2026",
-    aperturaMartedi: "18:00",
-    domenicaDefaultOra: "Ore 09:00 · Puntello Domenica",
+    settimana: "Settimana Corrente",
     venerdi: {
-      attivo: true,
       titolo: "Venerdì BKLF",
-      giornoLabel: "Ogni Venerdì",
-      orario: "Serale · BKLF Academy",
-      luogo: "Lago Patria / Zona",
-      dettagli: "Ritrovo e confronto settimanale del gruppo."
+      orario: "Serale · BKLF Academy (Lago Patria)"
     },
     sabato: {
-      attivo: true,
-      titolo: "Sabato",
-      giornoLabel: "Ogni Sabato",
-      orario: "Pomeriggio / Serale",
-      luogo: "Agro Aversano / Litorale",
-      dettagli: "Sessione e giro del sabato."
-    }
+      titolo: "Sabato Pomeriggio / Serale",
+      orario: "Uscita libera o caffè di gruppo"
+    },
+    domenicaDefaultOra: "Ore 09:00 · Puntello Ufficiale"
   },
-
   meteDomenicaDefault: [
     {
-      id: "meta_faito",
+      id: "monte_faito",
       nome: "Monte Faito",
       ritrovo: "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
-      dettagli: "Curvoni e panorama sul Golfo di Napoli.",
+      dettagli: "Curvoni e panorama sul Golfo di Napoli",
       attivaSondaggio: true
     },
     {
-      id: "meta_matese",
+      id: "matese",
       nome: "Matese / Lago del Matese",
       ritrovo: "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 08:30",
-      dettagli: "Percorso montano con ritmo turistico-sportivo.",
+      dettagli: "Percorso montano con ritmo turistico-sportivo",
       attivaSondaggio: true
     },
     {
-      id: "meta_litorale",
+      id: "litorale",
       nome: "Litorale Domizio / Lago Patria",
       ritrovo: "Carrefour 24h di Aversa · Ore 09:30",
-      dettagli: "Giro agile e sosta caffè.",
+      dettagli: "Giro agile e sosta caffè",
       attivaSondaggio: true
     }
   ],
-
-  eventiFuturi: [],
-  proposteMembri: [],
-  galleryMomenti: [],
-  eventiPassati: [],
-  sponsor: [],
-
   regolamento: [
     {
-      titolo: "1. Disciplina in Gruppo e Sicurezza",
+      titolo: "1. Rispetto, Sicurezza & Spirito di Gruppo",
       punti: [
-        "Rispetta sempre il Codice della Strada, le distanze di sicurezza e le indicazioni del capogruppo.",
-        "Vietati sorpassi azzardati all'interno del gruppo o manovre pericolose nei tratti aperti al traffico.",
-        "Indossa sempre abbigliamento tecnico adeguato (casco omologato, guanti, giacca e protezioni)."
+        "Si parte insieme e si arriva insieme: nessuna gara su strada aperta al traffico.",
+        "Abbigliamento tecnico adeguato obbligatorio nelle uscite extraurbane e montane.",
+        "Rispetto assoluto per il Codice della Strada, i compagni di uscita e i residenti."
       ]
     },
     {
-      titolo: "2. Passaporto, Spie e Convenzioni",
+      titolo: "2. Sistema Spie & Convenzioni Partner",
       punti: [
-        "Nessuna Spia (Vetrina): anteprima dei partner e dei benefici bloccata.",
-        "Spia Gialla (Maglia): attiva con la maglia ufficiale F.G.B. e sblocca il livello base previsto dai partner.",
-        "Spia Verde (100%): sblocca il livello pieno dei benefici presso i partner convenzionati."
+        "Spia Gialla (Maglia): sbloccata indossando la T-Shirt ufficiale Fuori Giri Bikers.",
+        "Spia Verde (100%): riservata ai membri attivi nelle uscite e nella vita del club.",
+        "Per usufruire degli sconti partner è necessario inviare lo scontrino allo Staff tramite l'app."
       ]
     },
     {
-      titolo: "3. Organizzazione Uscite e Sondaggi",
+      titolo: "3. Puntelli & Organizzazione Uscite",
       punti: [
-        "Il sondaggio per la meta della domenica si apre dal martedì e si chiude il venerdì per definire l'uscita.",
-        "Conferma la tua presenza con 'Ci sarò' o 'Non ci sarò' così lo Staff può organizzare puntelli e soste."
+        "Arrivare al puntello già riforniti di carburante e con pressione gomme controllata.",
+        "Confermare sempre la propria presenza nella sezione Sondaggi & Uscite entro il sabato sera."
       ]
     }
   ],
-
   membri: {
     "armando.fgb": {
       nome: "Armando Pio Margio",
+      nickname: "Founder",
       password: "fgb",
-      nickname: "Zonta",
       moto: "Kawasaki Z800e",
       motoAnno: "2013",
       motoScarico: "SC-Project GP M2",
-      motoGomme: "Metzeler Sportec M5 Interact",
-      motoMod: "Airbox Z800, Sprint Filter, pompa radiale RCB S1-FL 17mm, tubi Allegri",
-      bio: "Carinaro",
-      fotoMaglia: "",
-      numeroTessera: "FGB-001",
+      motoGomme: "Metzeler Sportec M5",
+      motoMod: "Pompa radiale RCB 17mm, tubi in treccia Allegri, cassa filtro Z800 + Sprint Filter",
+      bio: "Carinaro · Fondatore F.G.B.",
       spyLevel: "green",
-      cicliConsecutivi: 3,
-      scadenzaPassaporto: "2027-12-31"
+      numeroTessera: "FGB-001",
+      scadenzaPassaporto: "2027-12-31",
+      medaglie: ["Fondatore F.G.B.", "Direzione Gara", "Sviluppatore Cockpit"]
     }
-  }
+  },
+  sponsor: [
+    {
+      nome: "CS Selleria",
+      categoria: "Selleria & Personalizzazioni Moto",
+      descrizione: "Rivestimenti selle personalizzati, imbottiture comfort e dettagli artigianali per ogni moto.",
+      scontoGiallo: "Sconto dedicato ai possessori di Maglia F.G.B.",
+      scontoVerde: "Tariffa agevolata 100% membri attivi F.G.B.",
+      link: "https://www.instagram.com/fuori.giri.bikers/"
+    },
+    {
+      nome: "Adrenalin Bike",
+      categoria: "Ricambi, Accessori & Officina",
+      descrizione: "Ricambi racing, tagliandi, pneumatici e consulenza tecnica per moto stradali e sportive.",
+      scontoGiallo: "Agevolazione Spia Gialla su accessori e tagliandi",
+      scontoVerde: "Agevolazione massima Spia Verde riservata al club",
+      link: "https://www.instagram.com/fuori.giri.bikers/"
+    }
+  ],
+  notizieMotorsport: [
+    {
+      titolo: "Stagione F.G.B. 2026: Digital Cockpit Attivo",
+      categoria: "Club News",
+      data: "Dicembre 2026",
+      riassunto: "Attivo il nuovo sistema Passaporto Digitale, Radar Fotografi e Sondaggi Domenicali in tempo reale.",
+      contenuto: "Benvenuti nella nuova piattaforma digitale di Fuori Giri Bikers. Da oggi potete votare le mete della domenica, aggiornare i dati della vostra moto nella sezione Il Mio Box, inviare scatti per la gallery e verificare in tempo reale il vostro livello Spia per le convenzioni partner."
+    }
+  ],
+  fotografiVerificati: [
+    {
+      nome: "Spotter & Fotografi Ufficiali F.G.B.",
+      spot: "Forca d'Acero / Matese / Litorale Domizio",
+      orario: "Weekend · Mattina",
+      instagram: "https://www.instagram.com/fuori.giri.bikers/"
+    }
+  ],
+  eventiFuturi: [],
+  eventiPassati: [
+    {
+      titolo: "Raduno Moto & Auto — BKLF Academy",
+      data: "07 Giugno 2026",
+      luogo: "BKLF Academy · Lago Patria",
+      descrizione: "Grande raduno multi-club con contest, partner ufficiali, esposizione mezzi e area hospitality.",
+      racconto: "Una giornata memorabile firmata Fuori Giri Bikers presso la BKLF Academy di Lago Patria: decine di moto e auto selezionate, premiazioni, musica e collaborazione diretta con i nostri partner."
+    }
+  ],
+  galleryMomenti: []
 };
