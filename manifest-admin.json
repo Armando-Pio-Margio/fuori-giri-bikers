@@ -2,7 +2,7 @@
   "name": "F.G.B. Admin Cockpit",
   "short_name": "FGB Admin",
   "description": "Pannello Direzione Fuori Giri Bikers",
-  "start_url": "./admin.html?v=3",
+  "start_url": "./admin.html?v=7",
   "scope": "./admin.html",
   "display": "standalone",
   "background_color": "#030509",
@@ -17,7 +17,7 @@
     {
       "src": "logo-fgb.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type: "image/png"
     }
   ]
 }
