@@ -1,4 +1,4 @@
-const CACHE_NAME = "fgb-cockpit-v3-2-20261208";
+const CACHE_NAME = "fgb-cockpit-v10-1-20261208";
 const ASSETS = [
   "./",
   "./index.html",
@@ -8,13 +8,13 @@ const ASSETS = [
   "./firebase-config.js",
   "./firebase-sync.js",
   "./hud-fx.js",
-  "./logo-fgb.png",
-  "./manifest-admin.json"
+  "./logo-fgb.png"
 ];
 
 self.addEventListener("install", (event) => {
+  self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS).catch(() => {}))
   );
 });
 
@@ -28,14 +28,11 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
-  const reqUrl = new URL(event.request.url);
-  if (reqUrl.origin !== self.location.origin) return;
-
   event.respondWith(
     fetch(event.request)
       .then((res) => {
-        const clone = res.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
         return res;
       })
       .catch(() => caches.match(event.request))
