@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>F.G.B. — Direzione &amp; Admin Cockpit</title>
-  <link rel="manifest" href="manifest-admin.json?v=3" />
+  <link rel="manifest" href="manifest-admin.json?v=4" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="FGB Admin" />
-  <link rel="apple-touch-icon" href="logo-fgb.png?v=3" />
+  <link rel="apple-touch-icon" href="logo-fgb.png?v=4" />
   <meta name="theme-color" content="#030509" />
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
   <style>
     .admin-wrap {
       max-width: 880px;
@@ -125,7 +125,7 @@
       </div>
       <div>
         <div class="brand-title">F.G.B. Admin Cockpit</div>
-        <span class="brand-sub num">DIREZIONE // v3</span>
+        <span class="brand-sub num">DIREZIONE // v4</span>
       </div>
     </div>
     <div class="top-btns">
@@ -139,7 +139,7 @@
     <div class="race-card admin-header-card">
       <div class="row-between" style="gap:8px; flex-wrap:wrap;">
         <div>
-          <div class="item-title" style="color:var(--gp-cyan);">Pannello Controllo Fuori Giri Bikers · v3</div>
+          <div class="item-title" style="color:var(--gp-cyan);">Pannello Controllo Fuori Giri Bikers · v4</div>
           <div class="item-desc" style="margin:2px 0 0;">Gestione membri, routine settimanale, gallery, partner/albo d'oro con articoli misti foto+testo e raduni.</div>
         </div>
         <span class="sync-status-pill num" id="cloudSyncBadge">Firestore: In attesa...</span>
@@ -332,13 +332,10 @@
               <strong style="font-size:0.78rem; color:var(--gp-cyan);">Contenuto Notizia in Sovrimpressione (Blocchi Misti Testo + Foto)</strong>
               <span class="pill-tag num" id="alboBlocksCount">0 blocchi</span>
             </div>
-            <p class="item-desc" style="font-size:0.72rem; margin-bottom:8px;">Aggiungi paragrafi di racconto e foto nell'ordine che preferisci: verranno mostrati alternati o in sequenza quando l'utente apre l'evento.</p>
-
             <div class="grid-2" style="margin-bottom:6px;">
               <button type="button" class="btn-outline-glass" style="padding:7px; font-size:0.74rem;" onclick="addAlboContentBlock('text')">+ Aggiungi Blocco Testo</button>
               <button type="button" class="btn-outline-glass" style="padding:7px; font-size:0.74rem; border-color:var(--gp-cyan); color:var(--gp-cyan);" onclick="addAlboContentBlock('photo')">+ Aggiungi Blocco Foto + Didascalia</button>
             </div>
-
             <div id="alboBlocksEditorMount"></div>
           </div>
 
@@ -431,25 +428,28 @@
         </div>
       </div>
 
-      <!-- TAB 6: PIT BOARD & VERSIONE -->
+      <!-- TAB 6: PIT BOARD, VERSIONE & SEED DA DATI.JS -->
       <div id="panel-sistema" class="admin-panel">
         <div class="race-card" style="border-color: var(--gp-cyan);">
           <div class="row-between" style="margin-bottom:6px;">
-            <div class="item-title" style="color:var(--gp-cyan);">Versione Minima &amp; Sync Forzato</div>
-            <span class="pill-tag num">Build Attuale: v3</span>
+            <div class="item-title" style="color:var(--gp-cyan);">Versione Minima, Sync &amp; Import da dati.js</div>
+            <span class="pill-tag num">Build: v4</span>
           </div>
-          <p class="item-desc">Salva <strong>minAppVersion</strong> e sincronizza tutti i dati su Firestore.</p>
+          <p class="item-desc">Salva <strong>minAppVersion</strong> su Firestore oppure importa i nuovi dati base che hai scritto in <code>dati.js</code>.</p>
           <div class="grid-2">
             <div>
               <label class="field-lbl">Versione Minima Richiesta (minAppVersion)</label>
-              <input id="cfgMinAppVersion" class="modern-input" type="text" value="v3" placeholder="es. v3" />
+              <input id="cfgMinAppVersion" class="modern-input" type="text" value="v4" placeholder="es. v4" />
             </div>
             <div>
               <label class="field-lbl">Ritrovo Base del Gruppo</label>
               <input id="cfgRitrovoBase" class="modern-input" type="text" placeholder="McDonald's di Carinaro / Carrefour 24h di Aversa" />
             </div>
           </div>
-          <button class="btn-plasma" style="width:100%;" onclick="saveSystemVersionConfig()">Salva e Forza Sync a Tutti</button>
+          <div class="grid-2">
+            <button class="btn-plasma" onclick="saveSystemVersionConfig()">Salva e Forza Sync a Tutti</button>
+            <button type="button" class="btn-outline-glass" style="border-color:var(--spia-yellow); color:var(--spia-yellow);" onclick="reseedFromDatiJs()">↻ Carica Default da dati.js</button>
+          </div>
         </div>
 
         <div class="race-card">
@@ -478,7 +478,7 @@
 
     <footer class="fgb-admin-footer">
       <div>F.G.B. Admin Portal · Sviluppato da <strong>Armando Pio Margio</strong> · <strong>Fuori Giri Bikers</strong></div>
-      <div class="ver-line num" id="adminVersionFooter">Admin Build v3 · Aggiornato il 07/12/2026</div>
+      <div class="ver-line num" id="adminVersionFooter">Admin Build v4 · Aggiornato il 07/12/2026</div>
     </footer>
 
   </div>
@@ -486,14 +486,15 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
-  <script src="firebase-config.js?v=3"></script>
-  <script src="dati.js?v=3"></script>
-  <script src="firebase-sync.js?v=3"></script>
-  <script src="hud-fx.js?v=3"></script>
+  <script src="firebase-config.js?v=4"></script>
+  <script src="dati.js?v=4"></script>
+  <script src="firebase-sync.js?v=4"></script>
+  <script src="hud-fx.js?v=4"></script>
 
   <script>
-    const ADMIN_BUILD_VERSION = "v3";
-    const ADMIN_PASSWORD_EXACT = "211327arM";
+    const ADMIN_BUILD_VERSION = "v4";
+    const ADMIN_PASSWORD_EXACT = (typeof FGB_CONFIG !== "undefined" && FGB_CONFIG.adminPassword) ? FGB_CONFIG.adminPassword : "211327arm";
+    const INITIAL_DATA_SNAPSHOT = JSON.parse(JSON.stringify(FGB_DATA));
 
     let pendingMembers = {};
     let weeklyPollState = null;
@@ -522,11 +523,6 @@
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (sessionStorage.getItem("fgb_admin_sw_reloaded") === "1") return;
-        sessionStorage.setItem("fgb_admin_sw_reloaded", "1");
-        window.location.reload();
-      });
     }
 
     function setSyncBadge(text) {
@@ -536,7 +532,7 @@
 
     function unlockAdmin() {
       const val = document.getElementById("adminPassInput").value.trim();
-      if (val === ADMIN_PASSWORD_EXACT) {
+      if (val.toLowerCase() === ADMIN_PASSWORD_EXACT.toLowerCase()) {
         sessionStorage.setItem("fgb_admin_unlocked", "1");
         document.getElementById("adminAuthCard").style.display = "none";
         document.getElementById("adminWorkspace").style.display = "block";
@@ -589,6 +585,18 @@
       });
     }
 
+    async function reseedFromDatiJs() {
+      if (!confirm("Vuoi caricare i nuovi default da dati.js (mete, partner, regolamento, config) mantenendo i membri già registrati?")) return;
+      FGB_DATA.sponsor = JSON.parse(JSON.stringify(INITIAL_DATA_SNAPSHOT.sponsor || []));
+      FGB_DATA.meteDomenicaDefault = JSON.parse(JSON.stringify(INITIAL_DATA_SNAPSHOT.meteDomenicaDefault || []));
+      FGB_DATA.eventiSettimanaliConfig = JSON.parse(JSON.stringify(INITIAL_DATA_SNAPSHOT.eventiSettimanaliConfig || {}));
+      FGB_DATA.regolamento = JSON.parse(JSON.stringify(INITIAL_DATA_SNAPSHOT.regolamento || []));
+      FGB_DATA.appConfig = JSON.parse(JSON.stringify(INITIAL_DATA_SNAPSHOT.appConfig || {}));
+      FGB_DATA.membri = { ...INITIAL_DATA_SNAPSHOT.membri, ...(FGB_DATA.membri || {}) };
+      renderAllAdmin();
+      await forceSaveAndSync(true);
+    }
+
     async function forceSaveAndSync(showFeedback = false) {
       const verInput = document.getElementById("cfgMinAppVersion");
       const activeMinVer = (verInput && verInput.value.trim()) || ((FGB_DATA.appConfig && FGB_DATA.appConfig.minAppVersion) || ADMIN_BUILD_VERSION);
@@ -600,6 +608,7 @@
       };
 
       const payload = {
+        dataVersion: Number(FGB_DATA.dataVersion || 4),
         membri: FGB_DATA.membri || {},
         pendingMembers: pendingMembers || {},
         sponsor: FGB_DATA.sponsor || [],
@@ -824,13 +833,9 @@
       await forceSaveAndSync();
     }
 
-    /* === GESTIONE ALBO D'ORO / EVENTI PASSATI CON BLOCCHI MISTI TESTO + FOTO === */
     function addAlboContentBlock(type) {
-      if (type === "photo") {
-        draftAlboBlocks.push({ type: "photo", url: "", caption: "" });
-      } else {
-        draftAlboBlocks.push({ type: "text", text: "" });
-      }
+      if (type === "photo") draftAlboBlocks.push({ type: "photo", url: "", caption: "" });
+      else draftAlboBlocks.push({ type: "text", text: "" });
       renderAlboBlocksEditor();
     }
 
@@ -961,17 +966,12 @@
 
     async function saveAlboItem() {
       const titolo = document.getElementById("alboTitolo").value.trim();
-      if (!titolo) {
-        alert("Inserisci almeno il titolo dell'evento passato.");
-        return;
-      }
+      if (!titolo) { alert("Inserisci almeno il titolo dell'evento passato."); return; }
       FGB_DATA.eventiPassati = FGB_DATA.eventiPassati || [];
       const intro = document.getElementById("alboIntro").value.trim();
       const cover = document.getElementById("alboCoverUrl").value.trim();
       const cleanBlocks = draftAlboBlocks.filter(b => (b.type === "text" && (b.text || "").trim()) || (b.type === "photo" && (b.url || "").trim()));
-      const derivedGallery = cleanBlocks
-        .filter(b => b.type === "photo")
-        .map(b => ({ url: b.url, didascalia: b.caption || "" }));
+      const derivedGallery = cleanBlocks.filter(b => b.type === "photo").map(b => ({ url: b.url, didascalia: b.caption || "" }));
 
       const item = {
         ...(editingAlboIdx !== null && FGB_DATA.eventiPassati[editingAlboIdx] ? FGB_DATA.eventiPassati[editingAlboIdx] : {}),
@@ -1020,7 +1020,6 @@
       await forceSaveAndSync();
     }
 
-    /* === PARTNER === */
     function resetSponsorForm() {
       editingSponsorIdx = null;
       document.getElementById("sponsorFormTitle").textContent = "Nuovo Partner / Convenzione";
@@ -1070,7 +1069,6 @@
       await forceSaveAndSync();
     }
 
-    /* === RADUNI OPS === */
     async function addSponsorTracker() {
       const nome = document.getElementById("spqNome").value.trim();
       if (!nome) return;
@@ -1189,18 +1187,28 @@
 
     function applyAdminCloudData(data) {
       if (!data) return;
-      if (data.membri && typeof data.membri === "object") FGB_DATA.membri = { ...(FGB_DATA.membri || {}), ...data.membri };
+      const localDataVer = Number(INITIAL_DATA_SNAPSHOT.dataVersion || 1);
+      const remoteDataVer = Number(data.dataVersion || 0);
+      const datiJsIsNewer = localDataVer > remoteDataVer;
+
+      if (data.membri && typeof data.membri === "object") {
+        FGB_DATA.membri = { ...INITIAL_DATA_SNAPSHOT.membri, ...data.membri };
+      }
       if (data.pendingMembers && typeof data.pendingMembers === "object") pendingMembers = { ...data.pendingMembers };
+
+      if (!datiJsIsNewer) {
+        if (Array.isArray(data.sponsor) && data.sponsor.length) FGB_DATA.sponsor = data.sponsor;
+        if (Array.isArray(data.meteDomenicaDefault) && data.meteDomenicaDefault.length) FGB_DATA.meteDomenicaDefault = data.meteDomenicaDefault;
+        if (data.eventiSettimanaliConfig) FGB_DATA.eventiSettimanaliConfig = data.eventiSettimanaliConfig;
+        if (Array.isArray(data.regolamento) && data.regolamento.length) FGB_DATA.regolamento = data.regolamento;
+        if (data.appConfig) FGB_DATA.appConfig = { ...(FGB_DATA.appConfig || {}), ...data.appConfig };
+      }
+
       if (Array.isArray(data.eventiFuturi)) FGB_DATA.eventiFuturi = data.eventiFuturi;
       if (Array.isArray(data.proposteMembri)) FGB_DATA.proposteMembri = data.proposteMembri;
-      if (Array.isArray(data.sponsor)) FGB_DATA.sponsor = data.sponsor;
       if (Array.isArray(data.galleryMomenti)) FGB_DATA.galleryMomenti = data.galleryMomenti;
       if (Array.isArray(data.eventiPassati)) FGB_DATA.eventiPassati = data.eventiPassati;
-      if (Array.isArray(data.meteDomenicaDefault)) FGB_DATA.meteDomenicaDefault = data.meteDomenicaDefault;
-      if (data.eventiSettimanaliConfig) FGB_DATA.eventiSettimanaliConfig = data.eventiSettimanaliConfig;
       if (data.pitBoard) FGB_DATA.pitBoard = data.pitBoard;
-      if (data.appConfig) FGB_DATA.appConfig = { ...(FGB_DATA.appConfig || {}), ...data.appConfig };
-      if (Array.isArray(data.regolamento)) FGB_DATA.regolamento = data.regolamento;
       if (Array.isArray(data.comandiApp)) FGB_DATA.comandiApp = data.comandiApp;
       if (data.raduniOps && typeof data.raduniOps === "object") raduniOps = { ...raduniOps, ...data.raduniOps };
       if (data.weeklyPollState) weeklyPollState = data.weeklyPollState;
@@ -1222,8 +1230,13 @@
     renderAllAdmin();
 
     if (window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
-      window.FGB_CLOUD.pullState().then((cloudData) => {
-        if (cloudData) applyAdminCloudData(cloudData);
+      window.FGB_CLOUD.pullState().then(async (cloudData) => {
+        if (cloudData) {
+          applyAdminCloudData(cloudData);
+          if (Number(INITIAL_DATA_SNAPSHOT.dataVersion || 1) > Number(cloudData.dataVersion || 0)) {
+            await forceSaveAndSync(false);
+          }
+        }
         window.FGB_CLOUD.listenState((liveData) => {
           applyAdminCloudData(liveData);
         });
