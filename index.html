@@ -4,9 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>F.G.B. — Fuori Giri Bikers</title>
-  <link rel="manifest" href="manifest.json?v=2.5" />
+  <link rel="manifest" href="manifest.json?v=3" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="F.G.B. Cockpit" />
   <meta name="theme-color" content="#030509" />
-  <link rel="stylesheet" href="style.css?v=2.5" />
+  <link rel="stylesheet" href="style.css?v=3" />
   <style>
     .meteo-links-grid {
       display: grid;
@@ -78,17 +81,14 @@
 </head>
 <body class="map-sport">
 
-  <!-- SFONDO COCKPIT MODERNO SFOCATO + SCIA SFRECCIATA + CANVAS -->
   <div class="cockpit-bg-layer" aria-hidden="true"></div>
   <div class="slipstream-flash" id="slipstreamFlash" aria-hidden="true"></div>
   <canvas id="fxCanvas"></canvas>
 
-  <!-- TOP BAR CON ICONA UTENTE IN ALTO -->
   <header class="top-nav">
     <div class="brand-box">
       <div class="fgb-logo-slot">
-        <img src="logo-fgb.png" alt="Logo Fuori Giri Bikers" class="fgb-brand-img"
-          onerror="this.style.display='none';" />
+        <img src="logo-fgb.png" alt="Logo Fuori Giri Bikers" class="fgb-brand-img" onerror="this.style.display='none';" />
       </div>
       <div>
         <div class="brand-title">Fuori Giri Bikers</div>
@@ -109,7 +109,6 @@
 
   <main class="stage">
 
-    <!-- SELETTORE MAPPA MOTORE RAPIDO (ROAD / SPORT / RACE) -->
     <div class="engine-map-bar">
       <span class="num" style="font-size:0.64rem; font-weight:900; color:var(--muted);">ENGINE MAP // <strong id="activeMapLabel" style="color:var(--map-accent);">SPORT</strong></span>
       <div class="map-pills">
@@ -119,25 +118,17 @@
       </div>
     </div>
 
-    <!-- PIT BOARD AVVISI LAMPO DELLO STAFF -->
     <div id="pitBoardMount"></div>
-
-    <!-- COMANDI / MESSAGGI MIRATI INVIATI DALL'ADMIN -->
     <div id="adminCommandsMount"></div>
-
-    <!-- GUIDA RAPIDA PER METTERE L'APP SULLA HOME -->
     <div id="homeInstallBannerMount"></div>
-
-    <!-- AVVISO FISSO SE IL MEMBRO NON HA COMPLETATO PROFILO O FOTO MAGLIA -->
     <div id="globalPhotoAlertMount"></div>
 
-    <!-- 1ª MARCIA (2.000 RPM): HOME / PRESENTAZIONE + SONDAGGIO SETTIMANALE + POST USCITE FATTE -->
+    <!-- 1ª MARCIA -->
     <section id="view-home" class="page-view active">
       <div id="homeHeroMount"></div>
       <div id="homeWeeklyPollMount"></div>
       <div id="homeWeeklyRsvpMount"></div>
 
-      <!-- POST CON ANTEPRIMA DELLE USCITE DEL GRUPPO GIÀ FATTE -->
       <div class="race-card">
         <div class="row-between" style="margin-bottom:6px;">
           <div class="item-title">Uscite &amp; Raduni del Gruppo</div>
@@ -147,7 +138,6 @@
         <div id="homeGalleryMount"></div>
       </div>
 
-      <!-- ALBO D'ORO / STORICO USCITE -->
       <div class="race-card">
         <div class="row-between" style="margin-bottom:6px;">
           <div class="item-title">Albo d'Oro · Storico Uscite</div>
@@ -157,7 +147,7 @@
       </div>
     </section>
 
-    <!-- 2ª MARCIA (4.500 RPM): REGOLAMENTO SEPARATO -->
+    <!-- 2ª MARCIA -->
     <section id="view-regolamento" class="page-view">
       <div class="page-banner">
         <span class="page-rpm-tag num">2ª Marcia · 4.500 RPM · Regolamento</span>
@@ -167,7 +157,7 @@
       <div id="regolamentoMount"></div>
     </section>
 
-    <!-- 3ª MARCIA (7.000 RPM): PARTNER & BENEFICI -->
+    <!-- 3ª MARCIA -->
     <section id="view-sponsor" class="page-view">
       <div class="page-banner">
         <span class="page-rpm-tag num">3ª Marcia · 7.000 RPM · Convenzioni</span>
@@ -178,7 +168,7 @@
       <div id="sponsorMount"></div>
     </section>
 
-    <!-- 4ª MARCIA (9.500 RPM): BACHECA, SONDAGGIO METE, PRESENZE VEN/SAB/DOM, METEO ORA PER ORA & PROPOSTE -->
+    <!-- 4ª MARCIA -->
     <section id="view-eventi" class="page-view">
       <div class="page-banner">
         <span class="page-rpm-tag num">4ª Marcia · 9.500 RPM · Bacheca &amp; Meteo</span>
@@ -191,7 +181,6 @@
       <div id="featuredEventMount"></div>
       <div id="eventiMount"></div>
 
-      <!-- METEO ORA PER ORA INTEGRATO + 3B METEO & ILMETEO.IT -->
       <div class="race-card" style="border-color: var(--gp-cyan);">
         <div class="row-between" style="margin-bottom:4px;">
           <div class="item-title" style="color:var(--gp-cyan);">Meteo Ora per Ora · Zone &amp; Meta</div>
@@ -213,7 +202,6 @@
         <div id="zoneExternalLinksMount" class="meteo-links-grid"></div>
       </div>
 
-      <!-- PROPONI UN GIRO (MEMBRI) -->
       <div class="race-card">
         <div class="row-between" style="margin-bottom:4px;">
           <div class="item-title">Proponi un Giro ai Rider</div>
@@ -230,7 +218,7 @@
       </div>
     </section>
 
-    <!-- 5ª MARCIA (11.500 RPM): MEMBRI PUBBLICI CON SCHEDA TECNICA MOTO -->
+    <!-- 5ª MARCIA -->
     <section id="view-membri" class="page-view">
       <div class="page-banner">
         <span class="page-rpm-tag num">5ª Marcia · 11.500 RPM · Line-Up</span>
@@ -240,7 +228,7 @@
       <div id="membriMount"></div>
     </section>
 
-    <!-- 6ª MARCIA (14.000 RPM): LICENZA OLOGRAFICA, CHECKLIST PRE-RIDE & TEAM RADIO -->
+    <!-- 6ª MARCIA -->
     <section id="view-cruscotto" class="page-view">
       <div class="page-banner">
         <span class="page-rpm-tag num">6ª Marcia · 14.000 RPM · Fuori Giri</span>
@@ -251,7 +239,6 @@
       <div id="cockpitMount"></div>
       <div id="preRideCheckMount"></div>
 
-      <!-- TEAM RADIO INTEGRATO -->
       <div class="race-card" style="margin-top:12px;">
         <div class="row-between" style="margin-bottom:6px;">
           <div class="item-title">Team Radio · Contatta lo Staff</div>
@@ -266,7 +253,6 @@
       </div>
     </section>
 
-    <!-- FOOTER CREDITI & VERSIONE APP -->
     <footer class="fgb-app-footer">
       <div>App creata e sviluppata da <strong>Armando Pio Margio</strong> · Founder <strong>Fuori Giri Bikers</strong></div>
       <div class="ver-line num" id="appBuildFooter">F.G.B. Digital Cockpit · v3 · Aggiornato il 07/12/2026</div>
@@ -275,7 +261,6 @@
 
   </main>
 
-  <!-- POP-UP ACCESSO: MEMBRO & OSPITE -->
   <div class="pop-backdrop" id="loginPop">
     <div class="pop-card">
       <div class="pop-head">
@@ -293,7 +278,7 @@
 
       <div id="authLoginBox">
         <p class="item-desc">Entra con il tuo nome utente e la tua password (solo account già approvati dallo Staff).</p>
-        <input id="inUser" class="modern-input" type="text" placeholder="Nome utente (es. armando.zonta)" />
+        <input id="inUser" class="modern-input" type="text" placeholder="Nome utente" />
         <input id="inPass" class="modern-input" type="password" placeholder="La tua password" />
         <button class="btn-plasma" style="width:100%;" onclick="doLogin()">Entra come Membro</button>
       </div>
@@ -313,7 +298,6 @@
     </div>
   </div>
 
-  <!-- POP-UP MODIFICA PROFILO COMPLETO (NOME, PASSWORD, FOTO, SCHEDA MOTO) -->
   <div class="pop-backdrop" id="fullProfilePop">
     <div class="pop-card">
       <div class="pop-head">
@@ -324,7 +308,6 @@
     </div>
   </div>
 
-  <!-- LIGHTBOX ZOOM FOTO -->
   <div class="pop-backdrop" id="lightboxPop" onclick="closePop('lightboxPop')">
     <div class="pop-card" style="max-width:560px;" onclick="event.stopPropagation()">
       <div class="pop-head">
@@ -336,7 +319,6 @@
     </div>
   </div>
 
-  <!-- MODALE GALLERIA & RACCONTO ALBO D'ORO -->
   <div class="pop-backdrop" id="alboModalPop" onclick="closePop('alboModalPop')">
     <div class="pop-card" style="max-width:680px; max-height:85vh; overflow-y:auto;" onclick="event.stopPropagation()">
       <div class="pop-head">
@@ -349,7 +331,6 @@
     </div>
   </div>
 
-  <!-- POP-UP SCONTRINO -->
   <div class="pop-backdrop" id="scontrinoPop">
     <div class="pop-card">
       <div class="pop-head">
@@ -363,94 +344,85 @@
     </div>
   </div>
 
-  <!-- CONTAGIRI 2030 + SHIFT-LIGHT BAR 8 LED + LOGO AL CENTRO -->
   <div class="semi-dock">
     <div class="shift-lights-bar" id="shiftLightsBar" aria-hidden="true">
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
+      <span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span>
+      <span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span>
     </div>
-
     <div class="semi-stage">
       <svg class="semi-svg" viewBox="0 0 356 174">
         <defs>
           <linearGradient id="tftLineGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#00f0ff"/>
-            <stop offset="35%" stop-color="#00e676"/>
-            <stop offset="68%" stop-color="#ffd000"/>
-            <stop offset="88%" stop-color="#ff6a00"/>
-            <stop offset="100%" stop-color="#ff1e1e"/>
+            <stop offset="0%" stop-color="#00f0ff"/><stop offset="35%" stop-color="#00e676"/><stop offset="68%" stop-color="#ffd000"/>
+            <stop offset="88%" stop-color="#ff6a00"/><stop offset="100%" stop-color="#ff1e1e"/>
           </linearGradient>
         </defs>
-
         <g class="slice-seg active" data-view="home" data-gear="1" data-rpm-num="2000" data-title="HOME" data-prog="0.16" onclick="selectSlice(this)">
           <path d="M 24 162 A 154 154 0 0 1 44.6 85 L 111.3 123.5 A 77 77 0 0 0 101 162 Z" fill="#102736" stroke="#00f0ff" stroke-width="1.3"/>
           <text class="slice-label active" x="63" y="128" transform="rotate(-15 63 128)">HOME</text>
         </g>
-
         <g class="slice-seg" data-view="regolamento" data-gear="2" data-rpm-num="4500" data-title="REGOLE" data-prog="0.33" onclick="selectSlice(this)">
           <path d="M 44.6 85 A 154 154 0 0 1 101 28.6 L 139.5 95.3 A 77 77 0 0 0 111.3 123.5 Z" fill="#123326" stroke="#00e676" stroke-width="1.3"/>
           <text class="slice-label" x="97" y="73" transform="rotate(-45 97 73)">REGOLE</text>
         </g>
-
         <g class="slice-seg" data-view="sponsor" data-gear="3" data-rpm-num="7000" data-title="PARTNER" data-prog="0.50" onclick="selectSlice(this)">
           <path d="M 101 28.6 A 154 154 0 0 1 178 8 L 178 85 A 77 77 0 0 0 139.5 95.3 Z" fill="#332c12" stroke="#ffd000" stroke-width="1.3"/>
           <text class="slice-label" x="148" y="44" transform="rotate(-75 148 44)">PARTNER</text>
         </g>
-
         <g class="slice-seg" data-view="eventi" data-gear="4" data-rpm-num="9500" data-title="BACHECA" data-prog="0.67" onclick="selectSlice(this)">
           <path d="M 178 8 A 154 154 0 0 1 255 28.6 L 216.5 95.3 A 77 77 0 0 0 178 85 Z" fill="#382210" stroke="#ff8800" stroke-width="1.3"/>
           <text class="slice-label" x="208" y="44" transform="rotate(75 208 44)">BACHECA</text>
         </g>
-
         <g class="slice-seg" data-view="membri" data-gear="5" data-rpm-num="11500" data-title="MEMBRI" data-prog="0.84" onclick="selectSlice(this)">
           <path d="M 255 28.6 A 154 154 0 0 1 311.4 85 L 244.7 123.5 A 77 77 0 0 0 216.5 95.3 Z" fill="#3d1710" stroke="#ff5500" stroke-width="1.3"/>
           <text class="slice-label" x="259" y="73" transform="rotate(45 259 73)">MEMBRI</text>
         </g>
-
         <g class="slice-seg" data-view="cruscotto" data-gear="6" data-rpm-num="14000" data-title="PASSAPORTO" data-prog="1.00" onclick="selectSlice(this)">
           <path d="M 311.4 85 A 154 154 0 0 1 332 162 L 255 162 A 77 77 0 0 0 244.7 123.5 Z" fill="#420b0b" stroke="#ff1e1e" stroke-width="1.3"/>
           <text class="slice-label" x="293" y="128" transform="rotate(15 293 128)">PASS</text>
         </g>
-
         <path d="M 16 162 A 162 162 0 0 1 340 162" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5" stroke-linecap="round"/>
         <path id="rpmGlowArc" d="M 16 162 A 162 162 0 0 1 340 162" fill="none" stroke="url(#tftLineGrad)" stroke-width="5.5" stroke-linecap="round"
           stroke-dasharray="508.9" stroke-dashoffset="427"/>
-
         <g id="semiNeedle" style="transform: rotate(-58deg);">
           <line x1="178" y1="162" x2="178" y2="28" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
           <circle cx="178" cy="162" r="5" fill="#ff1e1e"/>
         </g>
       </svg>
-
       <div class="semi-logo-hub">
-        <div class="semi-logo-circle">
-          <img src="logo-fgb.png" alt="Logo Fuori Giri Bikers" />
-        </div>
+        <div class="semi-logo-circle"><img src="logo-fgb.png" alt="Logo Fuori Giri Bikers" /></div>
         <div class="semi-hud-pill num" id="gearBadgePill">M1 · 2.000 RPM</div>
       </div>
     </div>
   </div>
 
-  <!-- Firebase SDK (compat) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
-  <script src="firebase-config.js?v=2.5"></script>
-  <script src="dati.js?v=2.5"></script>
-  <script src="firebase-sync.js?v=2.5"></script>
-  <script src="hud-fx.js?v=2.5"></script>
+  <script src="firebase-config.js?v=3"></script>
+  <script src="dati.js?v=3"></script>
+  <script src="firebase-sync.js?v=3"></script>
+  <script src="hud-fx.js?v=3"></script>
 
   <script>
     const APP_BUILD_INFO = {
       version: "v3",
       updatedAt: "07/12/2026"
     };
+
+    let isReloadingBuild = false;
+
+    // Pulisce eventuali parametri ?v=... aggiunti in automatico da vecchie prove per evitare loop
+    (function sanitizeLoopQueryParam() {
+      try {
+        const url = new URL(window.location.href);
+        const vParam = url.searchParams.get("v");
+        if (vParam && vParam !== APP_BUILD_INFO.version && !vParam.startsWith("manual_")) {
+          url.searchParams.delete("v");
+          window.history.replaceState({}, "", url.toString());
+        }
+      } catch {}
+    })();
 
     (function checkAppBuildVersion() {
       const prevVer = localStorage.getItem("fgb_app_build_ver");
@@ -460,52 +432,37 @@
       }
     })();
 
-    // Registrazione Service Worker Network-First + auto-reload su aggiornamento build
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=2.5").then((reg) => {
-        reg.update().catch(() => {});
-      }).catch(() => {});
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
 
-      let refreshingSw = false;
       navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (refreshingSw) return;
-        refreshingSw = true;
+        if (isReloadingBuild || sessionStorage.getItem("fgb_sw_reloaded_once") === "1") return;
+        sessionStorage.setItem("fgb_sw_reloaded_once", "1");
+        isReloadingBuild = true;
         window.location.reload();
       });
     }
 
-    // Controllo versione remoto da Firestore: forza ricaricamento bypassando la cache su iOS/Android
+    // Controlla minAppVersion SOLO quando è esplicitamente diverso dalla versione in uso e mai in loop
     function checkRemoteBuildForceReload(remoteAppConfig) {
-      if (remoteAppConfig.forceReloadOnSync && remoteAppConfig.lastSyncStamp) {
-  const seenStamp = sessionStorage.getItem("fgb_last_sync_stamp");
-  if (seenStamp && String(seenStamp) !== String(remoteAppConfig.lastSyncStamp)) {
-    sessionStorage.setItem("fgb_last_sync_stamp", String(remoteAppConfig.lastSyncStamp));
-    const url = new URL(window.location.href);
-    url.searchParams.set("v", String(remoteAppConfig.lastSyncStamp));
-    window.location.replace(url.toString());
-    return;
-  }
-  sessionStorage.setItem("fgb_last_sync_stamp", String(remoteAppConfig.lastSyncStamp));
-}
-      if (!remoteAppConfig || !remoteAppConfig.minAppVersion) return;
-      const remoteVer = String(remoteAppConfig.minAppVersion).trim();
+      if (!remoteAppConfig || isReloadingBuild) return;
+      const remoteVer = remoteAppConfig.minAppVersion ? String(remoteAppConfig.minAppVersion).trim() : "";
       if (remoteVer && remoteVer !== APP_BUILD_INFO.version) {
-        const alreadyTried = sessionStorage.getItem("fgb_reloaded_for_" + remoteVer);
-        if (!alreadyTried) {
-          sessionStorage.setItem("fgb_reloaded_for_" + remoteVer, "1");
-          localStorage.removeItem("fgb_admin_state_v1");
-          const url = new URL(window.location.href);
-          url.searchParams.set("v", Date.now().toString());
-          window.location.replace(url.toString());
-        }
+        const guardKey = "fgb_minver_handled_" + remoteVer;
+        if (sessionStorage.getItem(guardKey) === "1") return;
+        sessionStorage.setItem(guardKey, "1");
+        isReloadingBuild = true;
+        localStorage.removeItem("fgb_admin_state_v1");
+        window.location.reload();
       }
     }
 
     function forceAppRefresh() {
+      if (isReloadingBuild) return;
+      isReloadingBuild = true;
       localStorage.removeItem("fgb_admin_state_v1");
-      const url = new URL(window.location.href);
-      url.searchParams.set("v", Date.now().toString());
-      window.location.replace(url.toString());
+      sessionStorage.removeItem("fgb_sw_reloaded_once");
+      window.location.reload();
     }
 
     let curUserKey = null;
@@ -529,40 +486,15 @@
     };
 
     const WEATHER_ZONES = {
-      aversa: {
-        label: "Aversa",
-        lat: 40.973,
-        lon: 14.206,
-        link3b: "https://www.3bmeteo.com/meteo/aversa",
-        linkIlmeteo: "https://www.ilmeteo.it/meteo/Aversa"
-      },
-      lagopatria: {
-        label: "Lago Patria",
-        lat: 40.918,
-        lon: 14.018,
-        link3b: "https://www.3bmeteo.com/meteo/lago+patria",
-        linkIlmeteo: "https://www.ilmeteo.it/meteo/Lago+Patria"
-      },
-      licola: {
-        label: "Licola",
-        lat: 40.882,
-        lon: 14.048,
-        link3b: "https://www.3bmeteo.com/meteo/licola",
-        linkIlmeteo: "https://www.ilmeteo.it/meteo/Licola"
-      }
+      aversa: { label: "Aversa", lat: 40.973, lon: 14.206, link3b: "https://www.3bmeteo.com/meteo/aversa", linkIlmeteo: "https://www.ilmeteo.it/meteo/Aversa" },
+      lagopatria: { label: "Lago Patria", lat: 40.918, lon: 14.018, link3b: "https://www.3bmeteo.com/meteo/lago+patria", linkIlmeteo: "https://www.ilmeteo.it/meteo/Lago+Patria" },
+      licola: { label: "Licola", lat: 40.882, lon: 14.048, link3b: "https://www.3bmeteo.com/meteo/licola", linkIlmeteo: "https://www.ilmeteo.it/meteo/Licola" }
     };
 
-    const WA_NUM = (typeof FGB_CONFIG !== "undefined" && FGB_CONFIG.whatsappNumero)
-      ? FGB_CONFIG.whatsappNumero
-      : FGB_DATA.whatsappNumero;
-
+    const WA_NUM = (typeof FGB_CONFIG !== "undefined" && FGB_CONFIG.whatsappNumero) ? FGB_CONFIG.whatsappNumero : FGB_DATA.whatsappNumero;
     const ARC_LEN = 508.9;
-    let currentProg = 0.16;
-    let currentRpm = 2000;
-    let targetProg = 0.16;
-    let targetRpm = 2000;
-    let moveRaf = null;
-    let jitterRaf = null;
+    let currentProg = 0.16, currentRpm = 2000, targetProg = 0.16, targetRpm = 2000;
+    let moveRaf = null, jitterRaf = null;
 
     function getTuesdayWeekKey(nowDate = new Date()) {
       const d = new Date(nowDate);
@@ -570,18 +502,14 @@
       const diffToTuesday = (day + 7 - 2) % 7;
       d.setDate(d.getDate() - diffToTuesday);
       d.setHours(0, 0, 0, 0);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const dt = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${dt}`;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
 
     function getPeriodKey(resetMode, everyDays) {
       if (resetMode === "none") return "permanent";
       if (resetMode === "every_n_days") {
         const days = Math.max(1, parseInt(everyDays || 7, 10));
-        const epochDay = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
-        return "days_" + Math.floor(epochDay / days);
+        return "days_" + Math.floor(Math.floor(Date.now() / (1000 * 60 * 60 * 24)) / days);
       }
       return getTuesdayWeekKey();
     }
@@ -606,8 +534,7 @@
     }
 
     function getActorDisplayName() {
-      if (curUser) return curUser.nickname || curUser.nome;
-      return "Ospite";
+      return curUser ? (curUser.nickname || curUser.nome) : "Ospite";
     }
 
     function ensureWeeklyEngine() {
@@ -616,24 +543,12 @@
         weeklyPollState = {
           weekKey: currentWeek,
           votesByUser: {},
-          rsvp: {
-            venerdi: { yes: [], no: [] },
-            sabato: { yes: [], no: [] },
-            domenica: { yes: [], no: [] }
-          },
+          rsvp: { venerdi: { yes: [], no: [] }, sabato: { yes: [], no: [] }, domenica: { yes: [], no: [] } },
           customEventVotes: {}
         };
       }
-      if (!weeklyPollState.rsvp) {
-        weeklyPollState.rsvp = {
-          venerdi: { yes: [], no: [] },
-          sabato: { yes: [], no: [] },
-          domenica: { yes: [], no: [] }
-        };
-      }
-      if (!weeklyPollState.customEventVotes) {
-        weeklyPollState.customEventVotes = {};
-      }
+      if (!weeklyPollState.rsvp) weeklyPollState.rsvp = { venerdi: { yes: [], no: [] }, sabato: { yes: [], no: [] }, domenica: { yes: [], no: [] } };
+      if (!weeklyPollState.customEventVotes) weeklyPollState.customEventVotes = {};
 
       const meteAttive = getActivePollMete();
       FGB_DATA.eventiFuturi = (FGB_DATA.eventiFuturi || []).filter(ev => !ev.autoSunday);
@@ -648,10 +563,7 @@
         let winner = meteAttive[0];
         let maxVotes = -1;
         meteAttive.forEach(m => {
-          if (counts[m.id] > maxVotes) {
-            maxVotes = counts[m.id];
-            winner = m;
-          }
+          if (counts[m.id] > maxVotes) { maxVotes = counts[m.id]; winner = m; }
         });
 
         const cfg = FGB_DATA.eventiSettimanaliConfig || {};
@@ -680,7 +592,6 @@
     function openAlboModal(idx) {
       const item = (FGB_DATA.eventiPassati || [])[idx];
       if (!item) return;
-
       document.getElementById("alboModTitle").textContent = item.titolo || "Uscita F.G.B.";
       document.getElementById("alboModMeta").textContent = [item.data, item.luogo, item.km].filter(Boolean).join(" · ");
       document.getElementById("alboModStory").textContent = item.racconto || item.descrizione || "Nessuna descrizione aggiuntiva.";
@@ -690,17 +601,15 @@
         : (item.fotoCopertina ? [{ url: item.fotoCopertina, didascalia: "" }] : []);
 
       const grid = document.getElementById("alboModGrid");
-      if (!fotos.length) {
-        grid.innerHTML = `<div class="item-desc" style="grid-column:1/-1; margin:0;">Nessuna foto allegata a questa uscita.</div>`;
-      } else {
-        grid.innerHTML = fotos.map((f) => `
+      grid.innerHTML = !fotos.length
+        ? `<div class="item-desc" style="grid-column:1/-1; margin:0;">Nessuna foto allegata a questa uscita.</div>`
+        : fotos.map((f) => `
           <div style="border-radius:12px; overflow:hidden; border:1px solid var(--line); background:rgba(255,255,255,0.03); cursor:pointer;"
                onclick="openLightbox('${(f.url || "").replace(/'/g, "\\\\'")}', '${(item.titolo || "").replace(/'/g, "\\\\'")}', '${(f.didascalia || "").replace(/'/g, "\\\\'")}')">
             <img src="${f.url}" alt="${f.didascalia || item.titolo}" style="width:100%; height:145px; object-fit:cover; display:block;" />
             ${f.didascalia ? `<div style="padding:6px 8px; font-size:0.72rem; color:var(--muted);">${f.didascalia}</div>` : ""}
           </div>
         `).join("");
-      }
 
       openPop("alboModalPop");
     }
@@ -711,17 +620,14 @@
       localStorage.setItem("fgb_engine_map", mode);
       const lbl = document.getElementById("activeMapLabel");
       if (lbl) lbl.textContent = mode.toUpperCase();
-      document.querySelectorAll(".map-pill").forEach(b => {
-        b.classList.toggle("active", b.dataset.map === mode);
-      });
+      document.querySelectorAll(".map-pill").forEach(b => b.classList.toggle("active", b.dataset.map === mode));
       if (navigator.vibrate) navigator.vibrate(12);
     }
 
     function updateShiftLights(gearNum) {
       const g = parseInt(gearNum, 10) || 1;
       const litCount = Math.min(8, Math.max(1, Math.round((g / 6) * 8)));
-      const leds = document.querySelectorAll("#shiftLightsBar .shift-led");
-      leds.forEach((led, idx) => {
+      document.querySelectorAll("#shiftLightsBar .shift-led").forEach((led, idx) => {
         led.className = "shift-led";
         if (idx < litCount) {
           if (g >= 6 && idx >= 6) led.classList.add("on-red");
@@ -742,11 +648,8 @@
 
     function getUserSpyLevel(m) {
       if (!m) return "none";
-      if (m.spyLevel === "green" || m.spyLevel === "yellow" || m.spyLevel === "none") {
-        return m.spyLevel;
-      }
-      if (Number(m.spesoTotale || 0) >= 50) return "green";
-      return "none";
+      if (m.spyLevel === "green" || m.spyLevel === "yellow" || m.spyLevel === "none") return m.spyLevel;
+      return Number(m.spesoTotale || 0) >= 50 ? "green" : "none";
     }
 
     function isCoreProfileComplete(m) {
@@ -771,8 +674,7 @@
       const mount = document.getElementById("homeInstallBannerMount");
       if (!mount) return;
       const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
-      const hidden = localStorage.getItem("fgb_home_banner_hidden") === "1";
-      if (isStandalone || hidden) {
+      if (isStandalone || localStorage.getItem("fgb_home_banner_hidden") === "1") {
         mount.innerHTML = "";
         return;
       }
@@ -792,15 +694,12 @@
       const clamped = Math.max(0, Math.min(1, prog));
       const dashOffset = ARC_LEN * (1 - clamped);
       const angleDeg = -85 + clamped * 170 + jitterDeg;
-
       const glowArc = document.getElementById("rpmGlowArc");
       const needle = document.getElementById("semiNeedle");
       const badgePill = document.getElementById("gearBadgePill");
-
       if (glowArc) {
         glowArc.setAttribute("stroke-dashoffset", dashOffset.toFixed(1));
-        if (clamped >= 0.82) glowArc.classList.add("rpm-flash");
-        else glowArc.classList.remove("rpm-flash");
+        glowArc.classList.toggle("rpm-flash", clamped >= 0.82);
       }
       if (needle) needle.style.transform = `rotate(${angleDeg.toFixed(2)}deg)`;
       if (badgePill) badgePill.textContent = `M${currentGearNum} · ${Math.round(rpmVal).toLocaleString("it-IT")} RPM`;
@@ -811,8 +710,7 @@
       function tickJitter(now) {
         if (targetProg >= 0.82) {
           const shake = Math.sin(now * 0.085) * 1.9 + Math.cos(now * 0.14) * 1.1;
-          const rpmShake = targetRpm + Math.sin(now * 0.06) * 85;
-          setNeedleAndLine(targetProg, rpmShake, shake);
+          setNeedleAndLine(targetProg, targetRpm + Math.sin(now * 0.06) * 85, shake);
           jitterRaf = requestAnimationFrame(tickJitter);
         } else {
           setNeedleAndLine(targetProg, targetRpm, 0);
@@ -824,28 +722,17 @@
     function animateTachTo(newProg, newRpm) {
       if (moveRaf) cancelAnimationFrame(moveRaf);
       if (jitterRaf) cancelAnimationFrame(jitterRaf);
-
-      targetProg = newProg;
-      targetRpm = newRpm;
-
-      const startProg = currentProg;
-      const startRpm = currentRpm;
-      const duration = 250;
-      const t0 = performance.now();
-
+      targetProg = newProg; targetRpm = newRpm;
+      const startProg = currentProg, startRpm = currentRpm, duration = 250, t0 = performance.now();
       function step(now) {
         const t = Math.min(1, (now - t0) / duration);
         const ease = 1 - Math.pow(1 - t, 2.4);
         currentProg = startProg + (targetProg - startProg) * ease;
         currentRpm = startRpm + (targetRpm - startRpm) * ease;
-
         setNeedleAndLine(currentProg, currentRpm, 0);
-
-        if (t < 1) {
-          moveRaf = requestAnimationFrame(step);
-        } else {
-          currentProg = targetProg;
-          currentRpm = targetRpm;
+        if (t < 1) moveRaf = requestAnimationFrame(step);
+        else {
+          currentProg = targetProg; currentRpm = targetRpm;
           setNeedleAndLine(targetProg, targetRpm, 0);
           if (targetProg >= 0.82) startRedlineJitter();
         }
@@ -862,20 +749,14 @@
     }
 
     function switchAuthMode(mode) {
-      const loginBox = document.getElementById("authLoginBox");
-      const regBox = document.getElementById("authRegisterBox");
-      const btnL = document.getElementById("tabAuthLogin");
-      const btnR = document.getElementById("tabAuthReg");
+      const loginBox = document.getElementById("authLoginBox"), regBox = document.getElementById("authRegisterBox");
+      const btnL = document.getElementById("tabAuthLogin"), btnR = document.getElementById("tabAuthReg");
       if (mode === "register") {
-        loginBox.style.display = "none";
-        regBox.style.display = "block";
-        btnR.className = "btn-plasma";
-        btnL.className = "btn-outline-glass";
+        loginBox.style.display = "none"; regBox.style.display = "block";
+        btnR.className = "btn-plasma"; btnL.className = "btn-outline-glass";
       } else {
-        loginBox.style.display = "block";
-        regBox.style.display = "none";
-        btnL.className = "btn-plasma";
-        btnR.className = "btn-outline-glass";
+        loginBox.style.display = "block"; regBox.style.display = "none";
+        btnL.className = "btn-plasma"; btnR.className = "btn-outline-glass";
       }
     }
 
@@ -903,39 +784,21 @@
         comandiApp: FGB_DATA.comandiApp || [],
         chatRadio: getChatStore()
       };
-      try {
-        localStorage.setItem("fgb_admin_state_v1", JSON.stringify(payload));
-      } catch {}
-      if (window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
-        await window.FGB_CLOUD.pushState(payload);
-      }
+      try { localStorage.setItem("fgb_admin_state_v1", JSON.stringify(payload)); } catch {}
+      if (window.FGB_CLOUD && window.FGB_CLOUD.isReady()) await window.FGB_CLOUD.pushState(payload);
     }
 
     async function doRegisterMember() {
       const nome = document.getElementById("regNome").value.trim();
       const user = document.getElementById("regUser").value.trim().toLowerCase().replace(/\s+/g, ".");
       const pass = document.getElementById("regPass").value.trim();
-
-      if (!nome || !user || !pass) {
-        alert("Compila Nome, Nome Utente e Password per inviare la richiesta.");
-        return;
-      }
-
+      if (!nome || !user || !pass) { alert("Compila Nome, Nome Utente e Password per inviare la richiesta."); return; }
       if ((FGB_DATA.membri && FGB_DATA.membri[user]) || pendingMembersStore[user]) {
-        alert("Questo nome utente è già presente o già in attesa di approvazione.");
-        return;
+        alert("Questo nome utente è già presente o già in attesa di approvazione."); return;
       }
-
-      pendingMembersStore[user] = {
-        nome,
-        password: pass,
-        richiestaIl: new Date().toLocaleDateString("it-IT")
-      };
-
+      pendingMembersStore[user] = { nome, password: pass, richiestaIl: new Date().toLocaleDateString("it-IT") };
       await pushFullCloudState();
-      document.getElementById("regNome").value = "";
-      document.getElementById("regUser").value = "";
-      document.getElementById("regPass").value = "";
+      document.getElementById("regNome").value = ""; document.getElementById("regUser").value = ""; document.getElementById("regPass").value = "";
       closePop("loginPop");
       alert("Richiesta inviata! Il tuo account è in attesa di approvazione da parte dello Staff F.G.B.");
     }
@@ -952,22 +815,15 @@
 
     function selectSlice(el) {
       const name = el.dataset.view;
-
-      if (!isSectionVisible(name)) {
-        alert("Questa sezione è momentaneamente nascosta dallo Staff.");
-        return;
-      }
-
+      if (!isSectionVisible(name)) { alert("Questa sezione è momentaneamente nascosta dallo Staff."); return; }
       if (curUser && !isCoreProfileComplete(curUser) && name !== "cruscotto") {
         alert("Completa prima i dati obbligatori del tuo profilo rider (Moto, Soprannome e Nota/Città) per sbloccare l'app!");
         goToProfileTab();
         return;
       }
-
       document.querySelectorAll(".page-view").forEach(v => v.classList.remove("active"));
       document.querySelectorAll(".slice-seg").forEach(s => s.classList.remove("active"));
       document.querySelectorAll(".slice-label").forEach(l => l.classList.remove("active"));
-
       document.getElementById("view-" + name).classList.add("active");
       el.classList.add("active");
       const lbl = el.querySelector(".slice-label");
@@ -979,16 +835,9 @@
       if (navigator.vibrate) navigator.vibrate(14);
 
       const badgePill = document.getElementById("gearBadgePill");
-      if (badgePill) {
-        badgePill.classList.remove("gear-punch");
-        void badgePill.offsetWidth;
-        badgePill.classList.add("gear-punch");
-      }
+      if (badgePill) { badgePill.classList.remove("gear-punch"); void badgePill.offsetWidth; badgePill.classList.add("gear-punch"); }
 
-      const tProg = parseFloat(el.dataset.prog || "0.16");
-      const tRpm = parseFloat(el.dataset.rpmNum || "2000");
-      animateTachTo(tProg, tRpm);
-
+      animateTachTo(parseFloat(el.dataset.prog || "0.16"), parseFloat(el.dataset.rpmNum || "2000"));
       if (name === "cruscotto") renderChat();
       if (name === "eventi") loadHourlyWeather(activeWeatherZone);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -997,9 +846,7 @@
     function pingPod() {
       const el = document.getElementById("cockpitPod");
       if (!el) return;
-      el.classList.remove("check-anim");
-      void el.offsetWidth;
-      el.classList.add("check-anim");
+      el.classList.remove("check-anim"); void el.offsetWidth; el.classList.add("check-anim");
     }
 
     function handleImageUploadToField(fileInput, urlInputId, previewImgId) {
@@ -1017,16 +864,12 @@
           }
           const canvas = document.createElement("canvas");
           canvas.width = w; canvas.height = h;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, w, h);
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
           const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
           const inp = document.getElementById(urlInputId);
           if (inp) inp.value = dataUrl;
           const prevImg = document.getElementById(previewImgId);
-          if (prevImg) {
-            prevImg.src = dataUrl;
-            prevImg.style.display = "block";
-          }
+          if (prevImg) { prevImg.src = dataUrl; prevImg.style.display = "block"; }
         };
         img.src = ev.target.result;
       };
@@ -1034,61 +877,33 @@
     }
 
     function openProfileModal() {
-      if (!curUser || !curUserKey) {
-        openPop("loginPop");
-        return;
-      }
+      if (!curUser || !curUserKey) { openPop("loginPop"); return; }
       const m = curUser;
       document.getElementById("fullProfileModalBody").innerHTML = `
         <label class="field-lbl">Nome e Cognome</label>
         <input id="modNome" class="modern-input" type="text" value="${m.nome || ""}" />
-
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <div>
-            <label class="field-lbl">Password Account</label>
-            <input id="modPass" class="modern-input" type="text" value="${m.password || "fgb"}" />
-          </div>
-          <div>
-            <label class="field-lbl">Soprannome *</label>
-            <input id="modNick" class="modern-input" type="text" value="${m.nickname || ""}" />
-          </div>
+          <div><label class="field-lbl">Password Account</label><input id="modPass" class="modern-input" type="text" value="${m.password || "fgb"}" /></div>
+          <div><label class="field-lbl">Soprannome *</label><input id="modNick" class="modern-input" type="text" value="${m.nickname || ""}" /></div>
         </div>
-
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <div>
-            <label class="field-lbl">Moto *</label>
-            <input id="modMoto" class="modern-input" type="text" value="${m.moto || ""}" />
-          </div>
-          <div>
-            <label class="field-lbl">Anno Moto</label>
-            <input id="modAnno" class="modern-input" type="text" value="${m.motoAnno || ""}" placeholder="es. 2021" />
-          </div>
+          <div><label class="field-lbl">Moto *</label><input id="modMoto" class="modern-input" type="text" value="${m.moto || ""}" /></div>
+          <div><label class="field-lbl">Anno Moto</label><input id="modAnno" class="modern-input" type="text" value="${m.motoAnno || ""}" placeholder="es. 2021" /></div>
         </div>
-
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <div>
-            <label class="field-lbl">Scarico</label>
-            <input id="modScarico" class="modern-input" type="text" value="${m.motoScarico || ""}" placeholder="es. SC-Project" />
-          </div>
-          <div>
-            <label class="field-lbl">Gomme / Setup</label>
-            <input id="modGomme" class="modern-input" type="text" value="${m.motoGomme || ""}" placeholder="es. Pirelli Rosso IV" />
-          </div>
+          <div><label class="field-lbl">Scarico</label><input id="modScarico" class="modern-input" type="text" value="${m.motoScarico || ""}" placeholder="es. SC-Project" /></div>
+          <div><label class="field-lbl">Gomme / Setup</label><input id="modGomme" class="modern-input" type="text" value="${m.motoGomme || ""}" placeholder="es. Pirelli Rosso IV" /></div>
         </div>
-
         <label class="field-lbl">Modifiche Principali Moto</label>
         <input id="modSpec" class="modern-input" type="text" value="${m.motoMod || ""}" placeholder="es. Pompa freno, mappa, specchi..." />
-
         <label class="field-lbl">Città / Nota Rider *</label>
         <input id="modBio" class="modern-input" type="text" value="${m.bio || ""}" />
-
         <label class="field-lbl">Foto con la Maglia F.G.B.</label>
         <input id="modMagliaFile" class="modern-input" type="file" accept="image/*" onchange="handleImageUploadToField(this, 'modMagliaUrl', 'modMagliaPrev')" />
         <input id="modMagliaUrl" class="modern-input" type="text" value="${m.fotoMaglia || ""}" placeholder="Link immagine o carica file" />
         ${m.fotoMaglia
           ? `<img id="modMagliaPrev" src="${m.fotoMaglia}" alt="Maglia" class="member-jersey-img" style="margin-bottom:10px;" />`
           : `<img id="modMagliaPrev" src="" alt="Maglia" class="member-jersey-img" style="margin-bottom:10px; display:none;" />`}
-
         <button class="btn-plasma" style="width:100%;" onclick="saveFullProfileFromModal()">Salva Tutte le Modifiche</button>
       `;
       openPop("fullProfilePop");
@@ -1096,31 +911,18 @@
 
     async function saveFullProfileFromModal() {
       if (!curUserKey || !FGB_DATA.membri[curUserKey]) return;
-      const nomeVal = document.getElementById("modNome").value.trim();
-      const passVal = document.getElementById("modPass").value.trim();
-      const nickVal = document.getElementById("modNick").value.trim();
-      const motoVal = document.getElementById("modMoto").value.trim();
-      const bioVal = document.getElementById("modBio").value.trim();
-
-      if (!nomeVal || !passVal || !motoVal || !nickVal || !bioVal) {
-        alert("Compila Nome, Password, Moto, Soprannome e Città/Nota.");
-        return;
-      }
-
+      const nomeVal = document.getElementById("modNome").value.trim(), passVal = document.getElementById("modPass").value.trim();
+      const nickVal = document.getElementById("modNick").value.trim(), motoVal = document.getElementById("modMoto").value.trim(), bioVal = document.getElementById("modBio").value.trim();
+      if (!nomeVal || !passVal || !motoVal || !nickVal || !bioVal) { alert("Compila Nome, Password, Moto, Soprannome e Città/Nota."); return; }
       FGB_DATA.membri[curUserKey] = {
         ...FGB_DATA.membri[curUserKey],
-        nome: nomeVal,
-        password: passVal,
-        nickname: nickVal,
-        moto: motoVal,
+        nome: nomeVal, password: passVal, nickname: nickVal, moto: motoVal,
         motoAnno: document.getElementById("modAnno").value.trim(),
         motoScarico: document.getElementById("modScarico").value.trim(),
         motoGomme: document.getElementById("modGomme").value.trim(),
         motoMod: document.getElementById("modSpec").value.trim(),
-        bio: bioVal,
-        fotoMaglia: document.getElementById("modMagliaUrl").value.trim()
+        bio: bioVal, fotoMaglia: document.getElementById("modMagliaUrl").value.trim()
       };
-
       await pushFullCloudState();
       closePop("fullProfilePop");
       alert("Profilo aggiornato e sincronizzato con l'Admin!");
@@ -1129,8 +931,7 @@
 
     async function voteSundayMeta(metaId) {
       ensureWeeklyEngine();
-      const actor = getActorId();
-      weeklyPollState.votesByUser[actor] = metaId;
+      weeklyPollState.votesByUser[getActorId()] = metaId;
       ensureWeeklyEngine();
       await pushFullCloudState();
       renderApp();
@@ -1138,16 +939,12 @@
 
     async function setWeeklyRsvp(dayKey, status) {
       ensureWeeklyEngine();
-      const actor = getActorId();
-      const label = getActorDisplayName();
+      const actor = getActorId(), label = getActorDisplayName();
       const slot = weeklyPollState.rsvp[dayKey] || { yes: [], no: [] };
-
       slot.yes = (slot.yes || []).filter(x => x.id !== actor);
       slot.no = (slot.no || []).filter(x => x.id !== actor);
-
       if (status === "yes") slot.yes.push({ id: actor, name: label });
       if (status === "no") slot.no.push({ id: actor, name: label });
-
       weeklyPollState.rsvp[dayKey] = slot;
       await pushFullCloudState();
       renderApp();
@@ -1155,21 +952,14 @@
 
     async function setCustomEventRsvp(eventIndex, resetMode, everyDays, status) {
       ensureWeeklyEngine();
-      const actor = getActorId();
-      const label = getActorDisplayName();
-      const period = getPeriodKey(resetMode || "none", everyDays || 7);
-      const bucketKey = `ev_${eventIndex}_${period}`;
-
-      if (!weeklyPollState.customEventVotes[bucketKey]) {
-        weeklyPollState.customEventVotes[bucketKey] = { yes: [], no: [] };
-      }
+      const actor = getActorId(), label = getActorDisplayName();
+      const bucketKey = `ev_${eventIndex}_${getPeriodKey(resetMode || "none", everyDays || 7)}`;
+      if (!weeklyPollState.customEventVotes[bucketKey]) weeklyPollState.customEventVotes[bucketKey] = { yes: [], no: [] };
       const slot = weeklyPollState.customEventVotes[bucketKey];
       slot.yes = (slot.yes || []).filter(x => x.id !== actor);
       slot.no = (slot.no || []).filter(x => x.id !== actor);
-
       if (status === "yes") slot.yes.push({ id: actor, name: label });
       if (status === "no") slot.no.push({ id: actor, name: label });
-
       await pushFullCloudState();
       renderApp();
     }
@@ -1178,37 +968,20 @@
       ensureWeeklyEngine();
       const mete = getActivePollMete();
       if (!mete.length) {
-        return `
-          <div class="race-card">
-            <div class="row-between">
-              <div class="item-title">Sondaggio Mete Domenica</div>
-              <span class="pill-tag">Settimanale</span>
-            </div>
-            <p class="item-desc" style="margin:0;">Nessuna meta attiva per il sondaggio di questa settimana: attivala dalla Raccolta Mete nel portale Admin.</p>
-          </div>
-        `;
+        return `<div class="race-card"><div class="row-between"><div class="item-title">Sondaggio Mete Domenica</div><span class="pill-tag">Settimanale</span></div><p class="item-desc" style="margin:0;">Nessuna meta attiva per il sondaggio di questa settimana: attivala dalla Raccolta Mete nel portale Admin.</p></div>`;
       }
-
-      const actor = getActorId();
-      const myVote = weeklyPollState.votesByUser[actor] || "";
+      const actor = getActorId(), myVote = weeklyPollState.votesByUser[actor] || "";
       const counts = {};
       mete.forEach(m => { counts[m.id] = 0; });
-      Object.values(weeklyPollState.votesByUser || {}).forEach(mId => {
-        if (Object.prototype.hasOwnProperty.call(counts, mId)) counts[mId] += 1;
-      });
+      Object.values(weeklyPollState.votesByUser || {}).forEach(mId => { if (Object.prototype.hasOwnProperty.call(counts, mId)) counts[mId] += 1; });
       const totalVotes = Object.values(counts).reduce((a, b) => a + b, 0);
       const closedByFriday = isFridayOrWeekend();
 
       const rowsHtml = mete.map(m => {
-        const v = counts[m.id] || 0;
-        const pct = totalVotes > 0 ? Math.round((v / totalVotes) * 100) : 0;
-        const isMine = myVote === m.id;
+        const v = counts[m.id] || 0, pct = totalVotes > 0 ? Math.round((v / totalVotes) * 100) : 0, isMine = myVote === m.id;
         return `
           <div class="vote-option-row ${isMine ? "voted" : ""}">
-            <div class="row-between" style="margin-bottom:2px;">
-              <strong style="font-size:0.86rem; color:#fff;">${m.nome}</strong>
-              <span class="pill-tag num">${v} voti (${pct}%)</span>
-            </div>
+            <div class="row-between" style="margin-bottom:2px;"><strong style="font-size:0.86rem; color:#fff;">${m.nome}</strong><span class="pill-tag num">${v} voti (${pct}%)</span></div>
             <div style="font-size:0.72rem; color:var(--muted);">${m.ritrovo || ""}</div>
             ${m.dettagli ? `<div style="font-size:0.71rem; color:var(--gp-cyan); margin-top:2px;">${m.dettagli}</div>` : ""}
             <div class="vote-bar-track"><div class="vote-bar-fill" style="width:${pct}%;"></div></div>
@@ -1221,10 +994,7 @@
 
       return `
         <div class="race-card" style="border-color: var(--gp-cyan);">
-          <div class="row-between">
-            <div class="item-title" style="color:var(--gp-cyan);">Sondaggio Meta Domenica (Reset Martedì)</div>
-            <span class="pill-tag num">${closedByFriday ? "Chiuso Ven" : "Aperto Mar-Gio"}</span>
-          </div>
+          <div class="row-between"><div class="item-title" style="color:var(--gp-cyan);">Sondaggio Meta Domenica (Reset Martedì)</div><span class="pill-tag num">${closedByFriday ? "Chiuso Ven" : "Aperto Mar-Gio"}</span></div>
           <p class="item-desc">Si azzera ogni martedì: da venerdì la più votata diventa automaticamente l'uscita della domenica.</p>
           ${rowsHtml}
         </div>
@@ -1233,60 +1003,28 @@
 
     function buildWeeklyRsvpHtml() {
       ensureWeeklyEngine();
-      const cfg = FGB_DATA.eventiSettimanaliConfig || {};
-      const actor = getActorId();
-
-      const cards = [];
+      const cfg = FGB_DATA.eventiSettimanaliConfig || {}, actor = getActorId(), cards = [];
       if (cfg.venerdi && cfg.venerdi.attivo !== false) {
         const r = weeklyPollState.rsvp.venerdi || { yes: [], no: [] };
-        const mySt = r.yes.some(x => x.id === actor) ? "yes" : (r.no.some(x => x.id === actor) ? "no" : "");
-        cards.push({
-          key: "venerdi",
-          title: cfg.venerdi.titolo || "Venerdì BKLF",
-          meta: `${cfg.venerdi.giornoLabel || "Ogni Venerdì"} · ${cfg.venerdi.orario || ""} · ${cfg.venerdi.luogo || ""}`,
-          desc: cfg.venerdi.dettagli || "",
-          r,
-          mySt
-        });
+        cards.push({ key: "venerdi", title: cfg.venerdi.titolo || "Venerdì BKLF", meta: `${cfg.venerdi.giornoLabel || "Ogni Venerdì"} · ${cfg.venerdi.orario || ""} · ${cfg.venerdi.luogo || ""}`, desc: cfg.venerdi.dettagli || "", r, mySt: r.yes.some(x => x.id === actor) ? "yes" : (r.no.some(x => x.id === actor) ? "no" : "") });
       }
       if (cfg.sabato && cfg.sabato.attivo !== false) {
         const r = weeklyPollState.rsvp.sabato || { yes: [], no: [] };
-        const mySt = r.yes.some(x => x.id === actor) ? "yes" : (r.no.some(x => x.id === actor) ? "no" : "");
-        cards.push({
-          key: "sabato",
-          title: cfg.sabato.titolo || "Sabato",
-          meta: `${cfg.sabato.giornoLabel || "Ogni Sabato"} · ${cfg.sabato.orario || ""} · ${cfg.sabato.luogo || ""}`,
-          desc: cfg.sabato.dettagli || "",
-          r,
-          mySt
-        });
+        cards.push({ key: "sabato", title: cfg.sabato.titolo || "Sabato", meta: `${cfg.sabato.giornoLabel || "Ogni Sabato"} · ${cfg.sabato.orario || ""} · ${cfg.sabato.luogo || ""}`, desc: cfg.sabato.dettagli || "", r, mySt: r.yes.some(x => x.id === actor) ? "yes" : (r.no.some(x => x.id === actor) ? "no" : "") });
       }
       if (isFridayOrWeekend()) {
         const domEv = (FGB_DATA.eventiFuturi || []).find(e => e.autoSunday);
         if (domEv) {
           const r = weeklyPollState.rsvp.domenica || { yes: [], no: [] };
-          const mySt = r.yes.some(x => x.id === actor) ? "yes" : (r.no.some(x => x.id === actor) ? "no" : "");
-          cards.push({
-            key: "domenica",
-            title: domEv.titolo,
-            meta: `${domEv.data} · ${domEv.luogo}`,
-            desc: domEv.dettagli || "",
-            r,
-            mySt
-          });
+          cards.push({ key: "domenica", title: domEv.titolo, meta: `${domEv.data} · ${domEv.luogo}`, desc: domEv.dettagli || "", r, mySt: r.yes.some(x => x.id === actor) ? "yes" : (r.no.some(x => x.id === actor) ? "no" : "") });
         }
       }
-
       if (!cards.length) return "";
-
       return cards.map(c => {
         const yesNames = (c.r.yes || []).map(x => x.name).join(", ") || "Nessuno ancora";
         return `
           <div class="race-card" style="border-color: rgba(255, 106, 0, 0.45);">
-            <div class="row-between">
-              <div class="item-title">${c.title}</div>
-              <span class="pill-tag num">✓ ${(c.r.yes || []).length} · ✕ ${(c.r.no || []).length}</span>
-            </div>
+            <div class="row-between"><div class="item-title">${c.title}</div><span class="pill-tag num">✓ ${(c.r.yes || []).length} · ✕ ${(c.r.no || []).length}</span></div>
             <div class="num" style="font-size:0.75rem; color:var(--gp-cyan); font-weight:800; margin-bottom:4px;">${c.meta}</div>
             ${c.desc ? `<p class="item-desc" style="margin-bottom:6px;">${c.desc}</p>` : ""}
             <div style="font-size:0.72rem; color:var(--spia-green); font-weight:700;">Ci saranno: ${yesNames}</div>
@@ -1308,103 +1046,41 @@
     }
 
     async function loadHourlyWeather(zoneKey) {
-      const mount = document.getElementById("hourlyWeatherMount");
-      const linksMount = document.getElementById("zoneExternalLinksMount");
-      const badge = document.getElementById("weatherZoneBadge");
+      const mount = document.getElementById("hourlyWeatherMount"), linksMount = document.getElementById("zoneExternalLinksMount"), badge = document.getElementById("weatherZoneBadge");
       if (!mount || !linksMount) return;
-
       let targetZone = WEATHER_ZONES[zoneKey] || WEATHER_ZONES.aversa;
       if (zoneKey === "meta") {
         const winEv = (FGB_DATA.eventiFuturi || []).find(e => e.autoSunday && e.metaData);
-        if (winEv && winEv.metaData.lat && winEv.metaData.lon) {
-          targetZone = {
-            label: winEv.metaData.nome,
-            lat: winEv.metaData.lat,
-            lon: winEv.metaData.lon,
-            link3b: winEv.metaData.meteo3b || "https://www.3bmeteo.com/meteo/campania",
-            linkIlmeteo: winEv.metaData.ilmeteo || "https://www.ilmeteo.it/meteo/Campania"
-          };
-        } else {
-          targetZone = {
-            label: "Meta Domenica (Campania)",
-            lat: 41.106,
-            lon: 14.602,
-            link3b: "https://www.3bmeteo.com/meteo/campania",
-            linkIlmeteo: "https://www.ilmeteo.it/meteo/Campania"
-          };
-        }
+        targetZone = (winEv && winEv.metaData.lat && winEv.metaData.lon)
+          ? { label: winEv.metaData.nome, lat: winEv.metaData.lat, lon: winEv.metaData.lon, link3b: winEv.metaData.meteo3b || "https://www.3bmeteo.com/meteo/campania", linkIlmeteo: winEv.metaData.ilmeteo || "https://www.ilmeteo.it/meteo/Campania" }
+          : { label: "Meta Domenica (Campania)", lat: 41.106, lon: 14.602, link3b: "https://www.3bmeteo.com/meteo/campania", linkIlmeteo: "https://www.ilmeteo.it/meteo/Campania" };
       }
-
       if (badge) badge.textContent = targetZone.label;
-      linksMount.innerHTML = `
-        <a href="${targetZone.link3b}" target="_blank" rel="noopener" class="btn-plasma" style="text-align:center;">3B Meteo · ${targetZone.label.split(" ")[0]}</a>
-        <a href="${targetZone.linkIlmeteo}" target="_blank" rel="noopener" class="btn-outline-glass" style="text-align:center;">iLMeteo.it · ${targetZone.label.split(" ")[0]}</a>
-      `;
-
+      linksMount.innerHTML = `<a href="${targetZone.link3b}" target="_blank" rel="noopener" class="btn-plasma" style="text-align:center;">3B Meteo · ${targetZone.label.split(" ")[0]}</a><a href="${targetZone.linkIlmeteo}" target="_blank" rel="noopener" class="btn-outline-glass" style="text-align:center;">iLMeteo.it · ${targetZone.label.split(" ")[0]}</a>`;
       try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${targetZone.lat}&longitude=${targetZone.lon}&hourly=temperature_2m,precipitation_probability&timezone=Europe%2FRome&forecast_days=1`;
-        const res = await fetch(url);
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${targetZone.lat}&longitude=${targetZone.lon}&hourly=temperature_2m,precipitation_probability&timezone=Europe%2FRome&forecast_days=1`);
         const data = await res.json();
-        const times = (data.hourly && data.hourly.time) || [];
-        const temps = (data.hourly && data.hourly.temperature_2m) || [];
-        const rains = (data.hourly && data.hourly.precipitation_probability) || [];
-
-        const slots = [];
-        const nowHour = new Date().getHours();
+        const times = (data.hourly && data.hourly.time) || [], temps = (data.hourly && data.hourly.temperature_2m) || [], rains = (data.hourly && data.hourly.precipitation_probability) || [];
+        const slots = [], nowHour = new Date().getHours();
         for (let i = 0; i < times.length && slots.length < 4; i++) {
           const h = parseInt((times[i].split("T")[1] || "00:00").split(":")[0], 10);
-          if (h >= nowHour || i >= times.length - 4) {
-            slots.push({
-              ora: String(h).padStart(2, "0") + ":00",
-              temp: Math.round(temps[i]),
-              pioggia: rains[i] ?? 0
-            });
-          }
+          if (h >= nowHour || i >= times.length - 4) slots.push({ ora: String(h).padStart(2, "0") + ":00", temp: Math.round(temps[i]), pioggia: rains[i] ?? 0 });
         }
-
-        if (!slots.length) {
-          mount.innerHTML = `<div class="item-desc">Dati orari non disponibili al momento.</div>`;
-          return;
-        }
-
-        mount.innerHTML = `
-          <div class="hourly-strip num">
-            ${slots.map(s => `
-              <div class="hour-chip">
-                <div style="font-size:0.7rem; font-weight:900; color:var(--gp-cyan);">${s.ora}</div>
-                <div style="font-size:1rem; font-weight:900; color:#fff; margin:2px 0;">${s.temp}°</div>
-                <div style="font-size:0.64rem; color:${s.pioggia >= 40 ? "var(--spia-yellow)" : "var(--spia-green)"}; font-weight:800;">☔ ${s.pioggia}%</div>
-              </div>
-            `).join("")}
-          </div>
-        `;
+        mount.innerHTML = slots.length
+          ? `<div class="hourly-strip num">${slots.map(s => `<div class="hour-chip"><div style="font-size:0.7rem; font-weight:900; color:var(--gp-cyan);">${s.ora}</div><div style="font-size:1rem; font-weight:900; color:#fff; margin:2px 0;">${s.temp}°</div><div style="font-size:0.64rem; color:${s.pioggia >= 40 ? "var(--spia-yellow)" : "var(--spia-green)"}; font-weight:800;">☔ ${s.pioggia}%</div></div>`).join("")}</div>`
+          : `<div class="item-desc">Dati orari non disponibili al momento.</div>`;
       } catch {
         mount.innerHTML = `<div class="item-desc">Previsioni orarie in attesa di rete: usa i pulsanti 3B Meteo o iLMeteo.it qui sotto.</div>`;
       }
     }
 
     async function addRiderProposal() {
-      if (!curUser) {
-        alert("Accedi come Membro per inviare una proposta di giro.");
-        return;
-      }
-      const titolo = document.getElementById("propTitolo").value.trim();
-      const data = document.getElementById("propData").value.trim();
-      const luogo = document.getElementById("propLuogo").value.trim();
-      if (!titolo) {
-        alert("Inserisci la meta proposta.");
-        return;
-      }
+      if (!curUser) { alert("Accedi come Membro per inviare una proposta di giro."); return; }
+      const titolo = document.getElementById("propTitolo").value.trim(), data = document.getElementById("propData").value.trim(), luogo = document.getElementById("propLuogo").value.trim();
+      if (!titolo) { alert("Inserisci la meta proposta."); return; }
       FGB_DATA.proposteMembri = FGB_DATA.proposteMembri || [];
-      FGB_DATA.proposteMembri.unshift({
-        titolo,
-        data: data || "Da definire",
-        luogo: luogo || (FGB_DATA.appConfig && FGB_DATA.appConfig.ritrovoBase) || "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
-        autore: curUser.nickname || curUser.nome
-      });
-      document.getElementById("propTitolo").value = "";
-      document.getElementById("propData").value = "";
-      document.getElementById("propLuogo").value = "";
+      FGB_DATA.proposteMembri.unshift({ titolo, data: data || "Da definire", luogo: luogo || (FGB_DATA.appConfig && FGB_DATA.appConfig.ritrovoBase) || "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00", autore: curUser.nickname || curUser.nome });
+      document.getElementById("propTitolo").value = ""; document.getElementById("propData").value = ""; document.getElementById("propLuogo").value = "";
       await pushFullCloudState();
       renderApp();
     }
@@ -1413,46 +1089,23 @@
       const mount = document.getElementById("proposteListMount");
       if (!mount) return;
       const list = FGB_DATA.proposteMembri || [];
-      if (!list.length) {
-        mount.innerHTML = `<div style="font-size:0.76rem; color:var(--muted);">Nessuna proposta attiva al momento.</div>`;
-        return;
-      }
-      mount.innerHTML = list.map(p => `
-        <div class="vote-option-row" style="margin-bottom:6px;">
-          <div style="font-size:0.84rem; font-weight:900; color:#fff;">${p.titolo}</div>
-          <div style="font-size:0.72rem; color:var(--gp-cyan);">${p.data} · ${p.luogo} · Proposta da <strong>${p.autore}</strong></div>
-        </div>
-      `).join("");
+      mount.innerHTML = !list.length ? `<div style="font-size:0.76rem; color:var(--muted);">Nessuna proposta attiva al momento.</div>` : list.map(p => `<div class="vote-option-row" style="margin-bottom:6px;"><div style="font-size:0.84rem; font-weight:900; color:#fff;">${p.titolo}</div><div style="font-size:0.72rem; color:var(--gp-cyan);">${p.data} · ${p.luogo} · Proposta da <strong>${p.autore}</strong></div></div>`).join("");
     }
 
     function renderPitBoard() {
       const mount = document.getElementById("pitBoardMount");
       if (!mount) return;
       const pb = FGB_DATA.pitBoard;
-      if (!pb || !pb.attivo || !pb.messaggio) {
-        mount.innerHTML = "";
-        return;
-      }
+      if (!pb || !pb.attivo || !pb.messaggio) { mount.innerHTML = ""; return; }
       const borderCol = pb.tipo === "alert" ? "var(--gp-red)" : (pb.tipo === "warn" ? "var(--spia-yellow)" : "var(--gp-cyan)");
-      mount.innerHTML = `
-        <div class="race-card" style="border-color:${borderCol}; background:rgba(16, 12, 14, 0.94);">
-          <div class="row-between" style="margin-bottom:3px;">
-            <div class="item-title" style="color:${borderCol};">⚡ ${pb.titolo || "PIT BOARD"}</div>
-            <span class="pill-tag">Avviso Staff</span>
-          </div>
-          <div style="font-size:0.84rem; font-weight:700; color:#fff;">${pb.messaggio}</div>
-        </div>
-      `;
+      mount.innerHTML = `<div class="race-card" style="border-color:${borderCol}; background:rgba(16, 12, 14, 0.94);"><div class="row-between" style="margin-bottom:3px;"><div class="item-title" style="color:${borderCol};">⚡ ${pb.titolo || "PIT BOARD"}</div><span class="pill-tag">Avviso Staff</span></div><div style="font-size:0.84rem; font-weight:700; color:#fff;">${pb.messaggio}</div></div>`;
     }
 
     function renderAdminCommands() {
       const mount = document.getElementById("adminCommandsMount");
       if (!mount) return;
       const cmds = (FGB_DATA.comandiApp || []).filter(c => c && c.attivo !== false);
-      if (!cmds.length) {
-        mount.innerHTML = "";
-        return;
-      }
+      if (!cmds.length) { mount.innerHTML = ""; return; }
       const visibleCmds = cmds.filter(c => {
         if (!c.target || c.target === "all") return true;
         if (c.target === "member") return !!curUser;
@@ -1464,91 +1117,37 @@
         }
         return true;
       });
-
-      if (!visibleCmds.length) {
-        mount.innerHTML = "";
-        return;
-      }
-
-      mount.innerHTML = visibleCmds.map(c => `
-        <div class="race-card cmd-banner-card">
-          <div class="row-between" style="margin-bottom:3px;">
-            <div class="item-title" style="color:var(--gp-cyan);">${c.titolo || "Messaggio Direzione F.G.B."}</div>
-            <span class="pill-tag">${c.tipoComando || "Messaggio"}</span>
-          </div>
-          <div style="font-size:0.83rem; font-weight:700; color:#fff;">${c.testo || ""}</div>
-          ${c.linkUrl ? `<a href="${c.linkUrl}" target="_blank" rel="noopener" class="pill-social" style="margin-top:8px; display:inline-block;">${c.linkLabel || "Apri Collegamento"}</a>` : ""}
-        </div>
-      `).join("");
+      if (!visibleCmds.length) { mount.innerHTML = ""; return; }
+      mount.innerHTML = visibleCmds.map(c => `<div class="race-card cmd-banner-card"><div class="row-between" style="margin-bottom:3px;"><div class="item-title" style="color:var(--gp-cyan);">${c.titolo || "Messaggio Direzione F.G.B."}</div><span class="pill-tag">${c.tipoComando || "Messaggio"}</span></div><div style="font-size:0.83rem; font-weight:700; color:#fff;">${c.testo || ""}</div>${c.linkUrl ? `<a href="${c.linkUrl}" target="_blank" rel="noopener" class="pill-social" style="margin-top:8px; display:inline-block;">${c.linkLabel || "Apri Collegamento"}</a>` : ""}</div>`).join("");
     }
 
     function renderHomePage() {
       ensureWeeklyEngine();
-      const heroMount = document.getElementById("homeHeroMount");
-      const pollMount = document.getElementById("homeWeeklyPollMount");
-      const rsvpMount = document.getElementById("homeWeeklyRsvpMount");
-      const homeGalMount = document.getElementById("homeGalleryMount");
-      const alboMount = document.getElementById("alboOroMount");
-
-      const cfgApp = FGB_DATA.appConfig || {};
-      const displayName = curUser
-        ? (curUser.nickname ? `${curUser.nome} (${curUser.nickname})` : curUser.nome)
-        : "Rider";
-
+      const heroMount = document.getElementById("homeHeroMount"), pollMount = document.getElementById("homeWeeklyPollMount"), rsvpMount = document.getElementById("homeWeeklyRsvpMount"), homeGalMount = document.getElementById("homeGalleryMount"), alboMount = document.getElementById("alboOroMount");
+      const cfgApp = FGB_DATA.appConfig || {}, displayName = curUser ? (curUser.nickname ? `${curUser.nome} (${curUser.nickname})` : curUser.nome) : "Rider";
       const sLevelCls = !curUser ? "" : (curSpy === "green" ? "led-green" : (curSpy === "yellow" ? "led-yellow" : "led-red"));
       const sLevelLbl = !curUser ? "Ospite" : (curSpy === "green" ? "100% Verde" : (curSpy === "yellow" ? "Maglia Gialla" : "No Spia"));
-
       const sProfCls = !curUser ? "" : ((isCoreProfileComplete(curUser) && hasJerseyPhoto(curUser)) ? "led-green" : "led-yellow");
       const sProfLbl = !curUser ? "Profilo" : ((isCoreProfileComplete(curUser) && hasJerseyPhoto(curUser)) ? "Profilo OK" : "Completa");
 
-      const sPollCls = isFridayOrWeekend() ? "led-green" : "led-cyan";
-      const sPollLbl = isFridayOrWeekend() ? "Uscita Dom" : "Vota Meta";
-
-      const sRadioCls = "led-cyan";
-      const sRadioLbl = "Team Radio";
-
-      const sPassCls = (curUser && curSpy !== "none") ? "led-green" : "led-yellow";
-      const sPassLbl = (curUser && curSpy !== "none") ? "Partner OK" : "Vetrina";
-
       const loginReminderCard = !curUser
-        ? `
-          <div style="margin-top:12px; padding:12px; border-radius:16px; background:rgba(255,30,30,0.12); border:1px solid rgba(255,85,0,0.45);">
-            <div style="font-size:0.84rem; font-weight:900; color:#fff; margin-bottom:4px;">Non hai ancora effettuato l'accesso</div>
-            <div style="font-size:0.75rem; color:var(--muted); margin-bottom:10px;">
-              Accedi o invia la richiesta come Membro per sbloccare passaporto olografico, voti e convenzioni.
-            </div>
-            <button class="btn-plasma" style="width:100%;" onclick="openPop('loginPop')">Accedi o Registrati Ora</button>
-          </div>
-        `
-        : `
-          <div style="margin-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <button class="btn-outline-glass" style="border-color:rgba(0,240,255,0.4); color:var(--gp-cyan);" onclick="goToProfileTab()">Passaporto &amp; Spie</button>
-            <button class="btn-outline-glass" onclick="openProfileModal()">Modifica Profilo</button>
-          </div>
-        `;
+        ? `<div style="margin-top:12px; padding:12px; border-radius:16px; background:rgba(255,30,30,0.12); border:1px solid rgba(255,85,0,0.45);"><div style="font-size:0.84rem; font-weight:900; color:#fff; margin-bottom:4px;">Non hai ancora effettuato l'accesso</div><div style="font-size:0.75rem; color:var(--muted); margin-bottom:10px;">Accedi o invia la richiesta come Membro per sbloccare passaporto olografico, voti e convenzioni.</div><button class="btn-plasma" style="width:100%;" onclick="openPop('loginPop')">Accedi o Registrati Ora</button></div>`
+        : `<div style="margin-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:8px;"><button class="btn-outline-glass" style="border-color:rgba(0,240,255,0.4); color:var(--gp-cyan);" onclick="goToProfileTab()">Passaporto &amp; Spie</button><button class="btn-outline-glass" onclick="openProfileModal()">Modifica Profilo</button></div>`;
 
       heroMount.innerHTML = `
         <div class="hero-2030">
           <span class="hero-kicker num">${cfgApp.heroKicker || "Fuori Giri Bikers · Digital Cockpit 2030"}</span>
-          <div class="hero-logo-ring">
-            <div class="hero-logo-inner">
-              <img src="logo-fgb.png" alt="Logo Fuori Giri Bikers" />
-            </div>
-          </div>
+          <div class="hero-logo-ring"><div class="hero-logo-inner"><img src="logo-fgb.png" alt="Logo Fuori Giri Bikers" /></div></div>
           <h1 class="hero-welcome">${cfgApp.heroTitlePrefix || "Benvenuto nell'app,"} <span>${displayName}!</span></h1>
-          <p class="hero-sub">
-            ${cfgApp.heroSubtitle || "Quartier generale <strong>Fuori Giri Bikers</strong>: votazioni settimanali, presenze in griglia, meteo ora per ora e passaporto pilota."}
-          </p>
+          <p class="hero-sub">${cfgApp.heroSubtitle || "Quartier generale <strong>Fuori Giri Bikers</strong>: votazioni settimanali, presenze in griglia, meteo ora per ora e passaporto pilota."}</p>
           ${cfgApp.ritrovoBase ? `<div style="font-size:0.73rem; color:var(--gp-cyan); font-weight:800; margin-top:6px;">📍 Ritrovo base: ${cfgApp.ritrovoBase}</div>` : ""}
-
           <div class="func-spie-bar">
             <div class="f-spia ${sLevelCls}" onclick="goToProfileTab()"><div class="f-spia-led"></div>${sLevelLbl}</div>
             <div class="f-spia ${sProfCls}" onclick="openProfileModal()"><div class="f-spia-led"></div>${sProfLbl}</div>
-            <div class="f-spia ${sPollCls}" onclick="document.querySelector('[data-view=\"eventi\"]').click()"><div class="f-spia-led"></div>${sPollLbl}</div>
-            <div class="f-spia ${sRadioCls}" onclick="goToProfileTab()"><div class="f-spia-led"></div>${sRadioLbl}</div>
-            <div class="f-spia ${sPassCls}" onclick="document.querySelector('[data-view=\"sponsor\"]').click()"><div class="f-spia-led"></div>${sPassLbl}</div>
+            <div class="f-spia ${isFridayOrWeekend() ? "led-green" : "led-cyan"}" onclick="document.querySelector('[data-view=\"eventi\"]').click()"><div class="f-spia-led"></div>${isFridayOrWeekend() ? "Uscita Dom" : "Vota Meta"}</div>
+            <div class="f-spia led-cyan" onclick="goToProfileTab()"><div class="f-spia-led"></div>Team Radio</div>
+            <div class="f-spia ${(curUser && curSpy !== "none") ? "led-green" : "led-yellow"}" onclick="document.querySelector('[data-view=\"sponsor\"]').click()"><div class="f-spia-led"></div>${(curUser && curSpy !== "none") ? "Partner OK" : "Vetrina"}</div>
           </div>
-
           ${loginReminderCard}
         </div>
       `;
@@ -1557,81 +1156,31 @@
       rsvpMount.innerHTML = buildWeeklyRsvpHtml();
 
       const gal = FGB_DATA.galleryMomenti || [];
-      if (!gal.length) {
-        homeGalMount.innerHTML = `<p class="item-desc" style="margin:0;">Nessun post di uscita ancora pubblicato: appena lo Staff carica le foto dei raduni compariranno qui in anteprima.</p>`;
-      } else {
-        homeGalMount.innerHTML = `
-          <div class="gallery-grid">
-            ${gal.map((g, i) => `
-              <div class="gallery-card">
-                <img src="${g.fotoUrl}" alt="${g.titolo}" onclick="openLightbox('${g.fotoUrl.replace(/'/g, "\\'")}', '${(g.titolo || "").replace(/'/g, "\\'")}', '${(g.data || "Fuori Giri Bikers").replace(/'/g, "\\'")}')" />
-                <div class="gallery-meta">
-                  <div style="font-weight:900; font-size:0.86rem; color:#fff;">${g.titolo}</div>
-                  <div style="font-size:0.72rem; color:var(--gp-cyan); margin-top:2px;">${g.data || "Fuori Giri Bikers"}</div>
-                </div>
-              </div>
-            `).join("")}
-          </div>
-        `;
-      }
+      homeGalMount.innerHTML = !gal.length
+        ? `<p class="item-desc" style="margin:0;">Nessun post di uscita ancora pubblicato: appena lo Staff carica le foto dei raduni compariranno qui in anteprima.</p>`
+        : `<div class="gallery-grid">${gal.map(g => {
+            const imgSrc = g.fotoUrl || g.url || "";
+            return `<div class="gallery-card">${imgSrc ? `<img src="${imgSrc}" alt="${g.titolo}" onclick="openLightbox('${imgSrc.replace(/'/g, "\\'")}', '${(g.titolo || "").replace(/'/g, "\\'")}', '${(g.didascalia || g.data || "Fuori Giri Bikers").replace(/'/g, "\\'")}')" />` : ""}<div class="gallery-meta"><div style="font-weight:900; font-size:0.86rem; color:#fff;">${g.titolo}</div><div style="font-size:0.72rem; color:var(--gp-cyan); margin-top:2px;">${g.didascalia || g.data || "Fuori Giri Bikers"}</div></div></div>`;
+          }).join("")}</div>`;
 
       const passati = FGB_DATA.eventiPassati || [];
-      if (!passati.length) {
-        alboMount.innerHTML = `<p class="item-desc" style="margin:0;">Archivio uscite in aggiornamento.</p>`;
-      } else {
-        alboMount.innerHTML = passati.map((p, idx) => {
-          const cover = p.fotoCopertina || (p.galleria && p.galleria[0] && p.galleria[0].url) || "";
-          const nFoto = Array.isArray(p.galleria) ? p.galleria.length : (cover ? 1 : 0);
-          return `
-            <div class="vote-option-row" style="margin-bottom:8px; cursor:pointer;" onclick="openAlboModal(${idx})">
-              ${cover ? `<img src="${cover}" alt="${p.titolo}" style="width:100%; height:140px; object-fit:cover; border-radius:10px; margin-bottom:8px; display:block;" />` : ""}
-              <div class="row-between" style="margin-bottom:2px;">
-                <strong style="font-size:0.88rem; color:#fff; text-decoration:underline; text-decoration-color:rgba(0,240,255,0.45);">${p.titolo}</strong>
-                <div style="display:flex; gap:5px; align-items:center;">
-                  ${nFoto > 0 ? `<span class="pill-tag">📷 ${nFoto}</span>` : ""}
-                  <span class="pill-tag">${p.data || "Storico"}</span>
-                </div>
-              </div>
-              <div style="font-size:0.73rem; color:var(--gp-cyan);">${p.luogo || ""} ${p.km ? "· " + p.km : ""}</div>
-              ${p.descrizione ? `<div style="font-size:0.76rem; color:var(--muted); margin-top:3px;">${p.descrizione}</div>` : ""}
-              <div style="font-size:0.7rem; color:var(--gp-cyan); font-weight:800; margin-top:5px;">Tocca per aprire galleria e racconto →</div>
-            </div>
-          `;
-        }).join("");
-      }
+      alboMount.innerHTML = !passati.length
+        ? `<p class="item-desc" style="margin:0;">Archivio uscite in aggiornamento.</p>`
+        : passati.map((p, idx) => {
+            const cover = p.fotoCopertina || (p.galleria && p.galleria[0] && p.galleria[0].url) || "";
+            const nFoto = Array.isArray(p.galleria) ? p.galleria.length : (cover ? 1 : 0);
+            return `<div class="vote-option-row" style="margin-bottom:8px; cursor:pointer;" onclick="openAlboModal(${idx})">${cover ? `<img src="${cover}" alt="${p.titolo}" style="width:100%; height:140px; object-fit:cover; border-radius:10px; margin-bottom:8px; display:block;" />` : ""}<div class="row-between" style="margin-bottom:2px;"><strong style="font-size:0.88rem; color:#fff; text-decoration:underline; text-decoration-color:rgba(0,240,255,0.45);">${p.titolo}</strong><div style="display:flex; gap:5px; align-items:center;">${nFoto > 0 ? `<span class="pill-tag">📷 ${nFoto}</span>` : ""}<span class="pill-tag">${p.data || "Storico"}</span></div></div><div style="font-size:0.73rem; color:var(--gp-cyan);">${p.luogo || ""} ${p.km ? "· " + p.km : ""}</div>${p.descrizione ? `<div style="font-size:0.76rem; color:var(--muted); margin-top:3px;">${p.descrizione}</div>` : ""}<div style="font-size:0.7rem; color:var(--gp-cyan); font-weight:800; margin-top:5px;">Tocca per aprire galleria e racconto →</div></div>`;
+          }).join("");
     }
 
     function renderGlobalPhotoAlert() {
       const mount = document.getElementById("globalPhotoAlertMount");
-      if (!curUser) {
-        mount.innerHTML = "";
-        return;
-      }
-      const coreOk = isCoreProfileComplete(curUser);
-      const photoOk = hasJerseyPhoto(curUser);
-
+      if (!curUser) { mount.innerHTML = ""; return; }
+      const coreOk = isCoreProfileComplete(curUser), photoOk = hasJerseyPhoto(curUser);
       if (!coreOk) {
-        mount.innerHTML = `
-          <div class="race-card" style="border-color: var(--gp-red); background: linear-gradient(135deg, rgba(255,30,30,0.24), rgba(12,16,26,0.96));">
-            <div class="row-between" style="margin-bottom:4px;">
-              <div class="item-title" style="color:#ff6b66;">Profilo Obbligatorio Incompleto</div>
-              <span class="pill-tag">Azione Richiesta</span>
-            </div>
-            <p class="item-desc" style="margin-bottom:10px;">Ciao <strong>${curUser.nome}</strong>, completa <strong>Moto, Soprannome e Città/Nota</strong> per sbloccare il Passaporto.</p>
-            <button class="btn-plasma" style="width:100%;" onclick="openProfileModal()">Completa Subito il Profilo</button>
-          </div>
-        `;
+        mount.innerHTML = `<div class="race-card" style="border-color: var(--gp-red); background: linear-gradient(135deg, rgba(255,30,30,0.24), rgba(12,16,26,0.96));"><div class="row-between" style="margin-bottom:4px;"><div class="item-title" style="color:#ff6b66;">Profilo Obbligatorio Incompleto</div><span class="pill-tag">Azione Richiesta</span></div><p class="item-desc" style="margin-bottom:10px;">Ciao <strong>${curUser.nome}</strong>, completa <strong>Moto, Soprannome e Città/Nota</strong> per sbloccare il Passaporto.</p><button class="btn-plasma" style="width:100%;" onclick="openProfileModal()">Completa Subito il Profilo</button></div>`;
       } else if (!photoOk) {
-        mount.innerHTML = `
-          <div class="race-card" style="border-color: var(--spia-yellow); background: linear-gradient(135deg, rgba(255,208,0,0.16), rgba(12,16,26,0.96));">
-            <div class="row-between" style="margin-bottom:4px;">
-              <div class="item-title" style="color:var(--spia-yellow);">Manca la Tua Foto con la Maglia F.G.B.</div>
-              <span class="pill-tag">Avviso Profilo</span>
-            </div>
-            <p class="item-desc" style="margin-bottom:10px;">Carica la tua <strong>foto con la maglia</strong> nella scheda pubblica per rimuovere questo avviso.</p>
-            <button class="btn-outline-glass" style="width:100%; border-color:var(--spia-yellow); color:var(--spia-yellow);" onclick="openProfileModal()">Carica Foto con la Maglia</button>
-          </div>
-        `;
+        mount.innerHTML = `<div class="race-card" style="border-color: var(--spia-yellow); background: linear-gradient(135deg, rgba(255,208,0,0.16), rgba(12,16,26,0.96));"><div class="row-between" style="margin-bottom:4px;"><div class="item-title" style="color:var(--spia-yellow);">Manca la Tua Foto con la Maglia F.G.B.</div><span class="pill-tag">Avviso Profilo</span></div><p class="item-desc" style="margin-bottom:10px;">Carica la tua <strong>foto con la maglia</strong> nella scheda pubblica per rimuovere questo avviso.</p><button class="btn-outline-glass" style="width:100%; border-color:var(--spia-yellow); color:var(--spia-yellow);" onclick="openProfileModal()">Carica Foto con la Maglia</button></div>`;
       } else {
         mount.innerHTML = "";
       }
@@ -1639,94 +1188,32 @@
 
     function renderRegolamento() {
       const mount = document.getElementById("regolamentoMount");
-      if (!FGB_DATA.regolamento || !FGB_DATA.regolamento.length) {
-        mount.innerHTML = `<div class="race-card"><p class="item-desc" style="margin:0;">Regolamento in aggiornamento.</p></div>`;
-        return;
-      }
-      mount.innerHTML = FGB_DATA.regolamento.map(sec => `
-        <div class="rule-card">
-          <div class="rule-title">${sec.titolo}</div>
-          ${sec.punti.map(pt => `<div class="rule-line">• ${pt}</div>`).join("")}
-        </div>
-      `).join("");
+      mount.innerHTML = (!FGB_DATA.regolamento || !FGB_DATA.regolamento.length)
+        ? `<div class="race-card"><p class="item-desc" style="margin:0;">Regolamento in aggiornamento.</p></div>`
+        : FGB_DATA.regolamento.map(sec => `<div class="rule-card"><div class="rule-title">${sec.titolo}</div>${sec.punti.map(pt => `<div class="rule-line">• ${pt}</div>`).join("")}</div>`).join("");
     }
 
     function renderMembriPubblici() {
       const mount = document.getElementById("membriMount");
       const keys = Object.keys(FGB_DATA.membri || {});
-      if (!keys.length) {
-        mount.innerHTML = `<div class="race-card"><p class="item-desc" style="margin:0;">Nessun membro presente.</p></div>`;
-        return;
-      }
-
-      const cardsHtml = keys.map(k => {
-        const m = FGB_DATA.membri[k];
-        const spy = getUserSpyLevel(m);
-        const fotoMaglia = (m.fotoMaglia || "").trim();
-
-        const mediaBlock = fotoMaglia
-          ? `<img src="${fotoMaglia}" alt="Maglia ${m.nome}" class="member-jersey-img" onclick="openLightbox('${fotoMaglia.replace(/'/g, "\\'")}', '${(m.nome || "").replace(/'/g, "\\'")}', '${(m.moto || "").replace(/'/g, "\\'")}')" />`
-          : `<div class="member-jersey-placeholder">Foto Maglia F.G.B.<br/>Non ancora caricata</div>`;
-
+      if (!keys.length) { mount.innerHTML = `<div class="race-card"><p class="item-desc" style="margin:0;">Nessun membro presente.</p></div>`; return; }
+      mount.innerHTML = `<div class="members-grid">${keys.map(k => {
+        const m = FGB_DATA.membri[k], spy = getUserSpyLevel(m), fotoMaglia = (m.fotoMaglia || "").trim();
+        const mediaBlock = fotoMaglia ? `<img src="${fotoMaglia}" alt="Maglia ${m.nome}" class="member-jersey-img" onclick="openLightbox('${fotoMaglia.replace(/'/g, "\\'")}', '${(m.nome || "").replace(/'/g, "\\'")}', '${(m.moto || "").replace(/'/g, "\\'")}')" />` : `<div class="member-jersey-placeholder">Foto Maglia F.G.B.<br/>Non ancora caricata</div>`;
         const specs = [m.motoAnno, m.motoScarico, m.motoGomme, m.motoMod].filter(Boolean);
-        const specsHtml = specs.length
-          ? `<div class="spec-pills">${specs.map(sp => `<span class="spec-pill">${sp}</span>`).join("")}</div>`
-          : "";
-
-        const spyBadge = spy === "green"
-          ? `<span class="perk-ok" style="font-size:0.72rem;">● Spia Verde</span>`
-          : (spy === "yellow"
-            ? `<span class="perk-warn" style="font-size:0.72rem;">● Spia Gialla</span>`
-            : `<span style="font-size:0.72rem; color:var(--muted); font-weight:800;">○ Vetrina</span>`);
-
-        return `
-          <div class="member-card">
-            ${mediaBlock}
-            <div class="row-between" style="margin-bottom:2px;">
-              <div class="member-name-line">${m.nome}</div>
-              <span class="pill-tag">${m.numeroTessera || "FGB"}</span>
-            </div>
-            <div class="member-meta-line">${m.nickname ? `"${m.nickname}" · ` : ""}${m.moto || "Moto da completare"}</div>
-            ${specsHtml}
-            ${m.bio ? `<div class="member-bio-line">${m.bio}</div>` : ""}
-            <div>${spyBadge}</div>
-          </div>
-        `;
-      }).join("");
-
-      mount.innerHTML = `<div class="members-grid">${cardsHtml}</div>`;
+        const spyBadge = spy === "green" ? `<span class="perk-ok" style="font-size:0.72rem;">● Spia Verde</span>` : (spy === "yellow" ? `<span class="perk-warn" style="font-size:0.72rem;">● Spia Gialla</span>` : `<span style="font-size:0.72rem; color:var(--muted); font-weight:800;">○ Vetrina</span>`);
+        return `<div class="member-card">${mediaBlock}<div class="row-between" style="margin-bottom:2px;"><div class="member-name-line">${m.nome}</div><span class="pill-tag">${m.numeroTessera || "FGB"}</span></div><div class="member-meta-line">${m.nickname ? `"${m.nickname}" · ` : ""}${m.moto || "Moto da completare"}</div>${specs.length ? `<div class="spec-pills">${specs.map(sp => `<span class="spec-pill">${sp}</span>`).join("")}</div>` : ""}${m.bio ? `<div class="member-bio-line">${m.bio}</div>` : ""}<div>${spyBadge}</div></div>`;
+      }).join("")}</div>`;
     }
 
     function renderPreRideChecklist() {
       const mount = document.getElementById("preRideCheckMount");
       if (!mount) return;
-      const items = [
-        "Pressione gomme controllata",
-        "Catena lubrificata & in ordine",
-        "Documenti, patente & tessera F.G.B.",
-        "Serbatoio pieno fatto",
-        "Casco, giacca & protezioni"
-      ];
+      const items = ["Pressione gomme controllata", "Catena lubrificata & in ordine", "Documenti, patente & tessera F.G.B.", "Serbatoio pieno fatto", "Casco, giacca & protezioni"];
       let savedChecks = {};
       try { savedChecks = JSON.parse(localStorage.getItem("fgb_preride_check") || "{}"); } catch {}
-      const doneCount = items.filter((_, i) => !!savedChecks[i]).length;
-      const pct = Math.round((doneCount / items.length) * 100);
-
-      mount.innerHTML = `
-        <div class="race-card" style="margin-top:12px;">
-          <div class="row-between">
-            <div class="item-title">Pre-Ride Check · Pronti a Partire</div>
-            <span class="pill-tag num">${pct}%</span>
-          </div>
-          <div class="vote-bar-track"><div class="vote-bar-fill" style="width:${pct}%;"></div></div>
-          ${items.map((txt, idx) => `
-            <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; color:${savedChecks[idx] ? "var(--spia-green)" : "var(--text)"}; margin-top:6px; cursor:pointer;">
-              <input type="checkbox" ${savedChecks[idx] ? "checked" : ""} onchange="togglePreRideItem(${idx}, this.checked)" />
-              <span>${txt}</span>
-            </label>
-          `).join("")}
-        </div>
-      `;
+      const pct = Math.round((items.filter((_, i) => !!savedChecks[i]).length / items.length) * 100);
+      mount.innerHTML = `<div class="race-card" style="margin-top:12px;"><div class="row-between"><div class="item-title">Pre-Ride Check · Pronti a Partire</div><span class="pill-tag num">${pct}%</span></div><div class="vote-bar-track"><div class="vote-bar-fill" style="width:${pct}%;"></div></div>${items.map((txt, idx) => `<label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; color:${savedChecks[idx] ? "var(--spia-green)" : "var(--text)"}; margin-top:6px; cursor:pointer;"><input type="checkbox" ${savedChecks[idx] ? "checked" : ""} onchange="togglePreRideItem(${idx}, this.checked)" /><span>${txt}</span></label>`).join("")}</div>`;
     }
 
     function togglePreRideItem(idx, checked) {
@@ -1738,123 +1225,62 @@
     }
 
     function renderCockpit(key) {
-      const m = FGB_DATA.membri[key];
-      const mount = document.getElementById("cockpitMount");
-      const profMount = document.getElementById("profileEditorMount");
-      const spy = getUserSpyLevel(m);
-      const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
+      const m = FGB_DATA.membri[key], mount = document.getElementById("cockpitMount"), profMount = document.getElementById("profileEditorMount");
+      const spy = getUserSpyLevel(m), oggi = new Date(); oggi.setHours(0, 0, 0, 0);
       const scad = new Date((m.scadenzaPassaporto || "2027-12-31") + "T23:59:59");
-
-      curUserKey = key;
-      curUser = m;
-      curSpy = spy;
+      curUserKey = key; curUser = m; curSpy = spy;
       document.getElementById("topLoginBtn").textContent = m.numeroTessera || "Profilo";
       document.getElementById("outBtn").style.display = "block";
-
-      const coreOk = isCoreProfileComplete(m);
-      const photoOk = hasJerseyPhoto(m);
+      const coreOk = isCoreProfileComplete(m), photoOk = hasJerseyPhoto(m);
 
       profMount.innerHTML = `
         <div class="race-card" style="border-color: ${!coreOk ? "var(--gp-red)" : (!photoOk ? "var(--spia-yellow)" : "var(--spia-green)")};">
-          <div class="row-between">
-            <div class="item-title">${!coreOk ? "Completa il Profilo (Obbligatorio)" : "Il Tuo Profilo Rider"}</div>
-            <span class="pill-tag">${coreOk && photoOk ? "100% Completo" : (!coreOk ? "Dati Mancanti" : "Manca Foto Maglia")}</span>
-          </div>
+          <div class="row-between"><div class="item-title">${!coreOk ? "Completa il Profilo (Obbligatorio)" : "Il Tuo Profilo Rider"}</div><span class="pill-tag">${coreOk && photoOk ? "100% Completo" : (!coreOk ? "Dati Mancanti" : "Manca Foto Maglia")}</span></div>
           <p class="item-desc">Puoi modificare qui o dall'icona profilo in alto anche <strong>nome e password</strong> (sincronizzati con l'Admin).</p>
           <button class="btn-outline-glass" style="width:100%; margin-bottom:10px; border-color:var(--gp-cyan); color:var(--gp-cyan);" onclick="openProfileModal()">Modifica Nome, Password, Moto &amp; Foto</button>
-
-          <label class="field-lbl">La Tua Moto *</label>
-          <input id="profMoto" class="modern-input" type="text" value="${(m.moto && m.moto !== "Moto F.G.B.") ? m.moto : ""}" placeholder="es. Kawasaki Z800" />
-
-          <label class="field-lbl">Soprannome / Nickname *</label>
-          <input id="profNick" class="modern-input" type="text" value="${m.nickname || ""}" placeholder="es. Zonta" />
-
-          <label class="field-lbl">Città / Nota Rider *</label>
-          <input id="profNote" class="modern-input" type="text" value="${m.bio || ""}" placeholder="es. Carinaro" />
-
+          <label class="field-lbl">La Tua Moto *</label><input id="profMoto" class="modern-input" type="text" value="${(m.moto && m.moto !== "Moto F.G.B.") ? m.moto : ""}" placeholder="es. Kawasaki Z800" />
+          <label class="field-lbl">Soprannome / Nickname *</label><input id="profNick" class="modern-input" type="text" value="${m.nickname || ""}" placeholder="es. Zonta" />
+          <label class="field-lbl">Città / Nota Rider *</label><input id="profNote" class="modern-input" type="text" value="${m.bio || ""}" placeholder="es. Carinaro" />
           <label class="field-lbl">Foto con la Maglia F.G.B.</label>
           <input id="profMagliaFile" class="modern-input" type="file" accept="image/*" onchange="handleImageUploadToField(this, 'profMagliaUrl', 'profMagliaPreview')" />
           <input id="profMagliaUrl" class="modern-input" type="text" value="${m.fotoMaglia || ""}" placeholder="Link immagine (opzionale ora)" />
-
-          ${m.fotoMaglia
-            ? `<img id="profMagliaPreview" src="${m.fotoMaglia}" alt="Anteprima Maglia" class="member-jersey-img" style="margin-bottom:10px;" />`
-            : `<img id="profMagliaPreview" src="" alt="Anteprima Maglia" class="member-jersey-img" style="margin-bottom:10px; display:none;" />`}
-
+          ${m.fotoMaglia ? `<img id="profMagliaPreview" src="${m.fotoMaglia}" alt="Anteprima Maglia" class="member-jersey-img" style="margin-bottom:10px;" />` : `<img id="profMagliaPreview" src="" alt="Anteprima Maglia" class="member-jersey-img" style="margin-bottom:10px; display:none;" />`}
           <button class="btn-plasma" style="width:100%;" onclick="saveMemberProfile()">Salva Profilo &amp; Foto</button>
         </div>
       `;
-
       renderPreRideChecklist();
 
       if (!coreOk) {
-        mount.innerHTML = `
-          <div class="race-card" style="opacity:0.75;">
-            <div class="item-title" style="margin-bottom:4px;">Passaporto Bloccato</div>
-            <p class="item-desc" style="margin:0;">Compila e salva i campi obbligatori qui sopra (Moto, Soprannome e Nota/Città) per attivare il tuo Passaporto e le spie.</p>
-          </div>
-        `;
+        mount.innerHTML = `<div class="race-card" style="opacity:0.75;"><div class="item-title" style="margin-bottom:4px;">Passaporto Bloccato</div><p class="item-desc" style="margin:0;">Compila e salva i campi obbligatori qui sopra (Moto, Soprannome e Nota/Città) per attivare il tuo Passaporto e le spie.</p></div>`;
         return;
       }
 
-      const isGreen = spy === "green";
-      const isYellow = spy === "yellow";
-      const modeCls = isGreen ? "stato-verde" : "stato-gialla";
+      const isGreen = spy === "green", isYellow = spy === "yellow";
       const hex = isGreen ? "#00e676" : (isYellow ? "#ffd000" : "#9aa6ba");
       const pct = isGreen ? "100%" : (isYellow ? "50%" : "0%");
       const offset = isGreen ? "0" : (isYellow ? "113" : "226");
       const spiaTxt = isGreen ? "Spia Verde · 100% Benefici" : (isYellow ? "Spia Gialla · Maglia Attiva" : "Nessuna Spia · Solo Vetrina");
-      const frase = isGreen
-        ? "Spia verde attiva: hai sbloccato il 100% dei benefici F.G.B.!"
-        : (isYellow ? "Spia gialla attiva: hai la maglia e il primo livello di benefici." : "Nessuna spia attiva: vedi i benefici in vetrina ma non li puoi ancora riscattare.");
+      const frase = isGreen ? "Spia verde attiva: hai sbloccato il 100% dei benefici F.G.B.!" : (isYellow ? "Spia gialla attiva: hai la maglia e il primo livello di benefici." : "Nessuna spia attiva: vedi i benefici in vetrina ma non li puoi ancora riscattare.");
 
       mount.innerHTML = `
-        <div class="holo-license ${modeCls}" id="cockpitPod">
-          <div class="cluster-top">
-            <div class="spia-pill"><span>FIM/FGB LICENSE · ${spiaTxt}</span></div>
-            <span class="live-badge num" id="podClock">--/--/---- · --:--:--</span>
-          </div>
-
+        <div class="holo-license ${isGreen ? "stato-verde" : "stato-gialla"}" id="cockpitPod">
+          <div class="cluster-top"><div class="spia-pill"><span>FIM/FGB LICENSE · ${spiaTxt}</span></div><span class="live-badge num" id="podClock">--/--/---- · --:--:--</span></div>
           <div class="rider-hero-row">
             <div class="arc-wrap">
               <svg viewBox="0 0 100 100">
                 <circle cx="50" cy="50" r="36" fill="rgba(0,0,0,0.45)" stroke="rgba(255,255,255,0.09)" stroke-width="8"/>
-                <circle cx="50" cy="50" r="36" fill="none" stroke="${hex}" stroke-width="8"
-                  stroke-dasharray="226" stroke-dashoffset="${offset}" stroke-linecap="round"
-                  transform="rotate(-90 50 50)"/>
+                <circle cx="50" cy="50" r="36" fill="none" stroke="${hex}" stroke-width="8" stroke-dasharray="226" stroke-dashoffset="${offset}" stroke-linecap="round" transform="rotate(-90 50 50)"/>
               </svg>
-              <div class="arc-label num">
-                <div class="arc-val">${pct}</div>
-                <div class="arc-sub">${isGreen ? "100%" : (isYellow ? "MAGLIA" : "LOCK")}</div>
-              </div>
+              <div class="arc-label num"><div class="arc-val">${pct}</div><div class="arc-sub">${isGreen ? "100%" : (isYellow ? "MAGLIA" : "LOCK")}</div></div>
             </div>
-
-            <div>
-              <div class="rider-name">${m.nome}</div>
-              <div class="rider-bike num">${m.numeroTessera} · ${m.moto}</div>
-              <div class="discount-callout">${spiaTxt}</div>
-            </div>
+            <div><div class="rider-name">${m.nome}</div><div class="rider-bike num">${m.numeroTessera} · ${m.moto}</div><div class="discount-callout">${spiaTxt}</div></div>
           </div>
-
-          <div class="tank-quote">
-            <div class="tank-quote-title">STATO BENEFICI F.G.B.</div>
-            <div class="tank-quote-text">"${frase}"</div>
-          </div>
-
+          <div class="tank-quote"><div class="tank-quote-title">STATO BENEFICI F.G.B.</div><div class="tank-quote-text">"${frase}"</div></div>
           <div class="spie-row-2 num">
-            <div class="spia-card-sm">
-              <span class="sm-kicker">Scadenza Passaporto</span>
-              <span class="sm-value">${isGreen ? scad.toLocaleDateString("it-IT") : "In attesa soglia"}</span>
-            </div>
-            <div class="spia-card-sm">
-              <span class="sm-kicker">Cicli Consecutivi</span>
-              <span class="sm-value">${m.cicliConsecutivi || 0} cicli</span>
-            </div>
+            <div class="spia-card-sm"><span class="sm-kicker">Scadenza Passaporto</span><span class="sm-value">${isGreen ? scad.toLocaleDateString("it-IT") : "In attesa soglia"}</span></div>
+            <div class="spia-card-sm"><span class="sm-kicker">Cicli Consecutivi</span><span class="sm-value">${m.cicliConsecutivi || 0} cicli</span></div>
           </div>
-
-          <div class="cluster-btns">
-            <button class="btn-plasma" onclick="openPop('scontrinoPop')">Manda Scontrino</button>
-            <button class="btn-outline-glass" onclick="pingPod()">Check Licenza</button>
-          </div>
+          <div class="cluster-btns"><button class="btn-plasma" onclick="openPop('scontrinoPop')">Manda Scontrino</button><button class="btn-outline-glass" onclick="pingPod()">Check Licenza</button></div>
         </div>
       `;
       updateLiveClocks();
@@ -1863,125 +1289,50 @@
     function renderLevelsGuide() {
       const mount = document.getElementById("levelsGuideMount");
       if (!mount) return;
-      mount.innerHTML = `
-        <div class="race-card" style="border-color: var(--gp-orange);">
-          <div class="item-title" style="margin-bottom:6px;">Come Funzionano i 3 Livelli F.G.B.</div>
-          <div class="rule-line">• <strong>Nessuna Spia (Vetrina):</strong> vedi partner e benefici in anteprima bloccata.</div>
-          <div class="rule-line">• <strong>Spia Gialla (Maglia):</strong> metà del vantaggio / sconto base riservato a chi ha la maglia F.G.B.</div>
-          <div class="rule-line" style="margin-bottom:0;">• <strong>Spia Verde (100%):</strong> soglia raggiunta, 100% dei benefici partner sbloccati.</div>
-        </div>
-      `;
+      mount.innerHTML = `<div class="race-card" style="border-color: var(--gp-orange);"><div class="item-title" style="margin-bottom:6px;">Come Funzionano i 3 Livelli F.G.B.</div><div class="rule-line">• <strong>Nessuna Spia (Vetrina):</strong> vedi partner e benefici in anteprima bloccata.</div><div class="rule-line">• <strong>Spia Gialla (Maglia):</strong> metà del vantaggio / sconto base riservato a chi ha la maglia F.G.B.</div><div class="rule-line" style="margin-bottom:0;">• <strong>Spia Verde (100%):</strong> soglia raggiunta, 100% dei benefici partner sbloccati.</div></div>`;
     }
 
     function renderSponsor() {
       const mount = document.getElementById("sponsorMount");
       mount.innerHTML = "";
-      const canUseGreen = !!(curUser && curSpy === "green");
-      const canUseYellow = !!(curUser && (curSpy === "yellow" || curSpy === "green"));
-
+      const canUseGreen = !!(curUser && curSpy === "green"), canUseYellow = !!(curUser && (curSpy === "yellow" || curSpy === "green"));
       (FGB_DATA.sponsor || []).forEach(s => {
-        let rows = "";
-        if (canUseGreen) {
-          rows = `<span class="perk-ok">✓ SBLOCCATO (SPIA VERDE 100%): ${s.scontoPieno}</span>`;
-        } else if (canUseYellow) {
-          rows = `
-            <span class="perk-warn">✓ ATTIVO (SPIA GIALLA): ${s.scontoBase}</span>
-            <span class="item-desc" style="margin:0; font-size:0.78rem;">🔒 Con Spia Verde (100%): ${s.scontoPieno}</span>
-          `;
-        } else {
-          rows = `
-            <span class="item-desc" style="margin:0; font-size:0.78rem;">🔒 Anteprima Spia Gialla (Maglia): ${s.scontoBase}</span>
-            <span class="item-desc" style="margin:0; font-size:0.78rem;">🔒 Anteprima Spia Verde (100%): ${s.scontoPieno}</span>
-          `;
-        }
-
-        const imgSopra = (s.fotoCopertina || "").trim()
-          ? `<img src="${s.fotoCopertina}" alt="${s.nome}" class="partner-hero-img" onclick="openLightbox('${s.fotoCopertina.replace(/'/g, "\\'")}', '${(s.nome || "").replace(/'/g, "\\'")}', '${(s.descrizione || "").replace(/'/g, "\\'")}')" />`
-          : "";
-
-        const logoAccanto = (s.logoUrl || "").trim()
-          ? `<img src="${s.logoUrl}" alt="Logo ${s.nome}" class="partner-logo-sm" />`
-          : "";
-
-        const socialLinkBtn = (s.socialUrl || "").trim()
-          ? `<a href="${s.socialUrl}" target="_blank" rel="noopener" class="pill-social">Instagram / Pagina</a>`
-          : "";
-
-        const contactBadge = (s.contatto || "").trim()
-          ? `<span class="pill-tag">Contatto: ${s.contatto}</span>`
-          : "";
-
-        mount.innerHTML += `
-          <div class="race-card">
-            ${imgSopra}
-            <div class="row-between">
-              <div class="partner-title-row">
-                ${logoAccanto}
-                <div class="item-title">${s.nome}</div>
-              </div>
-              <span class="pill-tag">${s.categoria}</span>
-            </div>
-            <p class="item-desc">${s.descrizione}</p>
-            <div class="perk-box">${rows}</div>
-            ${(socialLinkBtn || contactBadge) ? `<div class="partner-actions-row">${socialLinkBtn}${contactBadge}</div>` : ""}
-          </div>
-        `;
+        const rows = canUseGreen
+          ? `<span class="perk-ok">✓ SBLOCCATO (SPIA VERDE 100%): ${s.scontoPieno}</span>`
+          : (canUseYellow
+            ? `<span class="perk-warn">✓ ATTIVO (SPIA GIALLA): ${s.scontoBase}</span><span class="item-desc" style="margin:0; font-size:0.78rem;">🔒 Con Spia Verde (100%): ${s.scontoPieno}</span>`
+            : `<span class="item-desc" style="margin:0; font-size:0.78rem;">🔒 Anteprima Spia Gialla (Maglia): ${s.scontoBase}</span><span class="item-desc" style="margin:0; font-size:0.78rem;">🔒 Anteprima Spia Verde (100%): ${s.scontoPieno}</span>`);
+        const imgSopra = (s.fotoCopertina || "").trim() ? `<img src="${s.fotoCopertina}" alt="${s.nome}" class="partner-hero-img" onclick="openLightbox('${s.fotoCopertina.replace(/'/g, "\\'")}', '${(s.nome || "").replace(/'/g, "\\'")}', '${(s.descrizione || "").replace(/'/g, "\\'")}')" />` : "";
+        const logoAccanto = (s.logoUrl || "").trim() ? `<img src="${s.logoUrl}" alt="Logo ${s.nome}" class="partner-logo-sm" />` : "";
+        const socialLinkBtn = (s.socialUrl || "").trim() ? `<a href="${s.socialUrl}" target="_blank" rel="noopener" class="pill-social">Instagram / Pagina</a>` : "";
+        const contactBadge = (s.contatto || "").trim() ? `<span class="pill-tag">Contatto: ${s.contatto}</span>` : "";
+        mount.innerHTML += `<div class="race-card">${imgSopra}<div class="row-between"><div class="partner-title-row">${logoAccanto}<div class="item-title">${s.nome}</div></div><span class="pill-tag">${s.categoria}</span></div><p class="item-desc">${s.descrizione}</p><div class="perk-box">${rows}</div>${(socialLinkBtn || contactBadge) ? `<div class="partner-actions-row">${socialLinkBtn}${contactBadge}</div>` : ""}</div>`;
       });
     }
 
     function updateCountdownBoxes() {
       const box = document.getElementById("featuredCountdownBox");
-      if (!box) return;
-      const targetIso = box.dataset.target;
-      if (!targetIso) return;
-      const targetTime = new Date(targetIso).getTime();
-      if (isNaN(targetTime)) return;
-      const diff = targetTime - Date.now();
-      if (diff <= 0) {
-        box.innerHTML = `<div class="perk-ok" style="text-align:center; margin-top:8px;">MOTORI ACCESI · USCITA IN CORSO!</div>`;
-        return;
-      }
-      const d = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
-      const m = Math.floor((diff / (1000 * 60)) % 60);
-      const s = Math.floor((diff / 1000) % 60);
-      box.innerHTML = `
-        <div class="countdown-grid num">
-          <div class="cd-box"><span class="cd-num">${String(d).padStart(2, "0")}</span><span class="cd-lbl">Giorni</span></div>
-          <div class="cd-box"><span class="cd-num">${String(h).padStart(2, "0")}</span><span class="cd-lbl">Ore</span></div>
-          <div class="cd-box"><span class="cd-num">${String(m).padStart(2, "0")}</span><span class="cd-lbl">Min</span></div>
-          <div class="cd-box"><span class="cd-num">${String(s).padStart(2, "0")}</span><span class="cd-lbl">Sec</span></div>
-        </div>
-      `;
+      if (!box || !box.dataset.target) return;
+      const diff = new Date(box.dataset.target).getTime() - Date.now();
+      if (diff <= 0) { box.innerHTML = `<div class="perk-ok" style="text-align:center; margin-top:8px;">MOTORI ACCESI · USCITA IN CORSO!</div>`; return; }
+      const d = Math.floor(diff / 86400000), h = Math.floor((diff / 3600000) % 24), m = Math.floor((diff / 60000) % 60), s = Math.floor((diff / 1000) % 60);
+      box.innerHTML = `<div class="countdown-grid num"><div class="cd-box"><span class="cd-num">${String(d).padStart(2, "0")}</span><span class="cd-lbl">Giorni</span></div><div class="cd-box"><span class="cd-num">${String(h).padStart(2, "0")}</span><span class="cd-lbl">Ore</span></div><div class="cd-box"><span class="cd-num">${String(m).padStart(2, "0")}</span><span class="cd-lbl">Min</span></div><div class="cd-box"><span class="cd-num">${String(s).padStart(2, "0")}</span><span class="cd-lbl">Sec</span></div></div>`;
     }
 
     function renderEventiFuture() {
       ensureWeeklyEngine();
-      const bPoll = document.getElementById("bachecaPollMount");
-      const bRsvp = document.getElementById("bachecaRsvpMount");
-      const featMount = document.getElementById("featuredEventMount");
-      const evMount = document.getElementById("eventiMount");
-
+      const bPoll = document.getElementById("bachecaPollMount"), bRsvp = document.getElementById("bachecaRsvpMount"), featMount = document.getElementById("featuredEventMount"), evMount = document.getElementById("eventiMount");
       if (bPoll) bPoll.innerHTML = buildSundayPollHtml();
       if (bRsvp) bRsvp.innerHTML = buildWeeklyRsvpHtml();
 
-      const allEvents = FGB_DATA.eventiFuturi || [];
-      const featured = allEvents.find(e => e.inEvidenza);
-      const others = allEvents.filter(e => e !== featured);
-      const actor = getActorId();
+      const allEvents = FGB_DATA.eventiFuturi || [], featured = allEvents.find(e => e.inEvidenza), others = allEvents.filter(e => e !== featured), actor = getActorId();
 
       const buildAttachmentsHtml = (ev) => {
         let out = "";
-        if (ev.fotoUrl) {
-          out += `<img src="${ev.fotoUrl}" alt="${ev.titolo}" class="partner-hero-img" style="margin-top:8px;" onclick="openLightbox('${ev.fotoUrl.replace(/'/g, "\\'")}', '${(ev.titolo || "").replace(/'/g, "\\'")}', '${(ev.luogo || "").replace(/'/g, "\\'")}')" />`;
-        }
+        if (ev.fotoUrl) out += `<img src="${ev.fotoUrl}" alt="${ev.titolo}" class="partner-hero-img" style="margin-top:8px;" onclick="openLightbox('${ev.fotoUrl.replace(/'/g, "\\'")}', '${(ev.titolo || "").replace(/'/g, "\\'")}', '${(ev.luogo || "").replace(/'/g, "\\'")}')" />`;
         if (ev.linkUrl || ev.fileDataUrl) {
-          const linkBtn = ev.linkUrl
-            ? `<a href="${ev.linkUrl}" target="_blank" rel="noopener" class="pill-social" style="display:inline-block;">${ev.linkLabel || "Apri Collegamento"}</a>`
-            : "";
-          const fileBtn = ev.fileDataUrl
-            ? `<a href="${ev.fileDataUrl}" download="${ev.fileName || "allegato-fgb"}" class="pill-tag" style="display:inline-block; text-decoration:none;">📎 Scarica File: ${ev.fileName || "Allegato"}</a>`
-            : "";
+          const linkBtn = ev.linkUrl ? `<a href="${ev.linkUrl}" target="_blank" rel="noopener" class="pill-social" style="display:inline-block;">${ev.linkLabel || "Apri Collegamento"}</a>` : "";
+          const fileBtn = ev.fileDataUrl ? `<a href="${ev.fileDataUrl}" download="${ev.fileName || "allegato-fgb"}" class="pill-tag" style="display:inline-block; text-decoration:none;">📎 Scarica File: ${ev.fileName || "Allegato"}</a>` : "";
           out += `<div class="attach-box"><div class="partner-actions-row" style="margin-top:0;">${linkBtn}${fileBtn}</div></div>`;
         }
         return out;
@@ -1989,44 +1340,17 @@
 
       const buildEventRsvpHtml = (ev, idx) => {
         if (!ev.abilitaVoto) return "";
-        const period = getPeriodKey(ev.resetMode || "none", ev.resetEveryDays || 7);
-        const bucketKey = `ev_${idx}_${period}`;
+        const bucketKey = `ev_${idx}_${getPeriodKey(ev.resetMode || "none", ev.resetEveryDays || 7)}`;
         const r = (weeklyPollState.customEventVotes && weeklyPollState.customEventVotes[bucketKey]) || { yes: [], no: [] };
         const mySt = r.yes.some(x => x.id === actor) ? "yes" : (r.no.some(x => x.id === actor) ? "no" : "");
         const yesNames = (r.yes || []).map(x => x.name).join(", ") || "Nessuno ancora";
-        const resetTxt = ev.resetMode === "every_n_days"
-          ? `Reset ogni ${ev.resetEveryDays || 7} gg`
-          : (ev.resetMode === "none" ? "Nessun reset" : "Reset settimanale (Mar)");
-        return `
-          <div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--line);">
-            <div class="row-between" style="margin-bottom:4px;">
-              <span style="font-size:0.7rem; color:var(--gp-cyan); font-weight:800;">${resetTxt}</span>
-              <span class="pill-tag num">✓ ${(r.yes || []).length} · ✕ ${(r.no || []).length}</span>
-            </div>
-            <div style="font-size:0.72rem; color:var(--spia-green); font-weight:700;">Ci saranno: ${yesNames}</div>
-            <div class="grid-rsvp-btns">
-              <button class="${mySt === "yes" ? "btn-plasma" : "btn-outline-glass"}" style="padding:7px;" onclick="setCustomEventRsvp(${idx}, '${ev.resetMode || "none"}', ${ev.resetEveryDays || 7}, 'yes')">✓ Ci sarò</button>
-              <button class="${mySt === "no" ? "btn-plasma" : "btn-outline-glass"}" style="padding:7px;" onclick="setCustomEventRsvp(${idx}, '${ev.resetMode || "none"}', ${ev.resetEveryDays || 7}, 'no')">✕ Non ci sarò</button>
-            </div>
-          </div>
-        `;
+        const resetTxt = ev.resetMode === "every_n_days" ? `Reset ogni ${ev.resetEveryDays || 7} gg` : (ev.resetMode === "none" ? "Nessun reset" : "Reset settimanale (Mar)");
+        return `<div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--line);"><div class="row-between" style="margin-bottom:4px;"><span style="font-size:0.7rem; color:var(--gp-cyan); font-weight:800;">${resetTxt}</span><span class="pill-tag num">✓ ${(r.yes || []).length} · ✕ ${(r.no || []).length}</span></div><div style="font-size:0.72rem; color:var(--spia-green); font-weight:700;">Ci saranno: ${yesNames}</div><div class="grid-rsvp-btns"><button class="${mySt === "yes" ? "btn-plasma" : "btn-outline-glass"}" style="padding:7px;" onclick="setCustomEventRsvp(${idx}, '${ev.resetMode || "none"}', ${ev.resetEveryDays || 7}, 'yes')">✓ Ci sarò</button><button class="${mySt === "no" ? "btn-plasma" : "btn-outline-glass"}" style="padding:7px;" onclick="setCustomEventRsvp(${idx}, '${ev.resetMode || "none"}', ${ev.resetEveryDays || 7}, 'no')">✕ Non ci sarò</button></div></div>`;
       };
 
       if (featured) {
         const featIdx = allEvents.indexOf(featured);
-        featMount.innerHTML = `
-          <div class="race-card" style="border-color: var(--gp-orange); background: linear-gradient(135deg, rgba(255,106,0,0.18), rgba(12,16,26,0.96));">
-            <div class="row-between">
-              <div class="item-title" style="color:#fff;">★ ${featured.titolo}</div>
-              <span class="pill-tag" style="border-color:var(--gp-orange); color:#fff;">In Evidenza</span>
-            </div>
-            <div class="num" style="font-size:0.8rem; color:var(--gp-cyan); font-weight:800; margin-bottom:4px;">${featured.data} · ${featured.luogo}</div>
-            ${featured.isoDate ? `<div id="featuredCountdownBox" data-target="${featured.isoDate}"></div>` : ""}
-            <p class="item-desc" style="margin-bottom:0;">${featured.dettagli || ""}</p>
-            ${buildAttachmentsHtml(featured)}
-            ${buildEventRsvpHtml(featured, featIdx)}
-          </div>
-        `;
+        featMount.innerHTML = `<div class="race-card" style="border-color: var(--gp-orange); background: linear-gradient(135deg, rgba(255,106,0,0.18), rgba(12,16,26,0.96));"><div class="row-between"><div class="item-title" style="color:#fff;">★ ${featured.titolo}</div><span class="pill-tag" style="border-color:var(--gp-orange); color:#fff;">In Evidenza</span></div><div class="num" style="font-size:0.8rem; color:var(--gp-cyan); font-weight:800; margin-bottom:4px;">${featured.data} · ${featured.luogo}</div>${featured.isoDate ? `<div id="featuredCountdownBox" data-target="${featured.isoDate}"></div>` : ""}<p class="item-desc" style="margin-bottom:0;">${featured.dettagli || ""}</p>${buildAttachmentsHtml(featured)}${buildEventRsvpHtml(featured, featIdx)}</div>`;
         updateCountdownBoxes();
         if (countdownTimerId) clearInterval(countdownTimerId);
         countdownTimerId = setInterval(updateCountdownBoxes, 1000);
@@ -2035,22 +1359,7 @@
         if (countdownTimerId) clearInterval(countdownTimerId);
       }
 
-      evMount.innerHTML = others.map((e) => {
-        const realIdx = allEvents.indexOf(e);
-        return `
-          <div class="race-card">
-            <div class="row-between">
-              <div class="item-title">${e.titolo}</div>
-              <span class="pill-tag">${e.badge || "Ufficiale"}</span>
-            </div>
-            <div class="num" style="font-size:0.78rem; color:var(--gp-cyan); font-weight:700; margin-bottom:6px;">${e.data} · ${e.luogo}</div>
-            <p class="item-desc" style="margin-bottom:0;">${e.dettagli || ""}</p>
-            ${buildAttachmentsHtml(e)}
-            ${buildEventRsvpHtml(e, realIdx)}
-          </div>
-        `;
-      }).join("");
-
+      evMount.innerHTML = others.map((e) => `<div class="race-card"><div class="row-between"><div class="item-title">${e.titolo}</div><span class="pill-tag">${e.badge || "Ufficiale"}</span></div><div class="num" style="font-size:0.78rem; color:var(--gp-cyan); font-weight:700; margin-bottom:6px;">${e.data} · ${e.luogo}</div><p class="item-desc" style="margin-bottom:0;">${e.dettagli || ""}</p>${buildAttachmentsHtml(e)}${buildEventRsvpHtml(e, allEvents.indexOf(e))}</div>`).join("");
       renderProposals();
     }
 
@@ -2058,10 +1367,7 @@
       const sel = document.getElementById("selPartner");
       sel.innerHTML = "";
       (FGB_DATA.sponsor || []).forEach(s => {
-        const op = document.createElement("option");
-        op.value = s.nome;
-        op.textContent = s.nome;
-        sel.appendChild(op);
+        const op = document.createElement("option"); op.value = s.nome; op.textContent = s.nome; sel.appendChild(op);
       });
       syncWaLink();
       sel.onchange = syncWaLink;
@@ -2069,50 +1375,33 @@
     }
 
     function syncWaLink() {
-      const sp = document.getElementById("selPartner").value || "Partner F.G.B.";
-      const eu = document.getElementById("inEuro").value || "50";
+      const sp = document.getElementById("selPartner").value || "Partner F.G.B.", eu = document.getElementById("inEuro").value || "50";
       const who = curUser ? `${curUser.nome} (${curUser.numeroTessera})` : "Rider F.G.B.";
-      const txt = encodeURIComponent(`Ciao! Sono ${who}. Ti mando lo scontrino da ${eu}€ da ${sp} per il Passaporto F.G.B.`);
-      document.getElementById("waGo").href = `https://wa.me/${WA_NUM}?text=${txt}`;
+      document.getElementById("waGo").href = `https://wa.me/${WA_NUM}?text=${encodeURIComponent(`Ciao! Sono ${who}. Ti mando lo scontrino da ${eu}€ da ${sp} per il Passaporto F.G.B.`)}`;
     }
 
     function getChatStore() {
       if (cloudChatList && cloudChatList.length) return cloudChatList;
-      try { return JSON.parse(localStorage.getItem("fgb_team_radio") || "[]"); }
-      catch { return []; }
+      try { return JSON.parse(localStorage.getItem("fgb_team_radio") || "[]"); } catch { return []; }
     }
 
     function renderChat() {
       const box = document.getElementById("chatLog");
       if (!box) return;
-      const list = getChatStore();
-      const savedName = localStorage.getItem("fgb_chat_name") || (curUser ? curUser.nome : "");
-      if (savedName && !document.getElementById("chatNome").value) {
-        document.getElementById("chatNome").value = savedName;
-      }
-      if (!list.length) {
-        box.innerHTML = `<div class="msg-bubble msg-staff"><div class="msg-meta">Staff F.G.B.</div>Scrivi qui un messaggio per contattare lo Staff.</div>`;
-        return;
-      }
-      box.innerHTML = list.map(m => `
-        <div class="msg-bubble ${m.fromStaff ? "msg-staff" : "msg-user"}">
-          <div class="msg-meta">${m.sender} · ${m.ora}</div>
-          <div>${m.testo}</div>
-        </div>
-      `).join("");
+      const list = getChatStore(), savedName = localStorage.getItem("fgb_chat_name") || (curUser ? curUser.nome : "");
+      if (savedName && !document.getElementById("chatNome").value) document.getElementById("chatNome").value = savedName;
+      box.innerHTML = !list.length
+        ? `<div class="msg-bubble msg-staff"><div class="msg-meta">Staff F.G.B.</div>Scrivi qui un messaggio per contattare lo Staff.</div>`
+        : list.map(m => `<div class="msg-bubble ${m.fromStaff ? "msg-staff" : "msg-user"}"><div class="msg-meta">${m.sender} · ${m.ora}</div><div>${m.testo}</div></div>`).join("");
       box.scrollTop = box.scrollHeight;
     }
 
     async function sendChatMsg() {
-      const inpNome = document.getElementById("chatNome");
-      const inpMsg = document.getElementById("chatMsg");
-      const testo = inpMsg.value.trim();
+      const inpNome = document.getElementById("chatNome"), inpMsg = document.getElementById("chatMsg"), testo = inpMsg.value.trim();
       if (!testo) return;
       const sender = inpNome.value.trim() || (curUser ? curUser.nome : "Ospite");
       localStorage.setItem("fgb_chat_name", sender);
-      const list = [...getChatStore()];
-      const ora = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
-      list.push({ sender, testo, ora, fromStaff: false });
+      const list = [...getChatStore(), { sender, testo, ora: new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }), fromStaff: false }];
       cloudChatList = list;
       localStorage.setItem("fgb_team_radio", JSON.stringify(list));
       inpMsg.value = "";
@@ -2121,22 +1410,14 @@
     }
 
     function doLogin() {
-      const u = document.getElementById("inUser").value.trim().toLowerCase();
-      const p = document.getElementById("inPass").value.trim();
-
-      if (pendingMembersStore && pendingMembersStore[u]) {
-        alert("Il tuo account è ancora in attesa di approvazione da parte dello Staff F.G.B.");
-        return;
-      }
-
+      const u = document.getElementById("inUser").value.trim().toLowerCase(), p = document.getElementById("inPass").value.trim();
+      if (pendingMembersStore && pendingMembersStore[u]) { alert("Il tuo account è ancora in attesa di approvazione da parte dello Staff F.G.B."); return; }
       const m = FGB_DATA.membri && FGB_DATA.membri[u];
       if (m && m.password === p) {
         localStorage.setItem("fgb_hud_user", u);
         closePop("loginPop");
         renderApp();
-        if (!isCoreProfileComplete(m) || !hasJerseyPhoto(m)) {
-          goToProfileTab();
-        }
+        if (!isCoreProfileComplete(m) || !hasJerseyPhoto(m)) goToProfileTab();
       } else {
         alert("Credenziali non valide o account non ancora approvato.");
       }
@@ -2150,66 +1431,29 @@
 
     async function saveMemberProfile() {
       if (!curUserKey || !FGB_DATA.membri[curUserKey]) return;
-      const motoVal = document.getElementById("profMoto").value.trim();
-      const nickVal = document.getElementById("profNick").value.trim();
-      const noteVal = document.getElementById("profNote").value.trim();
-      const magliaVal = document.getElementById("profMagliaUrl").value.trim();
-
-      if (!motoVal || motoVal.toLowerCase() === "moto f.g.b." || motoVal.toLowerCase() === "moto da completare") {
-        alert("Inserisci il modello reale della tua moto!");
-        return;
-      }
-      if (!nickVal || !noteVal) {
-        alert("Inserisci soprannome e città/nota rider!");
-        return;
-      }
-
-      FGB_DATA.membri[curUserKey] = {
-        ...FGB_DATA.membri[curUserKey],
-        moto: motoVal,
-        nickname: nickVal,
-        bio: noteVal,
-        fotoMaglia: magliaVal
-      };
-
+      const motoVal = document.getElementById("profMoto").value.trim(), nickVal = document.getElementById("profNick").value.trim(), noteVal = document.getElementById("profNote").value.trim(), magliaVal = document.getElementById("profMagliaUrl").value.trim();
+      if (!motoVal || motoVal.toLowerCase() === "moto f.g.b." || motoVal.toLowerCase() === "moto da completare") { alert("Inserisci il modello reale della tua moto!"); return; }
+      if (!nickVal || !noteVal) { alert("Inserisci soprannome e città/nota rider!"); return; }
+      FGB_DATA.membri[curUserKey] = { ...FGB_DATA.membri[curUserKey], moto: motoVal, nickname: nickVal, bio: noteVal, fotoMaglia: magliaVal };
       await pushFullCloudState();
       alert("Profilo salvato e sincronizzato!");
       renderApp();
     }
 
     function applySectionVisibility() {
-      document.querySelectorAll(".slice-seg").forEach(seg => {
-        const v = seg.dataset.view;
-        seg.style.opacity = isSectionVisible(v) ? "1" : "0.28";
-      });
+      document.querySelectorAll(".slice-seg").forEach(seg => { seg.style.opacity = isSectionVisible(seg.dataset.view) ? "1" : "0.28"; });
     }
 
     function renderApp() {
-      curUserKey = null;
-      curUser = null;
-      curSpy = "none";
+      curUserKey = null; curUser = null; curSpy = "none";
       document.getElementById("topLoginBtn").textContent = "Accedi";
       document.getElementById("outBtn").style.display = "none";
       document.getElementById("profileEditorMount").innerHTML = "";
+      document.getElementById("topIg").href = (typeof FGB_CONFIG !== "undefined" && FGB_CONFIG.instagramUrl) ? FGB_CONFIG.instagramUrl : FGB_DATA.instagramUrl;
 
-      const igUrl = (typeof FGB_CONFIG !== "undefined" && FGB_CONFIG.instagramUrl)
-        ? FGB_CONFIG.instagramUrl
-        : FGB_DATA.instagramUrl;
-      document.getElementById("topIg").href = igUrl;
-
-      const saved = localStorage.getItem("fgb_hud_user");
-      const mount = document.getElementById("cockpitMount");
-      if (saved && FGB_DATA.membri && FGB_DATA.membri[saved]) {
-        renderCockpit(saved);
-      } else {
-        mount.innerHTML = `
-          <div class="race-card">
-            <div class="item-title" style="margin-bottom:6px;">Modalità Ospite Attiva</div>
-            <p class="item-desc">Accedi o invia la richiesta di registrazione per sbloccare il tuo Passaporto Olografico.</p>
-            <button class="btn-plasma" style="width:100%;" onclick="openPop('loginPop')">Accedi o Registrati come Membro</button>
-          </div>
-        `;
-      }
+      const saved = localStorage.getItem("fgb_hud_user"), mount = document.getElementById("cockpitMount");
+      if (saved && FGB_DATA.membri && FGB_DATA.membri[saved]) renderCockpit(saved);
+      else mount.innerHTML = `<div class="race-card"><div class="item-title" style="margin-bottom:6px;">Modalità Ospite Attiva</div><p class="item-desc">Accedi o invia la richiesta di registrazione per sbloccare il tuo Passaporto Olografico.</p><button class="btn-plasma" style="width:100%;" onclick="openPop('loginPop')">Accedi o Registrati come Membro</button></div>`;
 
       applySectionVisibility();
       renderPitBoard();
@@ -2223,7 +1467,6 @@
       renderMembriPubblici();
       renderEventiFuture();
       loadHourlyWeather(activeWeatherZone);
-
       updateShiftLights(currentGearNum);
       setNeedleAndLine(currentProg, currentRpm, 0);
       renderChat();
@@ -2232,12 +1475,8 @@
 
     function applyCloudPayload(data) {
       if (!data) return;
-      if (data.membri && typeof data.membri === "object") {
-        FGB_DATA.membri = { ...(FGB_DATA.membri || {}), ...data.membri };
-      }
-      if (data.pendingMembers && typeof data.pendingMembers === "object") {
-        pendingMembersStore = { ...pendingMembersStore, ...data.pendingMembers };
-      }
+      if (data.membri && typeof data.membri === "object") FGB_DATA.membri = { ...(FGB_DATA.membri || {}), ...data.membri };
+      if (data.pendingMembers && typeof data.pendingMembers === "object") pendingMembersStore = { ...pendingMembersStore, ...data.pendingMembers };
       if (Array.isArray(data.eventiFuturi)) FGB_DATA.eventiFuturi = data.eventiFuturi;
       if (Array.isArray(data.proposteMembri)) FGB_DATA.proposteMembri = data.proposteMembri;
       if (Array.isArray(data.sponsor) && data.sponsor.length) FGB_DATA.sponsor = data.sponsor;
@@ -2265,24 +1504,17 @@
       renderApp();
     }
 
-    const savedMap = localStorage.getItem("fgb_engine_map") || "sport";
-    setEngineMap(savedMap);
-
+    setEngineMap(localStorage.getItem("fgb_engine_map") || "sport");
     try {
       const savedAdmin = localStorage.getItem("fgb_admin_state_v1");
-      if (savedAdmin) {
-        applyCloudPayload(JSON.parse(savedAdmin));
-      }
+      if (savedAdmin) applyCloudPayload(JSON.parse(savedAdmin));
     } catch {}
     renderApp();
 
     if (window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
       window.FGB_CLOUD.pullState().then(async (cloudData) => {
-        if (cloudData) {
-          applyCloudPayload(cloudData);
-        } else {
-          await pushFullCloudState();
-        }
+        if (cloudData) applyCloudPayload(cloudData);
+        else await pushFullCloudState();
         window.FGB_CLOUD.listenState((liveData) => {
           applyCloudPayload(liveData);
         });
