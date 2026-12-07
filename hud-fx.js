@@ -36,14 +36,14 @@ setInterval(updateLiveClocks, 1000);
   }
 
   function createParticles() {
-    const count = width < 640 ? 18 : 32;
+    const count = width < 640 ? 18 : 30;
     particles = Array.from({ length: count }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 0.9 + Math.random() * 1.8,
-      vx: (Math.random() - 0.5) * 0.25,
-      vy: -0.15 - Math.random() * 0.35,
-      alpha: 0.14 + Math.random() * 0.28
+      r: 0.9 + Math.random() * 1.7,
+      vx: (Math.random() - 0.5) * 0.24,
+      vy: -0.14 - Math.random() * 0.32,
+      alpha: 0.14 + Math.random() * 0.26
     }));
   }
 
