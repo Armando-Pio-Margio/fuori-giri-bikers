@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>F.G.B. — Fuori Giri Bikers</title>
-  <link rel="manifest" href="manifest.json" />
+  <link rel="manifest" href="manifest.json?v=2.5" />
   <meta name="theme-color" content="#030509" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2.5" />
   <style>
     .meteo-links-grid {
       display: grid;
@@ -269,7 +269,7 @@
     <!-- FOOTER CREDITI & VERSIONE APP -->
     <footer class="fgb-app-footer">
       <div>App creata e sviluppata da <strong>Armando Pio Margio</strong> · Founder <strong>Fuori Giri Bikers</strong></div>
-      <div class="ver-line num" id="appBuildFooter">F.G.B. Digital Cockpit · v2.4 · Aggiornato il 07/12/2026</div>
+      <div class="ver-line num" id="appBuildFooter">F.G.B. Digital Cockpit · v2.5 · Aggiornato il 07/12/2026</div>
       <button type="button" class="btn-outline-glass" style="margin-top:8px; padding:5px 12px; font-size:0.68rem;" onclick="forceAppRefresh()">↻ Forza Aggiornamento Dati</button>
     </footer>
 
@@ -441,14 +441,14 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
-  <script src="firebase-config.js"></script>
-  <script src="dati.js"></script>
-  <script src="firebase-sync.js"></script>
-  <script src="hud-fx.js"></script>
+  <script src="firebase-config.js?v=2.5"></script>
+  <script src="dati.js?v=2.5"></script>
+  <script src="firebase-sync.js?v=2.5"></script>
+  <script src="hud-fx.js?v=2.5"></script>
 
   <script>
     const APP_BUILD_INFO = {
-      version: "v2.4",
+      version: "v2.5",
       updatedAt: "07/12/2026"
     };
 
@@ -460,9 +460,41 @@
       }
     })();
 
+    // Registrazione Service Worker Network-First + auto-reload su aggiornamento build
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js?v=2.5").then((reg) => {
+        reg.update().catch(() => {});
+      }).catch(() => {});
+
+      let refreshingSw = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (refreshingSw) return;
+        refreshingSw = true;
+        window.location.reload();
+      });
+    }
+
+    // Controllo versione remoto da Firestore: forza ricaricamento bypassando la cache su iOS/Android
+    function checkRemoteBuildForceReload(remoteAppConfig) {
+      if (!remoteAppConfig || !remoteAppConfig.minAppVersion) return;
+      const remoteVer = String(remoteAppConfig.minAppVersion).trim();
+      if (remoteVer && remoteVer !== APP_BUILD_INFO.version) {
+        const alreadyTried = sessionStorage.getItem("fgb_reloaded_for_" + remoteVer);
+        if (!alreadyTried) {
+          sessionStorage.setItem("fgb_reloaded_for_" + remoteVer, "1");
+          localStorage.removeItem("fgb_admin_state_v1");
+          const url = new URL(window.location.href);
+          url.searchParams.set("v", Date.now().toString());
+          window.location.replace(url.toString());
+        }
+      }
+    }
+
     function forceAppRefresh() {
       localStorage.removeItem("fgb_admin_state_v1");
-      location.reload();
+      const url = new URL(window.location.href);
+      url.searchParams.set("v", Date.now().toString());
+      window.location.replace(url.toString());
     }
 
     let curUserKey = null;
@@ -2203,7 +2235,10 @@
       if (Array.isArray(data.meteDomenicaDefault)) FGB_DATA.meteDomenicaDefault = data.meteDomenicaDefault;
       if (data.eventiSettimanaliConfig) FGB_DATA.eventiSettimanaliConfig = data.eventiSettimanaliConfig;
       if (data.pitBoard) FGB_DATA.pitBoard = data.pitBoard;
-      if (data.appConfig) FGB_DATA.appConfig = { ...(FGB_DATA.appConfig || {}), ...data.appConfig };
+      if (data.appConfig) {
+        FGB_DATA.appConfig = { ...(FGB_DATA.appConfig || {}), ...data.appConfig };
+        checkRemoteBuildForceReload(data.appConfig);
+      }
       if (Array.isArray(data.regolamento) && data.regolamento.length) FGB_DATA.regolamento = data.regolamento;
       if (Array.isArray(data.comandiApp)) FGB_DATA.comandiApp = data.comandiApp;
       if (data.weeklyPollState) weeklyPollState = data.weeklyPollState;
