@@ -143,7 +143,7 @@
       <div class="item-title" style="margin-bottom:6px;">Accesso Direzione Admin</div>
       <p class="item-desc">Inserisci la password Admin configurata per sbloccare la gestione completa.</p>
       <div class="grid-2">
-        <input id="adminPassInput" class="modern-input" style="margin-bottom:0;" type="password" placeholder="Password Admin" />
+        <input id="adminPassInput" class="modern-input" style="margin-bottom:0;" type="password" placeholder="Password Admin" onkeydown="if(event.key==='Enter') unlockAdmin()" />
         <button class="btn-plasma" onclick="unlockAdmin()">Sblocca Pannello Admin</button>
       </div>
     </div>
@@ -458,7 +458,7 @@
 
   <script>
     const ADMIN_BUILD_VERSION = "v3";
-    const ADMIN_PASSWORDS = ["fgb2030", "fuorigiri", "adminfgb"];
+    const ADMIN_PASSWORD_EXACT = "211327arM";
 
     let pendingMembers = {};
     let weeklyPollState = null;
@@ -473,7 +473,6 @@
       promoCreator: []
     };
 
-    // Pulisce eventuali ?v=... non standard sull'URL per non riattivare loop
     (function sanitizeAdminUrl() {
       try {
         const url = new URL(window.location.href);
@@ -501,7 +500,7 @@
 
     function unlockAdmin() {
       const val = document.getElementById("adminPassInput").value.trim();
-      if (ADMIN_PASSWORDS.includes(val) || val.length >= 4) {
+      if (val === ADMIN_PASSWORD_EXACT) {
         sessionStorage.setItem("fgb_admin_unlocked", "1");
         document.getElementById("adminAuthCard").style.display = "none";
         document.getElementById("adminWorkspace").style.display = "block";
@@ -708,7 +707,6 @@
     function generateTuesdayPollAndSundayRide() {
       const weekLabel = document.getElementById("rtSettimanaLabel").value.trim() || "Settimana Corrente";
       const oraMar = document.getElementById("rtOraMartedi").value.trim() || "18:00";
-      const mete = (FGB_DATA.meteDomenicaDefault && FGB_DATA.meteDomenicaDefault.length) ? FGB_DATA.meteDomenicaDefault : [{ id: "meta_default_1", nome: "Uscita Domenicale da votare", ritrovo: "Puntello F.G.B. ore 09:00" }];
       FGB_DATA.eventiSettimanaliConfig = { ...(FGB_DATA.eventiSettimanaliConfig || {}), settimana: weekLabel, aperturaMartedi: oraMar };
       FGB_DATA.eventiFuturi = FGB_DATA.eventiFuturi || [];
       if (!FGB_DATA.eventiFuturi.some(ev => ev.autoDomenicaSettimana === weekLabel)) {
