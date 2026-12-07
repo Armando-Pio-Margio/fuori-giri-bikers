@@ -1,4 +1,4 @@
-/* style.css — F.G.B. COCKPIT 2030 UI (MotoGP / F1 Telemetry Edition) */
+/* style.css — F.G.B. COCKPIT 2030 UI (MotoGP / F1 Telemetry Edition · v7) */
 :root {
   --bg: #030509;
   --panel: rgba(11, 16, 26, 0.74);
@@ -659,6 +659,178 @@ body::before {
 .holo-license.stato-verde { border-color: rgba(0, 230, 118, 0.65); }
 .holo-license.stato-gialla { border-color: rgba(255, 208, 0, 0.6); }
 
+.cluster-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.spia-pill {
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gp-cyan);
+}
+
+.live-badge {
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.rider-hero-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+
+.arc-wrap {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+}
+
+.arc-wrap svg {
+  width: 100%;
+  height: 100%;
+}
+
+.arc-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.arc-val {
+  font-size: 0.85rem;
+  font-weight: 900;
+  color: #fff;
+}
+
+.arc-sub {
+  font-size: 0.52rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.rider-name {
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #fff;
+}
+
+.rider-bike {
+  font-size: 0.76rem;
+  color: var(--gp-cyan);
+  font-weight: 700;
+}
+
+.discount-callout {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--spia-green);
+  margin-top: 2px;
+}
+
+.tank-quote {
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid var(--line);
+  margin-bottom: 10px;
+}
+
+.tank-quote-title {
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--gp-orange);
+  margin-bottom: 2px;
+}
+
+.tank-quote-text {
+  font-size: 0.78rem;
+  color: var(--text);
+}
+
+.spie-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.spia-card-sm {
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--line);
+}
+
+.sm-kicker {
+  display: block;
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.sm-value {
+  font-size: 0.82rem;
+  font-weight: 900;
+  color: #fff;
+}
+
+.cluster-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.check-anim {
+  animation: podPulse 0.32s ease;
+}
+
+@keyframes podPulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+
+/* MEDAGLIE & MIO BOX */
+.medals-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.medal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 900;
+  border: 1px solid var(--line-hi);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.medal-bronzo { border-color: #cd7f32; color: #f0a868; }
+.medal-argento { border-color: #cbd5e1; color: #e2e8f0; }
+.medal-oro { border-color: #ffd000; color: #ffd000; }
+.medal-diamante { border-color: #00f0ff; color: #00f0ff; box-shadow: 0 0 10px rgba(0, 240, 255, 0.25); }
+
 /* PARTNER, MEMBRI & GALLERY */
 .partner-title-row {
   display: flex;
@@ -714,6 +886,25 @@ body::before {
 }
 
 .member-card { padding: 12px; }
+
+.member-name-line {
+  font-size: 0.92rem;
+  font-weight: 900;
+  color: #fff;
+}
+
+.member-meta-line {
+  font-size: 0.75rem;
+  color: var(--gp-cyan);
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.member-bio-line {
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin: 4px 0 6px;
+}
 
 .member-jersey-img {
   width: 100%;
