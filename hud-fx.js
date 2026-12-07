@@ -1,58 +1,78 @@
-(function initHudCanvas() {
-  const canvas = document.getElementById("fxCanvas");
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-
-  let w = (canvas.width = window.innerWidth);
-  let h = (canvas.height = window.innerHeight);
-
-  window.addEventListener("resize", () => {
-    w = canvas.width = window.innerWidth;
-    h = canvas.height = window.innerHeight;
-  });
-
-  const nodes = Array.from({ length: 22 }, () => ({
-    x: Math.random() * w,
-    y: Math.random() * h,
-    vx: (Math.random() - 0.5) * 0.35,
-    vy: (Math.random() - 0.5) * 0.35,
-    r: Math.random() * 1.6 + 0.6,
-    cyan: Math.random() > 0.45
-  }));
-
-  function draw() {
-    ctx.clearRect(0, 0, w, h);
-
-    for (const n of nodes) {
-      n.x += n.vx;
-      n.y += n.vy;
-      if (n.x < 0) n.x = w;
-      if (n.x > w) n.x = 0;
-      if (n.y < 0) n.y = h;
-      if (n.y > h) n.y = 0;
-
-      ctx.beginPath();
-      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-      ctx.fillStyle = n.cyan ? "rgba(0, 240, 255, 0.35)" : "rgba(255, 72, 0, 0.35)";
-      ctx.fill();
-    }
-
-    requestAnimationFrame(draw);
-  }
-
-  draw();
-})();
-
 function updateLiveClocks() {
   const now = new Date();
-  const d = now.toLocaleDateString("it-IT");
-  const t = now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-
-  const topEl = document.getElementById("topClock");
-  if (topEl) topEl.textContent = `${d} // ${t}`;
-
-  const podEl = document.getElementById("podClock");
-  if (podEl) podEl.textContent = `${d} // ${t}`;
+  const dateStr = now.toLocaleDateString("it-IT", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric"
+  });
+  const timeStr = now.toLocaleTimeString("it-IT", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit"
+  });
+  const podClock = document.getElementById("podClock");
+  if (podClock) podClock.textContent = `${dateStr} · ${timeStr}`;
 }
 
 setInterval(updateLiveClocks, 1000);
+
+(function initAmbientParticles() {
+  const canvas = document.getElementById("fxCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  let width = 0;
+  let height = 0;
+  let particles = [];
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function createParticles() {
+    const count = width < 640 ? 18 : 32;
+    particles = Array.from({ length: count }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: 0.9 + Math.random() * 1.8,
+      vx: (Math.random() - 0.5) * 0.25,
+      vy: -0.15 - Math.random() * 0.35,
+      alpha: 0.14 + Math.random() * 0.28
+    }));
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, width, height);
+    for (const p of particles) {
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.y < -10) {
+        p.y = height + 10;
+        p.x = Math.random() * width;
+      }
+      if (p.x < -10) p.x = width + 10;
+      if (p.x > width + 10) p.x = -10;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(0, 240, 255, ${p.alpha.toFixed(3)})`;
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+
+  resize();
+  createParticles();
+  draw();
+
+  window.addEventListener("resize", () => {
+    resize();
+    createParticles();
+  });
+})();
