@@ -3,8 +3,8 @@ const FGB_DATA = {
   instagramUrl: "https://www.instagram.com/fuori.giri.bikers/",
 
   appConfig: {
-    minAppVersion: "v3",
-    heroKicker: "Fuori Giri Bikers · Digital Cockpit 2030",
+    minAppVersion: "v3.2",
+    heroKicker: "Fuori Giri Bikers · Digital Cockpit",
     heroTitlePrefix: "Benvenuto nell'app,",
     heroSubtitle: "Quartier generale <strong>Fuori Giri Bikers</strong>: raduni ufficiali, votazioni settimanali, presenze in griglia e passaporto pilota.",
     ritrovoBase: "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
