@@ -1,72 +1,74 @@
 (function () {
-  const DOC_COLLECTION = "fgb_cockpit_v10";
-  const DOC_ID = "main_state";
+  const DOC_COLLECTION = "fgb_cockpit_v3";
+  const DOC_ID = "stato_principale";
 
-  function getDb() {
-    try {
-      if (typeof firebase !== "undefined" && firebase.apps && firebase.apps.length > 0 && typeof firebase.firestore === "function") {
-        return firebase.firestore();
-      }
-    } catch (e) {}
-    return null;
-  }
+  let db = null;
+  let ready = false;
 
-  function mergeNonDestructive(localData, remoteData) {
-    const safeLocal = mergeWithDefaults(localData);
-    const safeRemote = mergeWithDefaults(remoteData);
-
-    const listKeys = [
-      "photographersRadar",
-      "motorsportFeed",
-      "boardDestinations",
-      "alboEvents",
-      "pendingRidePhotos",
-      "partners",
-      "rulesList",
-      "polls"
-    ];
-
-    listKeys.forEach((k) => {
-      if ((!safeRemote[k] || safeRemote[k].length === 0) && safeLocal[k] && safeLocal[k].length > 0) {
-        safeRemote[k] = safeLocal[k];
-      }
-    });
-
-    safeRemote.meta.version = "v10";
-    safeRemote.meta.minAppVersion = "v10";
-    safeRemote.meta.dataVersion = Math.max(Number(safeRemote.meta.dataVersion || 10), 10);
-
-    return safeRemote;
-  }
-
-  async function pullFromCloud(currentLocal) {
-    const db = getDb();
-    const local = mergeWithDefaults(currentLocal || loadLocalAppData());
-    if (!db) return local;
-
-    try {
-      const snap = await db.collection(DOC_COLLECTION).doc(DOC_ID).get();
-      if (!snap.exists) return local;
-      const merged = mergeNonDestructive(local, snap.data());
-      saveLocalAppData(merged);
-      return merged;
-    } catch (e) {
-      return local;
+  try {
+    if (
+      typeof firebase !== "undefined" &&
+      typeof FGB_CONFIG !== "undefined" &&
+      FGB_CONFIG.firebase &&
+      FGB_CONFIG.firebase.apiKey &&
+      !FGB_CONFIG.firebase.apiKey.includes("INSERISCI_")
+    ) {
+      const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FGB_CONFIG.firebase);
+      db = firebase.firestore(app);
+      ready = true;
     }
+  } catch (err) {
+    console.warn("Firebase init non attivo:", err);
+    ready = false;
   }
 
-  async function pushToCloud(data) {
-    const clean = saveLocalAppData(data);
-    const db = getDb();
-    if (!db) return { ok: true, mode: "local" };
+  function docRef() {
+    return db.collection(DOC_COLLECTION).doc(DOC_ID);
+  }
 
-    try {
-      await db.collection(DOC_COLLECTION).doc(DOC_ID).set(clean, { merge: true });
-      return { ok: true, mode: "firestore" };
-    } catch (e) {
-      return { ok: false, mode: "local_fallback" };
+  window.FGB_CLOUD = {
+    isReady() {
+      return ready && !!db;
+    },
+
+    async pullState() {
+      if (!this.isReady()) return null;
+      try {
+        const snap = await docRef().get();
+        return snap.exists ? snap.data() : null;
+      } catch (err) {
+        console.warn("Errore pullState Firestore:", err);
+        return null;
+      }
+    },
+
+    async pushState(payload) {
+      if (!this.isReady()) return false;
+      try {
+        await docRef().set(
+          {
+            ...payload,
+            updatedAt: Date.now()
+          },
+          { merge: true }
+        );
+        return true;
+      } catch (err) {
+        console.warn("Errore pushState Firestore:", err);
+        return false;
+      }
+    },
+
+    listenState(callback) {
+      if (!this.isReady() || typeof callback !== "function") return null;
+      return docRef().onSnapshot(
+        (snap) => {
+          if (snap.exists) callback(snap.data());
+        },
+        (err) => {
+          console.warn("Errore listener Firestore:", err);
+        }
+      );
     }
-  }
-
-  window.FGBSync = { pullFromCloud, pushToCloud };
+  };
 })();
