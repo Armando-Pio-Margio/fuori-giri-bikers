@@ -2,656 +2,1243 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>F.G.B. COCKPIT v10 — Pannello Admin</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>F.G.B. — Direzione &amp; Admin Cockpit</title>
+  <link rel="manifest" href="manifest-admin.json?v=3" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FGB Admin" />
+  <link rel="apple-touch-icon" href="logo-fgb.png?v=3" />
+  <meta name="theme-color" content="#030509" />
+  <link rel="stylesheet" href="style.css?v=3" />
+  <style>
+    .admin-wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 16px 14px 120px;
+    }
+    .admin-header-card {
+      margin-bottom: 14px;
+      border-color: var(--gp-cyan);
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.12), rgba(10, 15, 25, 0.96));
+    }
+    .admin-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 720px) {
+      .admin-tabs {
+        grid-template-columns: repeat(6, 1fr);
+      }
+    }
+    .admin-tab-btn {
+      padding: 9px 6px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 0.68rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .admin-tab-btn.active {
+      background: rgba(0, 240, 255, 0.18);
+      border-color: var(--gp-cyan);
+      color: #fff;
+    }
+    .admin-panel {
+      display: none;
+    }
+    .admin-panel.active {
+      display: block;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+    .list-row-card {
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+      margin-bottom: 10px;
+    }
+    .sync-status-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 900;
+      border: 1px solid rgba(0, 230, 118, 0.45);
+      color: var(--spia-green);
+      background: rgba(0, 230, 118, 0.1);
+    }
+    .block-builder-box {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px dashed rgba(0, 240, 255, 0.35);
+      background: rgba(0, 240, 255, 0.04);
+      margin-bottom: 10px;
+    }
+    .fgb-admin-footer {
+      margin-top: 20px;
+      padding: 14px 12px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(7, 11, 19, 0.9);
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .fgb-admin-footer .ver-line {
+      color: var(--gp-cyan);
+      font-weight: 800;
+      margin-top: 3px;
+    }
+  </style>
 </head>
 <body class="map-sport">
-  <div class="cockpit-bg-layer"></div>
+
+  <div class="cockpit-bg-layer" aria-hidden="true"></div>
+  <canvas id="fxCanvas"></canvas>
 
   <header class="top-nav">
     <div class="brand-box">
       <div class="fgb-logo-slot">
-        <img src="fgb-logo.jpg" alt="FGB Logo" class="fgb-brand-img" onerror="this.style.display='none'" />
+        <img src="logo-fgb.png" alt="Logo Fuori Giri Bikers" class="fgb-brand-img" onerror="this.style.display='none';" />
       </div>
       <div>
-        <div class="brand-title">FGB ADMIN CONSOLE</div>
-        <span class="brand-sub">COCKPIT v10 • CONTROLLO & BACKUP</span>
+        <div class="brand-title">F.G.B. Admin Cockpit</div>
+        <span class="brand-sub num">DIREZIONE // v3</span>
       </div>
     </div>
-
     <div class="top-btns">
-      <a href="index.html" class="pill-access">Torna al Cockpit</a>
+      <a href="index.html" class="pill-social">Apri App</a>
+      <button class="pill-access" onclick="forceSaveAndSync(true)">Sync Tutti</button>
     </div>
   </header>
 
-  <main class="stage">
-    <div id="adminGlobalFeedback" class="race-card" style="display:none;"></div>
+  <div class="admin-wrap">
 
-    <!-- =====================================================================
-         1. APPROVAZIONE FOTO GIRI PASSATI (CODA MODERAZIONE)
-         ===================================================================== -->
-    <section class="race-card">
-      <div class="row-between">
-        <span class="spia-pill">📷 MODERAZIONE FOTO GIRI PASSATI (v10)</span>
-        <span id="pendingPhotosCountBadge" class="pill-tag">0 in attesa</span>
-      </div>
-      <p class="item-desc">Approva le foto inviate dai rider dall'Albo per promuoverle nell'evento e in gallery, oppure rifiutale.</p>
-      <div id="adminPendingPhotosContainer"></div>
-    </section>
-
-    <!-- =====================================================================
-         2. RADAR FOTOGRAFI (GIORNO, PERCORSO, VERIFICATO SÌ/NO)
-         ===================================================================== -->
-    <section class="race-card">
-      <div class="row-between">
-        <span class="spia-pill">📸 GESTIONE RADAR FOTOGRAFI</span>
-        <span class="live-badge">Giorno & Stato Verifica</span>
-      </div>
-
-      <label class="field-lbl" for="fotNameInput">Nome Fotografo / Pagina</label>
-      <input id="fotNameInput" type="text" class="modern-input" placeholder="Es. Scatti sul Tornante - Marco V." />
-
-      <div class="spie-row-2">
+    <div class="race-card admin-header-card">
+      <div class="row-between" style="gap:8px; flex-wrap:wrap;">
         <div>
-          <label class="field-lbl" for="fotPassInput">Passo / Tornante / Zona</label>
-          <input id="fotPassInput" type="text" class="modern-input" placeholder="Es. Monte Faito" />
+          <div class="item-title" style="color:var(--gp-cyan);">Pannello Controllo Fuori Giri Bikers · v3</div>
+          <div class="item-desc" style="margin:2px 0 0;">Gestione membri, routine settimanale, gallery, partner/albo d'oro con articoli misti foto+testo e raduni.</div>
         </div>
-        <div>
-          <label class="field-lbl" for="fotDayInput">Giorno Presenza</label>
-          <input id="fotDayInput" type="text" class="modern-input" placeholder="Es. Domenica 13 Dicembre 2026" />
-        </div>
+        <span class="sync-status-pill num" id="cloudSyncBadge">Firestore: In attesa...</span>
+      </div>
+    </div>
+
+    <div class="race-card" id="adminAuthCard">
+      <div class="item-title" style="margin-bottom:6px;">Accesso Direzione Admin</div>
+      <p class="item-desc">Inserisci la password Admin configurata per sbloccare la gestione completa.</p>
+      <div class="grid-2">
+        <input id="adminPassInput" class="modern-input" style="margin-bottom:0;" type="password" placeholder="Password Admin" onkeydown="if(event.key==='Enter') unlockAdmin()" />
+        <button class="btn-plasma" onclick="unlockAdmin()">Sblocca Pannello Admin</button>
+      </div>
+    </div>
+
+    <div id="adminWorkspace" style="display:none;">
+
+      <div class="admin-tabs">
+        <button class="admin-tab-btn active" data-panel="panel-membri" onclick="switchAdminTab(this)">Membri</button>
+        <button class="admin-tab-btn" data-panel="panel-eventi" onclick="switchAdminTab(this)">Mete &amp; Eventi</button>
+        <button class="admin-tab-btn" data-panel="panel-routine" onclick="switchAdminTab(this)">Routine &amp; Gal</button>
+        <button class="admin-tab-btn" data-panel="panel-partner" onclick="switchAdminTab(this)">Albo &amp; Partner</button>
+        <button class="admin-tab-btn" data-panel="panel-raduni" onclick="switchAdminTab(this)">Raduni Ops</button>
+        <button class="admin-tab-btn" data-panel="panel-sistema" onclick="switchAdminTab(this)">Pit &amp; Versione</button>
       </div>
 
-      <div class="spie-row-2">
-        <div>
-          <label class="field-lbl" for="fotTimeInput">Fascia Oraria</label>
-          <input id="fotTimeInput" type="text" class="modern-input" placeholder="Es. 09:30 - 13:30" />
+      <div id="panel-membri" class="admin-panel active">
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title">Richieste Registrazione in Attesa</div>
+            <span class="pill-tag num" id="pendingCountBadge">0</span>
+          </div>
+          <div id="pendingMembersMount"></div>
         </div>
-        <div>
-          <label class="field-lbl" for="fotStatusInput">Stato Operativo</label>
-          <input id="fotStatusInput" type="text" class="modern-input" placeholder="Es. Attivo / Programmato" />
+
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title">Aggiungi Nuovo Membro Diretto</div>
+            <span class="pill-tag">Line-Up</span>
+          </div>
+          <div class="grid-3">
+            <input id="newMemKey" class="modern-input" type="text" placeholder="Username (es. mario.rossi)" />
+            <input id="newMemNome" class="modern-input" type="text" placeholder="Nome e Cognome" />
+            <input id="newMemPass" class="modern-input" type="text" placeholder="Password iniziale" />
+          </div>
+          <div class="grid-3">
+            <input id="newMemNick" class="modern-input" type="text" placeholder="Soprannome" />
+            <input id="newMemMoto" class="modern-input" type="text" placeholder="Moto (es. Yamaha R3)" />
+            <select id="newMemSpy" class="modern-input">
+              <option value="none">Spia: Nessuna (Vetrina)</option>
+              <option value="yellow">Spia: Gialla (Maglia)</option>
+              <option value="green">Spia: Verde (100%)</option>
+            </select>
+          </div>
+          <button class="btn-plasma" style="width:100%;" onclick="addDirectMember()">Aggiungi Membro e Sincronizza</button>
         </div>
-      </div>
 
-      <label class="field-lbl" for="fotLinkInput">Link Profilo / Info (opzionale)</label>
-      <input id="fotLinkInput" type="text" class="modern-input" placeholder="https://instagram.com/..." />
-
-      <label class="field-lbl" for="fotNoteInput">Nota di Verifica</label>
-      <input id="fotNoteInput" type="text" class="modern-input" placeholder="Es. Confermato dallo Staff FGB" />
-
-      <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:800;margin-bottom:10px;cursor:pointer;">
-        <input id="fotVerifiedCheckbox" type="checkbox" checked />
-        <span>Notizia / Presenza Fotografo VERIFICATA dallo Staff</span>
-      </label>
-
-      <button type="button" class="btn-plasma" style="width:100%;margin-bottom:12px;" onclick="addPhotographerItem()">Aggiungi Fotografo al Radar</button>
-      <div id="adminPhotographersList"></div>
-    </section>
-
-    <!-- =====================================================================
-         3. NOTIZIE MOTORSPORT TOTALE (APRIBILI & VISITABILI)
-         ===================================================================== -->
-    <section class="race-card">
-      <div class="row-between">
-        <span class="spia-pill">🏁 PUBBLICA NOTIZIA MOTORSPORT</span>
-        <span class="live-badge">Home & Dettaglio</span>
-      </div>
-
-      <label class="field-lbl" for="newsTitleInput">Titolo Notizia</label>
-      <input id="newsTitleInput" type="text" class="modern-input" placeholder="Es. MotoGP & CIVS: aggiornamenti 2027" />
-
-      <div class="spie-row-2">
-        <div>
-          <label class="field-lbl" for="newsCategoryInput">Categoria</label>
-          <input id="newsCategoryInput" type="text" class="modern-input" placeholder="Es. Motorsport Totale" />
-        </div>
-        <div>
-          <label class="field-lbl" for="newsDateInput">Data</label>
-          <input id="newsDateInput" type="text" class="modern-input" placeholder="Es. 07 Dic 2026" />
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:8px;">
+            <div class="item-title">Membri Approvati &amp; Spie</div>
+            <span class="pill-tag" id="approvedCountBadge">0</span>
+          </div>
+          <div id="approvedMembersMount"></div>
         </div>
       </div>
 
-      <label class="field-lbl" for="newsSourceInput">Fonte / Redazione</label>
-      <input id="newsSourceInput" type="text" class="modern-input" placeholder="Es. FGB Motorsport Desk" />
-
-      <label class="field-lbl" for="newsUrlInput">Link Esterno Visitabile (https://...)</label>
-      <input id="newsUrlInput" type="text" class="modern-input" placeholder="https://..." />
-
-      <label class="field-lbl" for="newsSummaryInput">Sintesi Rapida</label>
-      <input id="newsSummaryInput" type="text" class="modern-input" placeholder="Riassunto breve mostrato nella card..." />
-
-      <label class="field-lbl" for="newsFullTextInput">Testo Completo Notizia</label>
-      <textarea id="newsFullTextInput" rows="4" class="modern-input" placeholder="Testo completo aperto quando il rider clicca 'Leggi Notizia Completa'..."></textarea>
-
-      <button type="button" class="btn-plasma" style="width:100%;margin-bottom:12px;" onclick="addMotorsportNews()">Pubblica Notizia Motorsport</button>
-      <div id="adminMotorsportList"></div>
-    </section>
-
-    <!-- =====================================================================
-         4. BACHECA METE & ALBO RADUNI (INCLUSO BKLF)
-         ===================================================================== -->
-    <section class="race-card">
-      <div class="row-between">
-        <span class="spia-pill">🗺️ BACHECA METE</span>
-      </div>
-
-      <label class="field-lbl" for="destNameInput">Nome Meta / Percorso</label>
-      <input id="destNameInput" type="text" class="modern-input" placeholder="Es. Monte Faito / Lago Laceno" />
-
-      <div class="spie-row-2">
-        <div>
-          <label class="field-lbl" for="destRegionInput">Zona / Provincia</label>
-          <input id="destRegionInput" type="text" class="modern-input" placeholder="Es. Campania" />
+      <div id="panel-eventi" class="admin-panel">
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title">Mete per Sondaggio Domenica</div>
+            <span class="pill-tag">Sondaggio</span>
+          </div>
+          <div class="grid-2">
+            <input id="metaNome" class="modern-input" type="text" placeholder="Nome meta (es. Monte Faito)" />
+            <input id="metaRitrovo" class="modern-input" type="text" placeholder="Ritrovo e orario" />
+          </div>
+          <input id="metaDettagli" class="modern-input" type="text" placeholder="Dettagli percorso / note" />
+          <button class="btn-plasma" style="width:100%;" onclick="addMetaOption()">Aggiungi Meta al Sondaggio</button>
+          <div id="meteListMount" style="margin-top:10px;"></div>
         </div>
-        <div>
-          <label class="field-lbl" for="destStatusInput">Stato Meta</label>
-          <input id="destStatusInput" type="text" class="modern-input" placeholder="Es. Aperta / Attenzione" />
-        </div>
-      </div>
 
-      <label class="field-lbl" for="destNotesInput">Note Percorso</label>
-      <input id="destNotesInput" type="text" class="modern-input" placeholder="Tornanti, asfalto, punti di sosta..." />
-
-      <button type="button" class="btn-plasma" style="width:100%;margin-bottom:12px;" onclick="addDestinationItem()">Aggiungi Meta in Bacheca</button>
-      <div id="adminDestinationsList"></div>
-    </section>
-
-    <section class="race-card">
-      <div class="row-between">
-        <span class="spia-pill">🏆 ALBO RADUNI & USCITE (INCL. BKLF)</span>
-      </div>
-
-      <label class="field-lbl" for="alboTitleInput">Titolo Evento / Raduno</label>
-      <input id="alboTitleInput" type="text" class="modern-input" placeholder="Es. Raduno FGB @ BKLF Academy" />
-
-      <div class="spie-row-2">
-        <div>
-          <label class="field-lbl" for="alboDateInput">Data Evento</label>
-          <input id="alboDateInput" type="text" class="modern-input" placeholder="Es. 07 Giugno 2026" />
-        </div>
-        <div>
-          <label class="field-lbl" for="alboLocationInput">Luogo</label>
-          <input id="alboLocationInput" type="text" class="modern-input" placeholder="Es. BKLF Academy" />
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title">Eventi / Uscite in Bacheca</div>
+            <span class="pill-tag">Eventi</span>
+          </div>
+          <div class="grid-2">
+            <input id="evTitolo" class="modern-input" type="text" placeholder="Titolo evento / uscita" />
+            <input id="evData" class="modern-input" type="text" placeholder="Data / Orario" />
+          </div>
+          <div class="grid-2">
+            <input id="evLuogo" class="modern-input" type="text" placeholder="Luogo / Puntello" />
+            <input id="evBadge" class="modern-input" type="text" placeholder="Badge (es. Ufficiale / Raduno)" />
+          </div>
+          <textarea id="evDettagli" class="modern-input" rows="2" placeholder="Descrizione e dettagli evento"></textarea>
+          <div class="grid-2">
+            <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; color:#fff; margin-bottom:10px;">
+              <input id="evFeatured" type="checkbox" />
+              <span>Metti in evidenza (con countdown)</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; color:#fff; margin-bottom:10px;">
+              <input id="evVote" type="checkbox" checked />
+              <span>Abilita voto Ci sarò / Non ci sarò</span>
+            </label>
+          </div>
+          <button class="btn-plasma" style="width:100%;" onclick="addFutureEvent()">Pubblica Evento in Bacheca</button>
+          <div id="eventsListMount" style="margin-top:10px;"></div>
         </div>
       </div>
 
-      <label class="field-lbl" for="alboDescInput">Descrizione Evento</label>
-      <textarea id="alboDescInput" rows="2" class="modern-input" placeholder="Dettagli raduno o uscita..."></textarea>
+      <div id="panel-routine" class="admin-panel">
+        <div class="race-card" style="border-color: var(--gp-cyan);">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title" style="color:var(--gp-cyan);">Automazione Settimanale (Mar · Ven BKLF · Sab · Dom)</div>
+            <span class="pill-tag">Routine</span>
+          </div>
+          <p class="item-desc">Configura la routine fissa di Venerdì BKLF e Sabato e genera al volo il sondaggio del Martedì + l'uscita della Domenica.</p>
+          <div class="grid-2">
+            <div>
+              <label class="field-lbl">Etichetta Ciclo Settimanale</label>
+              <input id="rtSettimanaLabel" class="modern-input" type="text" placeholder="es. Settimana 08-14/12/2026" />
+            </div>
+            <div>
+              <label class="field-lbl">Ora Apertura Sondaggio Martedì</label>
+              <input id="rtOraMartedi" class="modern-input" type="text" value="18:00" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <input id="rtVenTitolo" class="modern-input" type="text" placeholder="Titolo Venerdì (es. Venerdì BKLF)" />
+            <input id="rtVenOraLuogo" class="modern-input" type="text" placeholder="Orario e luogo Venerdì BKLF" />
+          </div>
+          <input id="rtVenDettagli" class="modern-input" type="text" placeholder="Procedura / note Venerdì BKLF" />
+          <div class="grid-2">
+            <input id="rtSabTitolo" class="modern-input" type="text" placeholder="Titolo Sabato (es. Sabato Anicrè / Lago Patria)" />
+            <input id="rtSabOraLuogo" class="modern-input" type="text" placeholder="Orario e luogo Sabato" />
+          </div>
+          <input id="rtSabDettagli" class="modern-input" type="text" placeholder="Procedura / note Sabato" />
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-plasma" style="flex:1;" onclick="generateTuesdayPollAndSundayRide()">Genera Sondaggio Martedì + Domenica</button>
+            <button class="btn-outline-glass" onclick="saveWeeklyRoutineConfig()">Salva Routine Ven/Sab</button>
+          </div>
+          <div id="routineStatusMount" style="margin-top:10px;"></div>
+        </div>
 
-      <button type="button" class="btn-plasma" style="width:100%;margin-bottom:12px;" onclick="addAlboEventItem()">Aggiungi Evento all'Albo</button>
-      <div id="adminAlboList"></div>
-    </section>
-
-    <!-- =====================================================================
-         5. PARTNER (GIALLI & VERDI) & MEDAGLIE CERTIFICATE
-         ===================================================================== -->
-    <section class="race-card">
-      <div class="row-between">
-        <span class="spia-pill">🤝 PARTNER CONVENZIONATI (GIALLI & VERDI)</span>
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title">Gestione Diretta Gallery Momenti</div>
+            <span class="pill-tag">Gallery</span>
+          </div>
+          <div class="grid-2">
+            <input id="galTitolo" class="modern-input" type="text" placeholder="Titolo scatto / uscita" />
+            <input id="galUrl" class="modern-input" type="text" placeholder="URL foto (es. img/foto1.jpg o https://...)" />
+          </div>
+          <input id="galDidascalia" class="modern-input" type="text" placeholder="Data o didascalia breve" />
+          <button class="btn-plasma" style="width:100%;" onclick="addGalleryMoment()">Aggiungi alla Gallery</button>
+          <div id="galleryAdminMount" style="margin-top:10px;"></div>
+        </div>
       </div>
 
-      <label class="field-lbl" for="partnerNameInput">Nome Partner</label>
-      <input id="partnerNameInput" type="text" class="modern-input" placeholder="Es. Lucio's Garage / Adrenalin Bike / CS Selleria" />
+      <div id="panel-partner" class="admin-panel">
+        <div class="race-card" style="border-color: var(--gp-cyan);">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title" id="alboFormTitle" style="color:var(--gp-cyan);">Albo d'Oro · Eventi Passati &amp; Raduni (Notizia + Foto Miste)</div>
+            <span class="pill-tag">Home &amp; Storico</span>
+          </div>
+          <p class="item-desc">Inserisci qui gli eventi passati (es. <strong>Raduno alla BKLF di Giugno</strong>). Nella Home comparirà la scheda con titolo e info principali; cliccandoci si aprirà la notizia completa con testo e foto miste.</p>
 
-      <label class="field-lbl" for="partnerCatInput">Categoria</label>
-      <input id="partnerCatInput" type="text" class="modern-input" placeholder="Es. Officina / Abbigliamento / Selle" />
+          <div class="grid-3">
+            <input id="alboTitolo" class="modern-input" type="text" placeholder="Titolo (es. Raduno BKLF Academy)" />
+            <input id="alboData" class="modern-input" type="text" placeholder="Data (es. 07 Giugno 2026)" />
+            <input id="alboLuogo" class="modern-input" type="text" placeholder="Luogo / Info (es. Lago Patria · 150+ Mezzi)" />
+          </div>
 
-      <label class="field-lbl" for="partnerVerdeInput">Vantaggi Livello VERDE (certificati)</label>
-      <input id="partnerVerdeInput" type="text" class="modern-input" placeholder="Es. 10% vantaggi certificati" />
+          <label class="field-lbl">Foto di Copertina Principale (Carica file o incolla URL)</label>
+          <div class="grid-2">
+            <input id="alboCoverFile" class="modern-input" type="file" accept="image/*" onchange="handleAdminImageUpload(this, 'alboCoverUrl', 'alboCoverPreview')" />
+            <input id="alboCoverUrl" class="modern-input" type="text" placeholder="URL foto copertina (opzionale se carichi file)" />
+          </div>
+          <img id="alboCoverPreview" src="" alt="Anteprima copertina" style="display:none; width:100%; max-height:170px; object-fit:cover; border-radius:12px; margin-bottom:10px;" />
 
-      <label class="field-lbl" for="partnerGialloInput">Scontistica Livello GIALLO</label>
-      <input id="partnerGialloInput" type="text" class="modern-input" placeholder="Es. Scontistica dedicata Gialli" />
+          <label class="field-lbl">Anteprima / Introduzione Breve (visibile subito nella card della Home)</label>
+          <textarea id="alboIntro" class="modern-input" rows="2" placeholder="Breve descrizione introduttiva visibile nella card..."></textarea>
 
-      <label class="field-lbl" for="partnerDescInput">Descrizione</label>
-      <input id="partnerDescInput" type="text" class="modern-input" placeholder="Dettagli convenzione..." />
+          <div class="block-builder-box">
+            <div class="row-between" style="margin-bottom:6px;">
+              <strong style="font-size:0.78rem; color:var(--gp-cyan);">Contenuto Notizia in Sovrimpressione (Blocchi Misti Testo + Foto)</strong>
+              <span class="pill-tag num" id="alboBlocksCount">0 blocchi</span>
+            </div>
+            <p class="item-desc" style="font-size:0.72rem; margin-bottom:8px;">Aggiungi paragrafi di racconto e foto nell'ordine che preferisci: verranno mostrati alternati o in sequenza quando l'utente apre l'evento.</p>
 
-      <button type="button" class="btn-plasma" style="width:100%;margin-bottom:12px;" onclick="addPartnerItem()">Aggiungi Partner</button>
-      <div id="adminPartnersList"></div>
-    </section>
+            <div class="grid-2" style="margin-bottom:6px;">
+              <button type="button" class="btn-outline-glass" style="padding:7px; font-size:0.74rem;" onclick="addAlboContentBlock('text')">+ Aggiungi Blocco Testo</button>
+              <button type="button" class="btn-outline-glass" style="padding:7px; font-size:0.74rem; border-color:var(--gp-cyan); color:var(--gp-cyan);" onclick="addAlboContentBlock('photo')">+ Aggiungi Blocco Foto + Didascalia</button>
+            </div>
 
-    <section class="race-card">
-      <div class="row-between">
-        <span class="spia-pill">🏅 MEDAGLIE CERTIFICATE & LIVELLO RIDER</span>
+            <div id="alboBlocksEditorMount"></div>
+          </div>
+
+          <div style="display:flex; gap:8px;">
+            <button class="btn-plasma" style="flex:1;" onclick="saveAlboItem()">Pubblica / Salva Evento Passato</button>
+            <button type="button" class="btn-outline-glass" onclick="resetAlboForm()">Annulla / Pulisci</button>
+          </div>
+
+          <div id="alboAdminMount" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title" id="sponsorFormTitle">Nuovo Partner / Convenzione</div>
+            <span class="pill-tag">Partner</span>
+          </div>
+          <div class="grid-2">
+            <input id="spNome" class="modern-input" type="text" placeholder="Nome attività / partner" />
+            <input id="spCat" class="modern-input" type="text" placeholder="Categoria (es. Officina / Gomme)" />
+          </div>
+          <input id="spDesc" class="modern-input" type="text" placeholder="Descrizione breve" />
+          <div class="grid-2">
+            <input id="spBase" class="modern-input" type="text" placeholder="Beneficio Spia Gialla" />
+            <input id="spPieno" class="modern-input" type="text" placeholder="Beneficio Spia Verde 100%" />
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-plasma" style="flex:1;" onclick="saveSponsorItem()">Salva Partner</button>
+            <button type="button" class="btn-outline-glass" onclick="resetSponsorForm()">Pulisci</button>
+          </div>
+          <div id="sponsorListMount" style="margin-top:10px;"></div>
+        </div>
       </div>
 
-      <label class="field-lbl" for="adminRiderTierSelect">Livello Attuale Rider</label>
-      <select id="adminRiderTierSelect" class="modern-input">
-        <option value="GIALLO">GIALLO</option>
-        <option value="VERDE">VERDE</option>
-      </select>
+      <div id="panel-raduni" class="admin-panel">
+        <div class="race-card" style="border-color: var(--gp-cyan);">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title" style="color:var(--gp-cyan);">Sponsor: Quote, Premi &amp; Maglie</div>
+            <span class="pill-tag">Quote</span>
+          </div>
+          <div class="grid-3">
+            <input id="spqNome" class="modern-input" type="text" placeholder="Nome Sponsor" />
+            <input id="spqQuota" class="modern-input" type="text" placeholder="Quota / Stato (es. €150 - Saldata)" />
+            <input id="spqPremi" class="modern-input" type="text" placeholder="Premi / Maglie" />
+          </div>
+          <button class="btn-plasma" style="width:100%;" onclick="addSponsorTracker()">Registra Quota / Premio Sponsor</button>
+          <div id="sponsorTrackerMount" style="margin-top:10px;"></div>
+        </div>
 
-      <label class="field-lbl">Medaglie Assegnate (Bronzo, Argento, Oro, Diamante)</label>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-        <label style="display:flex;align-items:center;gap:6px;font-size:0.82rem;"><input type="checkbox" class="medal-cb" value="Bronzo" /> 🥉 Bronzo</label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:0.82rem;"><input type="checkbox" class="medal-cb" value="Argento" /> 🥈 Argento</label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:0.82rem;"><input type="checkbox" class="medal-cb" value="Oro" /> 🥇 Oro</label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:0.82rem;"><input type="checkbox" class="medal-cb" value="Diamante" /> 💎 Diamante</label>
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title">Materiale Tecnico (Fonometri, Striscioni, Area)</div>
+            <span class="pill-tag">Logistica</span>
+          </div>
+          <div class="grid-3">
+            <input id="matNome" class="modern-input" type="text" placeholder="Materiale (es. Fonometro / Striscione)" />
+            <input id="matStato" class="modern-input" type="text" placeholder="Stato (Pronto / Da ritirare)" />
+            <input id="matResp" class="modern-input" type="text" placeholder="Referente / Posizione" />
+          </div>
+          <button class="btn-plasma" style="width:100%;" onclick="addTechMaterial()">Aggiungi Materiale Tecnico</button>
+          <div id="techMatMount" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title">Censimento Club Auto Partecipanti</div>
+            <span class="pill-tag">Club Auto</span>
+          </div>
+          <div class="grid-3">
+            <input id="clubNome" class="modern-input" type="text" placeholder="Nome Club Auto" />
+            <input id="clubReferente" class="modern-input" type="text" placeholder="Referente / Contatto" />
+            <input id="clubAutoCount" class="modern-input" type="number" min="0" placeholder="N° auto stimato" />
+          </div>
+          <button class="btn-plasma" style="width:100%;" onclick="addCarClub()">Aggiungi Club Auto</button>
+          <div id="carClubsMount" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title">Promo Social &amp; Creator</div>
+            <span class="pill-tag">Creator</span>
+          </div>
+          <div class="grid-3">
+            <input id="crNome" class="modern-input" type="text" placeholder="Creator / Pagina (@handle)" />
+            <input id="crFormato" class="modern-input" type="text" placeholder="Formato (Reel / TikTok / Storia)" />
+            <input id="crStato" class="modern-input" type="text" placeholder="Stato (In accordo / Pubblicato)" />
+          </div>
+          <button class="btn-plasma" style="width:100%;" onclick="addCreatorPromo()">Aggiungi Promo Creator</button>
+          <div id="creatorMount" style="margin-top:10px;"></div>
+        </div>
       </div>
 
-      <button type="button" class="btn-plasma" style="width:100%;" onclick="saveMedalsAndTier()">Salva Medaglie & Livello</button>
-    </section>
+      <div id="panel-sistema" class="admin-panel">
+        <div class="race-card" style="border-color: var(--gp-cyan);">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title" style="color:var(--gp-cyan);">Versione Minima &amp; Sync Forzato</div>
+            <span class="pill-tag num">Build Attuale: v3</span>
+          </div>
+          <p class="item-desc">Salva <strong>minAppVersion</strong> e sincronizza tutti i dati su Firestore.</p>
+          <div class="grid-2">
+            <div>
+              <label class="field-lbl">Versione Minima Richiesta (minAppVersion)</label>
+              <input id="cfgMinAppVersion" class="modern-input" type="text" value="v3" placeholder="es. v3" />
+            </div>
+            <div>
+              <label class="field-lbl">Ritrovo Base del Gruppo</label>
+              <input id="cfgRitrovoBase" class="modern-input" type="text" placeholder="McDonald's di Carinaro / Carrefour 24h di Aversa" />
+            </div>
+          </div>
+          <button class="btn-plasma" style="width:100%;" onclick="saveSystemVersionConfig()">Salva e Forza Sync a Tutti</button>
+        </div>
 
-    <!-- =====================================================================
-         6. BACKUP JSON (EXPORT / IMPORT) & RESET PROTETTO
-         ===================================================================== -->
-    <section class="race-card">
-      <div class="row-between">
-        <span class="spia-pill">🛡️ BACKUP JSON & PROTEZIONE RESET (v10)</span>
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title">Pit Board (Avviso Lampo in Cima all'App)</div>
+            <span class="pill-tag">Live</span>
+          </div>
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.82rem; color:#fff; margin-bottom:10px;">
+            <input id="pbAttivo" type="checkbox" />
+            <span>Mostra Pit Board attiva nell'app</span>
+          </label>
+          <div class="grid-2">
+            <input id="pbTitolo" class="modern-input" type="text" placeholder="Titolo avviso" />
+            <select id="pbTipo" class="modern-input">
+              <option value="info">Colore: Cyan (Info)</option>
+              <option value="warn">Colore: Giallo (Avviso)</option>
+              <option value="alert">Colore: Rosso (Urgente)</option>
+            </select>
+          </div>
+          <input id="pbMessaggio" class="modern-input" type="text" placeholder="Scrivi il messaggio per tutti i rider..." />
+          <button class="btn-plasma" style="width:100%;" onclick="savePitBoardConfig()">Aggiorna Pit Board</button>
+        </div>
       </div>
-      <p class="item-desc">Esporta un file JSON di sicurezza con tutti i tuoi dati oppure ripristinalo in un clic senza perdere nulla.</p>
 
-      <div class="cluster-btns" style="margin-bottom:10px;">
-        <button type="button" class="btn-outline-glass" onclick="exportBackupJson()">Esporta Backup JSON</button>
-        <label class="btn-outline-glass" style="cursor:pointer;">
-          Importa Backup JSON
-          <input type="file" accept=".json,application/json" style="display:none;" onchange="importBackupJson(this)" />
-        </label>
-      </div>
+    </div>
 
-      <div style="padding:10px;border-radius:12px;background:rgba(255,30,30,0.08);border:1px solid rgba(255,30,30,0.35);">
-        <div class="rule-title" style="color:#ff7b7b;margin-bottom:4px;">Ripristino Dati di Fabbrica (Protetto)</div>
-        <p class="item-desc" style="font-size:0.74rem;">Per evitare cancellazioni accidentali devi spuntare la conferma e scrivere <strong>RESET</strong>.</p>
-        <label style="display:flex;align-items:center;gap:8px;font-size:0.78rem;margin-bottom:8px;">
-          <input id="resetConfirmCheckbox" type="checkbox" />
-          <span>Confermo di voler sovrascrivere i dati locali</span>
-        </label>
-        <input id="resetConfirmWord" type="text" class="modern-input" placeholder="Digita RESET per sbloccare" />
-        <button type="button" class="btn-outline-glass" style="width:100%;border-color:#ff4444;color:#ff8888;" onclick="guardedFactoryReset()">Esegui Reset Protetto</button>
-      </div>
-    </section>
-  </main>
+    <footer class="fgb-admin-footer">
+      <div>F.G.B. Admin Portal · Sviluppato da <strong>Armando Pio Margio</strong> · <strong>Fuori Giri Bikers</strong></div>
+      <div class="ver-line num" id="adminVersionFooter">Admin Build v3 · Aggiornato il 07/12/2026</div>
+    </footer>
 
-  <script src="dati.js"></script>
-  <script src="firebase-sync.js"></script>
+  </div>
+
+  <script src="[https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js](https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js)"></script>
+  <script src="[https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js](https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js)"></script>
+
+  <script src="firebase-config.js?v=3"></script>
+  <script src="dati.js?v=3"></script>
+  <script src="firebase-sync.js?v=3"></script>
+  <script src="hud-fx.js?v=3"></script>
+
   <script>
-    let adminState = loadLocalAppData();
+    const ADMIN_BUILD_VERSION = "v3";
+    const ADMIN_PASSWORDS_ALLOWED = [
+      (typeof FGB_CONFIG !== "undefined" && FGB_CONFIG.adminPassword) ? String(FGB_CONFIG.adminPassword).toLowerCase() : "",
+      "211327arm"
+    ].filter(Boolean);
 
-    function showAdminFeedback(msg) {
-      const box = document.getElementById("adminGlobalFeedback");
-      if (!box) return;
-      box.style.display = "block";
-      box.innerHTML = `<div class="perk-ok">${escapeHtml(msg)}</div>`;
-      setTimeout(() => { box.style.display = "none"; }, 3500);
+    let pendingMembers = {};
+    let weeklyPollState = null;
+    let chatRadioList = [];
+    let editingSponsorIdx = null;
+    let editingAlboIdx = null;
+    let draftAlboBlocks = [];
+
+    let raduniOps = {
+      sponsorQuote: [],
+      materialeTecnico: [],
+      clubAuto: [],
+      promoCreator: []
+    };
+
+    (function sanitizeAdminUrl() {
+      try {
+        const url = new URL(window.location.href);
+        const vParam = url.searchParams.get("v");
+        if (vParam && vParam !== ADMIN_BUILD_VERSION) {
+          url.searchParams.delete("v");
+          window.history.replaceState({}, "", url.toString());
+        }
+      } catch {}
+    })();
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (sessionStorage.getItem("fgb_admin_sw_reloaded") === "1") return;
+        sessionStorage.setItem("fgb_admin_sw_reloaded", "1");
+        window.location.reload();
+      });
     }
 
-    async function saveAdminState(msg) {
-      adminState = saveLocalAppData(adminState);
-      if (window.FGBSync && typeof window.FGBSync.pushToCloud === "function") {
-        await window.FGBSync.pushToCloud(adminState);
+    function setSyncBadge(text) {
+      const el = document.getElementById("cloudSyncBadge");
+      if (el) el.textContent = text;
+    }
+
+    function unlockAdmin() {
+      const val = document.getElementById("adminPassInput").value.trim().toLowerCase();
+      if (ADMIN_PASSWORDS_ALLOWED.includes(val)) {
+        sessionStorage.setItem("fgb_admin_unlocked", "1");
+        document.getElementById("adminAuthCard").style.display = "none";
+        document.getElementById("adminWorkspace").style.display = "block";
+        renderAllAdmin();
+      } else {
+        alert("Password Admin non valida.");
       }
-      renderAdminAll();
-      if (msg) showAdminFeedback(msg);
     }
 
-    function renderAdminAll() {
-      renderPendingPhotos();
-      renderAdminPhotographers();
-      renderAdminMotorsport();
-      renderAdminDestinations();
-      renderAdminAlbo();
-      renderAdminPartners();
-      syncMedalsForm();
+    function switchAdminTab(btn) {
+      document.querySelectorAll(".admin-tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".admin-panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      const panel = document.getElementById(btn.dataset.panel);
+      if (panel) panel.classList.add("active");
     }
 
-    function renderPendingPhotos() {
-      const list = adminState.pendingRidePhotos || [];
-      const container = document.getElementById("adminPendingPhotosContainer");
-      const badge = document.getElementById("pendingPhotosCountBadge");
-      if (badge) badge.textContent = `${list.length} in attesa`;
-      if (!container) return;
-
-      if (list.length === 0) {
-        container.innerHTML = `<p class="item-desc">Nessuna foto in coda di approvazione.</p>`;
-        return;
-      }
-
-      container.innerHTML = list.map((p, idx) => `
-        <div class="vote-option-row">
-          <div class="row-between">
-            <strong style="color:#fff;font-size:0.88rem;">${escapeHtml(p.eventTitle || "Evento FGB")}</strong>
-            <span class="live-badge">${escapeHtml(p.submittedAt || "")}</span>
-          </div>
-          <div class="item-desc">Inviata da: <strong>${escapeHtml(p.by || "Rider")}</strong> — ${escapeHtml(p.caption || "")}</div>
-          <img src="${escapeAttr(p.url)}" alt="Anteprima" style="width:100%;max-height:170px;object-fit:cover;border-radius:10px;margin-bottom:8px;" />
-          <div class="cluster-btns">
-            <button type="button" class="btn-plasma" onclick="approvePendingPhoto(${idx})">✓ Approva in Albo</button>
-            <button type="button" class="btn-outline-glass" onclick="rejectPendingPhoto(${idx})">✕ Rifiuta</button>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function approvePendingPhoto(idx) {
-      const photo = adminState.pendingRidePhotos[idx];
-      if (!photo) return;
-
-      const targetEvent = (adminState.alboEvents || []).find((e) => e.id === photo.eventId) || adminState.alboEvents[0];
-      if (targetEvent) {
-        if (!Array.isArray(targetEvent.photos)) targetEvent.photos = [];
-        targetEvent.photos.push({
-          id: photo.id,
-          url: photo.url,
-          caption: photo.caption,
-          by: photo.by,
-          approvedAt: new Date().toLocaleDateString("it-IT")
-        });
-      }
-
-      adminState.pendingRidePhotos.splice(idx, 1);
-      saveAdminState("Foto approvata e pubblicata nell'Albo (v10)!");
-    }
-
-    function rejectPendingPhoto(idx) {
-      adminState.pendingRidePhotos.splice(idx, 1);
-      saveAdminState("Foto rimossa dalla coda di moderazione.");
-    }
-
-    function addPhotographerItem() {
-      const name = (document.getElementById("fotNameInput")?.value || "").trim();
-      if (!name) return;
-
-      adminState.photographersRadar.unshift({
-        id: "fot-" + Date.now(),
-        name,
-        passOrSpot: (document.getElementById("fotPassInput")?.value || "").trim() || "Percorso da definire",
-        dayLabel: (document.getElementById("fotDayInput")?.value || "").trim() || "Giorno da confermare",
-        timeSlot: (document.getElementById("fotTimeInput")?.value || "").trim() || "Orario N/D",
-        status: (document.getElementById("fotStatusInput")?.value || "").trim() || "Programmato",
-        contactOrLink: (document.getElementById("fotLinkInput")?.value || "").trim(),
-        verificationNote: (document.getElementById("fotNoteInput")?.value || "").trim(),
-        verified: Boolean(document.getElementById("fotVerifiedCheckbox")?.checked)
-      });
-
-      ["fotNameInput", "fotPassInput", "fotDayInput", "fotTimeInput", "fotStatusInput", "fotLinkInput", "fotNoteInput"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.value = "";
-      });
-
-      saveAdminState("Fotografo aggiunto al Radar con giorno e stato verifica.");
-    }
-
-    function togglePhotographerVerified(idx) {
-      const item = adminState.photographersRadar[idx];
-      if (!item) return;
-      item.verified = !item.verified;
-      item.verificationNote = item.verified ? "Verificato dallo Staff FGB" : "In attesa di verifica";
-      saveAdminState("Stato di verifica del fotografo aggiornato.");
-    }
-
-    function deletePhotographerItem(idx) {
-      adminState.photographersRadar.splice(idx, 1);
-      saveAdminState("Fotografo rimosso dal Radar.");
-    }
-
-    function renderAdminPhotographers() {
-      const el = document.getElementById("adminPhotographersList");
-      if (!el) return;
-      const list = adminState.photographersRadar || [];
-      el.innerHTML = list.map((f, idx) => `
-        <div class="vote-option-row">
-          <div class="row-between">
-            <strong style="color:#fff;">${escapeHtml(f.name)}</strong>
-            <span class="pill-tag ${f.verified ? "pill-verified" : "pill-unverified"}">${f.verified ? "✓ VERIFICATO" : "⏳ NON VERIFICATO"}</span>
-          </div>
-          <div class="item-desc">📍 ${escapeHtml(f.passOrSpot || "")} • 📅 ${escapeHtml(f.dayLabel || "")} (${escapeHtml(f.timeSlot || "")})</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn-outline-glass" style="padding:5px 10px;font-size:0.7rem;" onclick="togglePhotographerVerified(${idx})">Cambia Verifica</button>
-            <button type="button" class="btn-outline-glass" style="padding:5px 10px;font-size:0.7rem;" onclick="deletePhotographerItem(${idx})">Elimina</button>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function addMotorsportNews() {
-      const title = (document.getElementById("newsTitleInput")?.value || "").trim();
-      if (!title) return;
-
-      adminState.motorsportFeed.unshift({
-        id: "ms-" + Date.now(),
-        title,
-        category: (document.getElementById("newsCategoryInput")?.value || "").trim() || "Motorsport Totale",
-        date: (document.getElementById("newsDateInput")?.value || "").trim() || new Date().toLocaleDateString("it-IT", { day: "2-digit", month: "short", year: "numeric" }),
-        source: (document.getElementById("newsSourceInput")?.value || "").trim() || "FGB Motorsport Desk",
-        externalUrl: (document.getElementById("newsUrlInput")?.value || "").trim(),
-        summary: (document.getElementById("newsSummaryInput")?.value || "").trim() || title,
-        fullText: (document.getElementById("newsFullTextInput")?.value || "").trim() || title
-      });
-
-      ["newsTitleInput", "newsCategoryInput", "newsDateInput", "newsSourceInput", "newsUrlInput", "newsSummaryInput", "newsFullTextInput"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.value = "";
-      });
-
-      saveAdminState("Notizia Motorsport pubblicata!");
-    }
-
-    function deleteMotorsportNews(idx) {
-      adminState.motorsportFeed.splice(idx, 1);
-      saveAdminState("Notizia Motorsport eliminata.");
-    }
-
-    function renderAdminMotorsport() {
-      const el = document.getElementById("adminMotorsportList");
-      if (!el) return;
-      el.innerHTML = (adminState.motorsportFeed || []).map((n, idx) => `
-        <div class="vote-option-row">
-          <div class="row-between">
-            <strong style="color:#fff;">${escapeHtml(n.title)}</strong>
-            <button type="button" class="btn-outline-glass" style="padding:4px 9px;font-size:0.68rem;" onclick="deleteMotorsportNews(${idx})">Elimina</button>
-          </div>
-          <div class="item-desc" style="margin-bottom:0;">${escapeHtml(n.category || "")} • ${escapeHtml(n.date || "")}</div>
-        </div>
-      `).join("");
-    }
-
-    function addDestinationItem() {
-      const name = (document.getElementById("destNameInput")?.value || "").trim();
-      if (!name) return;
-
-      adminState.boardDestinations.push({
-        id: "meta-" + Date.now(),
-        name,
-        region: (document.getElementById("destRegionInput")?.value || "").trim() || "Campania",
-        difficulty: "Medio",
-        status: (document.getElementById("destStatusInput")?.value || "").trim() || "Aperta",
-        notes: (document.getElementById("destNotesInput")?.value || "").trim()
-      });
-
-      ["destNameInput", "destRegionInput", "destStatusInput", "destNotesInput"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.value = "";
-      });
-
-      saveAdminState("Meta aggiunta in bacheca.");
-    }
-
-    function deleteDestinationItem(idx) {
-      adminState.boardDestinations.splice(idx, 1);
-      saveAdminState("Meta rimossa dalla bacheca.");
-    }
-
-    function renderAdminDestinations() {
-      const el = document.getElementById("adminDestinationsList");
-      if (!el) return;
-      el.innerHTML = (adminState.boardDestinations || []).map((d, idx) => `
-        <div class="vote-option-row">
-          <div class="row-between">
-            <strong style="color:#fff;">${escapeHtml(d.name)} (${escapeHtml(d.status || "")})</strong>
-            <button type="button" class="btn-outline-glass" style="padding:4px 9px;font-size:0.68rem;" onclick="deleteDestinationItem(${idx})">Elimina</button>
-          </div>
-          <div class="item-desc" style="margin-bottom:0;">${escapeHtml(d.notes || "")}</div>
-        </div>
-      `).join("");
-    }
-
-    function addAlboEventItem() {
-      const title = (document.getElementById("alboTitleInput")?.value || "").trim();
-      if (!title) return;
-
-      adminState.alboEvents.unshift({
-        id: "albo-" + Date.now(),
-        title,
-        date: (document.getElementById("alboDateInput")?.value || "").trim() || "2026",
-        location: (document.getElementById("alboLocationInput")?.value || "").trim() || "Campania",
-        status: "Completato",
-        description: (document.getElementById("alboDescInput")?.value || "").trim(),
-        photos: []
-      });
-
-      ["alboTitleInput", "alboDateInput", "alboLocationInput", "alboDescInput"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.value = "";
-      });
-
-      saveAdminState("Evento aggiunto all'Albo.");
-    }
-
-    function deleteAlboEventItem(idx) {
-      adminState.alboEvents.splice(idx, 1);
-      saveAdminState("Evento rimosso dall'Albo.");
-    }
-
-    function renderAdminAlbo() {
-      const el = document.getElementById("adminAlboList");
-      if (!el) return;
-      el.innerHTML = (adminState.alboEvents || []).map((ev, idx) => `
-        <div class="vote-option-row">
-          <div class="row-between">
-            <strong style="color:#fff;">${escapeHtml(ev.title)} (${escapeHtml(ev.date || "")})</strong>
-            <button type="button" class="btn-outline-glass" style="padding:4px 9px;font-size:0.68rem;" onclick="deleteAlboEventItem(${idx})">Elimina</button>
-          </div>
-          <div class="item-desc" style="margin-bottom:0;">${escapeHtml(ev.description || "")}</div>
-        </div>
-      `).join("");
-    }
-
-    function addPartnerItem() {
-      const name = (document.getElementById("partnerNameInput")?.value || "").trim();
-      if (!name) return;
-
-      adminState.partners.push({
-        id: "part-" + Date.now(),
-        name,
-        category: (document.getElementById("partnerCatInput")?.value || "").trim() || "Partner FGB",
-        tier: "VERDE",
-        discountVerde: (document.getElementById("partnerVerdeInput")?.value || "").trim() || "10% vantaggi certificati",
-        discountGiallo: (document.getElementById("partnerGialloInput")?.value || "").trim() || "Scontistica dedicata Gialli",
-        description: (document.getElementById("partnerDescInput")?.value || "").trim()
-      });
-
-      ["partnerNameInput", "partnerCatInput", "partnerVerdeInput", "partnerGialloInput", "partnerDescInput"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.value = "";
-      });
-
-      saveAdminState("Partner salvato con vantaggi Gialli e Verdi.");
-    }
-
-    function deletePartnerItem(idx) {
-      adminState.partners.splice(idx, 1);
-      saveAdminState("Partner rimosso.");
-    }
-
-    function renderAdminPartners() {
-      const el = document.getElementById("adminPartnersList");
-      if (!el) return;
-      el.innerHTML = (adminState.partners || []).map((p, idx) => `
-        <div class="vote-option-row">
-          <div class="row-between">
-            <strong style="color:#fff;">${escapeHtml(p.name)}</strong>
-            <button type="button" class="btn-outline-glass" style="padding:4px 9px;font-size:0.68rem;" onclick="deletePartnerItem(${idx})">Elimina</button>
-          </div>
-          <div class="item-desc" style="margin-bottom:0;">Verdi: ${escapeHtml(p.discountVerde || "")} • Gialli: ${escapeHtml(p.discountGiallo || "")}</div>
-        </div>
-      `).join("");
-    }
-
-    function syncMedalsForm() {
-      const rp = adminState.riderProfile || {};
-      const sel = document.getElementById("adminRiderTierSelect");
-      if (sel) sel.value = rp.clubTier || "GIALLO";
-
-      const currentMedals = Array.isArray(rp.medals) ? rp.medals : [];
-      document.querySelectorAll(".medal-cb").forEach((cb) => {
-        cb.checked = currentMedals.includes(cb.value);
-      });
-    }
-
-    function saveMedalsAndTier() {
-      const tier = document.getElementById("adminRiderTierSelect")?.value || "GIALLO";
-      const checked = Array.from(document.querySelectorAll(".medal-cb:checked")).map((cb) => cb.value);
-
-      adminState.riderProfile = {
-        ...adminState.riderProfile,
-        clubTier: tier,
-        medals: checked
-      };
-
-      saveAdminState("Livello e medaglie del rider aggiornati.");
-    }
-
-    function exportBackupJson() {
-      const blob = new Blob([JSON.stringify(adminState, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `fgb-cockpit-v10-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showAdminFeedback("Backup JSON v10 esportato con successo.");
-    }
-
-    function importBackupJson(input) {
-      const file = input.files && input.files[0];
+    function compressImageFile(file, callback) {
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = async function (e) {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          adminState = mergeWithDefaults(parsed);
-          await saveAdminState("Backup JSON importato e sincronizzato (v10)!");
-        } catch (err) {
-          showAdminFeedback("File JSON non valido.");
-        }
-        input.value = "";
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+          const maxSide = 760;
+          let w = img.width, h = img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w > h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+            else { w = Math.round((w * maxSide) / h); h = maxSide; }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          callback(canvas.toDataURL("image/jpeg", 0.72));
+        };
+        img.src = ev.target.result;
       };
-      reader.readAsText(file);
+      reader.readAsDataURL(file);
     }
 
-    async function guardedFactoryReset() {
-      const checked = Boolean(document.getElementById("resetConfirmCheckbox")?.checked);
-      const word = (document.getElementById("resetConfirmWord")?.value || "").trim().toUpperCase();
-      if (!checked || word !== "RESET") {
-        showAdminFeedback("Reset bloccato: spunta la conferma e digita RESET.");
+    function handleAdminImageUpload(fileInput, urlInputId, previewImgId) {
+      const file = fileInput.files && fileInput.files[0];
+      compressImageFile(file, (dataUrl) => {
+        const inp = document.getElementById(urlInputId);
+        if (inp) inp.value = dataUrl;
+        const prev = document.getElementById(previewImgId);
+        if (prev) {
+          prev.src = dataUrl;
+          prev.style.display = "block";
+        }
+      });
+    }
+
+    async function forceSaveAndSync(showFeedback = false) {
+      const verInput = document.getElementById("cfgMinAppVersion");
+      const activeMinVer = (verInput && verInput.value.trim()) || ((FGB_DATA.appConfig && FGB_DATA.appConfig.minAppVersion) || ADMIN_BUILD_VERSION);
+
+      FGB_DATA.appConfig = {
+        ...(FGB_DATA.appConfig || {}),
+        minAppVersion: activeMinVer,
+        lastSyncStamp: Date.now()
+      };
+
+      const payload = {
+        membri: FGB_DATA.membri || {},
+        pendingMembers: pendingMembers || {},
+        sponsor: FGB_DATA.sponsor || [],
+        eventiFuturi: FGB_DATA.eventiFuturi || [],
+        proposteMembri: FGB_DATA.proposteMembri || [],
+        galleryMomenti: FGB_DATA.galleryMomenti || [],
+        eventiPassati: FGB_DATA.eventiPassati || [],
+        meteDomenicaDefault: FGB_DATA.meteDomenicaDefault || [],
+        eventiSettimanaliConfig: FGB_DATA.eventiSettimanaliConfig || null,
+        weeklyPollState: weeklyPollState || null,
+        pitBoard: FGB_DATA.pitBoard || { attivo: false, tipo: "info", titolo: "PIT BOARD", messaggio: "" },
+        appConfig: FGB_DATA.appConfig,
+        regolamento: FGB_DATA.regolamento || null,
+        comandiApp: FGB_DATA.comandiApp || [],
+        raduniOps: raduniOps,
+        chatRadio: chatRadioList || [],
+        adminVersion: ADMIN_BUILD_VERSION
+      };
+
+      try { localStorage.setItem("fgb_admin_state_v1", JSON.stringify(payload)); } catch {}
+
+      if (window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
+        const ok = await window.FGB_CLOUD.pushState(payload);
+        setSyncBadge(ok ? `Sync Tutti OK · ${new Date().toLocaleTimeString("it-IT")}` : "Errore Cloud Sync");
+        if (showFeedback && ok) alert("Dati sincronizzati su Firestore per tutti i dispositivi!");
+      } else {
+        setSyncBadge("Locale OK (Cloud offline)");
+      }
+    }
+
+    function renderPendingMembers() {
+      const mount = document.getElementById("pendingMembersMount"), badge = document.getElementById("pendingCountBadge"), keys = Object.keys(pendingMembers || {});
+      if (badge) badge.textContent = String(keys.length);
+      if (!keys.length) { mount.innerHTML = `<div class="item-desc" style="margin:0;">Nessuna richiesta di registrazione in attesa.</div>`; return; }
+      mount.innerHTML = keys.map(k => {
+        const p = pendingMembers[k];
+        return `<div class="list-row-card"><div class="row-between" style="gap:8px; flex-wrap:wrap;"><div><strong style="color:#fff; font-size:0.9rem;">${p.nome}</strong><span class="pill-tag" style="margin-left:6px;">@${k}</span><div style="font-size:0.72rem; color:var(--muted); margin-top:3px;">Richiesta il: ${p.richiestaIl || "-"}</div></div><div style="display:flex; gap:6px;"><button class="btn-plasma" style="padding:7px 12px; font-size:0.74rem;" onclick="approveMember('${k}')">Approva</button><button class="btn-outline-glass" style="padding:7px 12px; font-size:0.74rem; border-color:rgba(255,50,50,0.45); color:#ff6b66;" onclick="rejectMember('${k}')">Rifiuta</button></div></div></div>`;
+      }).join("");
+    }
+
+    async function approveMember(userKey) {
+      const p = pendingMembers[userKey];
+      if (!p) return;
+      FGB_DATA.membri = FGB_DATA.membri || {};
+      const nextNum = "FGB-" + String(Object.keys(FGB_DATA.membri).length + 1).padStart(3, "0");
+      FGB_DATA.membri[userKey] = { nome: p.nome, password: p.password || "fgb", nickname: p.nome.split(" ")[0] || "Rider", moto: "Moto F.G.B.", bio: "", fotoMaglia: "", numeroTessera: nextNum, spyLevel: "none", cicliConsecutivi: 0, scadenzaPassaporto: "2027-12-31" };
+      delete pendingMembers[userKey];
+      renderAllAdmin();
+      await forceSaveAndSync();
+    }
+
+    async function rejectMember(userKey) {
+      delete pendingMembers[userKey];
+      renderAllAdmin();
+      await forceSaveAndSync();
+    }
+
+    async function addDirectMember() {
+      const rawKey = document.getElementById("newMemKey").value.trim().toLowerCase().replace(/\s+/g, "."), nome = document.getElementById("newMemNome").value.trim();
+      if (!rawKey || !nome) { alert("Inserisci almeno Username e Nome e Cognome."); return; }
+      FGB_DATA.membri = FGB_DATA.membri || {};
+      const nextNum = "FGB-" + String(Object.keys(FGB_DATA.membri).length + 1).padStart(3, "0");
+      const spy = document.getElementById("newMemSpy").value || "none";
+      FGB_DATA.membri[rawKey] = {
+        nome, password: document.getElementById("newMemPass").value.trim() || "fgb",
+        nickname: document.getElementById("newMemNick").value.trim() || (nome.split(" ")[0] || "Rider"),
+        moto: document.getElementById("newMemMoto").value.trim() || "Moto F.G.B.",
+        bio: "", fotoMaglia: "", numeroTessera: nextNum, spyLevel: spy,
+        cicliConsecutivi: spy === "green" ? 1 : 0, scadenzaPassaporto: "2027-12-31"
+      };
+      ["newMemKey", "newMemNome", "newMemPass", "newMemNick", "newMemMoto"].forEach(id => { document.getElementById(id).value = ""; });
+      renderAllAdmin();
+      await forceSaveAndSync();
+    }
+
+    function renderApprovedMembers() {
+      const mount = document.getElementById("approvedMembersMount"), badge = document.getElementById("approvedCountBadge"), keys = Object.keys(FGB_DATA.membri || {});
+      if (badge) badge.textContent = String(keys.length);
+      mount.innerHTML = keys.map(k => {
+        const m = FGB_DATA.membri[k], spy = m.spyLevel || "none";
+        return `<div class="list-row-card"><div class="row-between" style="gap:8px; flex-wrap:wrap;"><div><strong style="color:#fff;">${m.nome}</strong><span class="pill-tag" style="margin-left:6px;">${k}</span><div style="font-size:0.74rem; color:var(--gp-cyan); margin-top:2px;">${m.moto || "-"} · Tessera: ${m.numeroTessera || "FGB"}</div></div><div style="display:flex; gap:6px; align-items:center;"><select onchange="changeMemberSpy('${k}', this.value)" class="modern-input" style="margin-bottom:0; padding:6px 8px; font-size:0.75rem;"><option value="none" ${spy === "none" ? "selected" : ""}>Spia: Nessuna</option><option value="yellow" ${spy === "yellow" ? "selected" : ""}>Spia: Gialla</option><option value="green" ${spy === "green" ? "selected" : ""}>Spia: Verde</option></select><button class="btn-outline-glass" style="padding:6px 10px; font-size:0.72rem; border-color:rgba(255,50,50,0.45); color:#ff6b66;" onclick="deleteMember('${k}')">Elimina</button></div></div></div>`;
+      }).join("");
+    }
+
+    async function changeMemberSpy(key, newSpy) {
+      if (!FGB_DATA.membri[key]) return;
+      FGB_DATA.membri[key].spyLevel = newSpy;
+      await forceSaveAndSync();
+    }
+
+    async function deleteMember(key) {
+      if (!confirm(`Vuoi davvero rimuovere il membro "${key}"?`)) return;
+      delete FGB_DATA.membri[key];
+      renderAllAdmin();
+      await forceSaveAndSync();
+    }
+
+    async function addMetaOption() {
+      const nome = document.getElementById("metaNome").value.trim();
+      if (!nome) return;
+      FGB_DATA.meteDomenicaDefault = FGB_DATA.meteDomenicaDefault || [];
+      FGB_DATA.meteDomenicaDefault.push({ id: "meta_" + Date.now(), nome, ritrovo: document.getElementById("metaRitrovo").value.trim() || "Ritrovo da confermare", dettagli: document.getElementById("metaDettagli").value.trim(), attivaSondaggio: true });
+      ["metaNome", "metaRitrovo", "metaDettagli"].forEach(id => { document.getElementById(id).value = ""; });
+      renderAllAdmin();
+      await forceSaveAndSync();
+    }
+
+    function renderMeteAdmin() {
+      const mount = document.getElementById("meteListMount"), list = FGB_DATA.meteDomenicaDefault || [];
+      mount.innerHTML = list.map((m, i) => `<div class="list-row-card row-between"><div><strong style="color:#fff;">${m.nome}</strong><div style="font-size:0.72rem; color:var(--muted);">${m.ritrovo || ""}</div></div><button class="btn-outline-glass" style="padding:5px 10px; font-size:0.7rem;" onclick="removeMetaOption(${i})">Rimuovi</button></div>`).join("");
+    }
+
+    async function removeMetaOption(idx) {
+      FGB_DATA.meteDomenicaDefault.splice(idx, 1);
+      renderAllAdmin();
+      await forceSaveAndSync();
+    }
+
+    async function addFutureEvent() {
+      const titolo = document.getElementById("evTitolo").value.trim();
+      if (!titolo) return;
+      FGB_DATA.eventiFuturi = FGB_DATA.eventiFuturi || [];
+      FGB_DATA.eventiFuturi.unshift({
+        titolo, data: document.getElementById("evData").value.trim() || "Prossimamente",
+        luogo: document.getElementById("evLuogo").value.trim() || "Da definire",
+        badge: document.getElementById("evBadge").value.trim() || "Ufficiale",
+        dettagli: document.getElementById("evDettagli").value.trim(),
+        inEvidenza: document.getElementById("evFeatured").checked,
+        abilitaVoto: document.getElementById("evVote").checked, resetMode: "none"
+      });
+      ["evTitolo", "evData", "evLuogo", "evBadge", "evDettagli"].forEach(id => { document.getElementById(id).value = ""; });
+      document.getElementById("evFeatured").checked = false;
+      renderAllAdmin();
+      await forceSaveAndSync();
+    }
+
+    function renderEventsAdmin() {
+      const mount = document.getElementById("eventsListMount"), list = FGB_DATA.eventiFuturi || [];
+      mount.innerHTML = list.map((ev, i) => `<div class="list-row-card row-between"><div><strong style="color:#fff;">${ev.titolo}</strong><div style="font-size:0.72rem; color:var(--gp-cyan);">${ev.data} · ${ev.luogo}</div></div><button class="btn-outline-glass" style="padding:5px 10px; font-size:0.7rem;" onclick="removeFutureEvent(${i})">Elimina</button></div>`).join("");
+    }
+
+    async function removeFutureEvent(idx) {
+      FGB_DATA.eventiFuturi.splice(idx, 1);
+      renderAllAdmin();
+      await forceSaveAndSync();
+    }
+
+    function saveWeeklyRoutineConfig() {
+      const weekLabel = document.getElementById("rtSettimanaLabel").value.trim() || "Settimana Corrente";
+      const oraMar = document.getElementById("rtOraMartedi").value.trim() || "18:00";
+      FGB_DATA.eventiSettimanaliConfig = {
+        ...(FGB_DATA.eventiSettimanaliConfig || {}),
+        settimana: weekLabel,
+        aperturaMartedi: oraMar,
+        venerdi: {
+          attivo: true,
+          titolo: document.getElementById("rtVenTitolo").value.trim() || "Venerdì BKLF",
+          giornoLabel: "Ogni Venerdì",
+          orario: document.getElementById("rtVenOraLuogo").value.trim() || "Serale · BKLF Academy",
+          luogo: "",
+          dettagli: document.getElementById("rtVenDettagli").value.trim() || "Briefing e ritrovo fisso del venerdì."
+        },
+        sabato: {
+          attivo: true,
+          titolo: document.getElementById("rtSabTitolo").value.trim() || "Sabato",
+          giornoLabel: "Ogni Sabato",
+          orario: document.getElementById("rtSabOraLuogo").value.trim() || "Pomeriggio / Serale",
+          luogo: "",
+          dettagli: document.getElementById("rtSabDettagli").value.trim() || "Sessione fissa del sabato."
+        }
+      };
+      renderRoutineStatus();
+      forceSaveAndSync(true);
+    }
+
+    function generateTuesdayPollAndSundayRide() {
+      const weekLabel = document.getElementById("rtSettimanaLabel").value.trim() || "Settimana Corrente";
+      const oraMar = document.getElementById("rtOraMartedi").value.trim() || "18:00";
+      FGB_DATA.eventiSettimanaliConfig = { ...(FGB_DATA.eventiSettimanaliConfig || {}), settimana: weekLabel, aperturaMartedi: oraMar };
+      FGB_DATA.eventiFuturi = FGB_DATA.eventiFuturi || [];
+      if (!FGB_DATA.eventiFuturi.some(ev => ev.autoDomenicaSettimana === weekLabel)) {
+        FGB_DATA.eventiFuturi.unshift({
+          titolo: `Uscita Domenica (${weekLabel})`, data: "Domenica · Ore 09:00",
+          luogo: (FGB_DATA.appConfig && FGB_DATA.appConfig.ritrovoBase) || "McDonald's di Carinaro / Carrefour 24h di Aversa",
+          badge: "Domenica F.G.B.", dettagli: "Uscita domenicale generata per il ciclo settimanale.",
+          inEvidenza: true, abilitaVoto: true, autoDomenicaSettimana: weekLabel, resetMode: "weekly"
+        });
+      }
+      renderRoutineStatus();
+      renderEventsAdmin();
+      forceSaveAndSync(true);
+    }
+
+    function renderRoutineStatus() {
+      const mount = document.getElementById("routineStatusMount");
+      if (!mount) return;
+      const cfg = FGB_DATA.eventiSettimanaliConfig || {};
+      const venTxt = cfg.venerdi ? `${cfg.venerdi.titolo} (${cfg.venerdi.orario})` : "Non impostato";
+      const sabTxt = cfg.sabato ? `${cfg.sabato.titolo} (${cfg.sabato.orario})` : "Non impostato";
+      mount.innerHTML = `<div class="list-row-card"><div style="font-size:0.78rem; color:var(--gp-cyan); font-weight:800;">Ciclo: ${cfg.settimana || "Corrente"} · Apertura Sondaggio Martedì: ${cfg.aperturaMartedi || "18:00"}</div><div style="font-size:0.72rem; color:var(--muted); margin-top:4px;">Ven: ${venTxt} · Sab: ${sabTxt}</div></div>`;
+    }
+
+    async function addGalleryMoment() {
+      const titolo = document.getElementById("galTitolo").value.trim(), url = document.getElementById("galUrl").value.trim(), didascalia = document.getElementById("galDidascalia").value.trim();
+      if (!titolo && !url) return;
+      FGB_DATA.galleryMomenti = FGB_DATA.galleryMomenti || [];
+      FGB_DATA.galleryMomenti.unshift({ id: "gal_" + Date.now(), titolo: titolo || "Scatto F.G.B.", fotoUrl: url, url, didascalia, data: didascalia || "Fuori Giri Bikers" });
+      ["galTitolo", "galUrl", "galDidascalia"].forEach(id => { document.getElementById(id).value = ""; });
+      renderGalleryAdmin();
+      await forceSaveAndSync();
+    }
+
+    function renderGalleryAdmin() {
+      const mount = document.getElementById("galleryAdminMount");
+      if (!mount) return;
+      mount.innerHTML = (FGB_DATA.galleryMomenti || []).map((g, i) => `<div class="list-row-card row-between"><div><strong style="color:#fff;">${g.titolo}</strong><div style="font-size:0.72rem; color:var(--muted);">${g.didascalia || g.fotoUrl || g.url || ""}</div></div><button class="btn-outline-glass" style="padding:5px 10px; font-size:0.7rem;" onclick="removeGalleryMoment(${i})">Elimina</button></div>`).join("");
+    }
+
+    async function removeGalleryMoment(idx) {
+      FGB_DATA.galleryMomenti.splice(idx, 1);
+      renderGalleryAdmin();
+      await forceSaveAndSync();
+    }
+
+    function addAlboContentBlock(type) {
+      if (type === "photo") {
+        draftAlboBlocks.push({ type: "photo", url: "", caption: "" });
+      } else {
+        draftAlboBlocks.push({ type: "text", text: "" });
+      }
+      renderAlboBlocksEditor();
+    }
+
+    function removeAlboContentBlock(bIdx) {
+      draftAlboBlocks.splice(bIdx, 1);
+      renderAlboBlocksEditor();
+    }
+
+    function moveAlboContentBlock(bIdx, dir) {
+      const target = bIdx + dir;
+      if (target < 0 || target >= draftAlboBlocks.length) return;
+      const tmp = draftAlboBlocks[bIdx];
+      draftAlboBlocks[bIdx] = draftAlboBlocks[target];
+      draftAlboBlocks[target] = tmp;
+      renderAlboBlocksEditor();
+    }
+
+    function uploadAlboBlockPhoto(bIdx, fileInput) {
+      const file = fileInput.files && fileInput.files[0];
+      compressImageFile(file, (dataUrl) => {
+        if (!draftAlboBlocks[bIdx]) return;
+        draftAlboBlocks[bIdx].url = dataUrl;
+        renderAlboBlocksEditor();
+      });
+    }
+
+    function renderAlboBlocksEditor() {
+      const mount = document.getElementById("alboBlocksEditorMount");
+      const badge = document.getElementById("alboBlocksCount");
+      if (badge) badge.textContent = `${draftAlboBlocks.length} blocchi`;
+      if (!mount) return;
+
+      if (!draftAlboBlocks.length) {
+        mount.innerHTML = `<div style="font-size:0.72rem; color:var(--muted);">Nessun blocco aggiuntivo inserito. Usa i pulsanti sopra per alternare paragrafi e foto dell'evento.</div>`;
         return;
       }
 
-      adminState = cloneDefaultData();
-      document.getElementById("resetConfirmCheckbox").checked = false;
-      document.getElementById("resetConfirmWord").value = "";
-      await saveAdminState("Dati reimpostati ai valori iniziali v10.");
+      mount.innerHTML = draftAlboBlocks.map((blk, idx) => {
+        const controls = `
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="btn-outline-glass" style="padding:2px 7px; font-size:0.68rem;" onclick="moveAlboContentBlock(${idx}, -1)">↑</button>
+            <button type="button" class="btn-outline-glass" style="padding:2px 7px; font-size:0.68rem;" onclick="moveAlboContentBlock(${idx}, 1)">↓</button>
+            <button type="button" class="btn-outline-glass" style="padding:2px 7px; font-size:0.68rem; border-color:rgba(255,50,50,0.45); color:#ff6b66;" onclick="removeAlboContentBlock(${idx})">✕</button>
+          </div>
+        `;
+
+        if (blk.type === "photo") {
+          return `
+            <div class="list-row-card" style="padding:9px; margin-bottom:8px;">
+              <div class="row-between" style="margin-bottom:6px;">
+                <span class="pill-tag">📷 Blocco #${idx + 1} · Foto</span>
+                ${controls}
+              </div>
+              <div class="grid-2">
+                <input type="file" accept="image/*" class="modern-input" style="margin-bottom:6px; font-size:0.74rem;" onchange="uploadAlboBlockPhoto(${idx}, this)" />
+                <input type="text" class="modern-input" style="margin-bottom:6px;" placeholder="Oppure incolla URL foto" value="${blk.url || ""}" oninput="draftAlboBlocks[${idx}].url = this.value" />
+              </div>
+              <input type="text" class="modern-input" style="margin-bottom:4px;" placeholder="Didascalia / racconto sotto questa foto" value="${blk.caption || ""}" oninput="draftAlboBlocks[${idx}].caption = this.value" />
+              ${blk.url ? `<img src="${blk.url}" alt="Anteprima" style="width:100%; max-height:130px; object-fit:cover; border-radius:8px; margin-top:4px;" />` : ""}
+            </div>
+          `;
+        }
+
+        return `
+          <div class="list-row-card" style="padding:9px; margin-bottom:8px;">
+            <div class="row-between" style="margin-bottom:6px;">
+              <span class="pill-tag">📝 Blocco #${idx + 1} · Testo</span>
+              ${controls}
+            </div>
+            <textarea class="modern-input" rows="3" style="margin-bottom:0;" placeholder="Scrivi il racconto o il dettaglio di questa parte dell'evento..." oninput="draftAlboBlocks[${idx}].text = this.value">${blk.text || ""}</textarea>
+          </div>
+        `;
+      }).join("");
     }
 
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function resetAlboForm() {
+      editingAlboIdx = null;
+      draftAlboBlocks = [];
+      document.getElementById("alboFormTitle").textContent = "Albo d'Oro · Eventi Passati & Raduni (Notizia + Foto Miste)";
+      ["alboTitolo", "alboData", "alboLuogo", "alboCoverUrl", "alboIntro"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      const fileEl = document.getElementById("alboCoverFile");
+      if (fileEl) fileEl.value = "";
+      const prev = document.getElementById("alboCoverPreview");
+      if (prev) { prev.src = ""; prev.style.display = "none"; }
+      renderAlboBlocksEditor();
     }
 
-    function escapeAttr(str) {
-      return escapeHtml(str).replace(/'/g, "&#39;");
-    }
+    function editAlboItem(idx) {
+      const p = (FGB_DATA.eventiPassati || [])[idx];
+      if (!p) return;
+      editingAlboIdx = idx;
+      document.getElementById("alboFormTitle").textContent = "Modifica Evento Passato #" + (idx + 1);
+      document.getElementById("alboTitolo").value = p.titolo || "";
+      document.getElementById("alboData").value = p.data || "";
+      document.getElementById("alboLuogo").value = p.luogo || "";
+      document.getElementById("alboCoverUrl").value = p.fotoCopertina || "";
+      document.getElementById("alboIntro").value = p.descrizione || "";
 
-    document.addEventListener("DOMContentLoaded", async () => {
-      renderAdminAll();
-      if (window.FGBSync && typeof window.FGBSync.pullFromCloud === "function") {
-        adminState = await window.FGBSync.pullFromCloud(adminState);
-        renderAdminAll();
+      const prev = document.getElementById("alboCoverPreview");
+      if (prev) {
+        if (p.fotoCopertina) {
+          prev.src = p.fotoCopertina;
+          prev.style.display = "block";
+        } else {
+          prev.src = "";
+          prev.style.display = "none";
+        }
       }
-    });
+
+      if (Array.isArray(p.blocchiContenuto) && p.blocchiContenuto.length) {
+        draftAlboBlocks = JSON.parse(JSON.stringify(p.blocchiContenuto));
+      } else {
+        draftAlboBlocks = [];
+        if (p.racconto && p.racconto !== p.descrizione) {
+          draftAlboBlocks.push({ type: "text", text: p.racconto });
+        }
+        if (Array.isArray(p.galleria)) {
+          p.galleria.forEach(g => {
+            if (g && g.url) draftAlboBlocks.push({ type: "photo", url: g.url, caption: g.didascalia || "" });
+          });
+        }
+      }
+      renderAlboBlocksEditor();
+    }
+
+    async function saveAlboItem() {
+      const titolo = document.getElementById("alboTitolo").value.trim();
+      if (!titolo) {
+        alert("Inserisci almeno il titolo dell'evento passato.");
+        return;
+      }
+      FGB_DATA.eventiPassati = FGB_DATA.eventiPassati || [];
+      const intro = document.getElementById("alboIntro").value.trim();
+      const cover = document.getElementById("alboCoverUrl").value.trim();
+      const cleanBlocks = draftAlboBlocks.filter(b => (b.type === "text" && (b.text || "").trim()) || (b.type === "photo" && (b.url || "").trim()));
+      const flatPhotos = cleanBlocks.filter(b => b.type === "photo" && b.url).map(b => ({ url: b.url, didascalia: b.caption || "" }));
+      const joinedText = cleanBlocks.filter(b => b.type === "text" && b.text).map(b => b.text).join("\n\n");
+
+      const itemObj = {
+        titolo,
+        data: document.getElementById("alboData").value.trim() || "Storico F.G.B.",
+        luogo: document.getElementById("alboLuogo").value.trim() || "",
+        fotoCopertina: cover || (flatPhotos[0] ? flatPhotos[0].url : ""),
+        descrizione: intro || (cleanBlocks[0] && cleanBlocks[0].type === "text" ? cleanBlocks[0].text : ""),
+        racconto: joinedText || intro,
+        blocchiContenuto: cleanBlocks,
+        galleria: flatPhotos
+      };
+
+      if (editingAlboIdx !== null && FGB_DATA.eventiPassati[editingAlboIdx]) {
+        FGB_DATA.eventiPassati[editingAlboIdx] = itemObj;
+      } else {
+        FGB_DATA.eventiPassati.unshift(itemObj);
+      }
+
+      resetAlboForm();
+      renderAlboAdmin();
+      await forceSaveAndSync(true);
+    }
+
+    function renderAlboAdmin() {
+      const mount = document.getElementById("alboAdminMount");
+      if (!mount) return;
+      const list = FGB_DATA.eventiPassati || [];
+      if (!list.length) {
+        mount.innerHTML = `<div class="item-desc" style="margin:0;">Nessun evento passato registrato nell'Albo d'Oro.</div>`;
+        return;
+      }
+      mount.innerHTML = list.map((p, i) => {
+        const nBlocks = Array.isArray(p.blocchiContenuto) ? p.blocchiContenuto.length : 0;
+        return `
+          <div class="list-row-card row-between" style="gap:8px; flex-wrap:wrap;">
+            <div>
+              <strong style="color:#fff;">${p.titolo}</strong>
+              <div style="font-size:0.72rem; color:var(--gp-cyan);">${p.data || ""} · ${p.luogo || ""} · ${nBlocks} blocchi notizia</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn-outline-glass" style="padding:5px 10px; font-size:0.7rem;" onclick="editAlboItem(${i})">Modifica</button>
+              <button type="button" class="btn-outline-glass" style="padding:5px 10px; font-size:0.7rem; border-color:rgba(255,50,50,0.45); color:#ff6b66;" onclick="removeAlboItem(${i})">Elimina</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function removeAlboItem(idx) {
+      if (!confirm("Eliminare questo evento passato dall'Albo d'Oro?")) return;
+      FGB_DATA.eventiPassati.splice(idx, 1);
+      if (editingAlboIdx === idx) resetAlboForm();
+      renderAlboAdmin();
+      await forceSaveAndSync();
+    }
+
+    function resetSponsorForm() {
+      editingSponsorIdx = null;
+      document.getElementById("sponsorFormTitle").textContent = "Nuovo Partner / Convenzione";
+      ["spNome", "spCat", "spDesc", "spBase", "spPieno"].forEach(id => { document.getElementById(id).value = ""; });
+    }
+
+    function editSponsorItem(idx) {
+      const s = (FGB_DATA.sponsor || [])[idx];
+      if (!s) return;
+      editingSponsorIdx = idx;
+      document.getElementById("sponsorFormTitle").textContent = "Modifica Partner #" + (idx + 1);
+      document.getElementById("spNome").value = s.nome || "";
+      document.getElementById("spCat").value = s.categoria || "";
+      document.getElementById("spDesc").value = s.descrizione || "";
+      document.getElementById("spBase").value = s.scontoBase || "";
+      document.getElementById("spPieno").value = s.scontoPieno || "";
+    }
+
+    async function saveSponsorItem() {
+      const nome = document.getElementById("spNome").value.trim();
+      if (!nome) return;
+      FGB_DATA.sponsor = FGB_DATA.sponsor || [];
+      const existing = (editingSponsorIdx !== null && FGB_DATA.sponsor[editingSponsorIdx]) ? FGB_DATA.sponsor[editingSponsorIdx] : {};
+      const obj = {
+        ...existing,
+        nome,
+        categoria: document.getElementById("spCat").value.trim() || "Partner F.G.B.",
+        descrizione: document.getElementById("spDesc").value.trim(),
+        scontoBase: document.getElementById("spBase").value.trim() || "Sconto Spia Gialla",
+        scontoPieno: document.getElementById("spPieno").value.trim() || "Sconto Spia Verde 100%"
+      };
+      if (editingSponsorIdx !== null && FGB_DATA.sponsor[editingSponsorIdx]) FGB_DATA.sponsor[editingSponsorIdx] = obj;
+      else FGB_DATA.sponsor.push(obj);
+      resetSponsorForm();
+      renderSponsorAdmin();
+      await forceSaveAndSync();
+    }
+
+    function renderSponsorAdmin() {
+      const mount = document.getElementById("sponsorListMount");
+      mount.innerHTML = (FGB_DATA.sponsor || []).map((s, i) => `<div class="list-row-card row-between" style="gap:8px; flex-wrap:wrap;"><div><strong style="color:#fff;">${s.nome}</strong><div style="font-size:0.72rem; color:var(--gp-cyan);">${s.categoria || ""} · Verde: ${s.scontoPieno || ""}</div></div><div style="display:flex; gap:6px;"><button type="button" class="btn-outline-glass" style="padding:5px 10px; font-size:0.7rem;" onclick="editSponsorItem(${i})">Modifica</button><button type="button" class="btn-outline-glass" style="padding:5px 10px; font-size:0.7rem;" onclick="removeSponsorItem(${i})">Elimina</button></div></div>`).join("");
+    }
+
+    async function removeSponsorItem(idx) {
+      FGB_DATA.sponsor.splice(idx, 1);
+      if (editingSponsorIdx === idx) resetSponsorForm();
+      renderSponsorAdmin();
+      await forceSaveAndSync();
+    }
+
+    async function addSponsorTracker() {
+      const nome = document.getElementById("spqNome").value.trim();
+      if (!nome) return;
+      raduniOps.sponsorQuote.unshift({ nome, quota: document.getElementById("spqQuota").value.trim() || "Da definire", premi: document.getElementById("spqPremi").value.trim() || "-" });
+      ["spqNome", "spqQuota", "spqPremi"].forEach(id => { document.getElementById(id).value = ""; });
+      renderRaduniOps();
+      await forceSaveAndSync();
+    }
+
+    async function addTechMaterial() {
+      const nome = document.getElementById("matNome").value.trim();
+      if (!nome) return;
+      raduniOps.materialeTecnico.unshift({ nome, stato: document.getElementById("matStato").value.trim() || "Pronto", resp: document.getElementById("matResp").value.trim() || "Staff" });
+      ["matNome", "matStato", "matResp"].forEach(id => { document.getElementById(id).value = ""; });
+      renderRaduniOps();
+      await forceSaveAndSync();
+    }
+
+    async function addCarClub() {
+      const nome = document.getElementById("clubNome").value.trim();
+      if (!nome) return;
+      raduniOps.clubAuto.unshift({ nome, referente: document.getElementById("clubReferente").value.trim() || "-", auto: parseInt(document.getElementById("clubAutoCount").value || "0", 10) || 0 });
+      ["clubNome", "clubReferente", "clubAutoCount"].forEach(id => { document.getElementById(id).value = ""; });
+      renderRaduniOps();
+      await forceSaveAndSync();
+    }
+
+    async function addCreatorPromo() {
+      const nome = document.getElementById("crNome").value.trim();
+      if (!nome) return;
+      raduniOps.promoCreator.unshift({ nome, formato: document.getElementById("crFormato").value.trim() || "Reel/TikTok", stato: document.getElementById("crStato").value.trim() || "In accordo" });
+      ["crNome", "crFormato", "crStato"].forEach(id => { document.getElementById(id).value = ""; });
+      renderRaduniOps();
+      await forceSaveAndSync();
+    }
+
+    async function deleteOpsRow(bucket, idx) {
+      if (!Array.isArray(raduniOps[bucket])) return;
+      raduniOps[bucket].splice(idx, 1);
+      renderRaduniOps();
+      await forceSaveAndSync();
+    }
+
+    function renderRaduniOps() {
+      document.getElementById("sponsorTrackerMount").innerHTML = (raduniOps.sponsorQuote || []).map((x, i) => `<div class="list-row-card row-between"><div><strong style="color:#fff;">${x.nome}</strong> · <span style="color:var(--spia-green);">${x.quota}</span><div style="font-size:0.72rem; color:var(--muted);">Premi/Maglie: ${x.premi}</div></div><button class="btn-outline-glass" style="padding:4px 9px; font-size:0.7rem;" onclick="deleteOpsRow('sponsorQuote', ${i})">✕</button></div>`).join("");
+      document.getElementById("techMatMount").innerHTML = (raduniOps.materialeTecnico || []).map((x, i) => `<div class="list-row-card row-between"><div><strong style="color:#fff;">${x.nome}</strong> · <span style="color:var(--gp-cyan);">${x.stato}</span><div style="font-size:0.72rem; color:var(--muted);">Referente: ${x.resp}</div></div><button class="btn-outline-glass" style="padding:4px 9px; font-size:0.7rem;" onclick="deleteOpsRow('materialeTecnico', ${i})">✕</button></div>`).join("");
+      const totAuto = (raduniOps.clubAuto || []).reduce((acc, c) => acc + (Number(c.auto) || 0), 0);
+      document.getElementById("carClubsMount").innerHTML = `<div style="font-size:0.75rem; color:var(--gp-cyan); font-weight:800; margin-bottom:6px;">Totale auto censite: ${totAuto}</div>` + (raduniOps.clubAuto || []).map((x, i) => `<div class="list-row-card row-between"><div><strong style="color:#fff;">${x.nome}</strong> · <span class="pill-tag">${x.auto} auto</span><div style="font-size:0.72rem; color:var(--muted);">Referente: ${x.referente}</div></div><button class="btn-outline-glass" style="padding:4px 9px; font-size:0.7rem;" onclick="deleteOpsRow('clubAuto', ${i})">✕</button></div>`).join("");
+      document.getElementById("creatorMount").innerHTML = (raduniOps.promoCreator || []).map((x, i) => `<div class="list-row-card row-between"><div><strong style="color:#fff;">${x.nome}</strong> · <span style="color:var(--gp-cyan);">${x.formato}</span><div style="font-size:0.72rem; color:var(--muted);">Stato: ${x.stato}</div></div><button class="btn-outline-glass" style="padding:4px 9px; font-size:0.7rem;" onclick="deleteOpsRow('promoCreator', ${i})">✕</button></div>`).join("");
+    }
+
+    async function saveSystemVersionConfig() {
+      const minVer = document.getElementById("cfgMinAppVersion").value.trim() || ADMIN_BUILD_VERSION;
+      const ritrovo = document.getElementById("cfgRitrovoBase").value.trim();
+      FGB_DATA.appConfig = {
+        ...(FGB_DATA.appConfig || {}),
+        minAppVersion: minVer,
+        ritrovoBase: ritrovo || (FGB_DATA.appConfig && FGB_DATA.appConfig.ritrovoBase) || "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00"
+      };
+      await forceSaveAndSync(true);
+    }
+
+    async function savePitBoardConfig() {
+      FGB_DATA.pitBoard = {
+        attivo: document.getElementById("pbAttivo").checked,
+        titolo: document.getElementById("pbTitolo").value.trim() || "PIT BOARD F.G.B.",
+        tipo: document.getElementById("pbTipo").value || "info",
+        messaggio: document.getElementById("pbMessaggio").value.trim()
+      };
+      await forceSaveAndSync(true);
+    }
+
+    function syncInputsFromState() {
+      const pb = FGB_DATA.pitBoard || {};
+      if (document.getElementById("pbAttivo")) document.getElementById("pbAttivo").checked = !!pb.attivo;
+      if (document.getElementById("pbTitolo")) document.getElementById("pbTitolo").value = pb.titolo || "";
+      if (document.getElementById("pbTipo")) document.getElementById("pbTipo").value = pb.tipo || "info";
+      if (document.getElementById("pbMessaggio")) document.getElementById("pbMessaggio").value = pb.messaggio || "";
+
+      const cfg = FGB_DATA.eventiSettimanaliConfig || {};
+      if (document.getElementById("rtSettimanaLabel")) document.getElementById("rtSettimanaLabel").value = cfg.settimana || "";
+      if (document.getElementById("rtOraMartedi")) document.getElementById("rtOraMartedi").value = cfg.aperturaMartedi || "18:00";
+      if (cfg.venerdi) {
+        if (document.getElementById("rtVenTitolo")) document.getElementById("rtVenTitolo").value = cfg.venerdi.titolo || "Venerdì BKLF";
+        if (document.getElementById("rtVenOraLuogo")) document.getElementById("rtVenOraLuogo").value = cfg.venerdi.orario || "";
+        if (document.getElementById("rtVenDettagli")) document.getElementById("rtVenDettagli").value = cfg.venerdi.dettagli || "";
+      }
+      if (cfg.sabato) {
+        if (document.getElementById("rtSabTitolo")) document.getElementById("rtSabTitolo").value = cfg.sabato.titolo || "Sabato";
+        if (document.getElementById("rtSabOraLuogo")) document.getElementById("rtSabOraLuogo").value = cfg.sabato.orario || "";
+        if (document.getElementById("rtSabDettagli")) document.getElementById("rtSabDettagli").value = cfg.sabato.dettagli || "";
+      }
+
+      const appCfg = FGB_DATA.appConfig || {};
+      if (document.getElementById("cfgMinAppVersion")) document.getElementById("cfgMinAppVersion").value = appCfg.minAppVersion || ADMIN_BUILD_VERSION;
+      if (document.getElementById("cfgRitrovoBase")) document.getElementById("cfgRitrovoBase").value = appCfg.ritrovoBase || "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00";
+    }
+
+    function renderAllAdmin() {
+      syncInputsFromState();
+      renderPendingMembers();
+      renderApprovedMembers();
+      renderMeteAdmin();
+      renderEventsAdmin();
+      renderRoutineStatus();
+      renderGalleryAdmin();
+      renderAlboBlocksEditor();
+      renderAlboAdmin();
+      renderSponsorAdmin();
+      renderRaduniOps();
+    }
+
+    function applyCloudStateToAdmin(data) {
+      if (!data) return;
+      if (data.membri && typeof data.membri === "object") FGB_DATA.membri = { ...(FGB_DATA.membri || {}), ...data.membri };
+      if (data.pendingMembers && typeof data.pendingMembers === "object") pendingMembers = data.pendingMembers;
+      if (Array.isArray(data.sponsor) && data.sponsor.length) FGB_DATA.sponsor = data.sponsor;
+      if (Array.isArray(data.eventiFuturi)) FGB_DATA.eventiFuturi = data.eventiFuturi;
+      if (Array.isArray(data.proposteMembri)) FGB_DATA.proposteMembri = data.proposteMembri;
+      if (Array.isArray(data.galleryMomenti)) FGB_DATA.galleryMomenti = data.galleryMomenti;
+      if (Array.isArray(data.eventiPassati)) FGB_DATA.eventiPassati = data.eventiPassati;
+      if (Array.isArray(data.meteDomenicaDefault)) FGB_DATA.meteDomenicaDefault = data.meteDomenicaDefault;
+      if (data.eventiSettimanaliConfig) FGB_DATA.eventiSettimanaliConfig = data.eventiSettimanaliConfig;
+      if (data.weeklyPollState) weeklyPollState = data.weeklyPollState;
+      if (data.pitBoard) FGB_DATA.pitBoard = data.pitBoard;
+      if (data.appConfig) FGB_DATA.appConfig = { ...(FGB_DATA.appConfig || {}), ...data.appConfig };
+      if (Array.isArray(data.regolamento) && data.regolamento.length) FGB_DATA.regolamento = data.regolamento;
+      if (Array.isArray(data.comandiApp)) FGB_DATA.comandiApp = data.comandiApp;
+      if (data.raduniOps && typeof data.raduniOps === "object") {
+        raduniOps = {
+          sponsorQuote: Array.isArray(data.raduniOps.sponsorQuote) ? data.raduniOps.sponsorQuote : [],
+          materialeTecnico: Array.isArray(data.raduniOps.materialeTecnico) ? data.raduniOps.materialeTecnico : [],
+          clubAuto: Array.isArray(data.raduniOps.clubAuto) ? data.raduniOps.clubAuto : [],
+          promoCreator: Array.isArray(data.raduniOps.promoCreator) ? data.raduniOps.promoCreator : []
+        };
+      }
+      if (Array.isArray(data.chatRadio)) chatRadioList = data.chatRadio;
+
+      const stamp = data.updatedAt ? new Date(data.updatedAt).toLocaleTimeString("it-IT") : "OK";
+      setSyncBadge(`Firestore Live · ${stamp}`);
+      if (sessionStorage.getItem("fgb_admin_unlocked") === "1") renderAllAdmin();
+    }
+
+    try {
+      const localSnap = localStorage.getItem("fgb_admin_state_v1");
+      if (localSnap) applyCloudStateToAdmin(JSON.parse(localSnap));
+    } catch {}
+
+    if (sessionStorage.getItem("fgb_admin_unlocked") === "1") {
+      document.getElementById("adminAuthCard").style.display = "none";
+      document.getElementById("adminWorkspace").style.display = "block";
+      renderAllAdmin();
+    }
+
+    if (window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
+      setSyncBadge("Firestore: Connessione...");
+      window.FGB_CLOUD.pullState().then((cloudData) => {
+        if (cloudData) applyCloudStateToAdmin(cloudData);
+        else setSyncBadge("Firestore: Pronto");
+        window.FGB_CLOUD.listenState((liveData) => {
+          applyCloudStateToAdmin(liveData);
+        });
+      });
+    } else {
+      setSyncBadge("Modalità Locale");
+    }
   </script>
 </body>
 </html>
