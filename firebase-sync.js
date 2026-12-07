@@ -1,4 +1,4 @@
-// firebase-sync.js — Sincronizzazione Cloud Firestore in tempo reale per F.G.B. 2030
+// firebase-sync.js — Sincronizzazione Cloud Firestore in tempo reale per F.G.B. 2030 (v7)
 (function () {
   const DOC_COLLECTION = "fgb_app";
   const DOC_ID = "main_state";
@@ -62,6 +62,7 @@
       if (!database) return false;
       try {
         await database.collection(DOC_COLLECTION).doc(DOC_ID).set({
+          dataVersion: payload.dataVersion || "v7",
           membri: payload.membri || {},
           pendingMembers: payload.pendingMembers || {},
           sponsor: payload.sponsor || [],
@@ -69,6 +70,7 @@
           proposteMembri: payload.proposteMembri || [],
           galleryMomenti: payload.galleryMomenti || [],
           eventiPassati: payload.eventiPassati || [],
+          pendingRidePhotos: payload.pendingRidePhotos || [],
           meteDomenicaDefault: payload.meteDomenicaDefault || [],
           eventiSettimanaliConfig: payload.eventiSettimanaliConfig || null,
           weeklyPollState: payload.weeklyPollState || null,
@@ -76,6 +78,9 @@
           appConfig: payload.appConfig || null,
           regolamento: payload.regolamento || null,
           comandiApp: payload.comandiApp || [],
+          raduniOps: payload.raduniOps || null,
+          photographersRadar: payload.photographersRadar || [],
+          motorsportFeed: payload.motorsportFeed || [],
           chatRadio: payload.chatRadio || [],
           updatedAt: new Date().toISOString()
         });
