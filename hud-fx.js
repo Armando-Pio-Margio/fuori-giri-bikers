@@ -1,78 +1,64 @@
-function updateLiveClocks() {
-  const now = new Date();
-  const dateStr = now.toLocaleDateString("it-IT", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric"
-  });
-  const timeStr = now.toLocaleTimeString("it-IT", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit"
-  });
-  const podClock = document.getElementById("podClock");
-  if (podClock) podClock.textContent = `${dateStr} · ${timeStr}`;
-}
+(function () {
+  function pad2(n) {
+    return String(n).padStart(2, "0");
+  }
 
-setInterval(updateLiveClocks, 1000);
+  window.updateLiveClocks = function () {
+    const now = new Date();
+    const str = `${pad2(now.getDate())}/${pad2(now.getMonth() + 1)}/${now.getFullYear()} · ${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+    const clock = document.getElementById("podClock");
+    if (clock) clock.textContent = str;
+  };
 
-(function initAmbientParticles() {
+  setInterval(() => {
+    if (typeof window.updateLiveClocks === "function") {
+      window.updateLiveClocks();
+    }
+  }, 1000);
+
   const canvas = document.getElementById("fxCanvas");
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+  let w = (canvas.width = window.innerWidth);
+  let h = (canvas.height = window.innerHeight);
 
-  let width = 0;
-  let height = 0;
-  let particles = [];
+  window.addEventListener("resize", () => {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  });
 
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
+  const particles = Array.from({ length: 28 }, () => ({
+    x: Math.random() * w,
+    y: Math.random() * h,
+    r: 1 + Math.random() * 1.6,
+    vx: -0.25 + Math.random() * 0.5,
+    vy: -0.45 - Math.random() * 0.55,
+    alpha: 0.18 + Math.random() * 0.35
+  }));
 
-  function createParticles() {
-    const count = width < 640 ? 18 : 30;
-    particles = Array.from({ length: count }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      r: 0.9 + Math.random() * 1.7,
-      vx: (Math.random() - 0.5) * 0.24,
-      vy: -0.14 - Math.random() * 0.32,
-      alpha: 0.14 + Math.random() * 0.26
-    }));
-  }
+  function renderParticles() {
+    ctx.clearRect(0, 0, w, h);
+    const isRace = document.body.classList.contains("map-race");
+    const isRoad = document.body.classList.contains("map-road");
+    const color = isRace ? "0, 255, 157" : (isRoad ? "56, 189, 248" : "0, 240, 255");
 
-  function draw() {
-    ctx.clearRect(0, 0, width, height);
     for (const p of particles) {
       p.x += p.vx;
       p.y += p.vy;
       if (p.y < -10) {
-        p.y = height + 10;
-        p.x = Math.random() * width;
+        p.y = h + 10;
+        p.x = Math.random() * w;
       }
-      if (p.x < -10) p.x = width + 10;
-      if (p.x > width + 10) p.x = -10;
+      if (p.x < -10) p.x = w + 10;
+      if (p.x > w + 10) p.x = -10;
 
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(0, 240, 255, ${p.alpha.toFixed(3)})`;
+      ctx.fillStyle = `rgba(${color}, ${p.alpha})`;
       ctx.fill();
     }
-    requestAnimationFrame(draw);
+    requestAnimationFrame(renderParticles);
   }
 
-  resize();
-  createParticles();
-  draw();
-
-  window.addEventListener("resize", () => {
-    resize();
-    createParticles();
-  });
+  requestAnimationFrame(renderParticles);
 })();
