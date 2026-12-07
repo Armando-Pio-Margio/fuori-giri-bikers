@@ -1,27 +1,21 @@
-/* ============================================================================
-   FGB COCKPIT v7 - SINCRONIZZAZIONE FIRESTORE PROTETTA (NO DATA WIPE)
-   ============================================================================ */
-
 (function () {
-  const FGB_DOC_PATH = ["fgb_cockpit_v7", "main_state"];
+  const DOC_COLLECTION = "fgb_cockpit_v10";
+  const DOC_ID = "main_state";
 
-  function getFirestoreInstance() {
+  function getDb() {
     try {
       if (typeof firebase !== "undefined" && firebase.apps && firebase.apps.length > 0 && typeof firebase.firestore === "function") {
         return firebase.firestore();
       }
-    } catch (e) {
-      console.warn("Firestore non disponibile:", e);
-    }
+    } catch (e) {}
     return null;
   }
 
-  // Evita che un payload remoto vuoto o incompleto cancelli dati già presenti
-  function protectAgainstEmptyOverwrite(localData, remoteData) {
+  function mergeNonDestructive(localData, remoteData) {
     const safeLocal = mergeWithDefaults(localData);
     const safeRemote = mergeWithDefaults(remoteData);
 
-    const arrayKeys = [
+    const listKeys = [
       "photographersRadar",
       "motorsportFeed",
       "boardDestinations",
@@ -32,60 +26,47 @@
       "polls"
     ];
 
-    arrayKeys.forEach((key) => {
-      if ((!safeRemote[key] || safeRemote[key].length === 0) && safeLocal[key] && safeLocal[key].length > 0) {
-        safeRemote[key] = safeLocal[key];
+    listKeys.forEach((k) => {
+      if ((!safeRemote[k] || safeRemote[k].length === 0) && safeLocal[k] && safeLocal[k].length > 0) {
+        safeRemote[k] = safeLocal[k];
       }
     });
 
-    if (!safeRemote.riderProfile?.name && safeLocal.riderProfile?.name) {
-      safeRemote.riderProfile = safeLocal.riderProfile;
-    }
+    safeRemote.meta.version = "v10";
+    safeRemote.meta.minAppVersion = "v10";
+    safeRemote.meta.dataVersion = Math.max(Number(safeRemote.meta.dataVersion || 10), 10);
 
     return safeRemote;
   }
 
-  async function pullFromCloud(currentLocalData) {
-    const db = getFirestoreInstance();
-    const baseLocal = mergeWithDefaults(currentLocalData || loadLocalAppData());
-    if (!db) return baseLocal;
+  async function pullFromCloud(currentLocal) {
+    const db = getDb();
+    const local = mergeWithDefaults(currentLocal || loadLocalAppData());
+    if (!db) return local;
 
     try {
-      const snap = await db.collection(FGB_DOC_PATH[0]).doc(FGB_DOC_PATH[1]).get();
-      if (!snap.exists) {
-        return baseLocal;
-      }
-      const remoteRaw = snap.data();
-      const merged = protectAgainstEmptyOverwrite(baseLocal, remoteRaw);
+      const snap = await db.collection(DOC_COLLECTION).doc(DOC_ID).get();
+      if (!snap.exists) return local;
+      const merged = mergeNonDestructive(local, snap.data());
       saveLocalAppData(merged);
       return merged;
-    } catch (err) {
-      console.warn("Pull Firestore fallito, mantengo dati locali:", err);
-      return baseLocal;
+    } catch (e) {
+      return local;
     }
   }
 
-  async function pushToCloud(dataToPush) {
-    const cleanData = mergeWithDefaults(dataToPush);
-    cleanData.meta.updatedAt = new Date().toISOString();
-    saveLocalAppData(cleanData);
-
-    const db = getFirestoreInstance();
-    if (!db) {
-      return { ok: true, mode: "local_only" };
-    }
+  async function pushToCloud(data) {
+    const clean = saveLocalAppData(data);
+    const db = getDb();
+    if (!db) return { ok: true, mode: "local" };
 
     try {
-      await db.collection(FGB_DOC_PATH[0]).doc(FGB_DOC_PATH[1]).set(cleanData, { merge: true });
+      await db.collection(DOC_COLLECTION).doc(DOC_ID).set(clean, { merge: true });
       return { ok: true, mode: "firestore" };
-    } catch (err) {
-      console.warn("Push Firestore fallito, salvato in locale:", err);
-      return { ok: false, mode: "local_fallback", error: err };
+    } catch (e) {
+      return { ok: false, mode: "local_fallback" };
     }
   }
 
-  window.FGBSync = {
-    pullFromCloud,
-    pushToCloud
-  };
+  window.FGBSync = { pullFromCloud, pushToCloud };
 })();
