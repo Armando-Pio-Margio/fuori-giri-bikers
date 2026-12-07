@@ -1,4 +1,4 @@
-const CACHE_NAME = "fgb-cockpit-v3";
+const CACHE_NAME = "fgb-cockpit-v7";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -14,7 +14,7 @@ self.addEventListener("activate", (event) => {
           }
         })
       )
-    )
+    ).then(() => self.clients.claim())
   );
 });
 
