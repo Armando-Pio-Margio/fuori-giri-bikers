@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>F.G.B. — Direzione &amp; Admin Cockpit</title>
-  <link rel="manifest" href="manifest.json?v=2.5" />
+  <link rel="manifest" href="manifest.json?v=3" />
   <meta name="theme-color" content="#030509" />
-  <link rel="stylesheet" href="style.css?v=2.5" />
+  <link rel="stylesheet" href="style.css?v=3" />
   <style>
     .admin-wrap {
       max-width: 860px;
@@ -113,12 +113,12 @@
       </div>
       <div>
         <div class="brand-title">F.G.B. Admin Cockpit</div>
-        <span class="brand-sub num">DIREZIONE // v2.5</span>
+        <span class="brand-sub num">DIREZIONE // v3</span>
       </div>
     </div>
     <div class="top-btns">
-      <a href="index.html?v=2.5" class="pill-social">Apri App</a>
-      <button class="pill-access" onclick="forceSaveAndSync()">Salva Cloud</button>
+      <a href="index.html?v=3" class="pill-social">Apri App</a>
+      <button class="pill-access" onclick="forceSaveAndSync(true)">Sync Tutti</button>
     </div>
   </header>
 
@@ -128,8 +128,8 @@
     <div class="race-card admin-header-card">
       <div class="row-between" style="gap:8px; flex-wrap:wrap;">
         <div>
-          <div class="item-title" style="color:var(--gp-cyan);">Pannello Controllo Fuori Giri Bikers · v2.5</div>
-          <div class="item-desc" style="margin:2px 0 0;">Gestisci membri, richieste, sondaggio mete, uscite, partner, avvisi e versione minima app.</div>
+          <div class="item-title" style="color:var(--gp-cyan);">Pannello Controllo Fuori Giri Bikers · v3</div>
+          <div class="item-desc" style="margin:2px 0 0;">Ogni salvataggio aggiorna Firestore in tempo reale e forza l'allineamento sui dispositivi collegati.</div>
         </div>
         <span class="sync-status-pill num" id="cloudSyncBadge">Firestore: In attesa...</span>
       </div>
@@ -281,23 +281,27 @@
       <div id="panel-sistema" class="admin-panel">
         <div class="race-card" style="border-color: var(--gp-cyan);">
           <div class="row-between" style="margin-bottom:6px;">
-            <div class="item-title" style="color:var(--gp-cyan);">Versione Minima Remota App (Force Reload)</div>
-            <span class="pill-tag num">Build Attuale: v2.5</span>
+            <div class="item-title" style="color:var(--gp-cyan);">Versione Minima &amp; Sync Forzato</div>
+            <span class="pill-tag num">Build Attuale: v3</span>
           </div>
           <p class="item-desc">
-            Impostando <strong>minAppVersion</strong> (es. <code>v2.5</code> o <code>v2.6</code>) e salvando su Firestore, i telefoni dei ragazzi con una versione diversa forzano il ricaricamento bypassando la cache.
+            Ogni salvataggio aggiorna <strong>minAppVersion</strong> e un timestamp di sync su Firestore così i dispositivi ricevono subito i dati e si allineano.
           </p>
           <div class="grid-2">
             <div>
               <label class="field-lbl">Versione Minima Richiesta (minAppVersion)</label>
-              <input id="cfgMinAppVersion" class="modern-input" type="text" value="v2.5" placeholder="es. v2.5 o v2.6" />
+              <input id="cfgMinAppVersion" class="modern-input" type="text" value="v3" placeholder="es. v3" />
             </div>
             <div>
               <label class="field-lbl">Ritrovo Base del Gruppo</label>
               <input id="cfgRitrovoBase" class="modern-input" type="text" placeholder="McDonald's di Carinaro / Carrefour 24h di Aversa" />
             </div>
           </div>
-          <button class="btn-plasma" style="width:100%;" onclick="saveSystemVersionConfig()">Salva Versione Minima e Forza Sync</button>
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; color:#fff; margin-bottom:10px;">
+            <input id="cfgForceReloadAll" type="checkbox" checked />
+            <span>Forza ricaricamento automatico sui telefoni ad ogni salvataggio</span>
+          </label>
+          <button class="btn-plasma" style="width:100%;" onclick="saveSystemVersionConfig()">Salva e Forza Sync a Tutti</button>
         </div>
 
         <div class="race-card">
@@ -326,7 +330,7 @@
 
     <footer class="fgb-admin-footer">
       <div>F.G.B. Admin Portal · Sviluppato da <strong>Armando Pio Margio</strong> · <strong>Fuori Giri Bikers</strong></div>
-      <div class="ver-line num" id="adminVersionFooter">Admin Build v2.5 · Aggiornato il 07/12/2026</div>
+      <div class="ver-line num" id="adminVersionFooter">Admin Build v3 · Aggiornato il 07/12/2026</div>
     </footer>
 
   </div>
@@ -335,13 +339,13 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
-  <script src="firebase-config.js?v=2.5"></script>
-  <script src="dati.js?v=2.5"></script>
-  <script src="firebase-sync.js?v=2.5"></script>
-  <script src="hud-fx.js?v=2.5"></script>
+  <script src="firebase-config.js?v=3"></script>
+  <script src="dati.js?v=3"></script>
+  <script src="firebase-sync.js?v=3"></script>
+  <script src="hud-fx.js?v=3"></script>
 
   <script>
-    const ADMIN_BUILD_VERSION = "v2.5";
+    const ADMIN_BUILD_VERSION = "v3";
     const ADMIN_PASSWORDS = ["fgb2030", "fuorigiri", "adminfgb"];
 
     let pendingMembers = {};
@@ -350,7 +354,7 @@
 
     // Service Worker Network-First + auto-reload su nuova versione
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=2.5").then((reg) => {
+      navigator.serviceWorker.register("./sw.js?v=3").then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
 
@@ -388,7 +392,19 @@
       if (panel) panel.classList.add("active");
     }
 
-    async function forceSaveAndSync() {
+    async function forceSaveAndSync(showFeedback = false) {
+      const forceReloadChk = document.getElementById("cfgForceReloadAll");
+      const shouldForceReload = forceReloadChk ? forceReloadChk.checked : true;
+      const verInput = document.getElementById("cfgMinAppVersion");
+      const activeMinVer = (verInput && verInput.value.trim()) || ((FGB_DATA.appConfig && FGB_DATA.appConfig.minAppVersion) || ADMIN_BUILD_VERSION);
+
+      FGB_DATA.appConfig = {
+        ...(FGB_DATA.appConfig || {}),
+        minAppVersion: activeMinVer,
+        forceReloadOnSync: shouldForceReload,
+        lastSyncStamp: Date.now()
+      };
+
       const payload = {
         membri: FGB_DATA.membri || {},
         pendingMembers: pendingMembers || {},
@@ -401,7 +417,7 @@
         eventiSettimanaliConfig: FGB_DATA.eventiSettimanaliConfig || null,
         weeklyPollState: weeklyPollState || null,
         pitBoard: FGB_DATA.pitBoard || { attivo: false, tipo: "info", titolo: "PIT BOARD", messaggio: "" },
-        appConfig: FGB_DATA.appConfig || {},
+        appConfig: FGB_DATA.appConfig,
         regolamento: FGB_DATA.regolamento || null,
         comandiApp: FGB_DATA.comandiApp || [],
         chatRadio: chatRadioList || [],
@@ -414,7 +430,8 @@
 
       if (window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
         const ok = await window.FGB_CLOUD.pushState(payload);
-        setSyncBadge(ok ? `Cloud Sync OK · ${new Date().toLocaleTimeString("it-IT")}` : "Errore Cloud Sync");
+        setSyncBadge(ok ? `Sync Tutti OK · ${new Date().toLocaleTimeString("it-IT")}` : "Errore Cloud Sync");
+        if (showFeedback && ok) alert("Dati sincronizzati su Firestore per tutti i dispositivi!");
       } else {
         setSyncBadge("Locale OK (Cloud offline)");
       }
@@ -742,8 +759,7 @@
         minAppVersion: minVer,
         ritrovoBase: ritrovo || ((FGB_DATA.appConfig && FGB_DATA.appConfig.ritrovoBase) || "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00")
       };
-      await forceSaveAndSync();
-      alert(`Versione minima impostata su "${minVer}" e sincronizzata su Firestore!`);
+      await forceSaveAndSync(true);
     }
 
     async function savePitBoardConfig() {
@@ -753,8 +769,7 @@
         tipo: document.getElementById("pbTipo").value || "info",
         messaggio: document.getElementById("pbMessaggio").value.trim()
       };
-      await forceSaveAndSync();
-      alert("Pit Board aggiornata!");
+      await forceSaveAndSync(true);
     }
 
     function hydrateSystemInputs() {
@@ -762,8 +777,10 @@
       const pb = FGB_DATA.pitBoard || {};
       const vInp = document.getElementById("cfgMinAppVersion");
       const rInp = document.getElementById("cfgRitrovoBase");
+      const fChk = document.getElementById("cfgForceReloadAll");
       if (vInp) vInp.value = cfg.minAppVersion || ADMIN_BUILD_VERSION;
       if (rInp) rInp.value = cfg.ritrovoBase || "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00";
+      if (fChk) fChk.checked = cfg.forceReloadOnSync !== false;
 
       const pbAct = document.getElementById("pbAttivo");
       const pbTit = document.getElementById("pbTitolo");
