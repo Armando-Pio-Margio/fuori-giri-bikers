@@ -3,1115 +3,1586 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#04060c" />
-  <title>F.G.B. COCKPIT v10 — Fuori Giri Bikers</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>Fuori Giri Bikers — Digital Cockpit</title>
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Fuori Giri Bikers" />
+  <link rel="apple-touch-icon" href="logo-fgb.png?v=3" />
+  <meta name="theme-color" content="#030509" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body class="map-sport">
-  <div class="cockpit-bg-layer"></div>
-  <canvas id="fxCanvas"></canvas>
-  <div id="slipstreamFlash" class="slipstream-flash"></div>
 
-  <!-- TOP NAV -->
+  <div class="cockpit-bg-layer" aria-hidden="true"></div>
+  <canvas id="fxCanvas"></canvas>
+  <div class="slipstream-flash" id="slipstreamFlash"></div>
+
   <header class="top-nav">
     <div class="brand-box">
       <div class="fgb-logo-slot">
-        <img src="fgb-logo.jpg" alt="FGB Logo" class="fgb-brand-img" onerror="this.style.display='none'" />
+        <img src="logo-fgb.png" alt="Logo Fuori Giri Bikers" class="fgb-brand-img" onerror="this.style.display='none';" />
       </div>
       <div>
-        <div id="clubBrandTitle" class="brand-title">FUORI GIRI BIKERS</div>
-        <span id="clubBrandSub" class="brand-sub">COCKPIT v10 • TELEMETRIA LIVE</span>
+        <div class="brand-title">Fuori Giri Bikers</div>
+        <span class="brand-sub num">COCKPIT // F.G.B.</span>
       </div>
     </div>
-
     <div class="top-btns">
-      <a id="igLink" href="https://www.instagram.com/fuori.giri.bikers" target="_blank" rel="noopener" class="pill-social">IG</a>
-      <a id="ttLink" href="https://www.tiktok.com/@fuori.giri.bikers" target="_blank" rel="noopener" class="pill-social">TikTok</a>
-      <button id="openProfileQuickBtn" type="button" class="user-icon-btn" title="Passaporto & Il Mio Box">👤</button>
-      <a href="admin.html" class="pill-access">Admin</a>
+      <a id="topIg" href="https://www.instagram.com/fuori.giri.bikers/" target="_blank" rel="noopener" class="pill-social">IG</a>
+      <button class="pill-access" id="topLoginBtn" onclick="openPop('loginPop')">Accedi</button>
+      <button class="pill-social" id="outBtn" style="display:none;" onclick="doLogout()">Esci</button>
     </div>
   </header>
 
-  <main class="stage">
-    <!-- BARRA MAPPA MOTORE -->
-    <div class="engine-map-bar">
-      <span style="font-size:0.68rem;font-weight:900;color:var(--muted);">MAPPA MOTORE • v10</span>
-      <div class="map-pills">
-        <button type="button" class="map-pill" data-map="road" onclick="setEngineMap('road')">ROAD</button>
-        <button type="button" class="map-pill active" data-map="sport" onclick="setEngineMap('sport')">SPORT</button>
-        <button type="button" class="map-pill" data-map="race" onclick="setEngineMap('race')">RACE</button>
-      </div>
+  <div class="map-bar-wrap">
+    <span class="map-label-txt">Mappa Motore: <strong id="activeMapLabel" style="color:var(--gp-cyan);">SPORT</strong></span>
+    <div class="map-pills">
+      <button class="map-pill" data-map="road" onclick="setEngineMap('road')">ROAD</button>
+      <button class="map-pill active" data-map="sport" onclick="setEngineMap('sport')">SPORT</button>
+      <button class="map-pill" data-map="race" onclick="setEngineMap('race')">RACE</button>
     </div>
+  </div>
 
-    <!-- =====================================================================
-         1A MARCIA (N): HOME — DATI GRUPPO, FOTOGRAFI, MOTORSPORT, BACHECA, ALBO, SONDAGGI IN FONDO
-         ===================================================================== -->
-    <section id="page-home" class="page-view active">
-      <div class="hero-2030">
-        <span class="hero-kicker">COCKPIT TELEMETRICO v10 • COMMUNITY BIKER</span>
-        <div class="hero-logo-ring">
-          <div class="hero-logo-inner">
-            <img src="fgb-logo.jpg" alt="FGB" onerror="this.style.display='none'" />
-          </div>
+  <main class="app-main">
+    <div id="pitBoardMount"></div>
+    <div id="adminCommandsMount"></div>
+    <div id="homeInstallBannerMount"></div>
+    <div id="globalPhotoAlertMount"></div>
+
+    <section id="view-home" class="page-view active">
+      <div id="homeHeroMount"></div>
+
+      <div class="race-card" id="homeAlboSection" style="border-color: rgba(0, 240, 255, 0.35);">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title" style="color:var(--gp-cyan);">Albo Uscite &amp; Raduni Passati</div>
+          <span class="pill-tag">Storico F.G.B.</span>
         </div>
-        <h1 class="hero-welcome">Benvenuto in <span>Fuori Giri Bikers</span></h1>
-        <p class="hero-sub">Radar fotografi con giorni e verifica, notizie motorsport visitabili, mete, raduni e passaporto pilota.</p>
-
-        <div id="homeGroupKpis" class="group-kpi-grid"></div>
+        <p class="item-desc" style="margin-bottom:8px;">Tocca una scheda per aprire l'articolo completo con foto, didascalie e racconto.</p>
+        <div id="alboOroMount"></div>
       </div>
 
-      <!-- SPIE RAPIDE FUNZIONI -->
-      <div class="func-spie-bar">
-        <div class="f-spia led-green" onclick="goGear(3)">
-          <div class="f-spia-led"></div>
-          <span>Bacheca</span>
-        </div>
-        <div class="f-spia led-cyan" onclick="openWeatherModal()">
-          <div class="f-spia-led"></div>
-          <span>Radar Meteo</span>
-        </div>
-        <div class="f-spia led-yellow" onclick="goGear(2)">
-          <div class="f-spia-led"></div>
-          <span>Albo / BKLF</span>
-        </div>
-        <div class="f-spia led-green" onclick="goGear(4)">
-          <div class="f-spia-led"></div>
-          <span>Partner</span>
-        </div>
-        <div class="f-spia led-red" onclick="goGear(6)">
-          <div class="f-spia-led"></div>
-          <span>Passaporto</span>
-        </div>
-      </div>
+      <div id="homeWeeklyPollMount"></div>
+      <div id="homeWeeklyRsvpMount"></div>
 
-      <!-- RADAR FOTOGRAFI SUI PASSI (CON GIORNO E STATO DI VERIFICA) -->
       <div class="race-card">
-        <div class="row-between">
-          <span class="spia-pill">📸 RADAR FOTOGRAFI • GIORNI & VERIFICA</span>
-          <button type="button" class="btn-outline-glass" style="padding:5px 10px;font-size:0.68rem;" onclick="goGear(3)">Apri Bacheca</button>
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Gallery Momenti</div>
+          <span class="pill-tag">Scatti</span>
         </div>
-        <p class="item-desc">Controlla giorni, fasce orarie e se la presenza del fotografo è verificata o in attesa di conferma.</p>
-        <div id="homePhotographersList"></div>
-      </div>
-
-      <!-- NOTIZIE MOTORSPORT TOTALE (APRIBILI E VISITABILI) -->
-      <div class="race-card">
-        <div class="row-between">
-          <span class="spia-pill">🏁 MOTORSPORT TOTALE • NOTIZIE APERTE</span>
-          <span class="live-badge">Clicca per leggere o aprire fonte</span>
-        </div>
-        <div id="homeMotorsportFeed"></div>
-      </div>
-
-      <!-- BACHECA METE & RADAR METEO IN HOME -->
-      <div class="race-card">
-        <div class="row-between">
-          <span class="spia-pill">🗺️ METE & BACHECA RAPIDA</span>
-          <button type="button" class="btn-outline-glass" style="padding:5px 10px;font-size:0.68rem;" onclick="openWeatherModal()">Radar Meteo</button>
-        </div>
-        <div id="homeDestinationsList"></div>
-      </div>
-
-      <!-- ALBO RADUNI & USCITE (INCLUSO BKLF) IN HOME -->
-      <div class="race-card">
-        <div class="row-between">
-          <span class="spia-pill">🏆 ALBO RADUNI & USCITE</span>
-          <button type="button" class="btn-outline-glass" style="padding:5px 10px;font-size:0.68rem;" onclick="goGear(2)">Vai all'Albo</button>
-        </div>
-        <div id="homeAlboPreview"></div>
-      </div>
-
-      <!-- SONDAGGI SPOSTATI IN FONDO ALLA HOME -->
-      <div class="race-card">
-        <div class="row-between">
-          <span class="spia-pill">🗳️ SONDAGGI COMMUNITY (IN FONDO)</span>
-          <span class="live-badge">Voto live</span>
-        </div>
-        <div id="homePollsContainer"></div>
+        <div id="homeGalleryMount"></div>
       </div>
     </section>
 
-    <!-- =====================================================================
-         2A MARCIA: ALBO D'ORO RADUNI & FOTO GIRI PASSATI
-         ===================================================================== -->
-    <section id="page-albo" class="page-view">
-      <div class="page-banner">
-        <span class="page-rpm-tag">2A MARCIA • ALBO D'ORO & RADUNI (v10)</span>
-        <h1>Raduni, Uscite & Foto Giri Passati</h1>
-        <p>Storico eventi (incluso Raduno BKLF) e invio foto dei giri passati con approvazione Admin.</p>
-      </div>
-
-      <div id="alboEventsList"></div>
-
+    <section id="view-regolamento" class="page-view">
+      <div id="regolamentoMount"></div>
       <div class="race-card">
-        <div class="row-between">
-          <span class="spia-pill">📷 INVIA FOTO GIRO PASSATO (CODA APPROVAZIONE ADMIN)</span>
+        <div class="row-between" style="margin-bottom:8px;">
+          <div class="item-title">Line-Up Membri F.G.B.</div>
+          <span class="pill-tag">Squadra</span>
         </div>
-        <p class="item-desc">Le foto inviate restano in moderazione finché l'Admin non le approva nell'evento e in gallery.</p>
-
-        <label class="field-lbl" for="ridePhotoEventSelect">Evento / Raduno di riferimento</label>
-        <select id="ridePhotoEventSelect" class="modern-input"></select>
-
-        <label class="field-lbl" for="ridePhotoSenderInput">Il tuo nome / nickname</label>
-        <input id="ridePhotoSenderInput" type="text" class="modern-input" placeholder="Es. Rider FGB" />
-
-        <label class="field-lbl" for="ridePhotoCaptionInput">Didascalia / Passo / Curva</label>
-        <input id="ridePhotoCaptionInput" type="text" class="modern-input" placeholder="Es. Tornanti Monte Faito" />
-
-        <label class="field-lbl" for="ridePhotoUrlInput">URL Foto o Carica File Immagine</label>
-        <input id="ridePhotoUrlInput" type="text" class="modern-input" placeholder="https://... oppure seleziona file sotto" />
-        <input id="ridePhotoFileInput" type="file" accept="image/*" class="modern-input" onchange="handleRidePhotoFile(this)" />
-
-        <button type="button" class="btn-plasma" style="width:100%;" onclick="submitPastRidePhoto()">Invia Foto in Moderazione</button>
-        <div id="ridePhotoSubmitStatus" class="item-desc" style="margin-top:8px;"></div>
+        <div id="membriMount"></div>
       </div>
     </section>
 
-    <!-- =====================================================================
-         3A MARCIA: BACHECA METE, RADAR METEO & FOTOGRAFI
-         ===================================================================== -->
-    <section id="page-bacheca" class="page-view">
-      <div class="page-banner">
-        <span class="page-rpm-tag">3A MARCIA • BACHECA PERCORSI & RADAR (v10)</span>
-        <h1>Bacheca Mete, Meteo & Fotografi</h1>
-        <p>Stato delle mete, avvisi radar meteo e fotografi con giorni e verifica.</p>
-      </div>
+    <section id="view-cruscotto" class="page-view">
+      <div id="profileEditorMount"></div>
+      <div id="cockpitMount"></div>
+      <div id="preRideCheckMount"></div>
 
       <div class="race-card">
-        <div class="row-between">
-          <span class="spia-pill">🌦️ RADAR METEO ATTIVO</span>
-          <button type="button" class="btn-plasma" style="padding:7px 12px;font-size:0.7rem;" onclick="openWeatherModal()">Dettaglio Meteo</button>
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Team Radio · Chat Diretta</div>
+          <span class="pill-tag">Live</span>
         </div>
-        <div id="boardWeatherSummary" class="item-desc"></div>
-      </div>
-
-      <div class="race-card">
-        <div class="row-between">
-          <span class="spia-pill">📍 METE & PERCORSI IN BACHECA</span>
-          <span class="live-badge">Aggiornamento live</span>
+        <input id="chatNome" class="modern-input" type="text" placeholder="Il tuo nome o soprannome" />
+        <div id="chatLog" class="chat-box"></div>
+        <div class="chat-input-row">
+          <input id="chatMsg" class="modern-input" style="margin-bottom:0;" type="text" placeholder="Scrivi allo Staff F.G.B..." onkeydown="if(event.key==='Enter') sendChatMsg()" />
+          <button class="btn-plasma" onclick="sendChatMsg()">Invia</button>
         </div>
-        <div id="boardDestinationsList"></div>
-      </div>
-
-      <div class="race-card">
-        <div class="row-between">
-          <span class="spia-pill">📸 FOTOGRAFI SUI PERCORSI</span>
-          <span class="live-badge">Giorno & Stato Verifica</span>
-        </div>
-        <div id="boardPhotographersList"></div>
       </div>
     </section>
 
-    <!-- =====================================================================
-         4A MARCIA: PARTNER, VANTAGGI GIALLI & VERDI, REGOLAMENTO
-         ===================================================================== -->
-    <section id="page-partner" class="page-view">
-      <div class="page-banner">
-        <span class="page-rpm-tag">4A MARCIA • PARTNER & REGOLAMENTO (v10)</span>
-        <h1>Convenzioni Partner (Gialli & Verdi)</h1>
-        <p>I Verdi hanno i vantaggi certificati più alti; i Gialli hanno comunque una scontistica dedicata per crescere nel club.</p>
-      </div>
+    <section id="view-sponsor" class="page-view">
+      <div id="levelsGuideMount"></div>
+      <div id="sponsorMount"></div>
+    </section>
 
-      <div id="partnersListContainer"></div>
+    <section id="view-eventi" class="page-view">
+      <div id="bachecaPollMount"></div>
+      <div id="bachecaRsvpMount"></div>
 
       <div class="race-card">
         <div class="row-between">
-          <span class="spia-pill">📜 REGOLAMENTO COMPLETO FUORI GIRI BIKERS</span>
+          <div class="item-title">Meteo Puntelli &amp; Percorsi</div>
+          <span class="pill-tag num" id="weatherZoneBadge">Aversa</span>
         </div>
-        <div id="fullRulesContainer"></div>
-      </div>
-    </section>
-
-    <!-- =====================================================================
-         5A MARCIA: MEMBRI & MEDAGLIE CERTIFICATE
-         ===================================================================== -->
-    <section id="page-membri" class="page-view">
-      <div class="page-banner">
-        <span class="page-rpm-tag">5A MARCIA • SQUADRA & MEDAGLIE (v10)</span>
-        <h1>Membri & Medaglie Certificate</h1>
-        <p>Schede rider con badge Bronzo, Argento, Oro e Diamante assegnati dallo Staff.</p>
+        <div class="zone-tabs-row">
+          <button id="zBtn-aversa" class="zone-tab-btn active" onclick="selectWeatherZone('aversa')">Aversa</button>
+          <button id="zBtn-lagopatria" class="zone-tab-btn" onclick="selectWeatherZone('lagopatria')">Lago Patria</button>
+          <button id="zBtn-licola" class="zone-tab-btn" onclick="selectWeatherZone('licola')">Licola</button>
+          <button id="zBtn-meta" class="zone-tab-btn" onclick="selectWeatherZone('meta')">Meta Domenica</button>
+        </div>
+        <div id="hourlyWeatherMount"></div>
+        <div id="zoneExternalLinksMount" class="grid-rsvp-btns"></div>
       </div>
 
-      <div class="members-grid" id="membersGridContainer"></div>
-    </section>
+      <div id="featuredEventMount"></div>
+      <div id="eventiMount"></div>
 
-    <!-- =====================================================================
-         6A MARCIA: PASSAPORTO OLOGRAFICO, IL MIO BOX & MEDAGLIE
-         ===================================================================== -->
-    <section id="page-passaporto" class="page-view">
-      <div class="page-banner">
-        <span class="page-rpm-tag">6A MARCIA • PASSAPORTO & IL MIO BOX (v10)</span>
-        <h1>Passaporto Pilota & Il Mio Box</h1>
-        <p>Licenza olografica, medaglie certificate, tracking gomme (alert all'85%) e scadenze mezzo.</p>
-      </div>
-
-      <!-- LICENZA OLOGRAFICA -->
-      <div id="holoPassportCard" class="holo-license stato-gialla">
-        <div class="cluster-top">
-          <span class="spia-pill" id="passportTierPill">LIVELLO GIALLO</span>
-          <span class="live-badge" id="passportIdBadge">FGB-RIDER-v10</span>
-        </div>
-
-        <div class="rider-hero-row">
-          <div class="arc-wrap">
-            <svg viewBox="0 0 84 84">
-              <circle cx="42" cy="42" r="35" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="7"></circle>
-              <circle id="tireWearArc" cx="42" cy="42" r="35" fill="none" stroke="#00f0ff" stroke-width="7"
-                stroke-dasharray="220" stroke-dashoffset="220" stroke-linecap="round"
-                transform="rotate(-90 42 42)"></circle>
-            </svg>
-            <div class="arc-label">
-              <span id="tireWearPctText" class="arc-val num">0%</span>
-              <span class="arc-sub">GOMME</span>
-            </div>
-          </div>
-
-          <div style="flex:1;min-width:0;">
-            <div id="passportRiderName" class="rider-name">Rider FGB</div>
-            <div id="passportBikeModel" class="rider-bike">Moto FGB</div>
-            <div id="passportTierPerks" class="discount-callout">Vantaggi attivi Giallo / Verde</div>
-            <div id="passportMedalsRow" class="medals-row"></div>
-          </div>
-        </div>
-
-        <div class="tank-quote">
-          <div class="tank-quote-title">NOTA PILOTA</div>
-          <div id="passportBioText" class="tank-quote-text">Membro Fuori Giri Bikers.</div>
-        </div>
-
-        <div class="spie-row-2">
-          <div class="spia-card-sm">
-            <span class="sm-kicker">Chilometri Gomme</span>
-            <span id="passportTireKmLabel" class="sm-value num">0 / 6000 km</span>
-          </div>
-          <div class="spia-card-sm">
-            <span class="sm-kicker">Stato Usura</span>
-            <span id="passportTireAlertLabel" class="sm-value">OK</span>
-          </div>
-        </div>
-
-        <div class="cluster-btns">
-          <button type="button" class="btn-plasma" onclick="openProfileEditModal()">Modifica Profilo</button>
-          <button type="button" class="btn-outline-glass" onclick="saveMyBoxData()">Salva Il Mio Box</button>
-        </div>
-      </div>
-
-      <!-- IL MIO BOX (GOMME + ALERT 85% + SCADENZE + MANUTENZIONE) -->
       <div class="race-card">
-        <div class="row-between">
-          <span class="spia-pill">🧰 IL MIO BOX PERSONALE</span>
-          <span id="boxAlertBadge" class="pill-tag">Alert 85% Attivo</span>
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Proposte Giri dei Rider</div>
+          <span class="pill-tag">Community</span>
         </div>
-
-        <div id="tireAlertBanner" class="perk-box" style="margin-bottom:10px;"></div>
-
-        <div class="spie-row-2">
-          <div>
-            <label class="field-lbl" for="boxTireCurrent">Km attuali gomme</label>
-            <input id="boxTireCurrent" type="number" min="0" class="modern-input" oninput="updateTirePreview()" />
-          </div>
-          <div>
-            <label class="field-lbl" for="boxTireMax">Durata target gomme (km)</label>
-            <input id="boxTireMax" type="number" min="500" class="modern-input" oninput="updateTirePreview()" />
-          </div>
+        <div class="grid-rsvp-btns" style="margin-top:0;">
+          <input id="propTitolo" class="modern-input" style="margin-bottom:0;" type="text" placeholder="Meta proposta" />
+          <input id="propData" class="modern-input" style="margin-bottom:0;" type="text" placeholder="Giorno / Orario" />
         </div>
-
-        <div class="spie-row-2">
-          <div>
-            <label class="field-lbl" for="boxInsuranceExpiry">Scadenza Assicurazione</label>
-            <input id="boxInsuranceExpiry" type="date" class="modern-input" />
-          </div>
-          <div>
-            <label class="field-lbl" for="boxBolloExpiry">Scadenza Bollo</label>
-            <input id="boxBolloExpiry" type="date" class="modern-input" />
-          </div>
-        </div>
-
-        <label class="field-lbl" for="boxRevisionExpiry">Scadenza Revisione</label>
-        <input id="boxRevisionExpiry" type="date" class="modern-input" />
-
-        <label class="field-lbl" for="boxMaintenanceNotes">Note Manutenzione / Assetto / Lavori</label>
-        <textarea id="boxMaintenanceNotes" rows="3" class="modern-input" placeholder="Es. Pressione gomme, spurgo freni, catena, tagliando..."></textarea>
-
-        <button type="button" class="btn-plasma" style="width:100%;" onclick="saveMyBoxData()">Salva Dati Il Mio Box</button>
-        <div id="boxSaveStatus" class="item-desc" style="margin-top:8px;"></div>
+        <input id="propLuogo" class="modern-input" style="margin-top:8px;" type="text" placeholder="Puntello / Note percorso" />
+        <button class="btn-outline-glass" style="width:100%;" onclick="addRiderProposal()">Invia Proposta</button>
+        <div id="proposteListMount" style="margin-top:10px;"></div>
       </div>
     </section>
+
+    <footer class="fgb-footer">
+      <div>Fuori Giri Bikers · Digital Cockpit · Sviluppato da <strong>Armando Pio Margio</strong></div>
+      <div class="ver-line num" id="appBuildFooter">F.G.B. Digital Cockpit · v3 · Build 07/12/2026</div>
+      <div class="footer-actions">
+        <button class="btn-outline-glass" style="padding:6px 11px; font-size:0.72rem;" onclick="forceAppRefresh()">Aggiorna Cache App</button>
+        <a href="admin.html" class="pill-social">Pannello Admin</a>
+      </div>
+    </footer>
   </main>
 
-  <!-- =====================================================================
-       DOCK CONTAGIRI + SHIFT LIGHTS + LOGO CENTRALE (PULITO)
-       ===================================================================== -->
-  <nav class="semi-dock" aria-label="Selettore marce cockpit">
-    <div id="shiftLightsBar" class="shift-lights-bar" title="Shift lights telemetrici">
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
+  <div class="pop-backdrop" id="loginPop">
+    <div class="pop-card">
+      <div class="pop-head">
+        <h3>Accesso &amp; Registrazione F.G.B.</h3>
+        <button class="pop-x" onclick="closePop('loginPop')">✕</button>
+      </div>
+      <div class="grid-rsvp-btns" style="margin-top:0; margin-bottom:12px;">
+        <button id="tabAuthLogin" class="btn-plasma" onclick="switchAuthMode('login')">Accedi</button>
+        <button id="tabAuthReg" class="btn-outline-glass" onclick="switchAuthMode('register')">Richiedi Account</button>
+      </div>
+      <div id="authLoginBox">
+        <label class="field-lbl">Nome Utente</label>
+        <input id="inUser" class="modern-input" type="text" placeholder="es. armando.fgb" />
+        <label class="field-lbl">Password</label>
+        <input id="inPass" class="modern-input" type="password" placeholder="Password" onkeydown="if(event.key==='Enter') doLogin()" />
+        <button class="btn-plasma" style="width:100%; margin-bottom:8px;" onclick="doLogin()">Entra nel Cockpit</button>
+        <button class="btn-outline-glass" style="width:100%;" onclick="enterAsGuest()">Continua come Ospite</button>
+      </div>
+      <div id="authRegisterBox" style="display:none;">
+        <label class="field-lbl">Nome e Cognome</label>
+        <input id="regNome" class="modern-input" type="text" placeholder="Nome e Cognome" />
+        <label class="field-lbl">Nome Utente Desiderato</label>
+        <input id="regUser" class="modern-input" type="text" placeholder="es. marco.rossi" />
+        <label class="field-lbl">Password</label>
+        <input id="regPass" class="modern-input" type="password" placeholder="Scegli una password" />
+        <button class="btn-plasma" style="width:100%;" onclick="doRegisterMember()">Invia Richiesta allo Staff</button>
+      </div>
     </div>
+  </div>
 
-    <div class="semi-stage">
-      <svg id="semiGaugeSvg" class="semi-svg" viewBox="0 0 356 176">
-        <g id="gearSlicesGroup"></g>
-        <line id="semiNeedle" x1="178" y1="164" x2="64" y2="96" stroke="#ff1e1e" stroke-width="3.2" stroke-linecap="round"></line>
-        <circle cx="178" cy="164" r="7" fill="#ff1e1e"></circle>
+  <div class="pop-backdrop" id="scontrinoPop">
+    <div class="pop-card">
+      <div class="pop-head">
+        <h3>Invia Scontrino Partner</h3>
+        <button class="pop-x" onclick="closePop('scontrinoPop')">✕</button>
+      </div>
+      <label class="field-lbl">Partner Convenzionato</label>
+      <select id="selPartner" class="modern-input"></select>
+      <label class="field-lbl">Importo Scontrino (€)</label>
+      <input id="inEuro" class="modern-input" type="number" min="1" value="50" />
+      <a id="waGo" href="#" target="_blank" rel="noopener" class="btn-plasma" style="display:block; text-align:center; text-decoration:none;">Invia su WhatsApp allo Staff</a>
+    </div>
+  </div>
+
+  <div class="pop-backdrop" id="fullProfilePop">
+    <div class="pop-card">
+      <div class="pop-head">
+        <h3>Modifica Profilo Rider</h3>
+        <button class="pop-x" onclick="closePop('fullProfilePop')">✕</button>
+      </div>
+      <div id="fullProfileModalBody"></div>
+    </div>
+  </div>
+
+  <div class="pop-backdrop" id="alboModalPop">
+    <div class="pop-card">
+      <div class="pop-head">
+        <h3 id="alboModTitle">Evento Passato</h3>
+        <button class="pop-x" onclick="closePop('alboModalPop')">✕</button>
+      </div>
+      <div id="alboModMeta" style="font-size:0.74rem; color:var(--gp-cyan); font-weight:800; margin-bottom:10px;"></div>
+      <div id="alboModContent"></div>
+    </div>
+  </div>
+
+  <div class="pop-backdrop" id="lightboxPop">
+    <div class="pop-card">
+      <div class="pop-head">
+        <h3 id="lbTitle">Anteprima</h3>
+        <button class="pop-x" onclick="closePop('lightboxPop')">✕</button>
+      </div>
+      <img id="lbImg" src="" alt="" style="width:100%; max-height:60vh; object-fit:contain; border-radius:12px; margin-bottom:8px; display:block;" />
+      <div id="lbCaption" style="font-size:0.78rem; color:var(--muted);"></div>
+    </div>
+  </div>
+
+  <div class="tach-dock">
+    <div class="shift-lights-bar" id="shiftLightsBar" aria-hidden="true">
+      <span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span>
+      <span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span>
+    </div>
+    <div class="semi-tach-wrap">
+      <svg class="semi-svg" viewBox="0 0 356 176" role="navigation" aria-label="Navigazione contagiri Fuori Giri Bikers">
+        <defs>
+          <linearGradient id="tftLineGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#00f0ff"/>
+            <stop offset="55%" stop-color="#ff6a00"/>
+            <stop offset="100%" stop-color="#ff1e1e"/>
+          </linearGradient>
+        </defs>
+        <g class="slice-seg active" data-view="home" data-gear="1" data-prog="0.16" data-rpm-num="2000" onclick="selectSlice(this)">
+          <path d="M 16 162 A 162 162 0 0 1 65 47 L 118 100 A 87 87 0 0 0 91 162 Z" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
+          <text class="slice-label active" x="55" y="128" text-anchor="middle">HOME</text>
+        </g>
+        <g class="slice-seg" data-view="regolamento" data-gear="2" data-prog="0.34" data-rpm-num="4200" onclick="selectSlice(this)">
+          <path d="M 65 47 A 162 162 0 0 1 143 6 L 160 79 A 87 87 0 0 0 118 100 Z" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
+          <text class="slice-label" x="115" y="60" text-anchor="middle">REGOLE</text>
+        </g>
+        <g class="slice-seg" data-view="cruscotto" data-gear="3" data-prog="0.52" data-rpm-num="6400" onclick="selectSlice(this)">
+          <path d="M 143 6 A 162 162 0 0 1 213 6 L 196 79 A 87 87 0 0 0 160 79 Z" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
+          <text class="slice-label" x="178" y="34" text-anchor="middle">PROFILO</text>
+        </g>
+        <g class="slice-seg" data-view="sponsor" data-gear="4" data-prog="0.72" data-rpm-num="8800" onclick="selectSlice(this)">
+          <path d="M 213 6 A 162 162 0 0 1 291 47 L 238 100 A 87 87 0 0 0 196 79 Z" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
+          <text class="slice-label" x="242" y="60" text-anchor="middle">PARTNER</text>
+        </g>
+        <g class="slice-seg" data-view="eventi" data-gear="6" data-prog="0.92" data-rpm-num="11400" onclick="selectSlice(this)">
+          <path d="M 291 47 A 162 162 0 0 1 340 162 L 265 162 A 87 87 0 0 0 238 100 Z" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
+          <text class="slice-label" x="301" y="128" text-anchor="middle">BACHECA</text>
+          <path id="rpmTrackArc" d="M 16 162 A 162 162 0 0 1 340 162" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5" stroke-linecap="round"/>
+        <path id="rpmGlowArc" d="M 16 162 A 162 162 0 0 1 340 162" fill="none" stroke="url(#tftLineGrad)" stroke-width="5" stroke-linecap="round" stroke-dasharray="509" stroke-dashoffset="509"/>
+
+        <g id="semiNeedle" transform="rotate(-82 178 162)">
+          <polygon points="175,162 181,162 179,38 177,38" fill="#ff1e1e"/>
+          <circle cx="178" cy="162" r="7" fill="#0b101b" stroke="#00f0ff" stroke-width="2"/>
+        </g>
       </svg>
 
       <div class="semi-logo-hub">
         <div class="semi-logo-circle">
-          <img src="fgb-logo.jpg" alt="FGB" onerror="this.style.display='none'" />
+          <img src="logo-fgb.png" alt="FGB Hub" onerror="this.style.display='none';" />
         </div>
-        <span id="semiGearPill" class="semi-hud-pill">MARCIA 1 • HOME (v10)</span>
-      </div>
-    </div>
-  </nav>
-
-  <!-- MODAL DETTAGLIO NOTIZIA MOTORSPORT -->
-  <div id="newsModalBackdrop" class="pop-backdrop" onclick="closeModalOnBackdrop(event, 'newsModalBackdrop')">
-    <div class="pop-card">
-      <div class="pop-head">
-        <span id="newsModalCategory" class="spia-pill">MOTORSPORT</span>
-        <button type="button" class="pop-x" onclick="closeModal('newsModalBackdrop')">✕</button>
-      </div>
-      <h3 id="newsModalTitle" class="item-title" style="font-size:1.08rem;margin-bottom:6px;"></h3>
-      <div id="newsModalMeta" class="item-desc" style="font-size:0.72rem;"></div>
-      <p id="newsModalBody" class="item-desc" style="color:var(--text);margin:10px 0 14px;white-space:pre-line;"></p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a id="newsModalSourceLink" href="#" target="_blank" rel="noopener" class="btn-plasma" style="flex:1;">Apri Fonte Esterna</a>
-        <button type="button" class="btn-outline-glass" onclick="closeModal('newsModalBackdrop')">Chiudi</button>
+        <div class="semi-hud-pill num" id="semiHudPill">M1 · 2000 RPM</div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL RADAR METEO -->
-  <div id="weatherModalBackdrop" class="pop-backdrop" onclick="closeModalOnBackdrop(event, 'weatherModalBackdrop')">
-    <div class="pop-card">
-      <div class="pop-head">
-        <span class="spia-pill">🌦️ RADAR METEO PERCORSI</span>
-        <button type="button" class="pop-x" onclick="closeModal('weatherModalBackdrop')">✕</button>
-      </div>
-      <div id="weatherModalContent"></div>
-    </div>
-  </div>
-
-  <!-- MODAL MODIFICA PROFILO RIDER -->
-  <div id="profileModalBackdrop" class="pop-backdrop" onclick="closeModalOnBackdrop(event, 'profileModalBackdrop')">
-    <div class="pop-card">
-      <div class="pop-head">
-        <span class="spia-pill">MODIFICA PROFILO RIDER</span>
-        <button type="button" class="pop-x" onclick="closeModal('profileModalBackdrop')">✕</button>
-      </div>
-      <label class="field-lbl" for="editRiderName">Nome Pilota</label>
-      <input id="editRiderName" type="text" class="modern-input" />
-
-      <label class="field-lbl" for="editRiderNick">Nickname</label>
-      <input id="editRiderNick" type="text" class="modern-input" />
-
-      <label class="field-lbl" for="editRiderBike">Moto / Mezzo</label>
-      <input id="editRiderBike" type="text" class="modern-input" />
-
-      <label class="field-lbl" for="editRiderTier">Livello Club</label>
-      <select id="editRiderTier" class="modern-input">
-        <option value="GIALLO">GIALLO</option>
-        <option value="VERDE">VERDE</option>
-      </select>
-
-      <label class="field-lbl" for="editRiderBio">Nota / Bio</label>
-      <textarea id="editRiderBio" rows="3" class="modern-input"></textarea>
-
-      <button type="button" class="btn-plasma" style="width:100%;" onclick="saveRiderProfileModal()">Salva Profilo</button>
-    </div>
-  </div>
-
-  <!-- LIGHTBOX FOTO -->
-  <div id="lightboxBackdrop" class="pop-backdrop" onclick="closeModalOnBackdrop(event, 'lightboxBackdrop')">
-    <div class="pop-card" style="max-width:560px;">
-      <div class="pop-head">
-        <span id="lightboxTitle" class="spia-pill">FOTO</span>
-        <button type="button" class="pop-x" onclick="closeModal('lightboxBackdrop')">✕</button>
-      </div>
-      <img id="lightboxImg" src="" alt="Anteprima" style="width:100%;max-height:68vh;object-fit:contain;border-radius:12px;margin-bottom:10px;background:#000;" />
-      <div id="lightboxCaption" class="item-desc"></div>
-    </div>
-  </div>
-
-  <script src="dati.js"></script>
-  <script src="firebase-sync.js"></script>
-  <script src="hud-fx.js"></script>
+  <script src="dati.js?v=3"></script>
+  <script src="firebase-config.js?v=3"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="firebase-sync.js?v=3"></script>
+  <script src="hud-fx.js?v=3"></script>
   <script>
-    let appState = loadLocalAppData();
-    let currentGear = 1;
-    let uploadedRidePhotoDataUrl = "";
+    const STORAGE_KEY = "fgb_cockpit_state_v3_20261207";
+    const SESSION_KEY = "fgb_cockpit_session_v3_20261207";
 
-    const GEAR_CONFIG = [
-      { gear: 1, key: "home", label: "1 • HOME", sectionId: "page-home", angle: -72, leds: 2 },
-      { gear: 2, key: "albo", label: "2 • ALBO", sectionId: "page-albo", angle: -43, leds: 3 },
-      { gear: 3, key: "bacheca", label: "3 • BACHECA", sectionId: "page-bacheca", angle: -14, leds: 4 },
-      { gear: 4, key: "partner", label: "4 • PARTNER", sectionId: "page-partner", angle: 14, leds: 6 },
-      { gear: 5, key: "membri", label: "5 • MEMBRI", sectionId: "page-membri", angle: 43, leds: 7 },
-      { gear: 6, key: "passaporto", label: "6 • BOX", sectionId: "page-passaporto", angle: 72, leds: 8 }
-    ];
+    const DEFAULT_STATE = {
+      currentView: "home",
+      engineMap: "sport",
+      sessionUser: null,
+      isGuest: true,
+      selectedWeatherZone: "aversa",
+      weeklyPollVotes: {},
+      weeklyRsvp: {},
+      eventRsvp: {},
+      proposteMembri: [],
+      chatMessages: [
+        {
+          autore: "Staff F.G.B.",
+          ruolo: "Direzione",
+          testo: "Benvenuto nel Team Radio F.G.B.! Qui puoi scrivere allo Staff o condividere aggiornamenti sulle uscite.",
+          ora: "Sistema",
+          isStaff: true
+        }
+      ],
+      preRideChecks: {},
+      membriCustom: {},
+      pendingRegistrations: [],
+      customPartners: [],
+      customEvents: [],
+      customAlbo: [],
+      customGallery: [],
+      pitBoard: null,
+      appConfigOverride: null,
+      eventiSettimanaliOverride: null,
+      meteDomenicaOverride: null,
+      comandiApp: null
+    };
 
-    function buildSemiGauge() {
-      const group = document.getElementById("gearSlicesGroup");
-      if (!group) return;
-      group.innerHTML = "";
+    let appState = loadInitialState();
+    let cloudUnsubscribe = null;
+    let isApplyingRemoteState = false;
+    let deferredInstallPrompt = null;
+    let needleAnimFrame = null;
 
-      const cx = 178, cy = 164;
-      const rOuter = 148, rInner = 78;
-      const startDeg = -174, endDeg = -6;
-      const totalSpan = endDeg - startDeg;
-      const step = totalSpan / GEAR_CONFIG.length;
-
-      GEAR_CONFIG.forEach((cfg, idx) => {
-        const a0 = (startDeg + idx * step) * Math.PI / 180;
-        const a1 = (startDeg + (idx + 1) * step) * Math.PI / 180;
-        const aMid = ((startDeg + (idx + 0.5) * step)) * Math.PI / 180;
-
-        const x0o = cx + rOuter * Math.cos(a0), y0o = cy + rOuter * Math.sin(a0);
-        const x1o = cx + rOuter * Math.cos(a1), y1o = cy + rOuter * Math.sin(a1);
-        const x1i = cx + rInner * Math.cos(a1), y1i = cy + rInner * Math.sin(a1);
-        const x0i = cx + rInner * Math.cos(a0), y0i = cy + rInner * Math.sin(a0);
-
-        const d = [
-          `M ${x0o.toFixed(1)} ${y0o.toFixed(1)}`,
-          `A ${rOuter} ${rOuter} 0 0 1 ${x1o.toFixed(1)} ${y1o.toFixed(1)}`,
-          `L ${x1i.toFixed(1)} ${y1i.toFixed(1)}`,
-          `A ${rInner} ${rInner} 0 0 0 ${x0i.toFixed(1)} ${y0i.toFixed(1)}`,
-          "Z"
-        ].join(" ");
-
-        const rText = (rOuter + rInner) / 2;
-        const tx = cx + rText * Math.cos(aMid);
-        const ty = cy + rText * Math.sin(aMid) + 2.5;
-
-        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-        g.setAttribute("class", "slice-seg" + (cfg.gear === currentGear ? " active" : ""));
-        g.setAttribute("data-gear", cfg.gear);
-        g.addEventListener("click", () => goGear(cfg.gear));
-
-        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        path.setAttribute("d", d);
-        path.setAttribute("fill", cfg.gear === currentGear ? "var(--map-accent)" : "#121a2b");
-        path.setAttribute("stroke", "rgba(255,255,255,0.16)");
-        path.setAttribute("stroke-width", "1");
-
-        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        text.setAttribute("x", tx.toFixed(1));
-        text.setAttribute("y", ty.toFixed(1));
-        text.setAttribute("class", "slice-label" + (cfg.gear === currentGear ? " active" : ""));
-        text.textContent = cfg.label;
-
-        g.appendChild(path);
-        g.appendChild(text);
-        group.appendChild(g);
-      });
-
-      updateGaugeVisuals();
+    function cloneDefaultState() {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
 
-    function updateGaugeVisuals() {
-      const cfg = GEAR_CONFIG.find((g) => g.gear === currentGear) || GEAR_CONFIG[0];
+    function loadInitialState() {
+      const base = cloneDefaultState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          Object.assign(base, parsed);
+        }
+      } catch (e) {
+        console.warn("Errore lettura stato locale:", e);
+      }
+      try {
+        const rawSess = sessionStorage.getItem(SESSION_KEY);
+        if (rawSess) {
+          const sess = JSON.parse(rawSess);
+          if (typeof sess.sessionUser !== "undefined") base.sessionUser = sess.sessionUser;
+          if (typeof sess.isGuest === "boolean") base.isGuest = sess.isGuest;
+        }
+      } catch (e) {}
+      return base;
+    }
+
+    function saveSessionLocal() {
+      try {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+          sessionUser: appState.sessionUser,
+          isGuest: appState.isGuest
+        }));
+      } catch (e) {}
+    }
+
+    function saveState(skipCloud = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn("Errore salvataggio localStorage:", e);
+      }
+      saveSessionLocal();
+
+      if (!skipCloud && !isApplyingRemoteState && window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
+        const cloudPayload = { ...appState };
+        delete cloudPayload.sessionUser;
+        delete cloudPayload.isGuest;
+        window.FGB_CLOUD.pushState(cloudPayload);
+      }
+    }
+
+    function applyCloudData(remote) {
+      if (!remote || typeof remote !== "object") return;
+      isApplyingRemoteState = true;
+      try {
+        const merged = { ...appState, ...remote };
+        merged.sessionUser = appState.sessionUser;
+        merged.isGuest = appState.isGuest;
+        appState = merged;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        renderAll();
+      } finally {
+        isApplyingRemoteState = false;
+      }
+    }
+
+    async function initCloudSync() {
+      if (!window.FGB_CLOUD || !window.FGB_CLOUD.isReady()) return;
+      const remote = await window.FGB_CLOUD.pullState();
+      if (remote) {
+        applyCloudData(remote);
+      } else {
+        const initialCloud = { ...appState };
+        delete initialCloud.sessionUser;
+        delete initialCloud.isGuest;
+        await window.FGB_CLOUD.pushState(initialCloud);
+      }
+      if (!cloudUnsubscribe) {
+        cloudUnsubscribe = window.FGB_CLOUD.listenState((data) => {
+          applyCloudData(data);
+        });
+      }
+    }
+
+    function getAppConfig() {
+      const baseCfg = (typeof FGB_DATA !== "undefined" && FGB_DATA.appConfig) ? FGB_DATA.appConfig : {};
+      const ov = appState.appConfigOverride || {};
+      return {
+        ...baseCfg,
+        ...ov,
+        sezioniVisibili: {
+          home: true,
+          regolamento: true,
+          cruscotto: true,
+          sponsor: true,
+          eventi: true,
+          ...(baseCfg.sezioniVisibili || {}),
+          ...(ov.sezioniVisibili || {})
+        }
+      };
+    }
+
+    function getWeeklyConfig() {
+      const baseW = (typeof FGB_DATA !== "undefined" && FGB_DATA.eventiSettimanaliConfig) ? FGB_DATA.eventiSettimanaliConfig : {};
+      const ovW = appState.eventiSettimanaliOverride || {};
+      return {
+        ...baseW,
+        ...ovW,
+        venerdi: { ...(baseW.venerdi || {}), ...(ovW.venerdi || {}) },
+        sabato: { ...(baseW.sabato || {}), ...(ovW.sabato || {}) }
+      };
+    }
+
+    function getSundayDestinations() {
+      if (Array.isArray(appState.meteDomenicaOverride) && appState.meteDomenicaOverride.length) {
+        return appState.meteDomenicaOverride;
+      }
+      return (typeof FGB_DATA !== "undefined" && Array.isArray(FGB_DATA.meteDomenicaDefault))
+        ? FGB_DATA.meteDomenicaDefault
+        : [];
+    }
+
+    function getAllMembersMap() {
+      const base = (typeof FGB_DATA !== "undefined" && FGB_DATA.membri) ? FGB_DATA.membri : {};
+      const custom = appState.membriCustom || {};
+      const allKeys = new Set([...Object.keys(base), ...Object.keys(custom)]);
+      const result = {};
+      allKeys.forEach((u) => {
+        result[u] = { ...(base[u] || {}), ...(custom[u] || {}) };
+      });
+      return result;
+    }
+
+    function getCurrentMember() {
+      if (!appState.sessionUser || appState.isGuest) return null;
+      const map = getAllMembersMap();
+      const m = map[appState.sessionUser];
+      if (!m) return null;
+      return { username: appState.sessionUser, ...m };
+    }
+
+    function getPartnersList() {
+      const base = (typeof FGB_DATA !== "undefined" && Array.isArray(FGB_DATA.sponsor)) ? FGB_DATA.sponsor : [];
+      const custom = Array.isArray(appState.customPartners) ? appState.customPartners : [];
+      return [...base, ...custom];
+    }
+
+    function getFutureEventsList() {
+      const base = (typeof FGB_DATA !== "undefined" && Array.isArray(FGB_DATA.eventiFuturi)) ? FGB_DATA.eventiFuturi : [];
+      const custom = Array.isArray(appState.customEvents) ? appState.customEvents : [];
+      return [...base, ...custom];
+    }
+
+    function getPastEventsList() {
+      const base = (typeof FGB_DATA !== "undefined" && Array.isArray(FGB_DATA.eventiPassati)) ? FGB_DATA.eventiPassati : [];
+      const custom = Array.isArray(appState.customAlbo) ? appState.customAlbo : [];
+      return [...custom, ...base];
+    }
+
+    function getGalleryList() {
+      const base = (typeof FGB_DATA !== "undefined" && Array.isArray(FGB_DATA.galleryMomenti)) ? FGB_DATA.galleryMomenti : [];
+      const custom = Array.isArray(appState.customGallery) ? appState.customGallery : [];
+      return [...custom, ...base];
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function setEngineMap(mode) {
+      const valid = ["road", "sport", "race"];
+      const mapMode = valid.includes(mode) ? mode : "sport";
+      appState.engineMap = mapMode;
+      document.body.classList.remove("map-road", "map-sport", "map-race");
+      document.body.classList.add("map-" + mapMode);
+      const lbl = document.getElementById("activeMapLabel");
+      if (lbl) lbl.textContent = mapMode.toUpperCase();
+      document.querySelectorAll(".map-pill").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.map === mapMode);
+      });
+      triggerSlipstreamFlash();
+      saveState();
+    }
+
+    function triggerSlipstreamFlash() {
+      const el = document.getElementById("slipstreamFlash");
+      if (!el) return;
+      el.classList.remove("fire");
+      void el.offsetWidth;
+      el.classList.add("fire");
+    }
+
+    function animateTachometerTo(targetProg, gear, rpmNum) {
       const needle = document.getElementById("semiNeedle");
-      if (needle) {
-        needle.style.transition = "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)";
-        needle.style.transform = `rotate(${cfg.angle}deg)`;
+      const glowArc = document.getElementById("rpmGlowArc");
+      const pill = document.getElementById("semiHudPill");
+      const lights = document.querySelectorAll("#shiftLightsBar .shift-led");
+      const totalArcLen = 509;
+
+      if (needleAnimFrame) cancelAnimationFrame(needleAnimFrame);
+
+      const startAngle = (() => {
+        if (!needle) return -82;
+        const m = needle.getAttribute("transform") || "";
+        const match = m.match(/rotate\(([-\d.]+)/);
+        return match ? parseFloat(match[1]) : -82;
+      })();
+
+      const clamped = Math.max(0.05, Math.min(1, Number(targetProg) || 0.2));
+      const targetAngle = -82 + clamped * 164;
+      const targetDashOffset = Math.round(totalArcLen * (1 - clamped));
+
+      if (glowArc) {
+        glowArc.setAttribute("stroke-dashoffset", String(targetDashOffset));
+        glowArc.classList.add("rpm-flash");
+        setTimeout(() => glowArc.classList.remove("rpm-flash"), 260);
       }
 
-      const pill = document.getElementById("semiGearPill");
+      const litCount = Math.max(1, Math.min(lights.length, Math.round(clamped * lights.length)));
+      lights.forEach((led, idx) => {
+        led.className = "shift-led";
+        if (idx < litCount) {
+          if (idx >= 6) led.classList.add("on-red");
+          else if (idx >= 4) led.classList.add("on-orange");
+          else if (idx >= 2) led.classList.add("on-yellow");
+          else led.classList.add("on-green");
+        }
+      });
+
       if (pill) {
-        pill.textContent = `MARCIA ${cfg.gear} • ${cfg.key.toUpperCase()} (v10)`;
+        pill.textContent = `M${gear || 1} · ${rpmNum || 2000} RPM`;
         pill.classList.remove("gear-punch");
         void pill.offsetWidth;
         pill.classList.add("gear-punch");
       }
 
-      document.querySelectorAll(".slice-seg").forEach((seg) => {
-        const gNum = Number(seg.getAttribute("data-gear"));
-        const isAct = gNum === currentGear;
-        seg.classList.toggle("active", isAct);
-        const p = seg.querySelector("path");
-        const t = seg.querySelector("text");
-        if (p) p.setAttribute("fill", isAct ? "var(--map-accent)" : "#121a2b");
-        if (t) t.classList.toggle("active", isAct);
-      });
-
-      const leds = document.querySelectorAll("#shiftLightsBar .shift-led");
-      leds.forEach((led, index) => {
-        led.className = "shift-led";
-        if (index < cfg.leds) {
-          if (index < 3) led.classList.add("on-green");
-          else if (index < 5) led.classList.add("on-yellow");
-          else if (index < 7) led.classList.add("on-orange");
-          else led.classList.add("on-red");
+      const startTime = performance.now();
+      const duration = 280;
+      function step(now) {
+        const t = Math.min(1, (now - startTime) / duration);
+        const ease = 1 - Math.pow(1 - t, 3);
+        const curAngle = startAngle + (targetAngle - startAngle) * ease;
+        if (needle) {
+          needle.setAttribute("transform", `rotate(${curAngle.toFixed(1)} 178 162)`);
         }
-      });
-    }
-
-    function goGear(gearNum) {
-      const cfg = GEAR_CONFIG.find((g) => g.gear === Number(gearNum)) || GEAR_CONFIG[0];
-      currentGear = cfg.gear;
-
-      document.querySelectorAll(".page-view").forEach((sec) => sec.classList.remove("active"));
-      const targetSec = document.getElementById(cfg.sectionId);
-      if (targetSec) targetSec.classList.add("active");
-
-      const flash = document.getElementById("slipstreamFlash");
-      if (flash) {
-        flash.classList.remove("fire");
-        void flash.offsetWidth;
-        flash.classList.add("fire");
+        if (t < 1) needleAnimFrame = requestAnimationFrame(step);
       }
-
-      updateGaugeVisuals();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      needleAnimFrame = requestAnimationFrame(step);
     }
 
-    function setEngineMap(mapName) {
-      const valid = ["road", "sport", "race"].includes(mapName) ? mapName : "sport";
-      document.body.classList.remove("map-road", "map-sport", "map-race");
-      document.body.classList.add("map-" + valid);
-
-      document.querySelectorAll(".map-pill").forEach((btn) => {
-        btn.classList.toggle("active", btn.getAttribute("data-map") === valid);
-      });
-      updateGaugeVisuals();
-    }
-
-    function persistAndRender() {
-      appState = saveLocalAppData(appState);
-      if (window.FGBSync && typeof window.FGBSync.pushToCloud === "function") {
-        window.FGBSync.pushToCloud(appState);
-      }
-      renderAll();
-    }
-
-    function renderAll() {
-      renderGroupKpis();
-      renderPhotographers();
-      renderMotorsportFeed();
-      renderDestinations();
-      renderAlboAndEventSelect();
-      renderPartners();
-      renderRules();
-      renderMembers();
-      renderPassportAndBox();
-      renderPolls();
-    }
-
-    function renderGroupKpis() {
-      const el = document.getElementById("homeGroupKpis");
+    function selectSlice(el) {
       if (!el) return;
-      const g = appState.groupStats || {};
-      el.innerHTML = `
-        <div class="group-kpi-box">
-          <span class="group-kpi-val num">${g.activeRiders ?? 0}</span>
-          <span class="group-kpi-lbl">Rider Attivi</span>
-        </div>
-        <div class="group-kpi-box">
-          <span class="group-kpi-val num">${(g.totalKmLogged ?? 0).toLocaleString("it-IT")}</span>
-          <span class="group-kpi-lbl">Km Tracciati</span>
-        </div>
-        <div class="group-kpi-box">
-          <span class="group-kpi-val num">${appState.alboEvents.length}</span>
-          <span class="group-kpi-lbl">Eventi Albo</span>
-        </div>
-        <div class="group-kpi-box">
-          <span class="group-kpi-val num">${appState.partners.length}</span>
-          <span class="group-kpi-lbl">Partner</span>
-        </div>
-      `;
-    }
+      const view = el.dataset.view || "home";
+      const gear = el.dataset.gear || "1";
+      const prog = el.dataset.prog || "0.2";
+      const rpm = el.dataset.rpmNum || "2000";
 
-    function renderPhotographerCardsHtml(list) {
-      if (!list || list.length === 0) {
-        return `<p class="item-desc">Nessun fotografo segnalato al momento.</p>`;
-      }
-      return list.map((f) => {
-        const isVer = Boolean(f.verified);
-        const badgeClass = isVer ? "pill-verified" : "pill-unverified";
-        const badgeText = isVer ? "✓ VERIFICATO" : "⏳ NON VERIFICATO";
-        return `
-          <div class="vote-option-row">
-            <div class="row-between">
-              <strong style="font-size:0.88rem;color:#fff;">${escapeHtml(f.name)}</strong>
-              <span class="pill-tag ${badgeClass}">${badgeText}</span>
-            </div>
-            <div class="item-desc" style="margin-bottom:4px;">
-              📍 <strong>${escapeHtml(f.passOrSpot || "Percorso da definire")}</strong> • 📅 <strong>${escapeHtml(f.dayLabel || "Giorno da confermare")}</strong> (${escapeHtml(f.timeSlot || "Orario N/D")})
-            </div>
-            <div class="item-desc" style="font-size:0.74rem;margin-bottom:6px;">
-              Stato: <strong>${escapeHtml(f.status || "In aggiornamento")}</strong> — ${escapeHtml(f.verificationNote || "")}
-            </div>
-            ${f.contactOrLink ? `<a href="${escapeAttr(f.contactOrLink)}" target="_blank" rel="noopener" class="btn-outline-glass" style="padding:5px 10px;font-size:0.7rem;">Profilo / Info Fotografo</a>` : ""}
-          </div>
-        `;
-      }).join("");
-    }
-
-    function renderPhotographers() {
-      const homeEl = document.getElementById("homePhotographersList");
-      const boardEl = document.getElementById("boardPhotographersList");
-      const html = renderPhotographerCardsHtml(appState.photographersRadar);
-      if (homeEl) homeEl.innerHTML = html;
-      if (boardEl) boardEl.innerHTML = html;
-    }
-
-    function renderMotorsportFeed() {
-      const container = document.getElementById("homeMotorsportFeed");
-      if (!container) return;
-      const items = appState.motorsportFeed || [];
-      if (items.length === 0) {
-        container.innerHTML = `<p class="item-desc">Nessuna notizia motorsport disponibile.</p>`;
-        return;
-      }
-
-      container.innerHTML = items.map((n, idx) => `
-        <div class="vote-option-row">
-          <div class="row-between">
-            <span class="pill-tag">${escapeHtml(n.category || "Motorsport")}</span>
-            <span class="live-badge">${escapeHtml(n.date || "")}</span>
-          </div>
-          <div class="item-title" style="font-size:0.92rem;margin:4px 0;">${escapeHtml(n.title)}</div>
-          <p class="item-desc">${escapeHtml(n.summary || "")}</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn-plasma" style="padding:7px 12px;font-size:0.7rem;" onclick="openNewsModal(${idx})">Leggi Notizia Completa</button>
-            ${n.externalUrl ? `<a href="${escapeAttr(n.externalUrl)}" target="_blank" rel="noopener" class="btn-outline-glass" style="padding:7px 12px;font-size:0.7rem;">Visita Fonte ↗</a>` : ""}
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function openNewsModal(idx) {
-      const item = (appState.motorsportFeed || [])[idx];
-      if (!item) return;
-      document.getElementById("newsModalCategory").textContent = item.category || "MOTORSPORT";
-      document.getElementById("newsModalTitle").textContent = item.title || "";
-      document.getElementById("newsModalMeta").textContent = `${item.source || "FGB Desk"} • ${item.date || ""}`;
-      document.getElementById("newsModalBody").textContent = item.fullText || item.summary || "";
-      const linkEl = document.getElementById("newsModalSourceLink");
-      if (item.externalUrl) {
-        linkEl.href = item.externalUrl;
-        linkEl.style.display = "inline-flex";
-      } else {
-        linkEl.style.display = "none";
-      }
-      document.getElementById("newsModalBackdrop").classList.add("open");
-    }
-
-    function renderDestinations() {
-      const homeEl = document.getElementById("homeDestinationsList");
-      const boardEl = document.getElementById("boardDestinationsList");
-      const weatherSummaryEl = document.getElementById("boardWeatherSummary");
-
-      if (weatherSummaryEl) {
-        const w = appState.weatherRadar || {};
-        weatherSummaryEl.innerHTML = `<strong>${escapeHtml(w.status || "Attivo")}</strong> — ${escapeHtml(w.zoneSummary || "")} (${escapeHtml(w.updatedAt || "")})`;
-      }
-
-      const dests = appState.boardDestinations || [];
-      const html = dests.length === 0
-        ? `<p class="item-desc">Nessuna meta inserita in bacheca.</p>`
-        : dests.map((d) => `
-          <div class="vote-option-row">
-            <div class="row-between">
-              <strong style="font-size:0.9rem;color:#fff;">${escapeHtml(d.name)}</strong>
-              <span class="pill-tag">${escapeHtml(d.status || "Info")}</span>
-            </div>
-            <div class="item-desc" style="font-size:0.74rem;margin-bottom:4px;">
-              ${escapeHtml(d.region || "")} • Difficoltà: <strong>${escapeHtml(d.difficulty || "N/D")}</strong>
-            </div>
-            <div class="item-desc" style="margin-bottom:0;">${escapeHtml(d.notes || "")}</div>
-          </div>
-        `).join("");
-
-      if (homeEl) homeEl.innerHTML = html;
-      if (boardEl) boardEl.innerHTML = html;
-    }
-
-    function openWeatherModal() {
-      const w = appState.weatherRadar || {};
-      const alerts = Array.isArray(w.alerts) ? w.alerts : [];
-      document.getElementById("weatherModalContent").innerHTML = `
-        <p class="item-desc"><strong>Stato:</strong> ${escapeHtml(w.status || "Attivo")}</p>
-        <p class="item-desc"><strong>Zone monitorate:</strong> ${escapeHtml(w.zoneSummary || "")}</p>
-        <p class="item-desc"><strong>Ultimo aggiornamento:</strong> ${escapeHtml(w.updatedAt || "")}</p>
-        <div class="perk-box" style="margin:10px 0;">
-          ${alerts.map((a) => `<div class="perk-warn">⚠️ ${escapeHtml(a)}</div>`).join("")}
-        </div>
-        <button type="button" class="btn-plasma" style="width:100%;" onclick="closeModal('weatherModalBackdrop')">Chiudi Radar Meteo</button>
-      `;
-      document.getElementById("weatherModalBackdrop").classList.add("open");
-    }
-
-    function renderAlboAndEventSelect() {
-      const alboListEl = document.getElementById("alboEventsList");
-      const homeAlboEl = document.getElementById("homeAlboPreview");
-      const selectEl = document.getElementById("ridePhotoEventSelect");
-
-      const events = appState.alboEvents || [];
-
-      if (selectEl) {
-        selectEl.innerHTML = events.map((ev) => `<option value="${escapeAttr(ev.id)}">${escapeHtml(ev.title)} (${escapeHtml(ev.date || "")})</option>`).join("");
-      }
-
-      const eventsHtml = events.map((ev) => {
-        const photos = Array.isArray(ev.photos) ? ev.photos : [];
-        const photosGrid = photos.length > 0
-          ? `<div class="gallery-grid" style="margin-top:8px;">
-              ${photos.map((p) => `
-                <div class="gallery-card">
-                  <img src="${escapeAttr(p.url)}" alt="${escapeAttr(p.caption || ev.title)}" onclick="openLightbox('${escapeAttr(p.url)}', '${escapeAttr(ev.title)}', '${escapeAttr((p.caption || "") + (p.by ? " — Foto di " + p.by : ""))}')" />
-                  <div class="gallery-meta">
-                    <div class="item-desc" style="margin-bottom:0;color:#fff;">${escapeHtml(p.caption || "Scatto raduno")}</div>
-                    <div class="item-desc" style="font-size:0.7rem;margin-bottom:0;">${escapeHtml(p.by || "FGB")}</div>
-                  </div>
-                </div>
-              `).join("")}
-            </div>`
-          : `<p class="item-desc" style="font-size:0.75rem;">Nessuna foto approvata ancora su questo evento. Puoi inviare la tua qui sotto!</p>`;
-
-        return `
-          <div class="race-card">
-            <div class="row-between">
-              <span class="item-title">${escapeHtml(ev.title)}</span>
-              <span class="pill-tag">${escapeHtml(ev.date || "")}</span>
-            </div>
-            <div class="item-desc" style="font-size:0.74rem;">📍 ${escapeHtml(ev.location || "")} • ${escapeHtml(ev.status || "")}</div>
-            <p class="item-desc">${escapeHtml(ev.description || "")}</p>
-            ${photosGrid}
-          </div>
-        `;
-      }).join("");
-
-      if (alboListEl) alboListEl.innerHTML = eventsHtml;
-      if (homeAlboEl) {
-        homeAlboEl.innerHTML = events.slice(0, 2).map((ev) => `
-          <div class="vote-option-row">
-            <div class="row-between">
-              <strong style="color:#fff;font-size:0.88rem;">${escapeHtml(ev.title)}</strong>
-              <span class="pill-tag">${escapeHtml(ev.date || "")}</span>
-            </div>
-            <div class="item-desc" style="margin-bottom:6px;">${escapeHtml(ev.description || "")}</div>
-            <button type="button" class="btn-outline-glass" style="padding:5px 10px;font-size:0.7rem;" onclick="goGear(2)">Apri nell'Albo</button>
-          </div>
-        `).join("");
-      }
-    }
-
-    function handleRidePhotoFile(input) {
-      const file = input.files && input.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        uploadedRidePhotoDataUrl = e.target.result || "";
-        const urlInput = document.getElementById("ridePhotoUrlInput");
-        if (urlInput) urlInput.value = "[File immagine caricato]";
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function submitPastRidePhoto() {
-      const eventId = document.getElementById("ridePhotoEventSelect")?.value || "";
-      const sender = (document.getElementById("ridePhotoSenderInput")?.value || "").trim() || (appState.riderProfile?.name || "Rider FGB");
-      const caption = (document.getElementById("ridePhotoCaptionInput")?.value || "").trim() || "Scatto giro passato";
-      const rawUrl = (document.getElementById("ridePhotoUrlInput")?.value || "").trim();
-      const statusEl = document.getElementById("ridePhotoSubmitStatus");
-
-      const finalUrl = uploadedRidePhotoDataUrl || (rawUrl && rawUrl !== "[File immagine caricato]" ? rawUrl : "");
-      if (!finalUrl) {
-        if (statusEl) statusEl.textContent = "Inserisci un URL immagine oppure carica un file foto prima di inviare.";
-        return;
-      }
-
-      const evObj = (appState.alboEvents || []).find((e) => e.id === eventId);
-      appState.pendingRidePhotos.push({
-        id: "pphoto-" + Date.now(),
-        eventId,
-        eventTitle: evObj ? evObj.title : "Albo FGB",
-        by: sender,
-        caption,
-        url: finalUrl,
-        submittedAt: new Date().toLocaleString("it-IT")
+      document.querySelectorAll(".slice-seg").forEach((seg) => {
+        const isSel = seg === el;
+        seg.classList.toggle("active", isSel);
+        const txt = seg.querySelector(".slice-label");
+        if (txt) txt.classList.toggle("active", isSel);
       });
 
-      uploadedRidePhotoDataUrl = "";
-      document.getElementById("ridePhotoCaptionInput").value = "";
-      document.getElementById("ridePhotoUrlInput").value = "";
-      document.getElementById("ridePhotoFileInput").value = "";
-
-      persistAndRender();
-      if (statusEl) {
-        statusEl.textContent = "✓ Foto inviata in coda di moderazione: sarà visibile nell'Albo dopo l'approvazione dell'Admin.";
-      }
+      animateTachometerTo(prog, gear, rpm);
+      triggerSlipstreamFlash();
+      switchView(view);
     }
 
-    function renderPartners() {
-      const container = document.getElementById("partnersListContainer");
-      if (!container) return;
-      const list = appState.partners || [];
-      if (list.length === 0) {
-        container.innerHTML = `<div class="race-card"><p class="item-desc">Nessun partner configurato al momento.</p></div>`;
-        return;
+    function switchView(viewName) {
+      const cfg = getAppConfig();
+      const vis = cfg.sezioniVisibili || {};
+      let target = viewName;
+      if (vis[target] === false) {
+        target = ["home", "regolamento", "cruscotto", "sponsor", "eventi"].find((k) => vis[k] !== false) || "home";
       }
 
-      container.innerHTML = list.map((p) => `
-        <div class="race-card">
-          <div class="row-between">
-            <div class="partner-title-row">
-              <span class="item-title">${escapeHtml(p.name)}</span>
-            </div>
-            <span class="pill-tag">${escapeHtml(p.category || "Partner")}</span>
-          </div>
-          <p class="item-desc">${escapeHtml(p.description || "")}</p>
-          <div class="perk-box">
-            <div class="perk-ok">🟢 VERDI (Vantaggi Certificati): ${escapeHtml(p.discountVerde || "10% vantaggi certificati")}</div>
-            <div class="perk-warn">🟡 GIALLI (Scontistica Club): ${escapeHtml(p.discountGiallo || "Scontistica dedicata Gialli")}</div>
-          </div>
-        </div>
-      `).join("");
-    }
+      appState.currentView = target;
+      document.querySelectorAll(".page-view").forEach((sec) => {
+        sec.classList.toggle("active", sec.id === "view-" + target);
+      });
 
-    function renderRules() {
-      const container = document.getElementById("fullRulesContainer");
-      if (!container) return;
-      const rules = appState.rulesList || [];
-      container.innerHTML = rules.map((r) => `
-        <div style="margin-bottom:10px;">
-          <div class="rule-title">${escapeHtml(r.title)}</div>
-          <div class="rule-line">${escapeHtml(r.text)}</div>
-        </div>
-      `).join("");
-    }
-
-    function renderMedalsHtml(medalsArr) {
-      const list = Array.isArray(medalsArr) && medalsArr.length > 0 ? medalsArr : ["Bronzo"];
-      return list.map((m) => {
-        const key = String(m).toLowerCase();
-        const cls = ["bronzo", "argento", "oro", "diamante"].includes(key) ? `medal-${key}` : "";
-        const icon = key === "diamante" ? "💎" : key === "oro" ? "🥇" : key === "argento" ? "🥈" : "🥉";
-        return `<span class="medal-badge ${cls}">${icon} ${escapeHtml(m)}</span>`;
-      }).join("");
-    }
-
-    function renderMembers() {
-      const grid = document.getElementById("membersGridContainer");
-      if (!grid) return;
-      const rp = appState.riderProfile || {};
-      grid.innerHTML = `
-        <div class="member-card">
-          <div class="member-name-line">${escapeHtml(rp.name || "Rider FGB")}</div>
-          <div class="member-meta-line">${escapeHtml(rp.bikeModel || "Moto FGB")} • Livello ${escapeHtml(rp.clubTier || "GIALLO")}</div>
-          <div class="member-bio-line">${escapeHtml(rp.bio || "")}</div>
-          <div class="medals-row">${renderMedalsHtml(rp.medals)}</div>
-        </div>
-      `;
-    }
-
-    function renderPassportAndBox() {
-      const rp = appState.riderProfile || {};
-      const box = appState.myBox || {};
-
-      document.getElementById("passportRiderName").textContent = rp.name || "Rider FGB";
-      document.getElementById("passportBikeModel").textContent = rp.bikeModel || "Moto FGB";
-      document.getElementById("passportBioText").textContent = rp.bio || "";
-      document.getElementById("passportTierPill").textContent = `LIVELLO ${String(rp.clubTier || "GIALLO").toUpperCase()}`;
-      document.getElementById("passportTierPerks").textContent = String(rp.clubTier || "").toUpperCase() === "VERDE"
-        ? "Livello VERDE: vantaggi certificati massimi presso i partner"
-        : "Livello GIALLO: scontistica dedicata e crescita verso livello VERDE";
-
-      const holo = document.getElementById("holoPassportCard");
-      holo.classList.remove("stato-verde", "stato-gialla");
-      holo.classList.add(String(rp.clubTier || "").toUpperCase() === "VERDE" ? "stato-verde" : "stato-gialla");
-
-      document.getElementById("passportMedalsRow").innerHTML = renderMedalsHtml(rp.medals);
-
-      document.getElementById("boxTireCurrent").value = box.tireKmCurrent ?? 0;
-      document.getElementById("boxTireMax").value = box.tireKmMax ?? 6000;
-      document.getElementById("boxInsuranceExpiry").value = box.insuranceExpiry || "";
-      document.getElementById("boxBolloExpiry").value = box.bolloExpiry || "";
-      document.getElementById("boxRevisionExpiry").value = box.revisionExpiry || "";
-      document.getElementById("boxMaintenanceNotes").value = box.maintenanceNotes || "";
-
-      updateTirePreview();
-    }
-
-    function updateTirePreview() {
-      const cur = Math.max(0, Number(document.getElementById("boxTireCurrent")?.value || 0));
-      const max = Math.max(100, Number(document.getElementById("boxTireMax")?.value || 6000));
-      const pct = Math.min(100, Math.round((cur / max) * 100));
-      const isAlert85 = pct >= 85;
-
-      document.getElementById("tireWearPctText").textContent = `${pct}%`;
-      document.getElementById("passportTireKmLabel").textContent = `${cur.toLocaleString("it-IT")} / ${max.toLocaleString("it-IT")} km`;
-      document.getElementById("passportTireAlertLabel").textContent = isAlert85 ? "⚠️ SOGLIA 85% SUPERATA" : "OK";
-
-      const arc = document.getElementById("tireWearArc");
-      if (arc) {
-        const circumference = 220;
-        const offset = circumference - (pct / 100) * circumference;
-        arc.style.strokeDashoffset = String(offset);
-        arc.setAttribute("stroke", isAlert85 ? "#ff1e1e" : "#00f0ff");
+      const activeSeg = document.querySelector(`.slice-seg[data-view="${target}"]`);
+      if (activeSeg) {
+        document.querySelectorAll(".slice-seg").forEach((s) => {
+          s.classList.toggle("active", s === activeSeg);
+          const lbl = s.querySelector(".slice-label");
+          if (lbl) lbl.classList.toggle("active", s === activeSeg);
+        });
+        animateTachometerTo(activeSeg.dataset.prog, activeSeg.dataset.gear, activeSeg.dataset.rpmNum);
       }
 
-      const banner = document.getElementById("tireAlertBanner");
-      const badge = document.getElementById("boxAlertBadge");
-      if (banner && badge) {
-        if (isAlert85) {
-          badge.textContent = "⚠️ ALERT 85%";
-          badge.className = "pill-tag pill-unverified";
-          banner.innerHTML = `<div class="perk-warn">⚠️ Attenzione: hai raggiunto il ${pct}% della durata stimata gomme (${cur} / ${max} km). Valuta controllo o sostituzione!</div>`;
-        } else {
-          badge.textContent = "✓ SOTTO SOGLIA 85%";
-          badge.className = "pill-tag pill-verified";
-          banner.innerHTML = `<div class="perk-ok">✓ Usura gomme al ${pct}% (${cur} / ${max} km) — Alert automatico impostato all'85%.</div>`;
-        }
-      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      saveState();
     }
 
-    function saveMyBoxData() {
-      const cur = Math.max(0, Number(document.getElementById("boxTireCurrent")?.value || 0));
-      const max = Math.max(500, Number(document.getElementById("boxTireMax")?.value || 6000));
-
-      appState.myBox = {
-        tireKmCurrent: cur,
-        tireKmMax: max,
-        insuranceExpiry: document.getElementById("boxInsuranceExpiry")?.value || "",
-        bolloExpiry: document.getElementById("boxBolloExpiry")?.value || "",
-        revisionExpiry: document.getElementById("boxRevisionExpiry")?.value || "",
-        maintenanceNotes: document.getElementById("boxMaintenanceNotes")?.value || ""
-      };
-
-      persistAndRender();
-      const st = document.getElementById("boxSaveStatus");
-      if (st) st.textContent = "✓ Dati de Il Mio Box salvati e sincronizzati (v10).";
+    function openPop(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add("open");
     }
 
-    function openProfileEditModal() {
-      const rp = appState.riderProfile || {};
-      document.getElementById("editRiderName").value = rp.name || "";
-      document.getElementById("editRiderNick").value = rp.nickname || "";
-      document.getElementById("editRiderBike").value = rp.bikeModel || "";
-      document.getElementById("editRiderTier").value = rp.clubTier || "GIALLO";
-      document.getElementById("editRiderBio").value = rp.bio || "";
-      document.getElementById("profileModalBackdrop").classList.add("open");
-    }
-
-    function saveRiderProfileModal() {
-      appState.riderProfile = {
-        ...appState.riderProfile,
-        name: (document.getElementById("editRiderName")?.value || "").trim() || "Rider FGB",
-        nickname: (document.getElementById("editRiderNick")?.value || "").trim() || "Fuori Giri",
-        bikeModel: (document.getElementById("editRiderBike")?.value || "").trim() || "Moto FGB",
-        clubTier: document.getElementById("editRiderTier")?.value || "GIALLO",
-        bio: (document.getElementById("editRiderBio")?.value || "").trim()
-      };
-      closeModal("profileModalBackdrop");
-      persistAndRender();
-    }
-
-    function renderPolls() {
-      const container = document.getElementById("homePollsContainer");
-      if (!container) return;
-      const polls = appState.polls || [];
-      if (polls.length === 0) {
-        container.innerHTML = `<p class="item-desc">Nessun sondaggio attivo al momento.</p>`;
-        return;
-      }
-
-      container.innerHTML = polls.map((p) => {
-        const opts = p.options || [];
-        const totalVotes = opts.reduce((acc, o) => acc + (Number(o.votes) || 0), 0);
-
-        return `
-          <div style="margin-bottom:12px;">
-            <div class="item-title" style="font-size:0.9rem;margin-bottom:8px;">${escapeHtml(p.question)}</div>
-            ${opts.map((o) => {
-              const v = Number(o.votes) || 0;
-              const pct = totalVotes > 0 ? Math.round((v / totalVotes) * 100) : 0;
-              const isVoted = p.userVotedOptionId === o.id;
-              return `
-                <div class="vote-option-row ${isVoted ? "voted" : ""}">
-                  <div class="row-between" style="margin-bottom:2px;">
-                    <span style="font-size:0.82rem;font-weight:800;color:#fff;">${escapeHtml(o.label)}</span>
-                    <span class="live-badge num">${v} voti (${pct}%)</span>
-                  </div>
-                  <div class="vote-bar-track">
-                    <div class="vote-bar-fill" style="width:${pct}%;"></div>
-                  </div>
-                  <button type="button" class="btn-outline-glass" style="padding:5px 10px;font-size:0.68rem;" onclick="castPollVote('${escapeAttr(p.id)}', '${escapeAttr(o.id)}')">
-                    ${isVoted ? "✓ Voto Registrato" : "Vota Opzione"}
-                  </button>
-                </div>
-              `;
-            }).join("")}
-          </div>
-        `;
-      }).join("");
-    }
-
-    function castPollVote(pollId, optionId) {
-      const poll = (appState.polls || []).find((p) => p.id === pollId);
-      if (!poll) return;
-      if (poll.userVotedOptionId === optionId) return;
-
-      if (poll.userVotedOptionId) {
-        const prevOpt = poll.options.find((o) => o.id === poll.userVotedOptionId);
-        if (prevOpt && prevOpt.votes > 0) prevOpt.votes -= 1;
-      }
-
-      const nextOpt = poll.options.find((o) => o.id === optionId);
-      if (!nextOpt) return;
-      nextOpt.votes = (Number(nextOpt.votes) || 0) + 1;
-      poll.userVotedOptionId = optionId;
-
-      persistAndRender();
-    }
-
-    function openLightbox(url, title, caption) {
-      document.getElementById("lightboxTitle").textContent = title || "FOTO";
-      document.getElementById("lightboxImg").src = url || "";
-      document.getElementById("lightboxCaption").textContent = caption || "";
-      document.getElementById("lightboxBackdrop").classList.add("open");
-    }
-
-    function closeModal(id) {
+    function closePop(id) {
       const el = document.getElementById(id);
       if (el) el.classList.remove("open");
     }
 
-    function closeModalOnBackdrop(event, id) {
-      if (event.target && event.target.id === id) {
-        closeModal(id);
+    function openLightbox(src, title, caption) {
+      if (!src) return;
+      const img = document.getElementById("lbImg");
+      const t = document.getElementById("lbTitle");
+      const c = document.getElementById("lbCaption");
+      if (img) img.src = src;
+      if (t) t.textContent = title || "Anteprima";
+      if (c) c.textContent = caption || "";
+      openPop("lightboxPop");
+    }
+
+    function switchAuthMode(mode) {
+      const isLogin = mode !== "register";
+      document.getElementById("authLoginBox").style.display = isLogin ? "block" : "none";
+      document.getElementById("authRegisterBox").style.display = isLogin ? "none" : "block";
+      document.getElementById("tabAuthLogin").className = isLogin ? "btn-plasma" : "btn-outline-glass";
+      document.getElementById("tabAuthReg").className = !isLogin ? "btn-plasma" : "btn-outline-glass";
+    }
+
+    function doLogin() {
+      const u = (document.getElementById("inUser").value || "").trim().toLowerCase();
+      const p = (document.getElementById("inPass").value || "").trim();
+      const members = getAllMembersMap();
+      if (!u || !members[u]) {
+        alert("Utente non trovato. Controlla il nome utente o invia una richiesta account.");
+        return;
       }
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function escapeAttr(str) {
-      return escapeHtml(str).replace(/'/g, "&#39;");
-    }
-
-    document.addEventListener("DOMContentLoaded", async () => {
-      document.getElementById("openProfileQuickBtn")?.addEventListener("click", () => goGear(6));
-      buildSemiGauge();
+      if (members[u].password && members[u].password !== p) {
+        alert("Password errata.");
+        return;
+      }
+      appState.sessionUser = u;
+      appState.isGuest = false;
+      saveState();
+      closePop("loginPop");
       renderAll();
+      switchView("cruscotto");
+    }
 
-      if (window.FGBSync && typeof window.FGBSync.pullFromCloud === "function") {
-        appState = await window.FGBSync.pullFromCloud(appState);
-        renderAll();
+    function enterAsGuest() {
+      appState.sessionUser = null;
+      appState.isGuest = true;
+      saveState();
+      closePop("loginPop");
+      renderAll();
+    }
+
+    function doLogout() {
+      appState.sessionUser = null;
+      appState.isGuest = true;
+      saveState();
+      renderAll();
+      switchView("home");
+    }
+
+    function doRegisterMember() {
+      const nome = (document.getElementById("regNome").value || "").trim();
+      const user = (document.getElementById("regUser").value || "").trim().toLowerCase().replace(/\s+/g, ".");
+      const pass = (document.getElementById("regPass").value || "").trim();
+      if (!nome || !user || !pass) {
+        alert("Compila nome, nome utente e password.");
+        return;
       }
+      if (!Array.isArray(appState.pendingRegistrations)) appState.pendingRegistrations = [];
+      appState.pendingRegistrations.push({
+        nome,
+        username: user,
+        password: pass,
+        dataRichiesta: new Date().toLocaleDateString("it-IT")
+      });
+      saveState();
+      alert("Richiesta inviata allo Staff F.G.B.! Una volta approvata potrai accedere con le tue credenziali.");
+      document.getElementById("regNome").value = "";
+      document.getElementById("regUser").value = "";
+      document.getElementById("regPass").value = "";
+      switchAuthMode("login");
+      closePop("loginPop");
+    }
+
+    function voteWeeklyDestination(destId) {
+      const key = appState.sessionUser || "ospite_" + (navigator.userAgent || "dev").slice(0, 12);
+      appState.weeklyPollVotes[key] = destId;
+      saveState();
+      renderAll();
+    }
+
+    function setWeeklyRsvp(dayKey, status) {
+      const member = getCurrentMember();
+      const riderId = member ? member.username : "Ospite";
+      if (!appState.weeklyRsvp[dayKey]) appState.weeklyRsvp[dayKey] = {};
+      appState.weeklyRsvp[dayKey][riderId] = status;
+      saveState();
+      renderAll();
+    }
+
+    function setEventRsvp(eventId, status) {
+      const member = getCurrentMember();
+      const riderId = member ? member.username : "Ospite";
+      if (!appState.eventRsvp[eventId]) appState.eventRsvp[eventId] = {};
+      appState.eventRsvp[eventId][riderId] = status;
+      saveState();
+      renderAll();
+    }
+
+    function addRiderProposal() {
+      const titolo = (document.getElementById("propTitolo").value || "").trim();
+      const data = (document.getElementById("propData").value || "").trim();
+      const luogo = (document.getElementById("propLuogo").value || "").trim();
+      if (!titolo) {
+        alert("Inserisci almeno una meta proposta.");
+        return;
+      }
+      const member = getCurrentMember();
+      const autore = member ? (member.nickname || member.nome) : ((document.getElementById("chatNome").value || "").trim() || "Rider");
+      if (!Array.isArray(appState.proposteMembri)) appState.proposteMembri = [];
+      appState.proposteMembri.unshift({
+        id: "prop_" + Date.now(),
+        autore,
+        titolo,
+        data: data || "Da definire",
+        luogo: luogo || "Puntello da concordare",
+        voti: 1
+      });
+      document.getElementById("propTitolo").value = "";
+      document.getElementById("propData").value = "";
+      document.getElementById("propLuogo").value = "";
+      saveState();
+      renderAll();
+    }
+
+    function upvoteProposal(id) {
+      const item = (appState.proposteMembri || []).find((p) => p.id === id);
+      if (!item) return;
+      item.voti = (item.voti || 1) + 1;
+      saveState();
+      renderAll();
+    }
+
+    function sendChatMsg() {
+      const input = document.getElementById("chatMsg");
+      const nomeInput = document.getElementById("chatNome");
+      const testo = (input.value || "").trim();
+      if (!testo) return;
+      const member = getCurrentMember();
+      const autore = member ? (member.nickname || member.nome) : ((nomeInput.value || "").trim() || "Ospite");
+      const ora = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+      if (!Array.isArray(appState.chatMessages)) appState.chatMessages = [];
+      appState.chatMessages.push({
+        autore,
+        ruolo: member ? "Membro F.G.B." : "Ospite",
+        testo,
+        ora,
+        isStaff: false
+      });
+      input.value = "";
+      saveState();
+      renderChat();
+    }
+
+    function renderChat() {
+      const log = document.getElementById("chatLog");
+      if (!log) return;
+      const msgs = Array.isArray(appState.chatMessages) ? appState.chatMessages : [];
+      log.innerHTML = msgs.map((m) => `
+        <div class="msg-bubble ${m.isStaff ? "msg-staff" : "msg-user"}">
+          <div class="msg-meta">${escapeHtml(m.autore)} · ${escapeHtml(m.ora || "")}</div>
+          <div>${escapeHtml(m.testo)}</div>
+        </div>
+      `).join("");
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function togglePreRideCheck(idx) {
+      if (!Array.isArray(appState.preRideChecks.items)) {
+        appState.preRideChecks = { items: [false, false, false, false, false] };
+      }
+      appState.preRideChecks.items[idx] = !appState.preRideChecks.items[idx];
+      saveState();
+      renderPreRideCheck();
+    }
+
+    function renderPreRideCheck() {
+      const mount = document.getElementById("preRideCheckMount");
+      if (!mount) return;
+      const labels = [
+        "Gomme (pressione & battistrada)",
+        "Freni (livello olio, pastiglie & corsa leva)",
+        "Catena (tensione & lubrificazione)",
+        "Luci, frecce & specchietti",
+        "Batteria, documenti & abbigliamento tecnico"
+      ];
+      const checks = Array.isArray(appState.preRideChecks.items) ? appState.preRideChecks.items : [false, false, false, false, false];
+      const doneCount = checks.filter(Boolean).length;
+
+      mount.innerHTML = `
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title">Pre-Ride Check Moto</div>
+            <span class="pill-tag num">${doneCount}/${labels.length} OK</span>
+          </div>
+          ${labels.map((lbl, i) => `
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.06);">
+              <span style="font-size:0.78rem; color:${checks[i] ? "#00e676" : "var(--text)"};">${escapeHtml(lbl)}</span>
+              <button class="${checks[i] ? "btn-plasma" : "btn-outline-glass"}" style="padding:5px 10px; font-size:0.7rem;" onclick="togglePreRideCheck(${i})">${checks[i] ? "OK" : "Spunta"}</button>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function openEditProfileModal() {
+      const member = getCurrentMember();
+      if (!member) {
+        openPop("loginPop");
+        return;
+      }
+      const body = document.getElementById("fullProfileModalBody");
+      body.innerHTML = `
+        <label class="field-lbl">Nickname</label>
+        <input id="editNick" class="modern-input" type="text" value="${escapeHtml(member.nickname || "")}" />
+        <label class="field-lbl">Moto</label>
+        <input id="editMoto" class="modern-input" type="text" value="${escapeHtml(member.moto || "")}" />
+        <label class="field-lbl">Anno Moto</label>
+        <input id="editMotoAnno" class="modern-input" type="text" value="${escapeHtml(member.motoAnno || "")}" />
+        <label class="field-lbl">Scarico</label>
+        <input id="editScarico" class="modern-input" type="text" value="${escapeHtml(member.motoScarico || "")}" />
+        <label class="field-lbl">Gomme</label>
+        <input id="editGomme" class="modern-input" type="text" value="${escapeHtml(member.motoGomme || "")}" />
+        <label class="field-lbl">Modifiche Principali</label>
+        <input id="editMod" class="modern-input" type="text" value="${escapeHtml(member.motoMod || "")}" />
+        <label class="field-lbl">Città / Note</label>
+        <input id="editBio" class="modern-input" type="text" value="${escapeHtml(member.bio || "")}" />
+        <button class="btn-plasma" style="width:100%;" onclick="saveMemberProfile()">Salva Profilo</button>
+      `;
+      openPop("fullProfilePop");
+    }
+
+    function saveMemberProfile() {
+      const member = getCurrentMember();
+      if (!member) return;
+      appState.membriCustom[member.username] = {
+        ...(appState.membriCustom[member.username] || {}),
+        nickname: (document.getElementById("editNick").value || "").trim(),
+        moto: (document.getElementById("editMoto").value || "").trim(),
+        motoAnno: (document.getElementById("editMotoAnno").value || "").trim(),
+        motoScarico: (document.getElementById("editScarico").value || "").trim(),
+        motoGomme: (document.getElementById("editGomme").value || "").trim(),
+        motoMod: (document.getElementById("editMod").value || "").trim(),
+        bio: (document.getElementById("editBio").value || "").trim()
+      };
+      saveState();
+      closePop("fullProfilePop");
+      renderAll();
+    }
+
+    function openScontrinoPop(partnerName) {
+      const sel = document.getElementById("selPartner");
+      const euroInput = document.getElementById("inEuro");
+      const waLink = document.getElementById("waGo");
+      const partners = getPartnersList();
+      const waNum = (typeof FGB_CONFIG !== "undefined" && FGB_CONFIG.whatsappNumero)
+        ? FGB_CONFIG.whatsappNumero
+        : (FGB_DATA.whatsappNumero || "393514772936");
+
+      sel.innerHTML = partners.length
+        ? partners.map((p) => `<option value="${escapeHtml(p.nome)}" ${p.nome === partnerName ? "selected" : ""}>${escapeHtml(p.nome)}</option>`).join("")
+        : `<option value="${escapeHtml(partnerName || "Partner F.G.B.")}">${escapeHtml(partnerName || "Partner F.G.B.")}</option>`;
+
+      function updateWaHref() {
+        const member = getCurrentMember();
+        const rider = member ? `${member.nome} (${member.nickname || member.username})` : "Ospite";
+        const pName = sel.value;
+        const amt = euroInput.value || "0";
+        const msg = `Ciao Staff F.G.B., invio scontrino per convenzione partner.\nRider: ${rider}\nPartner: ${pName}\nImporto: €${amt}`;
+        waLink.href = `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
+      }
+
+      sel.onchange = updateWaHref;
+      euroInput.oninput = updateWaHref;
+      updateWaHref();
+      openPop("scontrinoPop");
+    }
+
+    function openAlboArticle(idx) {
+      const list = getPastEventsList();
+      const item = list[idx];
+      if (!item) return;
+      document.getElementById("alboModTitle").textContent = item.titolo || "Evento Passato";
+      document.getElementById("alboModMeta").textContent = `${item.data || ""} · ${item.luogo || ""}`;
+      const body = document.getElementById("alboModContent");
+      const blocks = Array.isArray(item.blocchi) && item.blocchi.length
+        ? item.blocchi
+        : [
+            ...(item.foto ? [{ tipo: "foto", src: item.foto, didascalia: item.titolo || "" }] : []),
+            { tipo: "testo", testo: item.racconto || item.descrizione || "" }
+          ];
+
+      body.innerHTML = blocks.map((b) => {
+        if (b.tipo === "foto" && b.src) {
+          return `
+            <div class="news-article-block-photo">
+              <img src="${escapeHtml(b.src)}" alt="${escapeHtml(b.didascalia || item.titolo || "")}" onclick="openLightbox('${escapeHtml(b.src)}', '${escapeHtml(item.titolo || "")}', '${escapeHtml(b.didascalia || "")}')" />
+              ${b.didascalia ? `<div class="cap">${escapeHtml(b.didascalia)}</div>` : ""}
+            </div>
+          `;
+        }
+        return `<div class="news-article-block-text">${escapeHtml(b.testo || "")}</div>`;
+      }).join("");
+      openPop("alboModalPop");
+    }
+
+    function selectWeatherZone(zone) {
+      appState.selectedWeatherZone = zone;
+      saveState();
+      renderWeatherWidget();
+    }
+
+    function renderWeatherWidget() {
+      const zone = appState.selectedWeatherZone || "aversa";
+      const badge = document.getElementById("weatherZoneBadge");
+      const mount = document.getElementById("hourlyWeatherMount");
+      const linksMount = document.getElementById("zoneExternalLinksMount");
+
+      const presets = {
+        aversa: {
+          label: "Aversa",
+          query: "Aversa CE",
+          hours: [
+            { ora: "08:00", temp: "13°", meteo: "Sereno", vento: "9 km/h" },
+            { ora: "10:00", temp: "16°", meteo: "Soleggiato", vento: "11 km/h" },
+            { ora: "12:00", temp: "18°", meteo: "Cielo limpido", vento: "12 km/h" },
+            { ora: "15:00", temp: "17°", meteo: "Poche nubi", vento: "10 km/h" }
+          ]
+        },
+        lagopatria: {
+          label: "Lago Patria",
+          query: "Lago Patria Giugliano in Campania",
+          hours: [
+            { ora: "08:00", temp: "14°", meteo: "Brezza lieve", vento: "13 km/h" },
+            { ora: "10:00", temp: "17°", meteo: "Soleggiato", vento: "14 km/h" },
+            { ora: "12:00", temp: "18°", meteo: "Sereno", vento: "15 km/h" },
+            { ora: "15:00", temp: "17°", meteo: "Sole", vento: "12 km/h" }
+          ]
+        },
+        licola: {
+          label: "Licola",
+          query: "Licola Pozzuoli",
+          hours: [
+            { ora: "08:00", temp: "14°", meteo: "Sereno", vento: "12 km/h" },
+            { ora: "10:00", temp: "17°", meteo: "Soleggiato", vento: "13 km/h" },
+            { ora: "12:00", temp: "18°", meteo: "Cielo terso", vento: "14 km/h" },
+            { ora: "15:00", temp: "17°", meteo: "Sereno", vento: "11 km/h" }
+          ]
+        },
+        meta: {
+          label: "Meta Domenica",
+          query: "Monte Faito Vico Equense",
+          hours: [
+            { ora: "09:00", temp: "11°", meteo: "Aria frizzante", vento: "14 km/h" },
+            { ora: "11:00", temp: "13°", meteo: "Soleggiato", vento: "15 km/h" },
+            { ora: "13:00", temp: "14°", meteo: "Panorama limpido", vento: "13 km/h" },
+            { ora: "16:00", temp: "12°", meteo: "Fresco", vento: "12 km/h" }
+          ]
+        }
+      };
+
+      const cur = presets[zone] || presets.aversa;
+      if (badge) badge.textContent = cur.label;
+      ["aversa", "lagopatria", "licola", "meta"].forEach((k) => {
+        const btn = document.getElementById("zBtn-" + k);
+        if (btn) btn.classList.toggle("active", k === zone);
+      });
+
+      if (mount) {
+        mount.innerHTML = `
+          <div class="hourly-strip">
+            ${cur.hours.map((h) => `
+              <div class="hour-chip">
+                <div style="font-size:0.7rem; font-weight:900; color:var(--gp-cyan);" class="num">${h.ora}</div>
+                <div style="font-size:0.95rem; font-weight:900; color:#fff; margin:2px 0;" class="num">${h.temp}</div>
+                <div style="font-size:0.64rem; color:var(--muted);">${h.meteo}</div>
+                <div style="font-size:0.62rem; color:var(--muted);" class="num">${h.vento}</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }
+
+      if (linksMount) {
+        const q = encodeURIComponent(cur.query);
+        linksMount.innerHTML = `
+          <a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener" class="btn-outline-glass" style="text-align:center; text-decoration:none;">Apri in Maps</a>
+          <a href="https://www.ilmeteo.it/meteo/${encodeURIComponent(cur.label.toLowerCase().replace(/\s+/g, "-"))}" target="_blank" rel="noopener" class="btn-outline-glass" style="text-align:center; text-decoration:none;">Previsioni Dettagliate</a>
+        `;
+      }
+    }
+
+    function renderTopAndHero() {
+      const cfg = getAppConfig();
+      const member = getCurrentMember();
+      const topLoginBtn = document.getElementById("topLoginBtn");
+      const outBtn = document.getElementById("outBtn");
+      const topIg = document.getElementById("topIg");
+
+      if (topIg && (FGB_CONFIG?.instagramUrl || FGB_DATA?.instagramUrl)) {
+        topIg.href = FGB_CONFIG?.instagramUrl || FGB_DATA.instagramUrl;
+      }
+
+      if (member) {
+        topLoginBtn.textContent = member.nickname || member.nome.split(" ")[0];
+        outBtn.style.display = "inline-block";
+      } else {
+        topLoginBtn.textContent = "Accedi";
+        outBtn.style.display = "none";
+      }
+
+      const pitMount = document.getElementById("pitBoardMount");
+      const pb = appState.pitBoard || FGB_DATA.pitBoard;
+      if (pitMount) {
+        if (pb && pb.attivo && (pb.titolo || pb.messaggio)) {
+          pitMount.innerHTML = `
+            <div class="race-card" style="border-color: var(--gp-orange);">
+              <div class="row-between">
+                <div class="item-title" style="color:var(--gp-orange);">${escapeHtml(pb.titolo || "PIT BOARD F.G.B.")}</div>
+                <span class="pill-tag">AVVISO</span>
+              </div>
+              <div class="item-desc" style="margin-bottom:0;">${escapeHtml(pb.messaggio || "")}</div>
+            </div>
+          `;
+        } else {
+          pitMount.innerHTML = "";
+        }
+      }
+
+      const cmdMount = document.getElementById("adminCommandsMount");
+      const cmds = Array.isArray(appState.comandiApp) ? appState.comandiApp : (FGB_DATA.comandiApp || []);
+      if (cmdMount) {
+        if (cmds.length) {
+          cmdMount.innerHTML = cmds.map((c) => `
+            <div class="race-card cmd-banner-card">
+              <div class="row-between">
+                <div class="item-title">${escapeHtml(c.titolo || "Comunicazione Direzione")}</div>
+                <span class="pill-tag">DIREZIONE</span>
+              </div>
+              <div class="item-desc" style="margin-bottom:0;">${escapeHtml(c.testo || "")}</div>
+            </div>
+          `).join("");
+        } else {
+          cmdMount.innerHTML = "";
+        }
+      }
+
+      const installMount = document.getElementById("homeInstallBannerMount");
+      if (installMount) {
+        if (deferredInstallPrompt) {
+          installMount.innerHTML = `
+            <div class="race-card" style="border-color: var(--gp-cyan);">
+              <div class="row-between">
+                <div>
+                  <div class="item-title">Installa Fuori Giri Bikers</div>
+                  <div class="item-desc" style="margin-bottom:0;">Aggiungi il Cockpit alla schermata Home per accesso rapido.</div>
+                </div>
+                <button class="btn-plasma" onclick="installPwaApp()">Installa</button>
+              </div>
+            </div>
+          `;
+        } else {
+          installMount.innerHTML = "";
+        }
+      }
+
+      const heroMount = document.getElementById("homeHeroMount");
+      if (heroMount) {
+        const displayName = member ? (member.nickname || member.nome) : "Rider";
+        const spy = member ? (member.spyLevel || "yellow") : "none";
+        const spyText = spy === "green" ? "Spia Verde · 100%" : (spy === "yellow" ? "Spia Gialla · Maglia" : "Nessuna Spia · Vetrina");
+        const spyLedClass = spy === "green" ? "led-green" : (spy === "yellow" ? "led-yellow" : "led-red");
+
+        heroMount.innerHTML = `
+          <div class="hero-2030">
+            <div class="hero-kicker">${escapeHtml(cfg.heroKicker || "Fuori Giri Bikers · Digital Cockpit")}</div>
+            <div class="hero-logo-ring">
+              <div class="hero-logo-inner">
+                <img src="logo-fgb.png" alt="Logo Fuori Giri Bikers" onerror="this.style.display='none';" />
+              </div>
+            </div>
+            <h1 class="hero-welcome">${escapeHtml(cfg.heroTitlePrefix || "Benvenuto nell'app,")} <span>${escapeHtml(displayName)}</span></h1>
+            <p class="hero-sub">${cfg.heroSubtitle || ""}</p>
+
+            <div class="func-spie-bar">
+              <span class="f-spia ${spyLedClass}" onclick="switchView('cruscotto')"><span class="f-spia-led"></span>${spyText}</span>
+              <span class="f-spia led-cyan" onclick="switchView('eventi')"><span class="f-spia-led"></span>${escapeHtml(cfg.ritrovoBase || "Puntello Ufficiale")}</span>
+            </div>
+
+            <div class="quick-nav-grid">
+              <button class="quick-nav-btn primary" onclick="switchView('eventi')">Sondaggi &amp; Uscite</button>
+              <button class="quick-nav-btn" onclick="switchView('sponsor')">Partner &amp; Sconti</button>
+              <button class="quick-nav-btn" onclick="switchView('cruscotto')">Passaporto &amp; Profilo</button>
+              <button class="quick-nav-btn" onclick="switchView('regolamento')">Regolamento &amp; Line-Up</button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderPollsAndRsvp() {
+      const dests = getSundayDestinations();
+      const votes = appState.weeklyPollVotes || {};
+      const counts = {};
+      dests.forEach((d) => { counts[d.id] = 0; });
+      Object.values(votes).forEach((dId) => {
+        if (typeof counts[dId] === "number") counts[dId]++;
+      });
+      const totalVotes = Object.values(counts).reduce((a, b) => a + b, 0);
+      const myKey = appState.sessionUser || "ospite_" + (navigator.userAgent || "dev").slice(0, 12);
+      const myVote = votes[myKey] || "";
+      const wCfg = getWeeklyConfig();
+
+      const pollHtml = `
+        <div class="race-card">
+          <div class="row-between">
+            <div class="item-title">Sondaggio Meta Domenica</div>
+            <span class="pill-tag num">${escapeHtml(wCfg.settimana || "Settimana")}</span>
+          </div>
+          <div class="item-desc">Vota la destinazione per l'uscita domenicale (${totalVotes} voti totali).</div>
+          ${dests.filter((d) => d.attivaSondaggio !== false).map((d) => {
+            const c = counts[d.id] || 0;
+            const pct = totalVotes > 0 ? Math.round((c / totalVotes) * 100) : 0;
+            const isMine = myVote === d.id;
+            return `
+              <div class="vote-option-row ${isMine ? "voted" : ""}">
+                <div class="row-between">
+                  <div>
+                    <strong style="font-size:0.86rem; color:#fff;">${escapeHtml(d.nome)}</strong>
+                    <div style="font-size:0.72rem; color:var(--muted);">${escapeHtml(d.ritrovo || "")}</div>
+                  </div>
+                  <button class="${isMine ? "btn-plasma" : "btn-outline-glass"}" style="padding:6px 10px; font-size:0.72rem;" onclick="voteWeeklyDestination('${escapeHtml(d.id)}')">${isMine ? "Votata" : "Vota"}</button>
+                </div>
+                <div class="vote-bar-track"><div class="vote-bar-fill" style="width:${pct}%;"></div></div>
+                <div style="font-size:0.7rem; color:var(--gp-cyan);" class="num">${c} voti (${pct}%) · ${escapeHtml(d.dettagli || "")}</div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+
+      const member = getCurrentMember();
+      const riderId = member ? member.username : "Ospite";
+      const rsvpData = appState.weeklyRsvp || {};
+      const venStatus = (rsvpData.venerdi && rsvpData.venerdi[riderId]) || "";
+      const sabStatus = (rsvpData.sabato && rsvpData.sabato[riderId]) || "";
+      const domStatus = (rsvpData.domenica && rsvpData.domenica[riderId]) || "";
+
+      const rsvpHtml = `
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title">Conferma Presenza Uscite</div>
+            <span class="pill-tag">${escapeHtml(member ? (member.nickname || member.nome) : "Ospite")}</span>
+          </div>
+
+          <div style="margin-bottom:10px;">
+            <div style="font-size:0.8rem; font-weight:800; color:#fff;">${escapeHtml(wCfg.venerdi?.titolo || "Venerdì BKLF")} · <span style="color:var(--gp-cyan);">${escapeHtml(wCfg.venerdi?.orario || "")}</span></div>
+            <div class="grid-rsvp-btns">
+              <button class="${venStatus === "ci_saro" ? "btn-plasma" : "btn-outline-glass"}" onclick="setWeeklyRsvp('venerdi', 'ci_saro')">Ci sarò</button>
+              <button class="${venStatus === "non_ci_saro" ? "btn-plasma" : "btn-outline-glass"}" onclick="setWeeklyRsvp('venerdi', 'non_ci_saro')">Non ci sarò</button>
+            </div>
+          </div>
+
+          <div style="margin-bottom:10px;">
+            <div style="font-size:0.8rem; font-weight:800; color:#fff;">${escapeHtml(wCfg.sabato?.titolo || "Sabato")} · <span style="color:var(--gp-cyan);">${escapeHtml(wCfg.sabato?.orario || "")}</span></div>
+            <div class="grid-rsvp-btns">
+              <button class="${sabStatus === "ci_saro" ? "btn-plasma" : "btn-outline-glass"}" onclick="setWeeklyRsvp('sabato', 'ci_saro')">Ci sarò</button>
+              <button class="${sabStatus === "non_ci_saro" ? "btn-plasma" : "btn-outline-glass"}" onclick="setWeeklyRsvp('sabato', 'non_ci_saro')">Non ci sarò</button>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:0.8rem; font-weight:800; color:#fff;">Domenica · <span style="color:var(--gp-cyan);">${escapeHtml(wCfg.domenicaDefaultOra || "Ore 09:00")}</span></div>
+            <div class="grid-rsvp-btns">
+              <button class="${domStatus === "ci_saro" ? "btn-plasma" : "btn-outline-glass"}" onclick="setWeeklyRsvp('domenica', 'ci_saro')">Ci sarò</button>
+              <button class="${domStatus === "non_ci_saro" ? "btn-plasma" : "btn-outline-glass"}" onclick="setWeeklyRsvp('domenica', 'non_ci_saro')">Non ci sarò</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const hPoll = document.getElementById("homeWeeklyPollMount");
+      const bPoll = document.getElementById("bachecaPollMount");
+      const hRsvp = document.getElementById("homeWeeklyRsvpMount");
+      const bRsvp = document.getElementById("bachecaRsvpMount");
+      if (hPoll) hPoll.innerHTML = pollHtml;
+      if (bPoll) bPoll.innerHTML = pollHtml;
+      if (hRsvp) hRsvp.innerHTML = rsvpHtml;
+      if (bRsvp) bRsvp.innerHTML = rsvpHtml;
+    }
+
+    function renderAlboAndGallery() {
+      const alboMount = document.getElementById("alboOroMount");
+      const pastList = getPastEventsList();
+      if (alboMount) {
+        if (!pastList.length) {
+          alboMount.innerHTML = `<div class="item-desc" style="margin-bottom:0;">Nessuna uscita passata registrata al momento.</div>`;
+        } else {
+          alboMount.innerHTML = pastList.map((ev, idx) => `
+            <div class="vote-option-row" style="cursor:pointer;" onclick="openAlboArticle(${idx})">
+              <div class="row-between">
+                <strong style="font-size:0.88rem; color:#fff;">${escapeHtml(ev.titolo || "Uscita F.G.B.")}</strong>
+                <span class="pill-tag num">${escapeHtml(ev.data || "")}</span>
+              </div>
+              <div style="font-size:0.74rem; color:var(--gp-cyan); margin-top:2px;">${escapeHtml(ev.luogo || "")}</div>
+              <div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">${escapeHtml(ev.descrizione || ev.racconto || "")}</div>
+            </div>
+          `).join("");
+        }
+      }
+
+      const galMount = document.getElementById("homeGalleryMount");
+      const gallery = getGalleryList();
+      if (galMount) {
+        if (!gallery.length) {
+          galMount.innerHTML = `<div class="item-desc" style="margin-bottom:0;">Nessuno scatto caricato ancora nella gallery.</div>`;
+        } else {
+          galMount.innerHTML = `<div class="gallery-grid">${gallery.map((g) => `
+            <div class="gallery-card">
+              ${g.src ? `<img src="${escapeHtml(g.src)}" alt="${escapeHtml(g.titolo || "Scatto FGB")}" onclick="openLightbox('${escapeHtml(g.src)}', '${escapeHtml(g.titolo || "")}', '${escapeHtml(g.didascalia || "")}')" />` : ""}
+              <div class="gallery-meta">
+                <div style="font-size:0.84rem; font-weight:800; color:#fff;">${escapeHtml(g.titolo || "Scatto F.G.B.")}</div>
+                <div style="font-size:0.74rem; color:var(--muted); margin-top:2px;">${escapeHtml(g.didascalia || "")}</div>
+              </div>
+            </div>
+          `).join("")}</div>`;
+        }
+      }
+    }
+
+    function renderRulesAndMembers() {
+      const regMount = document.getElementById("regolamentoMount");
+      const rules = (typeof FGB_DATA !== "undefined" && Array.isArray(FGB_DATA.regolamento)) ? FGB_DATA.regolamento : [];
+      if (regMount) {
+        regMount.innerHTML = rules.map((r) => `
+          <div class="race-card">
+            <div class="rule-title">${escapeHtml(r.titolo || "")}</div>
+            ${(r.punti || []).map((p) => `<div class="rule-line">• ${escapeHtml(p)}</div>`).join("")}
+          </div>
+        `).join("");
+      }
+
+      const memMount = document.getElementById("membriMount");
+      const membersObj = getAllMembersMap();
+      const entries = Object.entries(membersObj);
+      if (memMount) {
+        memMount.innerHTML = `<div class="members-grid">${entries.map(([user, m]) => {
+          const spy = m.spyLevel || "yellow";
+          const spyLabel = spy === "green" ? "Spia Verde (100%)" : "Spia Gialla (Maglia)";
+          return `
+            <div class="member-card">
+              ${m.fotoMaglia
+                ? `<img src="${escapeHtml(m.fotoMaglia)}" alt="${escapeHtml(m.nome)}" class="member-jersey-img" onclick="openLightbox('${escapeHtml(m.fotoMaglia)}', '${escapeHtml(m.nome)}', 'Maglia & Passaporto F.G.B.')" />`
+                : `<div class="member-jersey-placeholder">Passaporto Pilota · Tessera ${escapeHtml(m.numeroTessera || "F.G.B.")}<br/><strong>${escapeHtml(spyLabel)}</strong></div>`
+              }
+              <div class="member-name-line">${escapeHtml(m.nome)} ${m.nickname ? `· <span style="color:var(--gp-cyan);">"${escapeHtml(m.nickname)}"</span>` : ""}</div>
+              <div class="member-meta-line">${escapeHtml(m.moto || "Moto")} ${m.motoAnno ? `(${escapeHtml(m.motoAnno)})` : ""}</div>
+              <div class="spec-pills">
+                ${m.motoScarico ? `<span class="spec-pill">Scarico: ${escapeHtml(m.motoScarico)}</span>` : ""}
+                ${m.motoGomme ? `<span class="spec-pill">Gomme: ${escapeHtml(m.motoGomme)}</span>` : ""}
+                ${m.motoMod ? `<span class="spec-pill">Mod: ${escapeHtml(m.motoMod)}</span>` : ""}
+              </div>
+              <div class="member-bio-line">${escapeHtml(m.bio || "")} · <span class="${spy === "green" ? "perk-ok" : "perk-warn"}">${escapeHtml(spyLabel)}</span></div>
+            </div>
+          `;
+        }).join("")}</div>`;
+      }
+    }
+
+    function renderCockpitProfile() {
+      const editorMount = document.getElementById("profileEditorMount");
+      const cockpitMount = document.getElementById("cockpitMount");
+      const member = getCurrentMember();
+
+      if (editorMount) {
+        if (member) {
+          editorMount.innerHTML = `
+            <div class="race-card">
+              <div class="row-between">
+                <div>
+                  <div class="item-title">Profilo Rider Attivo</div>
+                  <div class="item-desc" style="margin-bottom:0;">Aggiorna moto, scarico, gomme e note del tuo profilo.</div>
+                </div>
+                <button class="btn-outline-glass" onclick="openEditProfileModal()">Modifica Profilo</button>
+              </div>
+            </div>
+          `;
+        } else {
+          editorMount.innerHTML = `
+            <div class="race-card">
+              <div class="row-between">
+                <div>
+                  <div class="item-title">Modalità Ospite</div>
+                  <div class="item-desc" style="margin-bottom:0;">Accedi con il tuo account F.G.B. per visualizzare e modificare il tuo Passaporto Pilota.</div>
+                </div>
+                <button class="btn-plasma" onclick="openPop('loginPop')">Accedi</button>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      if (cockpitMount) {
+        const spy = member ? (member.spyLevel || "yellow") : "none";
+        const pct = spy === "green" ? 100 : (spy === "yellow" ? 65 : 20);
+        const dashOffset = Math.round(213.6 * (1 - pct / 100));
+        const statoClass = spy === "green" ? "stato-verde" : "";
+
+        cockpitMount.innerHTML = `
+          <div class="holo-license ${statoClass}" id="passportCard">
+            <div class="cluster-top">
+              <span class="spia-pill">${spy === "green" ? "SPIA VERDE · 100%" : (spy === "yellow" ? "SPIA GIALLA · MAGLIA" : "NESSUNA SPIA · VETRINA")}</span>
+              <span class="live-badge num" id="podClock">--/--/---- · --:--:--</span>
+            </div>
+
+            <div class="rider-hero-row">
+              <div class="arc-wrap">
+                <svg viewBox="0 0 84 84">
+                  <circle cx="42" cy="42" r="34" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="6"/>
+                  <circle cx="42" cy="42" r="34" fill="none" stroke="${spy === "green" ? "#00e676" : "#ffd000"}" stroke-width="6" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="${dashOffset}" transform="rotate(-90 42 42)"/>
+                </svg>
+                <div class="arc-label">
+                  <span class="arc-val num">${pct}%</span>
+                  <span class="arc-sub">SPIA</span>
+                </div>
+              </div>
+
+              <div>
+                <div class="rider-name">${escapeHtml(member ? member.nome : "Rider Ospite")} ${member && member.nickname ? `("${escapeHtml(member.nickname)}")` : ""}</div>
+                <div class="rider-bike">${escapeHtml(member ? `${member.moto || ""} ${member.motoAnno ? `(${member.motoAnno})` : ""}` : "Accesso Vetrina F.G.B.")}</div>
+                <div class="discount-callout">${spy === "green" ? "Convenzioni Partner sbloccate al livello pieno" : (spy === "yellow" ? "Convenzioni Partner attive con Maglia F.G.B." : "Sblocca le spie con maglia e partecipazione")}</div>
+              </div>
+            </div>
+
+            <div class="tank-quote">
+              <div class="tank-quote-title">SETUP &amp; MODIFICHE MOTO</div>
+              <div class="tank-quote-text">${escapeHtml(member ? [member.motoScarico, member.motoGomme, member.motoMod].filter(Boolean).join(" · ") : "Effettua il login per visualizzare i dettagli del tuo mezzo.")}</div>
+            </div>
+
+            <div class="spie-row-2">
+              <div class="spia-card-sm">
+                <span class="sm-kicker">TESSERA</span>
+                <span class="sm-value num">${escapeHtml(member ? (member.numeroTessera || "FGB-000") : "OSPITE")}</span>
+              </div>
+              <div class="spia-card-sm">
+                <span class="sm-kicker">VALIDITÀ</span>
+                <span class="sm-value num">${escapeHtml(member ? (member.scadenzaPassaporto || "2027-12-31") : "N/D")}</span>
+              </div>
+            </div>
+
+            <div class="cluster-btns">
+              <button class="btn-plasma" onclick="openScontrinoPop()">Invia Scontrino</button>
+              <button class="btn-outline-glass" onclick="switchView('sponsor')">Vedi Partner</button>
+            </div>
+          </div>
+        `;
+        updateLiveClocks();
+      }
+    }
+
+    function renderSponsorsAndEvents() {
+      const guideMount = document.getElementById("levelsGuideMount");
+      if (guideMount) {
+        guideMount.innerHTML = `
+          <div class="race-card">
+            <div class="row-between" style="margin-bottom:6px;">
+              <div class="item-title">Sistema Spie &amp; Convenzioni Partner</div>
+              <span class="pill-tag">Benefit F.G.B.</span>
+            </div>
+            <div class="perk-box">
+              <div class="perk-warn">Spia Gialla (Maglia): attiva indossando o mostrando la maglia ufficiale F.G.B.</div>
+              <div class="perk-ok">Spia Verde (100%): sblocca il livello pieno delle agevolazioni presso i partner.</div>
+            </div>
+          </div>
+        `;
+      }
+
+      const sponsorMount = document.getElementById("sponsorMount");
+      const partners = getPartnersList();
+      if (sponsorMount) {
+        if (!partners.length) {
+          sponsorMount.innerHTML = `
+            <div class="race-card">
+              <div class="item-title">Partner Convenzionati</div>
+              <div class="item-desc" style="margin-bottom:0;">I partner convenzionati verranno mostrati qui non appena aggiunti dallo Staff o dal Pannello Admin.</div>
+            </div>
+          `;
+        } else {
+          sponsorMount.innerHTML = partners.map((p) => `
+            <div class="race-card">
+              ${p.immagine ? `<img src="${escapeHtml(p.immagine)}" alt="${escapeHtml(p.nome)}" class="partner-hero-img" onclick="openLightbox('${escapeHtml(p.immagine)}', '${escapeHtml(p.nome)}', '${escapeHtml(p.categoria || "")}')" />` : ""}
+              <div class="partner-title-row">
+                ${p.logo ? `<img src="${escapeHtml(p.logo)}" alt="" class="partner-logo-sm" />` : ""}
+                <div class="item-title">${escapeHtml(p.nome)}</div>
+              </div>
+              <div class="item-desc">${escapeHtml(p.descrizione || "")}</div>
+              <div class="perk-box">
+                <div class="perk-warn">Spia Gialla: ${escapeHtml(p.scontoGiallo || "Agevolazione base")}</div>
+                <div class="perk-ok">Spia Verde: ${escapeHtml(p.scontoVerde || "Agevolazione piena")}</div>
+              </div>
+              <div class="partner-actions-row">
+                <button class="btn-plasma" onclick="openScontrinoPop('${escapeHtml(p.nome)}')">Invia Scontrino</button>
+                ${p.link ? `<a href="${escapeHtml(p.link)}" target="_blank" rel="noopener" class="btn-outline-glass" style="text-decoration:none;">Sito / Social</a>` : ""}
+              </div>
+            </div>
+          `).join("");
+        }
+      }
+
+      const featMount = document.getElementById("featuredEventMount");
+      const evMount = document.getElementById("eventiMount");
+      const events = getFutureEventsList();
+      if (featMount) featMount.innerHTML = "";
+      if (evMount) {
+        if (!events.length) {
+          evMount.innerHTML = `
+            <div class="race-card">
+              <div class="item-title">Raduni &amp; Eventi in Programma</div>
+              <div class="item-desc" style="margin-bottom:0;">Nessun evento extra in programma oltre alle uscite settimanali. Controlla il sondaggio della domenica qui sopra!</div>
+            </div>
+          `;
+        } else {
+          evMount.innerHTML = events.map((ev) => {
+            const member = getCurrentMember();
+            const riderId = member ? member.username : "Ospite";
+            const st = (appState.eventRsvp[ev.id] && appState.eventRsvp[ev.id][riderId]) || "";
+            return `
+              <div class="race-card">
+                <div class="row-between">
+                  <div class="item-title">${escapeHtml(ev.titolo)}</div>
+                  <span class="pill-tag num">${escapeHtml(ev.data || "")}</span>
+                </div>
+                <div style="font-size:0.74rem; color:var(--gp-cyan); margin-top:4px;">${escapeHtml(ev.luogo || "")}</div>
+                <div class="item-desc">${escapeHtml(ev.descrizione || "")}</div>
+                <div class="grid-rsvp-btns">
+                  <button class="${st === "ci_saro" ? "btn-plasma" : "btn-outline-glass"}" onclick="setEventRsvp('${escapeHtml(ev.id)}', 'ci_saro')">Ci sarò</button>
+                  <button class="${st === "non_ci_saro" ? "btn-plasma" : "btn-outline-glass"}" onclick="setEventRsvp('${escapeHtml(ev.id)}', 'non_ci_saro')">Non ci sarò</button>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+      }
+
+      const propMount = document.getElementById("proposteListMount");
+      const props = Array.isArray(appState.proposteMembri) ? appState.proposteMembri : [];
+      if (propMount) {
+        propMount.innerHTML = props.map((p) => `
+          <div class="vote-option-row">
+            <div class="row-between">
+              <div>
+                <strong style="font-size:0.84rem; color:#fff;">${escapeHtml(p.titolo)}</strong>
+                <div style="font-size:0.72rem; color:var(--muted);">${escapeHtml(p.data)} · ${escapeHtml(p.luogo)} · di ${escapeHtml(p.autore)}</div>
+              </div>
+              <button class="btn-outline-glass" style="padding:5px 10px; font-size:0.72rem;" onclick="upvoteProposal('${escapeHtml(p.id)}')">+1 (${p.voti || 1})</button>
+            </div>
+          </div>
+        `).join("");
+      }
+    }
+
+    function applySectionVisibility() {
+      const cfg = getAppConfig();
+      const vis = cfg.sezioniVisibili || {};
+      document.querySelectorAll(".slice-seg").forEach((seg) => {
+        const v = seg.dataset.view;
+        if (v && vis[v] === false) {
+          seg.style.opacity = "0.25";
+        } else {
+          seg.style.opacity = "1";
+        }
+      });
+    }
+
+    function renderAll() {
+      setEngineMap(appState.engineMap || "sport");
+      applySectionVisibility();
+      renderTopAndHero();
+      renderAlboAndGallery();
+      renderPollsAndRsvp();
+      renderRulesAndMembers();
+      renderCockpitProfile();
+      renderPreRideCheck();
+      renderChat();
+      renderWeatherWidget();
+      renderSponsorsAndEvents();
+
+      const activeSec = document.querySelector(".page-view.active");
+      const currentV = appState.currentView || "home";
+      if (!activeSec || activeSec.id !== "view-" + currentV) {
+        document.querySelectorAll(".page-view").forEach((sec) => {
+          sec.classList.toggle("active", sec.id === "view-" + currentV);
+        });
+      }
+    }
+
+    async function forceAppRefresh() {
+      try {
+        if ("serviceWorker" in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          for (const reg of regs) await reg.unregister();
+        }
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          for (const k of keys) await caches.delete(k);
+        }
+      } catch (e) {}
+      location.reload();
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      renderTopAndHero();
     });
+
+    async function installPwaApp() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      renderTopAndHero();
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js?v=3").catch((err) => {
+          console.warn("SW non registrato:", err);
+        });
+      });
+    }
+
+    renderAll();
+    initCloudSync();
   </script>
 </body>
 </html>
+        </g>
