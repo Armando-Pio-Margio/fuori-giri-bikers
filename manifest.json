@@ -1,8 +1,23 @@
 {
-  "name": "F.G.B. — Fuori Giri Bikers",
+  "name": "Fuori Giri Bikers",
   "short_name": "F.G.B.",
-  "start_url": "index.html",
+  "description": "Digital Cockpit Fuori Giri Bikers",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#05070b",
-  "theme_color": "#05070b"
+  "background_color": "#030509",
+  "theme_color": "#030509",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./logo-fgb.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./logo-fgb.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }
