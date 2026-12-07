@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="Fuori Giri Bikers" />
   <link rel="apple-touch-icon" href="logo-fgb.png?v=3" />
   <meta name="theme-color" content="#030509" />
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body class="map-sport">
 
@@ -148,7 +148,7 @@
 
     <footer class="fgb-footer">
       <div>Fuori Giri Bikers · Digital Cockpit · Sviluppato da <strong>Armando Pio Margio</strong></div>
-      <div class="ver-line num" id="appBuildFooter">F.G.B. Digital Cockpit · v3.2 · Build 08/12/2026</div>
+      <div class="ver-line num" id="appBuildFooter">F.G.B. Digital Cockpit · v3.3 · Build 08/12/2026</div>
       <div class="footer-actions">
         <button class="btn-outline-glass" style="padding:6px 11px; font-size:0.72rem;" onclick="forceAppRefresh()">Aggiorna Cache App</button>
         <a href="admin.html" class="pill-social">Pannello Admin</a>
@@ -270,7 +270,7 @@
         <path id="rpmTrackArc" d="M 16 162 A 162 162 0 0 1 340 162" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="5" stroke-linecap="round"/>
         <path id="rpmGlowArc" d="M 16 162 A 162 162 0 0 1 340 162" fill="none" stroke="url(#tftLineGrad)" stroke-width="5" stroke-linecap="round" stroke-dasharray="509" stroke-dashoffset="509"/>
 
-        <g id="semiNeedle" transform="rotate(-82 178 162)">
+        <g id="semiNeedle" transform="rotate(-72 178 162)">
           <polygon points="175,162 181,162 179,38 177,38" fill="#ff1e1e"/>
           <circle cx="178" cy="162" r="7" fill="#0b101b" stroke="#00f0ff" stroke-width="2"/>
         </g>
@@ -285,12 +285,12 @@
     </div>
   </div>
 
-  <script src="dati.js?v=3"></script>
-  <script src="firebase-config.js?v=3"></script>
+  <script src="dati.js?v=4"></script>
+  <script src="firebase-config.js?v=4"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=3"></script>
-  <script src="hud-fx.js?v=3"></script>
+  <script src="firebase-sync.js?v=4"></script>
+  <script src="hud-fx.js?v=4"></script>
   <script>
     const STORAGE_KEY = "fgb_cockpit_state_v3_20261207";
     const SESSION_KEY = "fgb_cockpit_session_v3_20261207";
@@ -328,11 +328,20 @@
       comandiApp: null
     };
 
+    const SLICE_ANGLES = {
+      home: -72,
+      regolamento: -36,
+      cruscotto: 0,
+      sponsor: 36,
+      eventi: 72
+    };
+
     let appState = loadInitialState();
     let cloudUnsubscribe = null;
     let isApplyingRemoteState = false;
     let deferredInstallPrompt = null;
     let needleAnimFrame = null;
+    let currentNeedleAngle = SLICE_ANGLES[appState.currentView] ?? -72;
 
     function cloneDefaultState() {
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -531,7 +540,7 @@
       el.classList.add("fire");
     }
 
-    function animateTachometerTo(targetProg, gear, rpmNum) {
+    function animateTachometerTo(targetProg, gear, rpmNum, viewName) {
       const needle = document.getElementById("semiNeedle");
       const glowArc = document.getElementById("rpmGlowArc");
       const pill = document.getElementById("semiHudPill");
@@ -540,15 +549,10 @@
 
       if (needleAnimFrame) cancelAnimationFrame(needleAnimFrame);
 
-      const startAngle = (() => {
-        if (!needle) return -82;
-        const m = needle.getAttribute("transform") || "";
-        const match = m.match(/rotate\(([-\d.]+)/);
-        return match ? parseFloat(match[1]) : -82;
-      })();
-
-      const clamped = Math.max(0.05, Math.min(1, Number(targetProg) || 0.2));
-      const targetAngle = -82 + clamped * 164;
+      const clamped = Math.max(0.05, Math.min(1, Number(targetProg) || 0.16));
+      const targetAngle = (viewName && typeof SLICE_ANGLES[viewName] === "number")
+        ? SLICE_ANGLES[viewName]
+        : (-90 + clamped * 180);
       const targetDashOffset = Math.round(totalArcLen * (1 - clamped));
 
       if (glowArc) {
@@ -575,16 +579,22 @@
         pill.classList.add("gear-punch");
       }
 
+      const startAngle = currentNeedleAngle;
       const startTime = performance.now();
-      const duration = 280;
+      const duration = 260;
+
       function step(now) {
         const t = Math.min(1, (now - startTime) / duration);
         const ease = 1 - Math.pow(1 - t, 3);
-        const curAngle = startAngle + (targetAngle - startAngle) * ease;
+        currentNeedleAngle = startAngle + (targetAngle - startAngle) * ease;
         if (needle) {
-          needle.setAttribute("transform", `rotate(${curAngle.toFixed(1)} 178 162)`);
+          needle.setAttribute("transform", `rotate(${currentNeedleAngle.toFixed(1)} 178 162)`);
         }
-        if (t < 1) needleAnimFrame = requestAnimationFrame(step);
+        if (t < 1) {
+          needleAnimFrame = requestAnimationFrame(step);
+        } else {
+          currentNeedleAngle = targetAngle;
+        }
       }
       needleAnimFrame = requestAnimationFrame(step);
     }
@@ -593,7 +603,7 @@
       if (!el) return;
       const view = el.dataset.view || "home";
       const gear = el.dataset.gear || "1";
-      const prog = el.dataset.prog || "0.2";
+      const prog = el.dataset.prog || "0.16";
       const rpm = el.dataset.rpmNum || "2000";
 
       document.querySelectorAll(".slice-seg").forEach((seg) => {
@@ -603,7 +613,7 @@
         if (txt) txt.classList.toggle("active", isSel);
       });
 
-      animateTachometerTo(prog, gear, rpm);
+      animateTachometerTo(prog, gear, rpm, view);
       triggerSlipstreamFlash();
       switchView(view);
     }
@@ -628,7 +638,7 @@
           const lbl = s.querySelector(".slice-label");
           if (lbl) lbl.classList.toggle("active", s === activeSeg);
         });
-        animateTachometerTo(activeSeg.dataset.prog, activeSeg.dataset.gear, activeSeg.dataset.rpmNum);
+        animateTachometerTo(activeSeg.dataset.prog, activeSeg.dataset.gear, activeSeg.dataset.rpmNum, target);
       }
 
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1544,6 +1554,15 @@
           sec.classList.toggle("active", sec.id === "view-" + currentV);
         });
       }
+      const activeSeg = document.querySelector(`.slice-seg[data-view="${currentV}"]`);
+      if (activeSeg) {
+        document.querySelectorAll(".slice-seg").forEach((s) => {
+          s.classList.toggle("active", s === activeSeg);
+          const lbl = s.querySelector(".slice-label");
+          if (lbl) lbl.classList.toggle("active", s === activeSeg);
+        });
+        animateTachometerTo(activeSeg.dataset.prog, activeSeg.dataset.gear, activeSeg.dataset.rpmNum, currentV);
+      }
     }
 
     async function forceAppRefresh() {
@@ -1576,7 +1595,7 @@
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js?v=3").catch((err) => {
+        navigator.serviceWorker.register("./sw.js?v=4").catch((err) => {
           console.warn("SW non registrato:", err);
         });
       });
