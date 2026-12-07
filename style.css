@@ -1061,8 +1061,7 @@ body.map-race {
 }
 
 #semiNeedle {
-  transform-origin: 178px 162px;
-  transition: transform 0.08s linear;
+  transition: none;
 }
 
 #rpmGlowArc.rpm-flash {
