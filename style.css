@@ -386,6 +386,37 @@ body::before {
   margin: 0 auto 12px;
 }
 
+/* DATI GRUPPO IN HOME */
+.group-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.group-kpi-box {
+  background: rgba(0, 0, 0, 0.48);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 4px;
+  text-align: center;
+}
+
+.group-kpi-val {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: var(--gp-cyan);
+}
+
+.group-kpi-lbl {
+  display: block;
+  font-size: 0.58rem;
+  font-weight: 800;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
 /* SPIE CRUSCOTTO COLLEGATE ALLE FUNZIONI DELL'APP */
 .func-spie-bar {
   display: grid;
@@ -507,6 +538,18 @@ body::before {
   border: 1px solid var(--line-hi);
   color: var(--text);
   white-space: nowrap;
+}
+
+.pill-verified {
+  border-color: rgba(0, 230, 118, 0.5);
+  color: var(--spia-green);
+  background: rgba(0, 230, 118, 0.1);
+}
+
+.pill-unverified {
+  border-color: rgba(255, 208, 0, 0.5);
+  color: var(--spia-yellow);
+  background: rgba(255, 208, 0, 0.1);
 }
 
 /* BOTTONI & INPUT */
@@ -1172,5 +1215,5 @@ body::before {
 }
 
 @media (max-width: 520px) {
-  .members-grid, .gallery-grid { grid-template-columns: 1fr; }
+  .members-grid, .gallery-grid, .group-kpi-grid { grid-template-columns: 1fr 1fr; }
 }
