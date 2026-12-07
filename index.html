@@ -59,6 +59,58 @@
       border-color: var(--gp-cyan);
       background: linear-gradient(135deg, rgba(0, 240, 255, 0.12), rgba(10, 15, 24, 0.95));
     }
+    .quick-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .quick-nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(0, 240, 255, 0.32);
+      background: rgba(0, 240, 255, 0.08);
+      color: #fff;
+      font-size: 0.76rem;
+      font-weight: 900;
+      cursor: pointer;
+      text-align: center;
+    }
+    .quick-nav-btn.primary {
+      border-color: var(--gp-orange);
+      background: linear-gradient(135deg, rgba(255, 106, 0, 0.28), rgba(255, 30, 30, 0.24));
+    }
+    .news-article-block-text {
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: #eef3fb;
+      margin-bottom: 12px;
+      white-space: pre-line;
+    }
+    .news-article-block-photo {
+      margin-bottom: 14px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+      cursor: pointer;
+    }
+    .news-article-block-photo img {
+      width: 100%;
+      max-height: 320px;
+      object-fit: cover;
+      display: block;
+    }
+    .news-article-block-photo .cap {
+      padding: 8px 10px;
+      font-size: 0.75rem;
+      color: var(--gp-cyan);
+      font-weight: 700;
+    }
     .fgb-app-footer {
       margin-top: 18px;
       margin-bottom: 130px;
@@ -125,27 +177,30 @@
     <div id="homeInstallBannerMount"></div>
     <div id="globalPhotoAlertMount"></div>
 
-    <!-- 1ª MARCIA -->
+    <!-- 1ª MARCIA: HOME & PRESENTAZIONE GRUPPO -->
     <section id="view-home" class="page-view active">
       <div id="homeHeroMount"></div>
+
+      <!-- ALBO D'ORO & RADUNI PASSATI (PRESENTAZIONE DEL GRUPPO IN HOME) -->
+      <div class="race-card" id="homeAlboSection" style="border-color: var(--gp-cyan);">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title" style="color:var(--gp-cyan);">Albo d'Oro · Raduni &amp; Uscite del Gruppo</div>
+          <span class="pill-tag">Storia F.G.B.</span>
+        </div>
+        <p class="item-desc">I raduni ufficiali (come il raduno alla BKLF Academy) e le uscite storiche di Fuori Giri Bikers. Tocca un evento per aprire l'articolo completo con foto e racconto.</p>
+        <div id="alboOroMount"></div>
+      </div>
+
       <div id="homeWeeklyPollMount"></div>
       <div id="homeWeeklyRsvpMount"></div>
 
       <div class="race-card">
         <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Uscite &amp; Raduni del Gruppo</div>
-          <span class="pill-tag">Feed F.G.B.</span>
+          <div class="item-title">Scatti &amp; Momenti in Griglia</div>
+          <span class="pill-tag">Gallery</span>
         </div>
-        <p class="item-desc">Gli scatti e i momenti migliori delle uscite già fatte insieme.</p>
+        <p class="item-desc">Le foto dei nostri giri e delle serate insieme.</p>
         <div id="homeGalleryMount"></div>
-      </div>
-
-      <div class="race-card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Albo d'Oro · Storico Uscite</div>
-          <span class="pill-tag">Archivio</span>
-        </div>
-        <div id="alboOroMount"></div>
       </div>
     </section>
 
@@ -321,15 +376,15 @@
     </div>
   </div>
 
+  <!-- NOTIZIA IN SOVRIMPRESSIONE PER EVENTI PASSATI & RADUNI -->
   <div class="pop-backdrop" id="alboModalPop" onclick="closePop('alboModalPop')">
-    <div class="pop-card" style="max-width:680px; max-height:85vh; overflow-y:auto;" onclick="event.stopPropagation()">
+    <div class="pop-card" style="max-width:680px; max-height:86vh; overflow-y:auto;" onclick="event.stopPropagation()">
       <div class="pop-head">
-        <span class="pop-title" id="alboModTitle">Dettaglio Uscita</span>
+        <span class="pop-title" id="alboModTitle">Dettaglio Uscita / Raduno</span>
         <button class="pop-x" onclick="closePop('alboModalPop')">✕</button>
       </div>
-      <div id="alboModMeta" class="num" style="font-size:0.76rem; color:var(--gp-cyan); font-weight:800; margin-bottom:8px;"></div>
-      <div id="alboModStory" class="item-desc" style="white-space:pre-line; color:#fff; margin-bottom:12px;"></div>
-      <div id="alboModGrid" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:10px;"></div>
+      <div id="alboModMeta" class="num" style="font-size:0.76rem; color:var(--gp-cyan); font-weight:800; margin-bottom:10px;"></div>
+      <div id="alboModContent"></div>
     </div>
   </div>
 
@@ -414,7 +469,6 @@
 
     let isReloadingBuild = false;
 
-    // Pulisce eventuali parametri ?v=... aggiunti in automatico da vecchie prove per evitare loop
     (function sanitizeLoopQueryParam() {
       try {
         const url = new URL(window.location.href);
@@ -445,7 +499,6 @@
       });
     }
 
-    // Controlla minAppVersion SOLO quando è esplicitamente diverso dalla versione in uso e mai in loop
     function checkRemoteBuildForceReload(remoteAppConfig) {
       if (!remoteAppConfig || isReloadingBuild) return;
       const remoteVer = remoteAppConfig.minAppVersion ? String(remoteAppConfig.minAppVersion).trim() : "";
@@ -591,28 +644,70 @@
       openPop("lightboxPop");
     }
 
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
     function openAlboModal(idx) {
       const item = (FGB_DATA.eventiPassati || [])[idx];
       if (!item) return;
-      document.getElementById("alboModTitle").textContent = item.titolo || "Uscita F.G.B.";
+      document.getElementById("alboModTitle").textContent = item.titolo || "Uscita / Raduno F.G.B.";
       document.getElementById("alboModMeta").textContent = [item.data, item.luogo, item.km].filter(Boolean).join(" · ");
-      document.getElementById("alboModStory").textContent = item.racconto || item.descrizione || "Nessuna descrizione aggiuntiva.";
 
-      const fotos = Array.isArray(item.galleria) && item.galleria.length
-        ? item.galleria
-        : (item.fotoCopertina ? [{ url: item.fotoCopertina, didascalia: "" }] : []);
+      const contentMount = document.getElementById("alboModContent");
+      let html = "";
 
-      const grid = document.getElementById("alboModGrid");
-      grid.innerHTML = !fotos.length
-        ? `<div class="item-desc" style="grid-column:1/-1; margin:0;">Nessuna foto allegata a questa uscita.</div>`
-        : fotos.map((f) => `
-          <div style="border-radius:12px; overflow:hidden; border:1px solid var(--line); background:rgba(255,255,255,0.03); cursor:pointer;"
-               onclick="openLightbox('${(f.url || "").replace(/'/g, "\\\\'")}', '${(item.titolo || "").replace(/'/g, "\\\\'")}', '${(f.didascalia || "").replace(/'/g, "\\\\'")}')">
-            <img src="${f.url}" alt="${f.didascalia || item.titolo}" style="width:100%; height:145px; object-fit:cover; display:block;" />
-            ${f.didascalia ? `<div style="padding:6px 8px; font-size:0.72rem; color:var(--muted);">${f.didascalia}</div>` : ""}
+      if (item.fotoCopertina) {
+        html += `
+          <div class="news-article-block-photo" onclick="openLightbox('${item.fotoCopertina.replace(/'/g, "\\'")}', '${(item.titolo || "").replace(/'/g, "\\'")}', '')">
+            <img src="${item.fotoCopertina}" alt="${escapeHtml(item.titolo)}" />
           </div>
-        `).join("");
+        `;
+      }
 
+      if (item.descrizione) {
+        html += `<div class="news-article-block-text" style="font-weight:700; color:#fff;">${escapeHtml(item.descrizione)}</div>`;
+      }
+
+      if (Array.isArray(item.blocchiContenuto) && item.blocchiContenuto.length) {
+        html += item.blocchiContenuto.map(blk => {
+          if (blk.type === "photo" && blk.url) {
+            return `
+              <div class="news-article-block-photo" onclick="openLightbox('${blk.url.replace(/'/g, "\\'")}', '${(item.titolo || "").replace(/'/g, "\\'")}', '${(blk.caption || "").replace(/'/g, "\\'")}')">
+                <img src="${blk.url}" alt="${escapeHtml(blk.caption || item.titolo)}" />
+                ${blk.caption ? `<div class="cap">${escapeHtml(blk.caption)}</div>` : ""}
+              </div>
+            `;
+          }
+          if (blk.type === "text" && blk.text) {
+            return `<div class="news-article-block-text">${escapeHtml(blk.text)}</div>`;
+          }
+          return "";
+        }).join("");
+      } else {
+        if (item.racconto && item.racconto !== item.descrizione) {
+          html += `<div class="news-article-block-text">${escapeHtml(item.racconto)}</div>`;
+        }
+        const fotos = Array.isArray(item.galleria) ? item.galleria : [];
+        if (fotos.length) {
+          html += fotos.map(f => `
+            <div class="news-article-block-photo" onclick="openLightbox('${(f.url || "").replace(/'/g, "\\'")}', '${(item.titolo || "").replace(/'/g, "\\'")}', '${(f.didascalia || "").replace(/'/g, "\\'")}')">
+              <img src="${f.url}" alt="${escapeHtml(f.didascalia || item.titolo)}" />
+              ${f.didascalia ? `<div class="cap">${escapeHtml(f.didascalia)}</div>` : ""}
+            </div>
+          `).join("");
+        }
+      }
+
+      if (!html) {
+        html = `<div class="item-desc" style="margin:0;">Nessun contenuto aggiuntivo caricato per questo evento.</div>`;
+      }
+
+      contentMount.innerHTML = html;
       openPop("alboModalPop");
     }
 
@@ -808,6 +903,11 @@
     function goToProfileTab() {
       const slice = document.querySelector('[data-view="cruscotto"]');
       if (slice) selectSlice(slice);
+    }
+
+    function scrollToHomeAlbo() {
+      const el = document.getElementById("homeAlboSection");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     function isSectionVisible(viewName) {
@@ -1132,16 +1232,30 @@
       const sProfCls = !curUser ? "" : ((isCoreProfileComplete(curUser) && hasJerseyPhoto(curUser)) ? "led-green" : "led-yellow");
       const sProfLbl = !curUser ? "Profilo" : ((isCoreProfileComplete(curUser) && hasJerseyPhoto(curUser)) ? "Profilo OK" : "Completa");
 
-      const loginReminderCard = !curUser
-        ? `<div style="margin-top:12px; padding:12px; border-radius:16px; background:rgba(255,30,30,0.12); border:1px solid rgba(255,85,0,0.45);"><div style="font-size:0.84rem; font-weight:900; color:#fff; margin-bottom:4px;">Non hai ancora effettuato l'accesso</div><div style="font-size:0.75rem; color:var(--muted); margin-bottom:10px;">Accedi o invia la richiesta come Membro per sbloccare passaporto olografico, voti e convenzioni.</div><button class="btn-plasma" style="width:100%;" onclick="openPop('loginPop')">Accedi o Registrati Ora</button></div>`
-        : `<div style="margin-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:8px;"><button class="btn-outline-glass" style="border-color:rgba(0,240,255,0.4); color:var(--gp-cyan);" onclick="goToProfileTab()">Passaporto &amp; Spie</button><button class="btn-outline-glass" onclick="openProfileModal()">Modifica Profilo</button></div>`;
+      const quickButtonsBar = !curUser
+        ? `
+          <div class="quick-nav-grid">
+            <button class="quick-nav-btn primary" onclick="openPop('loginPop')">🔑 Accedi / Registrati Membro</button>
+            <button class="quick-nav-btn" onclick="scrollToHomeAlbo()">🏆 Albo Uscite &amp; Raduni</button>
+            <button class="quick-nav-btn" onclick="document.querySelector('[data-view=\"eventi\"]').click()">📅 Bacheca &amp; Sondaggi</button>
+            <button class="quick-nav-btn" onclick="document.querySelector('[data-view=\"sponsor\"]').click()">🤝 Partner &amp; Convenzioni</button>
+          </div>
+        `
+        : `
+          <div class="quick-nav-grid">
+            <button class="quick-nav-btn primary" onclick="goToProfileTab()">🪪 Passaporto &amp; Spie</button>
+            <button class="quick-nav-btn" onclick="openProfileModal()">👤 Modifica Profilo</button>
+            <button class="quick-nav-btn" onclick="scrollToHomeAlbo()">🏆 Albo Uscite &amp; Raduni</button>
+            <button class="quick-nav-btn" onclick="document.querySelector('[data-view=\"eventi\"]').click()">📅 Bacheca &amp; Sondaggi</button>
+          </div>
+        `;
 
       heroMount.innerHTML = `
         <div class="hero-2030">
           <span class="hero-kicker num">${cfgApp.heroKicker || "Fuori Giri Bikers · Digital Cockpit 2030"}</span>
           <div class="hero-logo-ring"><div class="hero-logo-inner"><img src="logo-fgb.png" alt="Logo Fuori Giri Bikers" /></div></div>
           <h1 class="hero-welcome">${cfgApp.heroTitlePrefix || "Benvenuto nell'app,"} <span>${displayName}!</span></h1>
-          <p class="hero-sub">${cfgApp.heroSubtitle || "Quartier generale <strong>Fuori Giri Bikers</strong>: votazioni settimanali, presenze in griglia, meteo ora per ora e passaporto pilota."}</p>
+          <p class="hero-sub">${cfgApp.heroSubtitle || "Quartier generale <strong>Fuori Giri Bikers</strong>: raduni ufficiali, votazioni settimanali, presenze in griglia e passaporto pilota."}</p>
           ${cfgApp.ritrovoBase ? `<div style="font-size:0.73rem; color:var(--gp-cyan); font-weight:800; margin-top:6px;">📍 Ritrovo base: ${cfgApp.ritrovoBase}</div>` : ""}
           <div class="func-spie-bar">
             <div class="f-spia ${sLevelCls}" onclick="goToProfileTab()"><div class="f-spia-led"></div>${sLevelLbl}</div>
@@ -1150,9 +1264,34 @@
             <div class="f-spia led-cyan" onclick="goToProfileTab()"><div class="f-spia-led"></div>Team Radio</div>
             <div class="f-spia ${(curUser && curSpy !== "none") ? "led-green" : "led-yellow"}" onclick="document.querySelector('[data-view=\"sponsor\"]').click()"><div class="f-spia-led"></div>${(curUser && curSpy !== "none") ? "Partner OK" : "Vetrina"}</div>
           </div>
-          ${loginReminderCard}
+          ${quickButtonsBar}
         </div>
       `;
+
+      const passati = FGB_DATA.eventiPassati || [];
+      alboMount.innerHTML = !passati.length
+        ? `<p class="item-desc" style="margin:0;">Archivio uscite e raduni in aggiornamento dall'Admin.</p>`
+        : passati.map((p, idx) => {
+            const cover = p.fotoCopertina || (p.galleria && p.galleria[0] && p.galleria[0].url) || "";
+            const nFoto = Array.isArray(p.blocchiContenuto)
+              ? p.blocchiContenuto.filter(b => b.type === "photo" && b.url).length
+              : (Array.isArray(p.galleria) ? p.galleria.length : (cover ? 1 : 0));
+            return `
+              <div class="vote-option-row" style="margin-bottom:10px; cursor:pointer; border-color:rgba(0,240,255,0.28);" onclick="openAlboModal(${idx})">
+                ${cover ? `<img src="${cover}" alt="${escapeHtml(p.titolo)}" style="width:100%; height:155px; object-fit:cover; border-radius:10px; margin-bottom:8px; display:block;" />` : ""}
+                <div class="row-between" style="margin-bottom:3px; gap:6px;">
+                  <strong style="font-size:0.92rem; color:#fff;">${escapeHtml(p.titolo)}</strong>
+                  <div style="display:flex; gap:5px; align-items:center;">
+                    ${nFoto > 0 ? `<span class="pill-tag">📷 ${nFoto}</span>` : ""}
+                    <span class="pill-tag">${escapeHtml(p.data || "Storico")}</span>
+                  </div>
+                </div>
+                <div style="font-size:0.74rem; color:var(--gp-cyan); font-weight:800;">${escapeHtml(p.luogo || "")} ${p.km ? "· " + escapeHtml(p.km) : ""}</div>
+                ${p.descrizione ? `<div style="font-size:0.77rem; color:var(--muted); margin-top:4px;">${escapeHtml(p.descrizione)}</div>` : ""}
+                <div style="font-size:0.72rem; color:var(--gp-cyan); font-weight:900; margin-top:6px;">Apri articolo completo con foto e racconto →</div>
+              </div>
+            `;
+          }).join("");
 
       pollMount.innerHTML = buildSundayPollHtml();
       rsvpMount.innerHTML = buildWeeklyRsvpHtml();
@@ -1162,17 +1301,8 @@
         ? `<p class="item-desc" style="margin:0;">Nessun post di uscita ancora pubblicato: appena lo Staff carica le foto dei raduni compariranno qui in anteprima.</p>`
         : `<div class="gallery-grid">${gal.map(g => {
             const imgSrc = g.fotoUrl || g.url || "";
-            return `<div class="gallery-card">${imgSrc ? `<img src="${imgSrc}" alt="${g.titolo}" onclick="openLightbox('${imgSrc.replace(/'/g, "\\'")}', '${(g.titolo || "").replace(/'/g, "\\'")}', '${(g.didascalia || g.data || "Fuori Giri Bikers").replace(/'/g, "\\'")}')" />` : ""}<div class="gallery-meta"><div style="font-weight:900; font-size:0.86rem; color:#fff;">${g.titolo}</div><div style="font-size:0.72rem; color:var(--gp-cyan); margin-top:2px;">${g.didascalia || g.data || "Fuori Giri Bikers"}</div></div></div>`;
+            return `<div class="gallery-card">${imgSrc ? `<img src="${imgSrc}" alt="${escapeHtml(g.titolo)}" onclick="openLightbox('${imgSrc.replace(/'/g, "\\'")}', '${(g.titolo || "").replace(/'/g, "\\'")}', '${(g.didascalia || g.data || "Fuori Giri Bikers").replace(/'/g, "\\'")}')" />` : ""}<div class="gallery-meta"><div style="font-weight:900; font-size:0.86rem; color:#fff;">${escapeHtml(g.titolo)}</div><div style="font-size:0.72rem; color:var(--gp-cyan); margin-top:2px;">${escapeHtml(g.didascalia || g.data || "Fuori Giri Bikers")}</div></div></div>`;
           }).join("")}</div>`;
-
-      const passati = FGB_DATA.eventiPassati || [];
-      alboMount.innerHTML = !passati.length
-        ? `<p class="item-desc" style="margin:0;">Archivio uscite in aggiornamento.</p>`
-        : passati.map((p, idx) => {
-            const cover = p.fotoCopertina || (p.galleria && p.galleria[0] && p.galleria[0].url) || "";
-            const nFoto = Array.isArray(p.galleria) ? p.galleria.length : (cover ? 1 : 0);
-            return `<div class="vote-option-row" style="margin-bottom:8px; cursor:pointer;" onclick="openAlboModal(${idx})">${cover ? `<img src="${cover}" alt="${p.titolo}" style="width:100%; height:140px; object-fit:cover; border-radius:10px; margin-bottom:8px; display:block;" />` : ""}<div class="row-between" style="margin-bottom:2px;"><strong style="font-size:0.88rem; color:#fff; text-decoration:underline; text-decoration-color:rgba(0,240,255,0.45);">${p.titolo}</strong><div style="display:flex; gap:5px; align-items:center;">${nFoto > 0 ? `<span class="pill-tag">📷 ${nFoto}</span>` : ""}<span class="pill-tag">${p.data || "Storico"}</span></div></div><div style="font-size:0.73rem; color:var(--gp-cyan);">${p.luogo || ""} ${p.km ? "· " + p.km : ""}</div>${p.descrizione ? `<div style="font-size:0.76rem; color:var(--muted); margin-top:3px;">${p.descrizione}</div>` : ""}<div style="font-size:0.7rem; color:var(--gp-cyan); font-weight:800; margin-top:5px;">Tocca per aprire galleria e racconto →</div></div>`;
-          }).join("");
     }
 
     function renderGlobalPhotoAlert() {
