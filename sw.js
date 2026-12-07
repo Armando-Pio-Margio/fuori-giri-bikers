@@ -1,4 +1,4 @@
-const CACHE_NAME = "fgb-cockpit-v3-20261207";
+const CACHE_NAME = "fgb-cockpit-v3-2-20261208";
 const ASSETS = [
   "./",
   "./index.html",
