@@ -476,6 +476,17 @@
 
     // Controllo versione remoto da Firestore: forza ricaricamento bypassando la cache su iOS/Android
     function checkRemoteBuildForceReload(remoteAppConfig) {
+      if (remoteAppConfig.forceReloadOnSync && remoteAppConfig.lastSyncStamp) {
+  const seenStamp = sessionStorage.getItem("fgb_last_sync_stamp");
+  if (seenStamp && String(seenStamp) !== String(remoteAppConfig.lastSyncStamp)) {
+    sessionStorage.setItem("fgb_last_sync_stamp", String(remoteAppConfig.lastSyncStamp));
+    const url = new URL(window.location.href);
+    url.searchParams.set("v", String(remoteAppConfig.lastSyncStamp));
+    window.location.replace(url.toString());
+    return;
+  }
+  sessionStorage.setItem("fgb_last_sync_stamp", String(remoteAppConfig.lastSyncStamp));
+}
       if (!remoteAppConfig || !remoteAppConfig.minAppVersion) return;
       const remoteVer = String(remoteAppConfig.minAppVersion).trim();
       if (remoteVer && remoteVer !== APP_BUILD_INFO.version) {
