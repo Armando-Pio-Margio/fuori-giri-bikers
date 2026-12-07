@@ -54,6 +54,26 @@
       border-color: var(--gp-cyan);
       background: linear-gradient(135deg, rgba(0, 240, 255, 0.12), rgba(10, 15, 24, 0.95));
     }
+    .fgb-app-footer {
+      margin-top: 18px;
+      margin-bottom: 130px;
+      padding: 14px 12px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(7, 11, 19, 0.88);
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .fgb-app-footer strong {
+      color: #fff;
+    }
+    .fgb-app-footer .ver-line {
+      color: var(--gp-cyan);
+      font-weight: 800;
+      margin-top: 3px;
+    }
   </style>
 </head>
 <body class="map-sport">
@@ -246,6 +266,13 @@
       </div>
     </section>
 
+    <!-- FOOTER CREDITI & VERSIONE APP -->
+    <footer class="fgb-app-footer">
+      <div>App creata e sviluppata da <strong>Armando Pio Margio</strong> · Founder <strong>Fuori Giri Bikers</strong></div>
+      <div class="ver-line num" id="appBuildFooter">F.G.B. Digital Cockpit · v2.4 · Aggiornato il 07/12/2026</div>
+      <button type="button" class="btn-outline-glass" style="margin-top:8px; padding:5px 12px; font-size:0.68rem;" onclick="forceAppRefresh()">↻ Forza Aggiornamento Dati</button>
+    </footer>
+
   </main>
 
   <!-- POP-UP ACCESSO: MEMBRO & OSPITE -->
@@ -420,6 +447,24 @@
   <script src="hud-fx.js"></script>
 
   <script>
+    const APP_BUILD_INFO = {
+      version: "v2.4",
+      updatedAt: "07/12/2026"
+    };
+
+    (function checkAppBuildVersion() {
+      const prevVer = localStorage.getItem("fgb_app_build_ver");
+      if (prevVer !== APP_BUILD_INFO.version) {
+        localStorage.removeItem("fgb_admin_state_v1");
+        localStorage.setItem("fgb_app_build_ver", APP_BUILD_INFO.version);
+      }
+    })();
+
+    function forceAppRefresh() {
+      localStorage.removeItem("fgb_admin_state_v1");
+      location.reload();
+    }
+
     let curUserKey = null;
     let curUser = null;
     let curSpy = "none";
@@ -2165,6 +2210,11 @@
       if (Array.isArray(data.chatRadio)) {
         cloudChatList = data.chatRadio;
         localStorage.setItem("fgb_team_radio", JSON.stringify(data.chatRadio));
+      }
+      const footerEl = document.getElementById("appBuildFooter");
+      if (footerEl) {
+        const syncTime = data.updatedAt ? new Date(data.updatedAt).toLocaleString("it-IT") : APP_BUILD_INFO.updatedAt;
+        footerEl.textContent = `F.G.B. Digital Cockpit · ${APP_BUILD_INFO.version} · Build ${APP_BUILD_INFO.updatedAt} · Cloud Sync: ${syncTime}`;
       }
       renderApp();
     }
