@@ -1,8 +1,839 @@
-<script>
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>F.G.B. — Fuori Giri Bikers · Digital Cockpit</title>
+
+  <link rel="manifest" href="manifest.json?v=4" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Fuori Giri Bikers" />
+  <link rel="apple-touch-icon" href="logo-fgb.png?v=4" />
+  <meta name="theme-color" content="#030509" />
+
+  <link rel="stylesheet" href="style.css?v=4" />
+
+  <style>
+    .hero-2030 {
+      position: relative;
+      border-radius: 22px;
+      padding: 18px 16px 16px;
+      margin-bottom: 14px;
+      background:
+        radial-gradient(circle at 50% 8%, rgba(0, 240, 255, 0.16), transparent 56%),
+        radial-gradient(circle at 86% 86%, rgba(255, 106, 0, 0.14), transparent 54%),
+        linear-gradient(165deg, rgba(13, 18, 30, 0.96), rgba(6, 9, 16, 0.98));
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      text-align: center;
+      overflow: hidden;
+    }
+    .hero-kicker {
+      display: inline-block;
+      font-size: 0.64rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gp-cyan);
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(0, 240, 255, 0.08);
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      margin-bottom: 10px;
+    }
+    .hero-logo-ring {
+      width: 104px;
+      height: 104px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      padding: 4px;
+      background: conic-gradient(from 140deg, var(--gp-cyan), rgba(255, 255, 255, 0.72), var(--gp-orange), var(--gp-cyan));
+      box-shadow: 0 0 26px rgba(0, 240, 255, 0.28), 0 0 36px rgba(255, 106, 0, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hero-logo-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #060911;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .hero-logo-inner img {
+      width: 84%;
+      height: 84%;
+      object-fit: contain;
+      display: block;
+    }
+    .hero-welcome {
+      margin: 0;
+      font-size: 1.32rem;
+      font-weight: 900;
+      letter-spacing: 0.01em;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+    .hero-welcome span {
+      background: linear-gradient(90deg, #ffffff 0%, var(--gp-cyan) 55%, var(--gp-orange) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+      margin: 6px auto 0;
+      max-width: 440px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .func-spie-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .f-spia {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 7px 4px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.62rem;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+    }
+    .f-spia-led {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #485266;
+    }
+    .f-spia.led-green { border-color: rgba(0, 230, 118, 0.45); color: #b9ffdc; }
+    .f-spia.led-green .f-spia-led { background: #00e676; box-shadow: 0 0 10px #00e676; }
+    .f-spia.led-yellow { border-color: rgba(255, 208, 0, 0.45); color: #fff0a8; }
+    .f-spia.led-yellow .f-spia-led { background: #ffd000; box-shadow: 0 0 10px #ffd000; }
+    .f-spia.led-cyan { border-color: rgba(0, 240, 255, 0.45); color: #c7fbff; }
+    .f-spia.led-cyan .f-spia-led { background: #00f0ff; box-shadow: 0 0 10px #00f0ff; }
+    .f-spia.led-red { border-color: rgba(255, 59, 48, 0.45); color: #ffc2be; }
+    .f-spia.led-red .f-spia-led { background: #ff3b30; box-shadow: 0 0 10px #ff3b30; }
+
+    .quick-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .quick-nav-btn {
+      padding: 10px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      background: rgba(255, 255, 255, 0.04);
+      color: #fff;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+    .quick-nav-btn.primary {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(255, 106, 0, 0.2));
+      border-color: var(--gp-cyan);
+    }
+
+    .zone-tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 520px) {
+      .zone-tabs-bar {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+    .zone-tab-btn {
+      padding: 7px 4px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      font-size: 0.66rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+    .zone-tab-btn.active {
+      background: rgba(0, 240, 255, 0.16);
+      border-color: var(--gp-cyan);
+      color: #fff;
+    }
+    .hourly-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+      margin-bottom: 10px;
+    }
+    .hour-chip {
+      padding: 8px 6px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      text-align: center;
+    }
+
+    .members-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 640px) {
+      .members-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    .member-card {
+      border-radius: 18px;
+      padding: 13px;
+      background: linear-gradient(165deg, rgba(16, 22, 36, 0.95), rgba(8, 12, 20, 0.98));
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .member-jersey-img {
+      width: 100%;
+      height: 190px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid rgba(0, 240, 255, 0.24);
+      background: rgba(0, 0, 0, 0.35);
+      cursor: zoom-in;
+    }
+    .member-jersey-placeholder {
+      width: 100%;
+      height: 135px;
+      border-radius: 12px;
+      border: 1px dashed rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.02);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .member-name-line { font-size: 1rem; font-weight: 900; color: #fff; }
+    .member-meta-line { font-size: 0.78rem; color: var(--gp-cyan); font-weight: 700; }
+    .spec-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+    .spec-pill {
+      font-size: 0.67rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(0, 240, 255, 0.08);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      color: #d8fbff;
+    }
+    .member-bio-line { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 600px) {
+      .gallery-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    .gallery-card {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(10, 15, 25, 0.92);
+    }
+    .gallery-card img {
+      width: 100%;
+      height: 185px;
+      object-fit: cover;
+      display: block;
+      cursor: zoom-in;
+    }
+    .gallery-meta { padding: 10px 12px; }
+
+    .partner-hero-img {
+      width: 100%;
+      height: 165px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: block;
+      cursor: zoom-in;
+    }
+    .partner-title-row { display: flex; align-items: center; gap: 8px; }
+    .partner-logo-sm {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #090d16;
+      flex-shrink: 0;
+    }
+    .partner-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    .attach-box {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(0, 240, 255, 0.05);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+    }
+
+    .rule-card {
+      border-radius: 16px;
+      padding: 13px 14px;
+      background: rgba(12, 17, 29, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      margin-bottom: 10px;
+    }
+    .rule-title { font-size: 0.9rem; font-weight: 900; color: var(--gp-cyan); margin-bottom: 6px; }
+    .rule-line { font-size: 0.8rem; color: var(--text); line-height: 1.45; margin-bottom: 5px; }
+
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin: 8px 0 10px;
+    }
+    .cd-box {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 10px;
+      padding: 6px 4px;
+      text-align: center;
+    }
+    .cd-num { font-size: 1rem; font-weight: 900; color: #fff; display: block; }
+    .cd-lbl { font-size: 0.6rem; color: var(--muted); text-transform: uppercase; }
+
+    .vote-option-row {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.03);
+      margin-bottom: 8px;
+    }
+    .vote-bar-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin: 6px 0 8px;
+    }
+    .vote-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gp-cyan), var(--gp-orange));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .grid-rsvp-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .chat-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 250px;
+      overflow-y: auto;
+      padding: 10px;
+      border-radius: 14px;
+      background: rgba(4, 7, 13, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 10px;
+    }
+    .msg-bubble {
+      padding: 8px 11px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      line-height: 1.4;
+      max-width: 88%;
+    }
+    .msg-user {
+      align-self: flex-end;
+      background: rgba(0, 240, 255, 0.16);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      color: #fff;
+    }
+    .msg-staff {
+      align-self: flex-start;
+      background: rgba(255, 106, 0, 0.16);
+      border: 1px solid rgba(255, 106, 0, 0.35);
+      color: #fff;
+    }
+    .msg-meta { font-size: 0.64rem; color: var(--muted); margin-bottom: 2px; font-weight: 700; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 4, 9, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 9999;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 470px;
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 20px;
+      padding: 16px;
+      background: linear-gradient(170deg, rgba(16, 22, 36, 0.98), rgba(7, 10, 18, 0.99));
+      border: 1px solid rgba(0, 240, 255, 0.32);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+    }
+    .field-lbl {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: var(--gp-cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+    .auth-switch-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .auth-tab-btn {
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .auth-tab-btn.active {
+      background: rgba(0, 240, 255, 0.16);
+      border-color: var(--gp-cyan);
+      color: #fff;
+    }
+
+    .lightbox-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 4, 8, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 16px;
+      z-index: 10000;
+    }
+    .lightbox-backdrop.open { display: flex; }
+    .lightbox-backdrop img {
+      max-width: 100%;
+      max-height: 76vh;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .lightbox-cap {
+      margin-top: 10px;
+      text-align: center;
+      color: #fff;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .albo-story-block-text {
+      font-size: 0.84rem;
+      color: var(--text);
+      line-height: 1.55;
+      margin: 10px 0;
+      white-space: pre-line;
+    }
+    .albo-story-block-photo {
+      margin: 12px 0;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 240, 255, 0.24);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .albo-story-block-photo img {
+      width: 100%;
+      max-height: 260px;
+      object-fit: cover;
+      display: block;
+      cursor: zoom-in;
+    }
+    .albo-story-block-cap {
+      padding: 8px 10px;
+      font-size: 0.75rem;
+      color: var(--gp-cyan);
+      font-weight: 700;
+    }
+
+    .fgb-app-footer {
+      margin-top: 24px;
+      padding: 14px 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(8, 12, 20, 0.88);
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .fgb-app-footer strong { color: #fff; }
+    .fgb-app-footer .build-tag {
+      color: var(--gp-cyan);
+      font-weight: 800;
+      margin-top: 3px;
+    }
+    .cmd-banner-card {
+      border-color: rgba(0, 240, 255, 0.45);
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.11), rgba(10, 15, 26, 0.96));
+    }
+  </style>
+</head>
+<body class="map-sport">
+
+  <div class="cockpit-bg-layer" aria-hidden="true"></div>
+  <canvas id="fxCanvas"></canvas>
+
+  <header class="top-nav">
+    <div class="brand-box">
+      <div class="fgb-logo-slot">
+        <img src="logo-fgb.png" alt="Logo Fuori Giri Bikers" class="fgb-brand-img" onerror="this.style.display='none';" />
+      </div>
+      <div>
+        <div class="brand-title">Fuori Giri Bikers</div>
+        <span class="brand-sub num">COCKPIT // v4</span>
+      </div>
+    </div>
+
+    <div class="top-btns">
+      <a id="topIg" class="pill-social" href="https://www.instagram.com/fuori.giri.bikers/" target="_blank" rel="noopener">Instagram</a>
+      <button class="pill-access" id="topLoginBtn" onclick="openPop('loginPop')">Accedi</button>
+      <button class="pill-access" id="outBtn" style="display:none;" onclick="doLogout()">Esci</button>
+    </div>
+  </header>
+
+  <main class="app-wrap">
+    <div id="pitBoardMount"></div>
+    <div id="adminCommandsMount"></div>
+    <div id="homeInstallBannerMount"></div>
+    <div id="globalPhotoAlertMount"></div>
+
+    <section id="home" class="view active">
+      <div id="homeHeroMount"></div>
+
+      <div class="race-card" id="homeAlboCard" style="border-color: rgba(0, 240, 255, 0.34);">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title" style="color:var(--gp-cyan);">Albo Uscite &amp; Raduni Passati</div>
+          <span class="pill-tag">Notizie &amp; Foto</span>
+        </div>
+        <p class="item-desc">Clicca su un evento passato o raduno per aprire la notizia completa con racconto e foto.</p>
+        <div id="alboOroMount"></div>
+      </div>
+
+      <div class="race-card">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Gallery Momenti</div>
+          <span class="pill-tag">Scatti F.G.B.</span>
+        </div>
+        <div id="homeGalleryMount"></div>
+      </div>
+    </section>
+
+    <section id="regolamento" class="view">
+      <div class="section-head">
+        <h2>Regolamento</h2>
+        <span class="pill-tag">Codice F.G.B.</span>
+      </div>
+      <div id="regolamentoMount"></div>
+    </section>
+
+    <section id="cruscotto" class="view">
+      <div class="section-head">
+        <h2>Cruscotto &amp; Spie</h2>
+        <span class="pill-tag">Passaporto</span>
+      </div>
+
+      <div id="cockpitMount"></div>
+      <div id="profileEditorMount" style="margin-top:12px;"></div>
+      <div id="preRideCheckMount"></div>
+
+      <div class="race-card" style="margin-top:12px;">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Team Radio · Chat con lo Staff</div>
+          <span class="pill-tag">Live</span>
+        </div>
+        <input id="chatNome" class="modern-input" type="text" placeholder="Il tuo nome o soprannome" />
+        <div class="chat-box" id="chatLog"></div>
+        <div style="display:flex; gap:8px;">
+          <input id="chatMsg" class="modern-input" style="margin-bottom:0;" type="text" placeholder="Scrivi un messaggio allo Staff..." onkeydown="if(event.key==='Enter') sendChatMsg()" />
+          <button class="btn-plasma" style="padding:10px 14px;" onclick="sendChatMsg()">Invia</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="sponsor" class="view">
+      <div class="section-head">
+        <h2>Partner &amp; Vantaggi</h2>
+        <span class="pill-tag">Convenzioni</span>
+      </div>
+      <div id="levelsGuideMount"></div>
+      <div id="sponsorMount"></div>
+    </section>
+
+    <section id="membri" class="view">
+      <div class="section-head">
+        <h2>Line-Up Membri</h2>
+        <span class="pill-tag">Gruppo F.G.B.</span>
+      </div>
+      <div id="membriMount"></div>
+    </section>
+
+    <section id="eventi" class="view">
+      <div class="section-head">
+        <h2>Eventi, Sondaggi &amp; Meteo</h2>
+        <span class="pill-tag">Settimana</span>
+      </div>
+
+      <div id="bachecaPollMount"></div>
+      <div id="bachecaRsvpMount"></div>
+      <div id="featuredEventMount"></div>
+      <div id="eventiMount"></div>
+
+      <div class="race-card" style="margin-top:12px; border-color: rgba(0, 240, 255, 0.34);">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title" style="color:var(--gp-cyan);">Meteo Ora per Ora · Zone &amp; Meta</div>
+          <span class="pill-tag num" id="weatherZoneBadge">Aversa</span>
+        </div>
+        <div class="zone-tabs-bar">
+          <button type="button" class="zone-tab-btn active" id="zBtn-aversa" onclick="selectWeatherZone('aversa')">Aversa</button>
+          <button type="button" class="zone-tab-btn" id="zBtn-lago" onclick="selectWeatherZone('lago')">Lago Patria</button>
+          <button type="button" class="zone-tab-btn" id="zBtn-licola" onclick="selectWeatherZone('licola')">Licola</button>
+          <button type="button" class="zone-tab-btn" id="zBtn-faito" onclick="selectWeatherZone('faito')">Faito / Costiera</button>
+          <button type="button" class="zone-tab-btn" id="zBtn-meta" onclick="selectWeatherZone('meta')">Meta Dom</button>
+        </div>
+        <div id="hourlyWeatherMount"></div>
+        <div id="zoneExternalLinksMount" class="grid-2" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="race-card" style="margin-top:12px;">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Proponi una Meta ai Membri</div>
+          <span class="pill-tag">Idee Giro</span>
+        </div>
+        <input id="propTitolo" class="modern-input" type="text" placeholder="Meta proposta (es. giro del Matese / Costiera)" />
+        <div class="grid-2" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <input id="propData" class="modern-input" type="text" placeholder="Giorno / Orario indicativo" />
+          <input id="propLuogo" class="modern-input" type="text" placeholder="Puntello di partenza" />
+        </div>
+        <button class="btn-outline-glass" style="width:100%;" onclick="addRiderProposal()">Invia Proposta Giro</button>
+        <div id="proposteListMount" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <footer class="fgb-app-footer" id="appFooterBox">
+      <div><strong>Fuori Giri Bikers</strong> · Sviluppato da <strong>Armando Pio Margio</strong> · <strong>F.G.B. Digital Cockpit</strong></div>
+      <div class="build-tag num" id="appBuildFooter">Build v4 · Aggiornato al 07/12/2026</div>
+    </footer>
+  </main>
+
+  <nav class="tach-dock" aria-label="Navigazione contagiri a 6 marce">
+    <div class="tach-halo" id="tachHalo"></div>
+    <div class="tach-gauge">
+      <svg class="tach-svg" viewBox="0 0 360 196">
+        <defs>
+          <linearGradient id="fgbArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#00f0ff" />
+            <stop offset="55%" stop-color="#ff9900" />
+            <stop offset="100%" stop-color="#ff1e1e" />
+          </linearGradient>
+        </defs>
+        <path class="tach-track" d="M 36 168 A 144 144 0 0 1 324 168" />
+        <path class="tach-active-arc" id="tachActiveArc" d="M 36 168 A 144 144 0 0 1 324 168" stroke="url(#fgbArcGrad)" stroke-dasharray="452" stroke-dashoffset="377" />
+        <g id="tachTicks"></g>
+      </svg>
+
+      <div class="tach-slices" id="tachSlices">
+        <button type="button" class="slice-seg is-active" data-gear="1" data-view="home" onclick="goToGear('home')"><span class="slice-label">1 · Home</span></button>
+        <button type="button" class="slice-seg" data-gear="2" data-view="regolamento" onclick="goToGear('regolamento')"><span class="slice-label">2 · Regole</span></button>
+        <button type="button" class="slice-seg" data-gear="3" data-view="cruscotto" onclick="goToGear('cruscotto')"><span class="slice-label">3 · Spie</span></button>
+        <button type="button" class="slice-seg" data-gear="4" data-view="sponsor" onclick="goToGear('sponsor')"><span class="slice-label">4 · Partner</span></button>
+        <button type="button" class="slice-seg" data-gear="5" data-view="membri" onclick="goToGear('membri')"><span class="slice-label">5 · Membri</span></button>
+        <button type="button" class="slice-seg" data-gear="6" data-view="eventi" onclick="goToGear('eventi')"><span class="slice-label">6 · Eventi</span></button>
+      </div>
+
+      <div class="tach-needle-pivot" id="tachNeedlePivot"><div class="tach-needle-rod"></div></div>
+
+      <div class="tach-hub">
+        <div class="hub-ring">
+          <div class="hub-core">
+            <img src="logo-fgb.png" alt="F.G.B." class="hub-logo" onerror="this.style.display='none';" />
+            <span class="hub-gear-num num" id="hubGearNum">1</span>
+            <span class="hub-gear-name" id="hubGearName">HOME</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tach-readout num">
+        <div class="shift-lights" id="shiftLights">
+          <span class="s-led"></span><span class="s-led"></span><span class="s-led"></span><span class="s-led"></span><span class="s-led"></span>
+        </div>
+        <div class="rpm-line"><span id="rpmVal">1400</span><span>RPM</span></div>
+        <div class="map-switch">
+          <button type="button" class="map-pill active" id="mapSport" onclick="setEngineMap('sport')">SPORT</button>
+          <button type="button" class="map-pill" id="mapTrack" onclick="setEngineMap('track')">TRACK</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="modal-backdrop" id="loginPop">
+    <div class="modal-card">
+      <div class="row-between" style="margin-bottom:10px;">
+        <div class="item-title" style="color:var(--gp-cyan);">Passaporto Rider · Accesso</div>
+        <button class="pill-access" onclick="closePop('loginPop')">Chiudi</button>
+      </div>
+      <div class="auth-switch-row">
+        <button type="button" class="auth-tab-btn active" id="tabLoginBtn" onclick="switchAuthTab('login')">Accedi</button>
+        <button type="button" class="auth-tab-btn" id="tabRegBtn" onclick="switchAuthTab('register')">Richiedi Account</button>
+      </div>
+
+      <div id="loginFormBox">
+        <label class="field-lbl">Username Membro</label>
+        <input id="inUser" class="modern-input" type="text" placeholder="es. armando.margio" />
+        <label class="field-lbl">Password</label>
+        <input id="inPass" class="modern-input" type="password" placeholder="La tua password" onkeydown="if(event.key==='Enter') doLogin()" />
+        <button class="btn-plasma" style="width:100%;" onclick="doLogin()">Entra nel Cruscotto</button>
+      </div>
+
+      <div id="registerFormBox" style="display:none;">
+        <label class="field-lbl">Nome e Cognome</label>
+        <input id="regNome" class="modern-input" type="text" placeholder="Es. Marco Rossi" />
+        <label class="field-lbl">Username Desiderato</label>
+        <input id="regUser" class="modern-input" type="text" placeholder="Es. marco.rossi" />
+        <label class="field-lbl">Scegli una Password</label>
+        <input id="regPass" class="modern-input" type="password" placeholder="Crea la tua password" />
+        <button class="btn-plasma" style="width:100%;" onclick="submitMemberRegistration()">Invia Richiesta all'Admin</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="profileEditorPop">
+    <div class="modal-card">
+      <div class="row-between" style="margin-bottom:10px;">
+        <div class="item-title" style="color:var(--gp-cyan);">Modifica Profilo, Password &amp; Foto Maglia</div>
+        <button class="pill-access" onclick="closePop('profileEditorPop')">Chiudi</button>
+      </div>
+      <label class="field-lbl">Nome e Cognome</label>
+      <input id="profNome" class="modern-input" type="text" />
+      <label class="field-lbl">Soprannome</label>
+      <input id="profNick" class="modern-input" type="text" />
+      <label class="field-lbl">Password Account</label>
+      <input id="profPassword" class="modern-input" type="text" placeholder="Nuova password" />
+      <label class="field-lbl">Moto Attuale</label>
+      <input id="profMoto" class="modern-input" type="text" />
+      <label class="field-lbl">Anno / Scarico / Gomme / Modifiche</label>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <input id="profMotoAnno" class="modern-input" type="text" placeholder="Anno (es. 2013)" />
+        <input id="profMotoScarico" class="modern-input" type="text" placeholder="Scarico" />
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <input id="profMotoGomme" class="modern-input" type="text" placeholder="Gomme" />
+        <input id="profMotoMod" class="modern-input" type="text" placeholder="Altre mod" />
+      </div>
+      <label class="field-lbl">Città / Nota</label>
+      <input id="profBio" class="modern-input" type="text" />
+      <label class="field-lbl">Foto con la Maglia F.G.B.</label>
+      <input id="profFotoFile" class="modern-input" type="file" accept="image/*" onchange="handleProfilePhotoFile(this)" />
+      <input id="profFotoUrl" class="modern-input" type="text" placeholder="Oppure incolla URL foto" />
+      <button class="btn-plasma" style="width:100%;" onclick="saveRiderProfile()">Salva Profilo</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="alboStoryPop">
+    <div class="modal-card" style="max-width:540px;">
+      <div class="row-between" style="margin-bottom:8px;">
+        <span class="pill-tag" id="alboModalBadge">Albo d'Oro · Evento Passato</span>
+        <button class="pill-access" onclick="closePop('alboStoryPop')">Chiudi</button>
+      </div>
+      <h3 id="alboModalTitle" style="margin:0 0 4px; font-size:1.12rem; font-weight:900; color:#fff;"></h3>
+      <div id="alboModalMeta" style="font-size:0.75rem; color:var(--gp-cyan); font-weight:800; margin-bottom:10px;"></div>
+      <div id="alboModalBody"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="scontrinoPop">
+    <div class="modal-card">
+      <div class="row-between" style="margin-bottom:10px;">
+        <div class="item-title" style="color:var(--gp-cyan);">Invia Scontrino Partner</div>
+        <button class="pill-access" onclick="closePop('scontrinoPop')">Chiudi</button>
+      </div>
+      <label class="field-lbl">Partner Convenzionato</label>
+      <select id="selPartner" class="modern-input"></select>
+      <label class="field-lbl">Importo (€)</label>
+      <input id="inEuro" class="modern-input" type="number" value="50" />
+      <a id="waGo" href="#" target="_blank" rel="noopener" class="btn-plasma" style="display:block; text-align:center; text-decoration:none;">Invia su WhatsApp</a>
+    </div>
+  </div>
+
+  <div class="lightbox-backdrop" id="fgbLightbox" onclick="closeLightbox()">
+    <img id="lbImg" src="" alt="" onclick="event.stopPropagation()" />
+    <div class="lightbox-cap" id="lbCap"></div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script src="firebase-config.js?v=4"></script>
+  <script src="dati.js?v=4"></script>
+  <script src="firebase-sync.js?v=4"></script>
+  <script src="hud-fx.js?v=4"></script>
+
+  <script>
     const APP_BUILD_INFO = {
       version: "v4",
-      updatedAt: "07/12/2026",
-      forceReloadStamp: 0
+      updatedAt: "07/12/2026"
     };
 
     const INITIAL_DATA_SNAPSHOT = (typeof FGB_DATA !== "undefined")
@@ -933,3 +1764,5 @@
       }).catch(() => {});
     }
   </script>
+</body>
+</html>
