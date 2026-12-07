@@ -1,251 +1,121 @@
-// dati.js — Base dati Fuori Giri Bikers (F.G.B.) Cockpit 2030
-const FGB_DATA = {
-  whatsappNumero: "393330000000", // Sostituisci con il tuo numero WhatsApp (con 39 davanti)
+window.FGB_DATA = {
+  dataVersion: 4,
   instagramUrl: "https://www.instagram.com/fuori.giri.bikers/",
-  motto: "Fuori Giri Bikers · Passione, Strada e Rispetto",
 
   appConfig: {
-    heroKicker: "Fuori Giri Bikers · Digital Cockpit 2030",
+    heroKicker: "Fuori Giri Bikers · Digital Cockpit",
     heroTitlePrefix: "Benvenuto nell'app,",
-    heroSubtitle: "Quartier generale Fuori Giri Bikers: votazioni settimanali, presenze in griglia, meteo ora per ora e passaporto pilota.",
+    heroSubtitle: "Passaporto digitale, uscite del weekend, sondaggi, partner e info del gruppo sempre a portata di mano.",
     ritrovoBase: "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
-    sezioniVisibili: {
-      home: true,
-      regolamento: true,
-      sponsor: true,
-      eventi: true,
-      membri: true,
-      cruscotto: true
-    }
+    minAppVersion: "v4",
+    forceReloadStamp: 0
   },
 
   pitBoard: {
     attivo: false,
-    tipo: "info", // "info" | "warn" | "alert"
-    titolo: "PIT BOARD F.G.B.",
-    messaggio: "Controlla meteo e puntello prima di partire!"
+    tipo: "info",
+    titolo: "PIT BOARD",
+    messaggio: ""
   },
 
-  // Raccolta mete domenicali: attive/disattivabili nel sondaggio settimanale (reset martedì, auto-uscita venerdì)
+  comandiApp: [],
+
   meteDomenicaDefault: [
-    {
-      id: "meta_matese",
-      nome: "Monte Matese",
-      attivaSondaggio: true,
-      ritrovo: "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
-      dettagli: "Percorso montano e curve panoramiche sul massiccio del Matese.",
-      lat: 41.448,
-      lon: 14.387,
-      meteo3b: "https://www.3bmeteo.com/meteo/monte+matese",
-      ilmeteo: "https://www.ilmeteo.it/meteo/Monte+Matese"
-    },
-    {
-      id: "meta_terminio",
-      nome: "Monte Terminio",
-      attivaSondaggio: true,
-      ritrovo: "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
-      dettagli: "Salita verso il Terminio tra tornanti e aria d'alta quota.",
-      lat: 40.848,
-      lon: 14.946,
-      meteo3b: "https://www.3bmeteo.com/meteo/monte+terminio",
-      ilmeteo: "https://www.ilmeteo.it/meteo/Monte+Terminio"
-    },
-    {
-      id: "meta_sentinella",
-      nome: "Passo della Sentinella",
-      attivaSondaggio: true,
-      ritrovo: "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
-      dettagli: "Passo appenninico ideale per guida scorrevole e sosta in quota.",
-      lat: 41.298,
-      lon: 14.872,
-      meteo3b: "https://www.3bmeteo.com/meteo/campania",
-      ilmeteo: "https://www.ilmeteo.it/meteo/Campania"
-    },
-    {
-      id: "meta_bocca_selva",
-      nome: "Bocca della Selva",
-      attivaSondaggio: true,
-      ritrovo: "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
-      dettagli: "Classico valico campano con tratti boscosi e curve divertenti.",
-      lat: 41.396,
-      lon: 14.518,
-      meteo3b: "https://www.3bmeteo.com/meteo/bocca+della+selva",
-      ilmeteo: "https://www.ilmeteo.it/meteo/Bocca+della+Selva"
-    },
     {
       id: "meta_faito",
       nome: "Monte Faito",
+      ritrovo: "Carrefour 24h di Aversa · Ore 08:30",
+      dettagli: "Salita panoramica verso Castellammare / Vico Equense con sosta caffè.",
       attivaSondaggio: true,
-      ritrovo: "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
-      dettagli: "Tornanti tecnici affacciati sul Golfo di Napoli e Castellammare.",
-      lat: 40.668,
-      lon: 14.478,
-      meteo3b: "https://www.3bmeteo.com/meteo/monte+faito",
-      ilmeteo: "https://www.ilmeteo.it/meteo/Monte+Faito"
+      meteo: {
+        nome: "Monte Faito",
+        lat: 40.663,
+        lon: 14.486,
+        meteo3b: "https://www.3bmeteo.com/meteo/monte+faito",
+        ilmeteo: "https://www.ilmeteo.it/meteo/Monte+Faito"
+      }
+    },
+    {
+      id: "meta_matese",
+      nome: "Lago del Matese",
+      ritrovo: "McDonald's di Carinaro · Ore 08:15",
+      dettagli: "Giro in quota tra curve e aria fresca con sosta pranzo al lago.",
+      attivaSondaggio: true,
+      meteo: {
+        nome: "San Massimo / Matese",
+        lat: 41.495,
+        lon: 14.395,
+        meteo3b: "https://www.3bmeteo.com/meteo/lago+del+matese",
+        ilmeteo: "https://www.ilmeteo.it/meteo/San+Massimo"
+      }
     },
     {
       id: "meta_costiera",
-      nome: "Costiera Amalfitana",
+      nome: "Costiera / Monte di Procida",
+      ritrovo: "McDonald's di Carinaro · Ore 09:00",
+      dettagli: "Percorso costiero e belvedere con rientro comodo.",
       attivaSondaggio: true,
-      ritrovo: "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
-      dettagli: "Strada costiera scenografica a picco sul mare.",
-      lat: 40.633,
-      lon: 14.602,
-      meteo3b: "https://www.3bmeteo.com/meteo/costiera+amalfitana",
-      ilmeteo: "https://www.ilmeteo.it/meteo/Costiera+Amalfitana"
-    },
-    {
-      id: "meta_anicre_chill",
-      nome: "Anicrè Chill (Lago Patria)",
-      attivaSondaggio: true,
-      ritrovo: "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
-      dettagli: "Bar sul Lago Patria dedicato al relax e al chill del gruppo, rispetto ai passi.",
-      lat: 40.918,
-      lon: 14.018,
-      meteo3b: "https://www.3bmeteo.com/meteo/lago+patria",
-      ilmeteo: "https://www.ilmeteo.it/meteo/Lago+Patria"
-    },
-    {
-      id: "meta_montesarchio",
-      nome: "Castello di Montesarchio",
-      attivaSondaggio: true,
-      ritrovo: "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
-      dettagli: "Uscita nella Valle Caudina con vista sul Castello di Montesarchio.",
-      lat: 41.064,
-      lon: 14.636,
-      meteo3b: "https://www.3bmeteo.com/meteo/montesarchio",
-      ilmeteo: "https://www.ilmeteo.it/meteo/Montesarchio"
+      meteo: {
+        nome: "Monte di Procida",
+        lat: 40.799,
+        lon: 14.045,
+        meteo3b: "https://www.3bmeteo.com/meteo/monte+di+procida",
+        ilmeteo: "https://www.ilmeteo.it/meteo/Monte+di+Procida"
+      }
     }
   ],
 
-  // Configurazione editabile degli appuntamenti fissi Venerdì BKLF e Sabato
   eventiSettimanaliConfig: {
+    settimana: "Settimana Corrente",
+    aperturaMartedi: "18:00",
     venerdi: {
       attivo: true,
       titolo: "Venerdì BKLF",
       giornoLabel: "Ogni Venerdì",
-      orario: "Serale · Puntello BKLF",
-      luogo: "BKLF Academy",
-      dettagli: "Ritrovo serale del venerdì per chiacchiere, moto e gruppo.",
-      resetMode: "tuesday_weekly",
-      resetEveryDays: 7
+      orario: "Serale · BKLF Academy",
+      luogo: "Lago Patria",
+      dettagli: "Ritrovo serale fisso del venerdì per chiacchiere, moto e aggiornamenti."
     },
     sabato: {
       attivo: true,
-      titolo: "Uscita / Ritrovo del Sabato",
+      titolo: "Sabato F.G.B.",
       giornoLabel: "Ogni Sabato",
       orario: "Pomeriggio / Serale",
-      luogo: "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
-      dettagli: "Appuntamento del sabato: conferma se ci sei o no.",
-      resetMode: "tuesday_weekly",
-      resetEveryDays: 7
-    },
-    domenicaDefaultOra: "Ore 09:00 · Puntello Domenica"
+      luogo: "Carinaro / Aversa",
+      dettagli: "Giro o ritrovo del sabato in base al meteo e al gruppo."
+    }
   },
 
-  regolamento: [
-    {
-      titolo: "1. Spirito del Gruppo e Rispetto",
-      punti: [
-        "Fuori Giri Bikers nasce per condividere uscite, passioni e momenti veri tra motociclisti.",
-        "Il rispetto reciproco, verso gli altri rider e verso i partner convenzionati è obbligatorio.",
-        "Niente polemiche inutili nei gruppi: le comunicazioni ufficiali passano dalla Bacheca e dallo Staff."
-      ]
-    },
-    {
-      titolo: "2. Sicurezza su Strada",
-      punti: [
-        "Casco allacciato, abbigliamento idoneo e moto in ordine prima di ogni partenza.",
-        "Ogni rider guida sotto la propria responsabilità: si tengono le distanze e non si improvvisano sorpassi pericolosi.",
-        "Chi sta in testa o fa da staffetta mantiene un ritmo ordinato e compatto per tutto il gruppo."
-      ]
-    },
-    {
-      titolo: "3. Passaporto, Maglia e Benefici",
-      punti: [
-        "L'app è accessibile in modalità Ospite (vetrina bloccata) o Membro (previa registrazione e approvazione Staff).",
-        "I 3 livelli sono: Nessuna Spia (Vetrina), Spia Gialla (Maglia) e Spia Verde (100% Benefici).",
-        "L'assegnazione e l'aggiornamento delle spie avvengono manualmente a cura dello Staff."
-      ]
-    }
-  ],
-
   membri: {
-    "armando.zonta": {
+    "armando.margio": {
       nome: "Armando Pio Margio",
-      nickname: "Zonta",
       password: "fgb",
-      numeroTessera: "FGB-001",
-      moto: "Kawasaki Z800",
-      motoAnno: "",
-      motoScarico: "",
-      motoGomme: "",
-      motoMod: "",
-      bio: "Founder & Staff F.G.B.",
+      nickname: "Armando",
+      moto: "Kawasaki Z800e",
+      motoAnno: "2013",
+      motoScarico: "SC-Project GP M2",
+      motoGomme: "Metzeler Sportec M5",
+      motoMod: "Airbox Z800 + Sprint Filter",
+      bio: "Carinaro · Founder F.G.B.",
       fotoMaglia: "",
+      numeroTessera: "FGB-001",
       spyLevel: "green",
-      spesoTotale: 100,
-      scadenzaPassaporto: "2027-12-31",
       cicliConsecutivi: 1,
-      idoneoSorteggioGiugno: true
+      scadenzaPassaporto: "2027-12-31"
     }
   },
 
   sponsor: [
     {
-      nome: "Corcione",
-      categoria: "Caschi, Tute, Giacche, Guanti, Stivali & Abbigliamento",
-      scontoPieno: "35% su tutto (caschi, tute, giacche, guanti, stivali e abbigliamento in generale)",
-      scontoBase: "17,5% (metà dello sconto Spia Verde su tutto il catalogo)",
-      descrizione: "Accessori e abbigliamento tecnico moto completo: caschi, tute, giacche, guanti, stivali e capi in generale.",
-      contatto: "",
-      socialUrl: "",
+      nome: "Officina / Gomme Partner",
+      categoria: "Meccanica & Gomme",
+      descrizione: "Convenzione dedicata ai rider del gruppo su tagliandi, gomme e controllo moto.",
+      scontoBase: "Sconto base riservato Maglia F.G.B.",
+      scontoPieno: "Sconto pieno + priorità officina con Spia Verde 100%",
       fotoCopertina: "",
-      logoUrl: ""
-    },
-    {
-      nome: "Adrenalin Bike",
-      categoria: "Ricambi Moto & Olio",
-      scontoPieno: "+5% cumulativo che si aggiunge agli sconti già presenti sul sito (olio, ricambi, ecc.)",
-      scontoBase: "+2,5% cumulativo (metà del vantaggio Spia Verde sui prezzi/sconti sito)",
-      descrizione: "Ricambi moto, olio e componenti con vantaggio extra cumulativo rispetto alle promozioni già attive sul sito.",
-      contatto: "",
+      logoUrl: "",
       socialUrl: "",
-      fotoCopertina: "",
-      logoUrl: ""
-    },
-    {
-      nome: "CS Selleria",
-      categoria: "Selleria & Personalizzazioni Moto",
-      scontoPieno: "10% su lavorazioni e selle",
-      scontoBase: "5% (metà dello sconto Spia Verde)",
-      descrizione: "Rivestimenti sella, imbottiture e personalizzazioni su misura per la tua moto.",
-      contatto: "",
-      socialUrl: "",
-      fotoCopertina: "",
-      logoUrl: ""
-    },
-    {
-      nome: "Lucio's Garage",
-      categoria: "Detailing & Pulizia Moto",
-      scontoPieno: "-10 € su tutto ciò che offre (es. trattamento da 20 € → 10 €)",
-      scontoBase: "-5 € su tutto (metà della riduzione Spia Verde)",
-      descrizione: "Detailing moto e pulizia professionale: sconto fisso di 10 € sul prezzo del trattamento con Spia Verde.",
-      contatto: "",
-      socialUrl: "",
-      fotoCopertina: "",
-      logoUrl: ""
-    },
-    {
-      nome: "XNX Design",
-      categoria: "Grafiche & Personalizzazioni",
-      scontoPieno: "5% su kit grafici e personalizzazioni",
-      scontoBase: "2,5% (metà dello sconto Spia Verde)",
-      descrizione: "Grafiche, adesivi e personalizzazioni estetiche per moto e accessori.",
-      contatto: "",
-      socialUrl: "",
-      fotoCopertina: "",
-      logoUrl: ""
+      contatto: ""
     }
   ],
 
@@ -253,5 +123,29 @@ const FGB_DATA = {
   proposteMembri: [],
   galleryMomenti: [],
   eventiPassati: [],
-  comandiApp: []
+
+  regolamento: [
+    {
+      titolo: "1. Condotta di Gruppo e Sicurezza",
+      punti: [
+        "Si viaggia sempre con protezioni adeguate (casco omologato, giacca, guanti e scarpe/stivali idonei).",
+        "Vietati sorpassi azzardati all'interno del gruppo o manovre pericolose su strada aperta.",
+        "Rispetta sempre la posizione assegnata nel gruppo e mantieni la distanza di sicurezza."
+      ]
+    },
+    {
+      titolo: "2. Orari, Puntelli e Comunicazioni",
+      punti: [
+        "Presentati ai puntelli con serbatoio già rifornito e moto in ordine.",
+        "Eventuali ritardi o assenze vanno segnalati per tempo per non bloccare la partenza."
+      ]
+    },
+    {
+      titolo: "3. Spie, Maglia e Benefici Partner",
+      punti: [
+        "La Spia Gialla indica la maglia attiva e il primo livello di vantaggi.",
+        "La Spia Verde sblocca il 100% dei benefici partner attivi sul Passaporto."
+      ]
+    }
+  ]
 };
