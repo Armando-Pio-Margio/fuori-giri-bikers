@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>F.G.B. COCKPIT v7 — Pannello Admin</title>
+  <title>F.G.B. COCKPIT v10 — Pannello Admin</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body class="map-sport">
@@ -16,7 +16,7 @@
       </div>
       <div>
         <div class="brand-title">FGB ADMIN CONSOLE</div>
-        <span class="brand-sub">COCKPIT v7 • CONTROLLO & BACKUP</span>
+        <span class="brand-sub">COCKPIT v10 • CONTROLLO & BACKUP</span>
       </div>
     </div>
 
@@ -33,7 +33,7 @@
          ===================================================================== -->
     <section class="race-card">
       <div class="row-between">
-        <span class="spia-pill">📷 MODERAZIONE FOTO GIRI PASSATI</span>
+        <span class="spia-pill">📷 MODERAZIONE FOTO GIRI PASSATI (v10)</span>
         <span id="pendingPhotosCountBadge" class="pill-tag">0 in attesa</span>
       </div>
       <p class="item-desc">Approva le foto inviate dai rider dall'Albo per promuoverle nell'evento e in gallery, oppure rifiutale.</p>
@@ -142,7 +142,7 @@
       <div class="spie-row-2">
         <div>
           <label class="field-lbl" for="destRegionInput">Zona / Provincia</label>
-          <input id="destRegionInput" type="text" class="modern-input" placeholder="Es. Campania (NA)" />
+          <input id="destRegionInput" type="text" class="modern-input" placeholder="Es. Campania" />
         </div>
         <div>
           <label class="field-lbl" for="destStatusInput">Stato Meta</label>
@@ -172,7 +172,7 @@
         </div>
         <div>
           <label class="field-lbl" for="alboLocationInput">Luogo</label>
-          <input id="alboLocationInput" type="text" class="modern-input" placeholder="Es. Lago Patria / BKLF" />
+          <input id="alboLocationInput" type="text" class="modern-input" placeholder="Es. BKLF Academy" />
         </div>
       </div>
 
@@ -198,10 +198,10 @@
       <input id="partnerCatInput" type="text" class="modern-input" placeholder="Es. Officina / Abbigliamento / Selle" />
 
       <label class="field-lbl" for="partnerVerdeInput">Vantaggi Livello VERDE (certificati)</label>
-      <input id="partnerVerdeInput" type="text" class="modern-input" placeholder="Es. 10% su interventi e prodotti selezionati" />
+      <input id="partnerVerdeInput" type="text" class="modern-input" placeholder="Es. 10% vantaggi certificati" />
 
       <label class="field-lbl" for="partnerGialloInput">Scontistica Livello GIALLO</label>
-      <input id="partnerGialloInput" type="text" class="modern-input" placeholder="Es. 5% su controlli e convenzioni club" />
+      <input id="partnerGialloInput" type="text" class="modern-input" placeholder="Es. Scontistica dedicata Gialli" />
 
       <label class="field-lbl" for="partnerDescInput">Descrizione</label>
       <input id="partnerDescInput" type="text" class="modern-input" placeholder="Dettagli convenzione..." />
@@ -237,7 +237,7 @@
          ===================================================================== -->
     <section class="race-card">
       <div class="row-between">
-        <span class="spia-pill">🛡️ BACKUP JSON & PROTEZIONE RESET</span>
+        <span class="spia-pill">🛡️ BACKUP JSON & PROTEZIONE RESET (v10)</span>
       </div>
       <p class="item-desc">Esporta un file JSON di sicurezza con tutti i tuoi dati oppure ripristinalo in un clic senza perdere nulla.</p>
 
@@ -339,7 +339,7 @@
       }
 
       adminState.pendingRidePhotos.splice(idx, 1);
-      saveAdminState("Foto approvata e pubblicata nell'Albo!");
+      saveAdminState("Foto approvata e pubblicata nell'Albo (v10)!");
     }
 
     function rejectPendingPhoto(idx) {
@@ -535,8 +535,8 @@
         name,
         category: (document.getElementById("partnerCatInput")?.value || "").trim() || "Partner FGB",
         tier: "VERDE",
-        discountVerde: (document.getElementById("partnerVerdeInput")?.value || "").trim() || "10% dedicato",
-        discountGiallo: (document.getElementById("partnerGialloInput")?.value || "").trim() || "5% dedicato",
+        discountVerde: (document.getElementById("partnerVerdeInput")?.value || "").trim() || "10% vantaggi certificati",
+        discountGiallo: (document.getElementById("partnerGialloInput")?.value || "").trim() || "Scontistica dedicata Gialli",
         description: (document.getElementById("partnerDescInput")?.value || "").trim()
       });
 
@@ -596,10 +596,10 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `fgb-cockpit-v7-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `fgb-cockpit-v10-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showAdminFeedback("Backup JSON esportato con successo.");
+      showAdminFeedback("Backup JSON v10 esportato con successo.");
     }
 
     function importBackupJson(input) {
@@ -610,7 +610,7 @@
         try {
           const parsed = JSON.parse(e.target.result);
           adminState = mergeWithDefaults(parsed);
-          await saveAdminState("Backup JSON importato e sincronizzato!");
+          await saveAdminState("Backup JSON importato e sincronizzato (v10)!");
         } catch (err) {
           showAdminFeedback("File JSON non valido.");
         }
@@ -630,7 +630,7 @@
       adminState = cloneDefaultData();
       document.getElementById("resetConfirmCheckbox").checked = false;
       document.getElementById("resetConfirmWord").value = "";
-      await saveAdminState("Dati reimpostati ai valori iniziali v7.");
+      await saveAdminState("Dati reimpostati ai valori iniziali v10.");
     }
 
     function escapeHtml(str) {
