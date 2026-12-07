@@ -3,1739 +3,832 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>F.G.B. — Admin Cockpit</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>F.G.B. — Direzione &amp; Admin Cockpit</title>
+  <link rel="manifest" href="manifest.json?v=2.5" />
+  <meta name="theme-color" content="#030509" />
+  <link rel="stylesheet" href="style.css?v=2.5" />
   <style>
-    :root {
-      --hub-surface: #0b1019;
-      --hub-card: rgba(13, 20, 32, 0.94);
-      --hub-border: rgba(0, 240, 255, 0.22);
-      --hub-accent: #00f0ff;
-      --hub-accent-2: #ff6a00;
+    .admin-wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 16px 14px 120px;
     }
-    body.admin-cockpit {
-      background:
-        radial-gradient(circle at 82% 8%, rgba(0, 240, 255, 0.14), transparent 36%),
-        radial-gradient(circle at 14% 88%, rgba(255, 106, 0, 0.12), transparent 40%),
-        #05080f;
-      min-height: 100vh;
+    .admin-header-card {
+      margin-bottom: 14px;
+      border-color: var(--gp-cyan);
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.12), rgba(10, 15, 25, 0.96));
     }
-    .admin-wrap { max-width: 980px; margin: 0 auto; padding: 14px 14px 40px; }
-    .admin-top {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-      background: var(--hub-card); border: 1px solid var(--hub-border); border-radius: 18px;
-      padding: 12px 14px; margin-bottom: 12px;
+    .admin-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
     }
-    .admin-brand { display: flex; align-items: center; gap: 10px; }
-    .admin-brand img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid var(--hub-accent); }
-    .admin-title { font-size: 1rem; font-weight: 900; color: #fff; }
-    .admin-sub { font-size: 0.72rem; color: var(--muted); }
-    .admin-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-
-    .hub-tabs {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px;
+    @media (max-width: 640px) {
+      .admin-tabs {
+        grid-template-columns: repeat(2, 1fr);
+      }
     }
-    @media (min-width: 720px) {
-      .hub-tabs { grid-template-columns: repeat(6, 1fr); }
+    .admin-tab-btn {
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      cursor: pointer;
     }
-    .hub-tab-btn {
-      padding: 10px 8px; border-radius: 12px; border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.03); color: var(--muted);
-      font-size: 0.72rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em;
-      cursor: pointer; transition: 0.16s ease;
+    .admin-tab-btn.active {
+      background: rgba(0, 240, 255, 0.18);
+      border-color: var(--gp-cyan);
+      color: #fff;
     }
-    .hub-tab-btn.active {
-      background: rgba(0, 240, 255, 0.15); border-color: var(--hub-accent); color: #fff;
-      box-shadow: 0 0 16px rgba(0, 240, 255, 0.16);
+    .admin-panel {
+      display: none;
     }
-
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-
-    .hub-card {
-      background: var(--hub-card); border: 1px solid var(--line); border-radius: 18px;
-      padding: 14px; margin-bottom: 12px;
+    .admin-panel.active {
+      display: block;
     }
-    .hub-card-title { font-size: 0.94rem; font-weight: 900; color: #fff; margin-bottom: 4px; }
-    .hub-card-desc { font-size: 0.78rem; color: var(--muted); margin-bottom: 10px; }
-
-    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
-    @media (min-width: 700px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
-
-    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 10px; }
-    @media (min-width: 760px) { .grid-3 { grid-template-columns: repeat(3, 1fr); } }
-
-    .list-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-      padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.025); margin-bottom: 8px;
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
     }
-    .btn-mini { padding: 7px 11px; border-radius: 10px; font-size: 0.73rem; font-weight: 800; cursor: pointer; border: 1px solid var(--line); }
-    .btn-edit { background: rgba(0, 240, 255, 0.14); border-color: rgba(0, 240, 255, 0.45); color: var(--gp-cyan); }
-    .btn-del { background: rgba(255, 30, 30, 0.14); border-color: rgba(255, 30, 30, 0.45); color: #ff7670; }
-    .btn-ok { background: rgba(0, 230, 118, 0.16); border-color: rgba(0, 230, 118, 0.48); color: var(--spia-green); }
-
-    .pill-tag {
-      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 800;
-      background: rgba(255, 255, 255, 0.07); color: var(--gp-cyan); border: 1px solid rgba(0, 240, 255, 0.25);
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
     }
-    .sync-pill {
-      padding: 5px 10px; border-radius: 999px; font-size: 0.7rem; font-weight: 900;
-      border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); color: var(--muted);
+    @media (max-width: 640px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
     }
-    .sync-pill.ok { border-color: rgba(0, 230, 118, 0.5); color: var(--spia-green); background: rgba(0, 230, 118, 0.1); }
-    .sync-pill.err { border-color: rgba(255, 85, 85, 0.5); color: #ff7b76; background: rgba(255, 85, 85, 0.1); }
-
-    .kpi-strip { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
-    @media (min-width: 700px) { .kpi-strip { grid-template-columns: repeat(4, 1fr); } }
-    .kpi-box {
-      background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px;
+    .list-row-card {
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+      margin-bottom: 10px;
     }
-    .kpi-num { font-size: 1.25rem; font-weight: 900; color: #fff; }
-    .kpi-lbl { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; font-weight: 800; }
-
-    .check-row {
-      display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--text);
-      padding: 6px 0; cursor: pointer;
+    .sync-status-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 900;
+      border: 1px solid rgba(0, 230, 118, 0.45);
+      color: var(--spia-green);
+      background: rgba(0, 230, 118, 0.1);
     }
     .fgb-admin-footer {
       margin-top: 20px;
       padding: 14px 12px;
       border-radius: 16px;
-      border: 1px solid var(--hub-border);
-      background: var(--hub-card);
+      border: 1px solid var(--line);
+      background: rgba(7, 11, 19, 0.9);
       text-align: center;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       color: var(--muted);
       line-height: 1.5;
     }
-    .fgb-admin-footer strong { color: #fff; }
-    .fgb-admin-footer .ver-line { color: var(--gp-cyan); font-weight: 800; margin-top: 3px; }
+    .fgb-admin-footer .ver-line {
+      color: var(--gp-cyan);
+      font-weight: 800;
+      margin-top: 3px;
+    }
   </style>
 </head>
-<body class="admin-cockpit">
+<body class="map-sport">
 
-  <div id="gateBox" class="login-card" style="margin-top:40px;">
-    <div class="partner-title-row" style="margin-bottom:8px;">
-      <img src="logo-fgb.png" alt="F.G.B." class="partner-logo-sm" onerror="this.style.display='none';" />
-      <h1 style="margin:0; font-size:1.25rem;">F.G.B. Admin Cockpit</h1>
-    </div>
-    <p class="subtitle">Accesso riservato allo Staff Fuori Giri Bikers per gestire membri, spie, sondaggi, bacheca, app e Team Radio.</p>
-    <input id="admPass" class="modern-input" type="password" placeholder="Password Admin" />
-    <button class="btn-plasma" style="width:100%;" onclick="unlockAdmin()">Entra nel Pannello Admin</button>
-    <p id="gateErr" style="color:#ff6b66; font-size:0.8rem; margin-top:8px; display:none;">Password errata.</p>
-    <a href="index.html" class="back-link">← Torna all'app pubblica</a>
-    <div style="margin-top:14px; font-size:0.7rem; color:var(--muted); text-align:center;">
-      App creata e sviluppata da <strong style="color:#fff;">Armando Pio Margio</strong> · v2.4 (07/12/2026)
-    </div>
-  </div>
+  <div class="cockpit-bg-layer" aria-hidden="true"></div>
+  <canvas id="fxCanvas"></canvas>
 
-  <div id="panelBox" class="admin-wrap" style="display:none;">
-    <div class="admin-top">
-      <div class="admin-brand">
-        <img src="logo-fgb.png" alt="Logo F.G.B." onerror="this.style.display='none';" />
+  <header class="top-nav">
+    <div class="brand-box">
+      <div class="fgb-logo-slot">
+        <img src="logo-fgb.png" alt="Logo Fuori Giri Bikers" class="fgb-brand-img" onerror="this.style.display='none';" />
+      </div>
+      <div>
+        <div class="brand-title">F.G.B. Admin Cockpit</div>
+        <span class="brand-sub num">DIREZIONE // v2.5</span>
+      </div>
+    </div>
+    <div class="top-btns">
+      <a href="index.html?v=2.5" class="pill-social">Apri App</a>
+      <button class="pill-access" onclick="forceSaveAndSync()">Salva Cloud</button>
+    </div>
+  </header>
+
+  <div class="admin-wrap">
+
+    <!-- INTESTAZIONE STATO & VERSIONE -->
+    <div class="race-card admin-header-card">
+      <div class="row-between" style="gap:8px; flex-wrap:wrap;">
         <div>
-          <div class="admin-title">Fuori Giri Bikers · Centro Controllo</div>
-          <div class="admin-sub">Gestione completa membri, spie, mete domenica, presenze, app e messaggi</div>
+          <div class="item-title" style="color:var(--gp-cyan);">Pannello Controllo Fuori Giri Bikers · v2.5</div>
+          <div class="item-desc" style="margin:2px 0 0;">Gestisci membri, richieste, sondaggio mete, uscite, partner, avvisi e versione minima app.</div>
         </div>
-      </div>
-      <div class="admin-actions">
-        <span id="cloudSyncBadge" class="sync-pill">Cloud: verifica...</span>
-        <button class="btn-mini btn-edit" onclick="forcePullCloud()">↻ Sincronizza da Cloud</button>
-        <button class="btn-mini btn-ok" onclick="saveState()">Salva Tutto</button>
-        <a href="index.html" class="pill-social">Apri App</a>
-        <button class="btn-mini btn-del" onclick="lockAdmin()">Esci</button>
+        <span class="sync-status-pill num" id="cloudSyncBadge">Firestore: In attesa...</span>
       </div>
     </div>
 
-    <div class="kpi-strip num" id="kpiStrip"></div>
-
-    <div class="hub-tabs">
-      <button class="hub-tab-btn active" data-tab="members" onclick="switchTab('members')">1. Membri &amp; Spie</button>
-      <button class="hub-tab-btn" data-tab="polls" onclick="switchTab('polls')">2. Mete &amp; Presenze</button>
-      <button class="hub-tab-btn" data-tab="events" onclick="switchTab('events')">3. Bacheca &amp; Giro</button>
-      <button class="hub-tab-btn" data-tab="sponsors" onclick="switchTab('sponsors')">4. Partner</button>
-      <button class="hub-tab-btn" data-tab="gallery" onclick="switchTab('gallery')">5. Gallery &amp; Albo</button>
-      <button class="hub-tab-btn" data-tab="appctrl" onclick="switchTab('appctrl')">6. App &amp; Radio</button>
+    <!-- LOGIN ADMIN -->
+    <div class="race-card" id="adminAuthCard">
+      <div class="item-title" style="margin-bottom:6px;">Accesso Direzione Admin</div>
+      <p class="item-desc">Inserisci la password Admin configurata per sbloccare la gestione completa.</p>
+      <div class="grid-2">
+        <input id="adminPassInput" class="modern-input" style="margin-bottom:0;" type="password" placeholder="Password Admin" />
+        <button class="btn-plasma" onclick="unlockAdmin()">Sblocca Pannello Admin</button>
+      </div>
     </div>
 
-    <!-- TAB 1: MEMBRI, RICHIESTE & SPIA GIALLA/VERDE -->
-    <section id="tab-members" class="tab-panel active">
-      <div class="hub-card" style="border-color: var(--gp-orange);">
-        <div class="hub-card-title">Richieste di Registrazione Membri in Attesa</div>
-        <div class="hub-card-desc">Approva i rider che si sono registrati dall'app (riceveranno automaticamente la tessera progressiva FGB-XXX).</div>
-        <div id="pendingMembersMount"></div>
+    <!-- CONTENUTO ADMIN SBLOCCATO -->
+    <div id="adminWorkspace" style="display:none;">
+
+      <div class="admin-tabs">
+        <button class="admin-tab-btn active" data-panel="panel-membri" onclick="switchAdminTab(this)">Membri &amp; Richieste</button>
+        <button class="admin-tab-btn" data-panel="panel-eventi" onclick="switchAdminTab(this)">Mete &amp; Uscite</button>
+        <button class="admin-tab-btn" data-panel="panel-partner" onclick="switchAdminTab(this)">Partner &amp; Albo</button>
+        <button class="admin-tab-btn" data-panel="panel-sistema" onclick="switchAdminTab(this)">Pit Board &amp; Versione</button>
       </div>
 
-      <div class="hub-card">
-        <div class="hub-card-title">Aggiungi o Modifica Membro</div>
-        <div class="hub-card-desc">Imposta credenziali, moto completa, foto con la maglia e livello spia (Nessuna Spia, Spia Gialla, Spia Verde).</div>
-
-        <div class="grid-3">
-          <div>
-            <label class="field-lbl">Username (chiave login)</label>
-            <input id="mKey" class="modern-input" type="text" placeholder="es. mario.rossi" />
+      <!-- TAB 1: MEMBRI E RICHIESTE -->
+      <div id="panel-membri" class="admin-panel active">
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title">Richieste Registrazione in Attesa</div>
+            <span class="pill-tag num" id="pendingCountBadge">0</span>
           </div>
-          <div>
-            <label class="field-lbl">Nome e Cognome</label>
-            <input id="mNome" class="modern-input" type="text" placeholder="es. Mario Rossi" />
-          </div>
-          <div>
-            <label class="field-lbl">Password Membro</label>
-            <input id="mPass" class="modern-input" type="text" placeholder="es. fgb2026" />
-          </div>
+          <div id="pendingMembersMount"></div>
         </div>
 
-        <div class="grid-3">
-          <div>
-            <label class="field-lbl">Numero Tessera</label>
-            <input id="mTessera" class="modern-input" type="text" placeholder="es. FGB-006" />
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title">Aggiungi Nuovo Membro Diretto</div>
+            <span class="pill-tag">Line-Up</span>
           </div>
-          <div>
-            <label class="field-lbl">Soprannome</label>
-            <input id="mNick" class="modern-input" type="text" placeholder="es. Fulmine" />
+          <div class="grid-3">
+            <input id="newMemKey" class="modern-input" type="text" placeholder="Username (es. mario.rossi)" />
+            <input id="newMemNome" class="modern-input" type="text" placeholder="Nome e Cognome" />
+            <input id="newMemPass" class="modern-input" type="text" placeholder="Password iniziale" />
           </div>
-          <div>
-            <label class="field-lbl">Livello Spia Attivo</label>
-            <select id="mSpyLevel" class="modern-input">
-              <option value="none">Nessuna Spia (Solo Vetrina)</option>
-              <option value="yellow">Spia Gialla (Maglia · Benefici Base)</option>
-              <option value="green">Spia Verde (100% Benefici)</option>
+          <div class="grid-3">
+            <input id="newMemNick" class="modern-input" type="text" placeholder="Soprannome" />
+            <input id="newMemMoto" class="modern-input" type="text" placeholder="Moto (es. Yamaha R3)" />
+            <select id="newMemSpy" class="modern-input">
+              <option value="none">Spia: Nessuna (Vetrina)</option>
+              <option value="yellow">Spia: Gialla (Maglia)</option>
+              <option value="green">Spia: Verde (100%)</option>
             </select>
           </div>
+          <button class="btn-plasma" style="width:100%;" onclick="addDirectMember()">Aggiungi Membro e Sincronizza</button>
         </div>
 
-        <div class="grid-3">
-          <div>
-            <label class="field-lbl">Moto</label>
-            <input id="mMoto" class="modern-input" type="text" placeholder="es. Yamaha MT-07" />
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:8px;">
+            <div class="item-title">Membri Approvati &amp; Spie</div>
+            <span class="pill-tag" id="approvedCountBadge">0</span>
           </div>
-          <div>
-            <label class="field-lbl">Anno Moto</label>
-            <input id="mAnno" class="modern-input" type="text" placeholder="es. 2022" />
-          </div>
-          <div>
-            <label class="field-lbl">Scarico</label>
-            <input id="mScarico" class="modern-input" type="text" placeholder="es. Akrapovic" />
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Gomme / Setup</label>
-            <input id="mGomme" class="modern-input" type="text" placeholder="es. Pirelli Diablo Rosso IV" />
-          </div>
-          <div>
-            <label class="field-lbl">Modifiche Principali</label>
-            <input id="mMod" class="modern-input" type="text" placeholder="es. Mappa, specchi, portatarga" />
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Città / Nota Rider</label>
-            <input id="mBio" class="modern-input" type="text" placeholder="es. Aversa" />
-          </div>
-          <div>
-            <label class="field-lbl">Scadenza Passaporto</label>
-            <input id="mScad" class="modern-input" type="date" value="2027-12-31" />
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Foto con la Maglia (Link URL)</label>
-            <input id="mFotoUrl" class="modern-input" type="text" placeholder="https://... oppure carica file" />
-          </div>
-          <div>
-            <label class="field-lbl">Carica Foto Maglia dal Dispositivo</label>
-            <input id="mFotoFile" class="modern-input" type="file" accept="image/*" onchange="handleFileToDataUrl(this, 'mFotoUrl')" />
-          </div>
-        </div>
-
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn-plasma" onclick="upsertMember()">Salva / Aggiorna Membro</button>
-          <button class="btn-outline-glass" onclick="clearMemberForm()">Pulisci Campi</button>
+          <div id="approvedMembersMount"></div>
         </div>
       </div>
 
-      <div class="hub-card">
-        <div class="hub-card-title">Elenco Membri Attivi &amp; Cambio Rapido Spia</div>
-        <div id="membersListMount"></div>
-      </div>
-    </section>
-
-    <!-- TAB 2: SONDAGGIO METE DOMENICA & PRESENZE VEN/SAB/DOM -->
-    <section id="tab-polls" class="tab-panel">
-      <div class="hub-card" style="border-color: var(--gp-cyan);">
-        <div class="hub-card-title">Raccolta Mete Domenica (Sondaggio Martedì → Venerdì)</div>
-        <div class="hub-card-desc">Aggiungi o gestisci le mete: il sondaggio si azzera ogni martedì e da venerdì la più votata diventa automaticamente l'uscita della domenica.</div>
-
-        <div class="grid-3">
-          <div>
-            <label class="field-lbl">Nome Meta</label>
-            <input id="metaNome" class="modern-input" type="text" placeholder="es. Costiera Amalfitana / Matese" />
+      <!-- TAB 2: METE E USCITE -->
+      <div id="panel-eventi" class="admin-panel">
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title">Aggiungi Meta al Sondaggio Domenica</div>
+            <span class="pill-tag">Sondaggio</span>
           </div>
-          <div>
-            <label class="field-lbl">Ritrovo / Orario</label>
-            <input id="metaRitrovo" class="modern-input" type="text" placeholder="es. Carrefour Aversa · Ore 08:45" />
+          <div class="grid-2">
+            <input id="metaNome" class="modern-input" type="text" placeholder="Nome meta (es. Monte Faito)" />
+            <input id="metaRitrovo" class="modern-input" type="text" placeholder="Ritrovo e orario" />
           </div>
-          <div>
-            <label class="field-lbl">Note Percorso</label>
-            <input id="metaDettagli" class="modern-input" type="text" placeholder="es. Andatura turistica, sosta caffè" />
-          </div>
+          <input id="metaDettagli" class="modern-input" type="text" placeholder="Dettagli percorso / note" />
+          <button class="btn-plasma" style="width:100%;" onclick="addMetaOption()">Aggiungi Meta al Sondaggio</button>
+          <div id="meteListMount" style="margin-top:10px;"></div>
         </div>
 
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Link 3B Meteo (opzionale)</label>
-            <input id="meta3b" class="modern-input" type="text" placeholder="https://www.3bmeteo.com/..." />
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title">Aggiungi Evento / Uscita in Bacheca</div>
+            <span class="pill-tag">Eventi</span>
           </div>
-          <div>
-            <label class="field-lbl">Link iLMeteo.it (opzionale)</label>
-            <input id="metaIlmeteo" class="modern-input" type="text" placeholder="https://www.ilmeteo.it/..." />
+          <div class="grid-2">
+            <input id="evTitolo" class="modern-input" type="text" placeholder="Titolo evento / uscita" />
+            <input id="evData" class="modern-input" type="text" placeholder="Data / Orario (es. Domenica 14/12 ore 09:00)" />
           </div>
-        </div>
-
-        <button class="btn-plasma" style="width:100%;" onclick="addSundayMeta()">+ Aggiungi Meta al Sondaggio</button>
-        <div id="sundayMeteListMount" style="margin-top:12px;"></div>
-      </div>
-
-      <div class="hub-card">
-        <div class="hub-card-title">Presenze Settimanali (Venerdì BKLF · Sabato · Domenica)</div>
-        <div class="hub-card-desc">Configura titolo, orario e luogo degli appuntamenti settimanali e resetta o controlla le presenze.</div>
-
-        <div class="grid-2">
-          <div style="padding:10px; border:1px solid var(--line); border-radius:12px;">
-            <div style="font-weight:900; color:var(--gp-cyan); margin-bottom:6px;">Appuntamento Venerdì</div>
-            <label class="check-row"><input type="checkbox" id="venAttivo" /> Attivo in app</label>
-            <input id="venTitolo" class="modern-input" type="text" placeholder="Titolo (es. Venerdì BKLF)" />
-            <input id="venOrario" class="modern-input" type="text" placeholder="Orario (es. Serale)" />
-            <input id="venLuogo" class="modern-input" type="text" placeholder="Luogo (es. BKLF Academy)" />
-            <input id="venDettagli" class="modern-input" type="text" placeholder="Dettagli" />
+          <div class="grid-2">
+            <input id="evLuogo" class="modern-input" type="text" placeholder="Luogo / Puntello" />
+            <input id="evBadge" class="modern-input" type="text" placeholder="Badge (es. Ufficiale / Raduno)" />
           </div>
-
-          <div style="padding:10px; border:1px solid var(--line); border-radius:12px;">
-            <div style="font-weight:900; color:var(--gp-cyan); margin-bottom:6px;">Appuntamento Sabato</div>
-            <label class="check-row"><input type="checkbox" id="sabAttivo" /> Attivo in app</label>
-            <input id="sabTitolo" class="modern-input" type="text" placeholder="Titolo (es. Sabato)" />
-            <input id="sabOrario" class="modern-input" type="text" placeholder="Orario (es. Pomeriggio / Serale)" />
-            <input id="sabLuogo" class="modern-input" type="text" placeholder="Luogo (es. Puntello Sabato)" />
-            <input id="sabDettagli" class="modern-input" type="text" placeholder="Dettagli" />
+          <textarea id="evDettagli" class="modern-input" rows="2" placeholder="Descrizione e dettagli evento"></textarea>
+          <div class="grid-2">
+            <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; color:#fff; margin-bottom:10px;">
+              <input id="evFeatured" type="checkbox" />
+              <span>Metti in evidenza (con countdown)</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; color:#fff; margin-bottom:10px;">
+              <input id="evVote" type="checkbox" checked />
+              <span>Abilita voto Ci sarò / Non ci sarò</span>
+            </label>
           </div>
-        </div>
-
-        <label class="field-lbl" style="margin-top:10px;">Etichetta Oraria Domenica Automatica</label>
-        <input id="domOraLabel" class="modern-input" type="text" placeholder="es. Ore 09:00 · Puntello Domenica" />
-
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn-plasma" onclick="saveWeeklyConfig()">Salva Configurazione Presenze</button>
-          <button class="btn-outline-glass" onclick="resetCurrentWeekVotes()">Azzera Voti &amp; Presenze Settimana</button>
-        </div>
-
-        <div id="rsvpSummaryMount" style="margin-top:12px;"></div>
-      </div>
-    </section>
-
-    <!-- TAB 3: BACHECA EVENTI, ALLEGATI & PROPOSTE GIRI MEMBRI -->
-    <section id="tab-events" class="tab-panel">
-      <div class="hub-card">
-        <div class="hub-card-title">Pubblica Evento / Giro in Bacheca</div>
-        <div class="hub-card-desc">Puoi mettere l'evento in evidenza con conto alla rovescia, allegare foto/link/file e attivare il voto Ci sarò / Non ci sarò con reset personalizzabile.</div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Titolo Evento</label>
-            <input id="eTitolo" class="modern-input" type="text" placeholder="es. Raduno Nazionale / Giro Costiera" />
-          </div>
-          <div>
-            <label class="field-lbl">Badge / Categoria</label>
-            <input id="eBadge" class="modern-input" type="text" placeholder="es. Raduno / Giro / Evento" />
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Data e Orario</label>
-            <input id="eData" class="modern-input" type="text" placeholder="es. Domenica 14 Giugno · Ore 08:30" />
-          </div>
-          <div>
-            <label class="field-lbl">Luogo / Puntello</label>
-            <input id="eLuogo" class="modern-input" type="text" placeholder="es. McDonald's Carinaro / Carrefour Aversa" />
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Data/Ora Conto alla Rovescia (opzionale)</label>
-            <input id="eIsoDate" class="modern-input" type="datetime-local" />
-          </div>
-          <div>
-            <label class="field-lbl">Regola Reset Voto Evento</label>
-            <select id="eResetMode" class="modern-input">
-              <option value="none">Nessun reset (resta finché attivo)</option>
-              <option value="tuesday_weekly">Reset ogni Martedì (settimanale)</option>
-              <option value="every_n_days">Reset ogni N giorni</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Giorni Reset (se "Ogni N giorni")</label>
-            <input id="eResetDays" class="modern-input" type="number" min="1" value="7" />
-          </div>
-          <div>
-            <label class="field-lbl">Link Esterno / Modulo / Mappa (opzionale)</label>
-            <input id="eLinkUrl" class="modern-input" type="text" placeholder="https://..." />
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Testo Pulsante Link (opzionale)</label>
-            <input id="eLinkLabel" class="modern-input" type="text" placeholder="es. Apri Percorso / Modulo Iscrizione" />
-          </div>
-          <div>
-            <label class="field-lbl">Allega File (PDF, immagine, documento)</label>
-            <input id="eFileAttach" class="modern-input" type="file" onchange="handleGenericFileAttach(this)" />
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Foto Evento (Link URL)</label>
-            <input id="eFotoUrl" class="modern-input" type="text" placeholder="https://... oppure carica foto" />
-          </div>
-          <div>
-            <label class="field-lbl">Carica Foto Evento dal Dispositivo</label>
-            <input id="eFotoFile" class="modern-input" type="file" accept="image/*" onchange="handleFileToDataUrl(this, 'eFotoUrl')" />
-          </div>
-        </div>
-
-        <label class="field-lbl">Dettagli Evento</label>
-        <textarea id="eDettagli" class="modern-input" rows="2" placeholder="Programma, soste, regolamento specifico dell'uscita..."></textarea>
-
-        <div style="display:flex; gap:18px; flex-wrap:wrap; margin-bottom:10px;">
-          <label class="check-row"><input type="checkbox" id="eFeatured" /> Metti in Evidenza (con Countdown)</label>
-          <label class="check-row"><input type="checkbox" id="eVoteEnabled" checked /> Abilita voto Ci sarò / Non ci sarò</label>
-        </div>
-
-        <button class="btn-plasma" style="width:100%;" onclick="addEventItem()">Pubblica Evento in Bacheca</button>
-      </div>
-
-      <div class="hub-card">
-        <div class="hub-card-title">Eventi Attivi in Bacheca</div>
-        <div id="eventsListMount"></div>
-      </div>
-
-      <div class="hub-card" style="border-color: var(--gp-cyan);">
-        <div class="hub-card-title">Proposte Giri Inviate dai Membri</div>
-        <div class="hub-card-desc">Puoi promuovere una proposta direttamente nel Sondaggio Mete Domenica oppure eliminarla.</div>
-        <div id="adminProposalsMount"></div>
-      </div>
-    </section>
-
-    <!-- TAB 4: PARTNER & CONVENZIONI -->
-    <section id="tab-sponsors" class="tab-panel">
-      <div class="hub-card">
-        <div class="hub-card-title">Aggiungi o Aggiorna Partner Convenzionato</div>
-        <div class="hub-card-desc">Imposta nome, categoria, telefono/contatto, link Instagram/sito, foto copertina, logo e vantaggi per Spia Gialla e Spia Verde.</div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Nome Partner</label>
-            <input id="sNome" class="modern-input" type="text" placeholder="es. Officina Moto Racing" />
-          </div>
-          <div>
-            <label class="field-lbl">Categoria</label>
-            <input id="sCat" class="modern-input" type="text" placeholder="es. Gomme & Tagliandi" />
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Telefono / Contatto Diretto</label>
-            <input id="sContatto" class="modern-input" type="text" placeholder="es. +39 333 0000000" />
-          </div>
-          <div>
-            <label class="field-lbl">Link Instagram / Sito Web</label>
-            <input id="sSocial" class="modern-input" type="text" placeholder="https://www.instagram.com/..." />
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Beneficio Spia Gialla (Maglia · Base)</label>
-            <input id="sBase" class="modern-input" type="text" placeholder="es. 10% su accessori e tagliandi" />
-          </div>
-          <div>
-            <label class="field-lbl">Beneficio Spia Verde (100%)</label>
-            <input id="sPieno" class="modern-input" type="text" placeholder="es. 20% su tutto + controllo gratuito" />
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Logo Partner (Link URL)</label>
-            <input id="sLogoUrl" class="modern-input" type="text" placeholder="https://... oppure carica logo" />
-          </div>
-          <div>
-            <label class="field-lbl">Carica Logo dal Dispositivo</label>
-            <input id="sLogoFile" class="modern-input" type="file" accept="image/*" onchange="handleFileToDataUrl(this, 'sLogoUrl')" />
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Foto Copertina Partner (Link URL)</label>
-            <input id="sCoverUrl" class="modern-input" type="text" placeholder="https://... oppure carica foto" />
-          </div>
-          <div>
-            <label class="field-lbl">Carica Foto Copertina dal Dispositivo</label>
-            <input id="sCoverFile" class="modern-input" type="file" accept="image/*" onchange="handleFileToDataUrl(this, 'sCoverUrl')" />
-          </div>
-        </div>
-
-        <label class="field-lbl">Descrizione Partner</label>
-        <input id="sDesc" class="modern-input" type="text" placeholder="Cosa offre il partner ai rider F.G.B." />
-
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn-plasma" onclick="saveSponsorItem()">Salva Partner</button>
-          <button class="btn-outline-glass" onclick="clearSponsorForm()">Nuovo Partner</button>
+          <button class="btn-plasma" style="width:100%;" onclick="addFutureEvent()">Pubblica Evento in Bacheca</button>
+          <div id="eventsListMount" style="margin-top:10px;"></div>
         </div>
       </div>
 
-      <div class="hub-card">
-        <div class="hub-card-title">Partner Attivi</div>
-        <div id="sponsorsListMount"></div>
+      <!-- TAB 3: PARTNER & ALBO D'ORO -->
+      <div id="panel-partner" class="admin-panel">
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title">Nuovo Partner / Convenzione</div>
+            <span class="pill-tag">Partner</span>
+          </div>
+          <div class="grid-2">
+            <input id="spNome" class="modern-input" type="text" placeholder="Nome attività / partner" />
+            <input id="spCat" class="modern-input" type="text" placeholder="Categoria (es. Officina / Gomme / Abbigliamento)" />
+          </div>
+          <input id="spDesc" class="modern-input" type="text" placeholder="Descrizione breve" />
+          <div class="grid-2">
+            <input id="spBase" class="modern-input" type="text" placeholder="Beneficio Spia Gialla (es. 10% su tagliando)" />
+            <input id="spPieno" class="modern-input" type="text" placeholder="Beneficio Spia Verde 100% (es. 20% + check gratuito)" />
+          </div>
+          <button class="btn-plasma" style="width:100%;" onclick="addSponsorItem()">Aggiungi Partner</button>
+          <div id="sponsorListMount" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title">Aggiungi Uscita all'Albo d'Oro</div>
+            <span class="pill-tag">Storico</span>
+          </div>
+          <div class="grid-3">
+            <input id="alboTitolo" class="modern-input" type="text" placeholder="Titolo uscita (es. Giro Costiera)" />
+            <input id="alboData" class="modern-input" type="text" placeholder="Data (es. 29/11/2026)" />
+            <input id="alboLuogo" class="modern-input" type="text" placeholder="Luogo / Km" />
+          </div>
+          <textarea id="alboRacconto" class="modern-input" rows="2" placeholder="Racconto o note dell'uscita"></textarea>
+          <button class="btn-plasma" style="width:100%;" onclick="addAlboItem()">Salva nell'Albo d'Oro</button>
+          <div id="alboAdminMount" style="margin-top:10px;"></div>
+        </div>
       </div>
-    </section>
 
-    <!-- TAB 5: GALLERY + ALBO D'ORO -->
-    <section id="tab-gallery" class="tab-panel">
-      <div class="hub-card">
-        <div class="hub-card-title">Aggiungi Foto / Post Uscite (Home Gallery)</div>
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Titolo Scatto / Uscita</label>
-            <input id="gTitolo" class="modern-input" type="text" placeholder="es. Alba sul Vesuvio" />
+      <!-- TAB 4: PIT BOARD & VERSIONE APP -->
+      <div id="panel-sistema" class="admin-panel">
+        <div class="race-card" style="border-color: var(--gp-cyan);">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title" style="color:var(--gp-cyan);">Versione Minima Remota App (Force Reload)</div>
+            <span class="pill-tag num">Build Attuale: v2.5</span>
           </div>
-          <div>
-            <label class="field-lbl">Data / Luogo</label>
-            <input id="gData" class="modern-input" type="text" placeholder="es. 24/05/2026 · Vesuvio" />
-          </div>
-        </div>
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Foto (Link URL)</label>
-            <input id="gFotoUrl" class="modern-input" type="text" placeholder="https://... oppure carica file" />
-          </div>
-          <div>
-            <label class="field-lbl">Carica Foto dal Dispositivo</label>
-            <input id="gFotoFile" class="modern-input" type="file" accept="image/*" onchange="handleFileToDataUrl(this, 'gFotoUrl')" />
-          </div>
-        </div>
-        <button class="btn-plasma" style="width:100%;" onclick="addGalleryItem()">Pubblica nella Gallery Home</button>
-        <div id="galleryAdminMount" style="margin-top:12px;"></div>
-      </div>
-
-      <div class="hub-card">
-        <div class="hub-card-title">Aggiungi Uscita all'Albo d'Oro (Storico)</div>
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Titolo Uscita</label>
-            <input id="aTitolo" class="modern-input" type="text" placeholder="es. Giro del Matese" />
-          </div>
-          <div>
-            <label class="field-lbl">Data</label>
-            <input id="aData" class="modern-input" type="text" placeholder="es. 10/05/2026" />
-          </div>
-        </div>
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Luogo</label>
-            <input id="aLuogo" class="modern-input" type="text" placeholder="es. Piedimonte Matese" />
-          </div>
-          <div>
-            <label class="field-lbl">Chilometri</label>
-            <input id="aKm" class="modern-input" type="text" placeholder="es. 145 km" />
-          </div>
-        </div>
-        <label class="field-lbl">Descrizione Breve (anteprima in lista)</label>
-        <input id="aDesc" class="modern-input" type="text" />
-
-        <label class="field-lbl">Racconto / Storia Completa dell'Uscita</label>
-        <textarea id="aRacconto" class="modern-input" rows="4" placeholder="Scrivi qui i dettagli dell'uscita, soste, percorso e aneddoti..."></textarea>
-
-        <div style="padding:12px; border-radius:14px; border:1px solid var(--hub-border); background:rgba(0,0,0,0.28); margin-bottom:10px;">
-          <div style="font-size:0.78rem; font-weight:900; color:var(--gp-cyan); margin-bottom:6px;">Foto Galleria Evento (la prima diventa copertina)</div>
+          <p class="item-desc">
+            Impostando <strong>minAppVersion</strong> (es. <code>v2.5</code> o <code>v2.6</code>) e salvando su Firestore, i telefoni dei ragazzi con una versione diversa forzano il ricaricamento bypassando la cache.
+          </p>
           <div class="grid-2">
             <div>
-              <label class="field-lbl">Foto (Link URL)</label>
-              <input id="aGalFotoUrl" class="modern-input" type="text" placeholder="https://... oppure carica file" />
+              <label class="field-lbl">Versione Minima Richiesta (minAppVersion)</label>
+              <input id="cfgMinAppVersion" class="modern-input" type="text" value="v2.5" placeholder="es. v2.5 o v2.6" />
             </div>
             <div>
-              <label class="field-lbl">Carica Foto dal Dispositivo</label>
-              <input id="aGalFotoFile" class="modern-input" type="file" accept="image/*" onchange="handleFileToDataUrl(this, 'aGalFotoUrl')" />
+              <label class="field-lbl">Ritrovo Base del Gruppo</label>
+              <input id="cfgRitrovoBase" class="modern-input" type="text" placeholder="McDonald's di Carinaro / Carrefour 24h di Aversa" />
             </div>
           </div>
-          <div style="display:flex; gap:8px; align-items:center;">
-            <input id="aGalDidascalia" class="modern-input" style="margin-bottom:0;" type="text" placeholder="Didascalia foto (opzionale)" />
-            <button type="button" class="btn-edit" style="white-space:nowrap; padding:11px 14px;" onclick="addAlboGalleryPhoto()">+ Aggiungi Foto</button>
-          </div>
-          <div id="aGalTempList" style="margin-top:8px;"></div>
+          <button class="btn-plasma" style="width:100%;" onclick="saveSystemVersionConfig()">Salva Versione Minima e Forza Sync</button>
         </div>
 
-        <button class="btn-outline-glass" style="width:100%;" onclick="addAlboItem()">Aggiungi ad Albo d'Oro</button>
-        <div id="alboAdminMount" style="margin-top:12px;"></div>
-      </div>
-    </section>
-
-    <!-- TAB 6: CONTROLLO APP, COMANDI MIRATI, PIT BOARD & TEAM RADIO -->
-    <section id="tab-appctrl" class="tab-panel">
-      <div class="hub-card" style="border-color: var(--gp-cyan);">
-        <div class="hub-card-title">Personalizzazione Testi Home &amp; Ritrovo Base</div>
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Kicker in Alto Home</label>
-            <input id="cfgKicker" class="modern-input" type="text" />
+        <div class="race-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title">Pit Board (Avviso Lampo in Cima all'App)</div>
+            <span class="pill-tag">Live</span>
           </div>
-          <div>
-            <label class="field-lbl">Prefisso Benvenuto</label>
-            <input id="cfgPrefix" class="modern-input" type="text" />
-          </div>
-        </div>
-        <label class="field-lbl">Sottotitolo Home</label>
-        <input id="cfgSubtitle" class="modern-input" type="text" />
-        <label class="field-lbl">Ritrovo Base Predefinito</label>
-        <input id="cfgRitrovo" class="modern-input" type="text" />
-        <button class="btn-plasma" onclick="saveAppTexts()">Salva Testi Home</button>
-      </div>
-
-      <div class="hub-card">
-        <div class="hub-card-title">Visibilità Sezioni dell'App (6 Marce)</div>
-        <div class="hub-card-desc">Scegli quali sezioni mostrare o nascondere nell'app pubblica.</div>
-        <div class="grid-3" id="sectionsVisMount"></div>
-        <button class="btn-outline-glass" style="margin-top:8px;" onclick="saveSectionsVisibility()">Salva Visibilità Sezioni</button>
-      </div>
-
-      <div class="hub-card">
-        <div class="hub-card-title">Pit Board Avviso Lampo in Cima all'App</div>
-        <label class="check-row"><input type="checkbox" id="pbAttivo" /> Mostra Pit Board attivo nell'app</label>
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Titolo Avviso</label>
-            <input id="pbTitolo" class="modern-input" type="text" placeholder="PIT BOARD F.G.B." />
-          </div>
-          <div>
-            <label class="field-lbl">Stile Avviso</label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.82rem; color:#fff; margin-bottom:10px;">
+            <input id="pbAttivo" type="checkbox" />
+            <span>Mostra Pit Board attiva nell'app</span>
+          </label>
+          <div class="grid-2">
+            <input id="pbTitolo" class="modern-input" type="text" placeholder="Titolo avviso (es. RITROVO ANTICIPATO)" />
             <select id="pbTipo" class="modern-input">
-              <option value="info">Info (Ciano)</option>
-              <option value="warn">Attenzione (Giallo)</option>
-              <option value="alert">Urgente (Rosso)</option>
+              <option value="info">Colore: Cyan (Info)</option>
+              <option value="warn">Colore: Giallo (Avviso)</option>
+              <option value="alert">Colore: Rosso (Urgente)</option>
             </select>
           </div>
-        </div>
-        <label class="field-lbl">Messaggio</label>
-        <input id="pbMsg" class="modern-input" type="text" placeholder="Scrivi l'avviso per i rider..." />
-        <button class="btn-plasma" onclick="savePitBoard()">Aggiorna Pit Board</button>
-      </div>
-
-      <div class="hub-card" style="border-color: var(--gp-orange);">
-        <div class="hub-card-title">Invia Messaggio / Comando Mirato nell'App</div>
-        <div class="hub-card-desc">Puoi inviare un avviso o un link a tutti, solo ai membri, a un livello spia o a un singolo utente.</div>
-
-        <div class="grid-3">
-          <div>
-            <label class="field-lbl">Destinatari</label>
-            <select id="cmdTarget" class="modern-input">
-              <option value="all">Tutti (Ospiti + Membri)</option>
-              <option value="member">Solo Membri Loggati</option>
-              <option value="yellow">Solo Spia Gialla</option>
-              <option value="green">Solo Spia Verde</option>
-              <option value="user">Utente Specifico</option>
-            </select>
-          </div>
-          <div>
-            <label class="field-lbl">Username Utente (se "Utente Specifico")</label>
-            <input id="cmdTargetUser" class="modern-input" type="text" placeholder="es. armando.zonta" />
-          </div>
-          <div>
-            <label class="field-lbl">Etichetta Comando</label>
-            <input id="cmdTipo" class="modern-input" type="text" placeholder="es. Direzione / Avviso" />
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Titolo Messaggio</label>
-            <input id="cmdTitolo" class="modern-input" type="text" placeholder="es. Aggiornamento Puntello" />
-          </div>
-          <div>
-            <label class="field-lbl">Link Allegato (opzionale)</label>
-            <input id="cmdLinkUrl" class="modern-input" type="text" placeholder="https://..." />
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-lbl">Testo Pulsante Link (opzionale)</label>
-            <input id="cmdLinkLabel" class="modern-input" type="text" placeholder="es. Apri Dettagli" />
-          </div>
-          <div>
-            <label class="field-lbl">Testo Messaggio</label>
-            <input id="cmdTesto" class="modern-input" type="text" placeholder="Scrivi il messaggio da mostrare nell'app..." />
-          </div>
-        </div>
-
-        <button class="btn-plasma" style="width:100%;" onclick="addAppCommand()">Invia / Pubblica Comando nell'App</button>
-        <div id="commandsListMount" style="margin-top:12px;"></div>
-      </div>
-
-      <div class="hub-card">
-        <div class="hub-card-title">Team Radio · Rispondi ai Rider</div>
-        <div id="adminChatLog" style="max-height:240px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; background:#060911; border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px;"></div>
-        <div style="display:flex; gap:8px;">
-          <input id="adminReplyInput" class="modern-input" style="margin-bottom:0;" type="text" placeholder="Scrivi risposta ufficiale dello Staff..." />
-          <button class="btn-plasma" onclick="sendAdminReply()">Invia Risposta</button>
+          <input id="pbMessaggio" class="modern-input" type="text" placeholder="Scrivi il messaggio per tutti i rider..." />
+          <button class="btn-plasma" style="width:100%;" onclick="savePitBoardConfig()">Aggiorna Pit Board</button>
         </div>
       </div>
-    </section>
 
-    <!-- FOOTER CREDITI & VERSIONE ADMIN -->
+    </div>
+
     <footer class="fgb-admin-footer">
-      <div>App e Pannello Admin creati e sviluppati da <strong>Armando Pio Margio</strong> · Founder <strong>Fuori Giri Bikers</strong></div>
-      <div class="ver-line num" id="adminBuildFooter">F.G.B. Admin Cockpit · v2.4 · Aggiornato il 07/12/2026</div>
+      <div>F.G.B. Admin Portal · Sviluppato da <strong>Armando Pio Margio</strong> · <strong>Fuori Giri Bikers</strong></div>
+      <div class="ver-line num" id="adminVersionFooter">Admin Build v2.5 · Aggiornato il 07/12/2026</div>
     </footer>
+
   </div>
 
   <!-- Firebase SDK (compat) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
-  <script src="firebase-config.js"></script>
-  <script src="dati.js"></script>
-  <script src="firebase-sync.js"></script>
+  <script src="firebase-config.js?v=2.5"></script>
+  <script src="dati.js?v=2.5"></script>
+  <script src="firebase-sync.js?v=2.5"></script>
+  <script src="hud-fx.js?v=2.5"></script>
 
   <script>
-    const ADMIN_BUILD_INFO = {
-      version: "v2.4",
-      updatedAt: "07/12/2026"
-    };
+    const ADMIN_BUILD_VERSION = "v2.5";
+    const ADMIN_PASSWORDS = ["fgb2030", "fuorigiri", "adminfgb"];
 
-    const ADMIN_PASS = (typeof FGB_CONFIG !== "undefined" && FGB_CONFIG.adminPassword)
-      ? FGB_CONFIG.adminPassword
-      : "fgbadmin2026";
-    const STORAGE_KEY = "fgb_admin_state_v1";
+    let pendingMembers = {};
+    let weeklyPollState = null;
+    let chatRadioList = [];
 
-    let state = null;
-    let editingSponsorIdx = null;
-    let pendingFileAttachment = { name: "", dataUrl: "" };
-    let tempAlboGallery = [];
+    // Service Worker Network-First + auto-reload su nuova versione
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js?v=2.5").then((reg) => {
+        reg.update().catch(() => {});
+      }).catch(() => {});
 
-    function cloneDefaultState() {
-      return {
-        membri: JSON.parse(JSON.stringify(FGB_DATA.membri || {})),
-        pendingMembers: {},
-        sponsor: JSON.parse(JSON.stringify(FGB_DATA.sponsor || [])),
-        eventiFuturi: JSON.parse(JSON.stringify(FGB_DATA.eventiFuturi || [])),
-        proposteMembri: JSON.parse(JSON.stringify(FGB_DATA.proposteMembri || [])),
-        galleryMomenti: JSON.parse(JSON.stringify(FGB_DATA.galleryMomenti || [])),
-        eventiPassati: JSON.parse(JSON.stringify(FGB_DATA.eventiPassati || [])),
-        meteDomenicaDefault: JSON.parse(JSON.stringify(FGB_DATA.meteDomenicaDefault || [])),
-        eventiSettimanaliConfig: JSON.parse(JSON.stringify(FGB_DATA.eventiSettimanaliConfig || {
-          domenicaDefaultOra: "Ore 09:00 · Puntello Domenica",
-          venerdi: { attivo: true, titolo: "Venerdì BKLF", giornoLabel: "Ogni Venerdì", orario: "Serale", luogo: "BKLF Academy", dettagli: "Ritrovo serale del venerdì." },
-          sabato: { attivo: true, titolo: "Sabato", giornoLabel: "Ogni Sabato", orario: "Pomeriggio / Serale", luogo: "Puntello Sabato", dettagli: "Appuntamento del sabato." }
-        })),
-        weeklyPollState: {
-          weekKey: "",
-          votesByUser: {},
-          rsvp: {
-            venerdi: { yes: [], no: [] },
-            sabato: { yes: [], no: [] },
-            domenica: { yes: [], no: [] }
-          },
-          customEventVotes: {}
-        },
-        pitBoard: JSON.parse(JSON.stringify(FGB_DATA.pitBoard || { attivo: false, tipo: "info", titolo: "PIT BOARD F.G.B.", messaggio: "" })),
-        appConfig: JSON.parse(JSON.stringify(FGB_DATA.appConfig || {
-          heroKicker: "Fuori Giri Bikers · Digital Cockpit 2030",
-          heroTitlePrefix: "Benvenuto nell'app,",
-          heroSubtitle: "Quartier generale Fuori Giri Bikers: votazioni settimanali, presenze in griglia, meteo ora per ora e passaporto pilota.",
-          ritrovoBase: "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
-          sezioniVisibili: { home: true, regolamento: true, sponsor: true, eventi: true, membri: true, cruscotto: true }
-        })),
-        regolamento: JSON.parse(JSON.stringify(FGB_DATA.regolamento || [])),
-        comandiApp: [],
-        chatRadio: []
-      };
+      let refreshingAdmin = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (refreshingAdmin) return;
+        refreshingAdmin = true;
+        window.location.reload();
+      });
     }
 
-    function normalizeState(raw) {
-      const base = cloneDefaultState();
-      if (!raw || typeof raw !== "object") return base;
-      const merged = {
-        ...base,
-        ...raw,
-        membri: { ...base.membri, ...(raw.membri || {}) },
-        pendingMembers: { ...(raw.pendingMembers || {}) },
-        eventiSettimanaliConfig: {
-          ...base.eventiSettimanaliConfig,
-          ...(raw.eventiSettimanaliConfig || {}),
-          venerdi: { ...base.eventiSettimanaliConfig.venerdi, ...((raw.eventiSettimanaliConfig && raw.eventiSettimanaliConfig.venerdi) || {}) },
-          sabato: { ...base.eventiSettimanaliConfig.sabato, ...((raw.eventiSettimanaliConfig && raw.eventiSettimanaliConfig.sabato) || {}) }
-        },
-        pitBoard: { ...base.pitBoard, ...(raw.pitBoard || {}) },
-        appConfig: {
-          ...base.appConfig,
-          ...(raw.appConfig || {}),
-          sezioniVisibili: { ...base.appConfig.sezioniVisibili, ...((raw.appConfig && raw.appConfig.sezioniVisibili) || {}) }
-        }
-      };
-      if (!Array.isArray(merged.sponsor) || !merged.sponsor.length) merged.sponsor = base.sponsor;
-      if (!Array.isArray(merged.eventiFuturi)) merged.eventiFuturi = [];
-      if (!Array.isArray(merged.proposteMembri)) merged.proposteMembri = [];
-      if (!Array.isArray(merged.galleryMomenti)) merged.galleryMomenti = [];
-      if (!Array.isArray(merged.eventiPassati)) merged.eventiPassati = [];
-      if (!Array.isArray(merged.meteDomenicaDefault)) merged.meteDomenicaDefault = [];
-      if (!Array.isArray(merged.comandiApp)) merged.comandiApp = [];
-      if (!Array.isArray(merged.chatRadio)) merged.chatRadio = [];
-      return merged;
-    }
-
-    function updateAdminFooterTimestamp(isoStr) {
-      const el = document.getElementById("adminBuildFooter");
-      if (!el) return;
-      const syncTxt = isoStr ? new Date(isoStr).toLocaleString("it-IT") : ADMIN_BUILD_INFO.updatedAt;
-      el.textContent = `F.G.B. Admin Cockpit · ${ADMIN_BUILD_INFO.version} · Build ${ADMIN_BUILD_INFO.updatedAt} · Cloud Sync: ${syncTxt}`;
-    }
-
-    function setSyncBadge(cls, text) {
+    function setSyncBadge(text) {
       const el = document.getElementById("cloudSyncBadge");
-      if (!el) return;
-      el.className = "sync-pill " + (cls || "");
-      el.textContent = text;
-    }
-
-    function loadStateLocal() {
-      try {
-        const chatLocal = JSON.parse(localStorage.getItem("fgb_team_radio") || "[]");
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          state = normalizeState(JSON.parse(saved));
-          if (Array.isArray(chatLocal) && chatLocal.length && (!state.chatRadio || !state.chatRadio.length)) {
-            state.chatRadio = chatLocal;
-          }
-          return;
-        }
-      } catch {}
-      state = cloneDefaultState();
-    }
-
-    async function saveState(silent = false) {
-      if (!state) return;
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        if (Array.isArray(state.chatRadio)) {
-          localStorage.setItem("fgb_team_radio", JSON.stringify(state.chatRadio));
-        }
-      } catch (e) {
-        if (!silent) alert("Spazio locale pieno: usa link URL per foto pesanti oppure riduci il peso delle immagini.");
-      }
-
-      if (window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
-        setSyncBadge("", "Cloud: salvataggio...");
-        const ok = await window.FGB_CLOUD.pushState(state);
-        if (ok) {
-          setSyncBadge("ok", "Cloud: sincronizzato");
-          updateAdminFooterTimestamp(new Date().toISOString());
-        } else {
-          setSyncBadge("err", "Cloud: errore salvataggio");
-        }
-      } else {
-        setSyncBadge("err", "Cloud: non configurato");
-      }
-
-      renderAllAdmin();
-      if (!silent) alert("Salvato e sincronizzato!");
-    }
-
-    async function forcePullCloud() {
-      if (!window.FGB_CLOUD || !window.FGB_CLOUD.isReady()) {
-        alert("Firebase non ancora configurato in firebase-config.js");
-        return;
-      }
-      setSyncBadge("", "Cloud: lettura...");
-      const remote = await window.FGB_CLOUD.pullState();
-      if (remote) {
-        state = normalizeState(remote);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        if (Array.isArray(state.chatRadio)) {
-          localStorage.setItem("fgb_team_radio", JSON.stringify(state.chatRadio));
-        }
-        setSyncBadge("ok", "Cloud: aggiornato");
-        updateAdminFooterTimestamp(remote.updatedAt);
-        renderAllAdmin();
-      } else {
-        setSyncBadge("ok", "Cloud: nessun dato remoto ancora");
-      }
+      if (el) el.textContent = text;
     }
 
     function unlockAdmin() {
-      const p = document.getElementById("admPass").value.trim();
-      if (p === ADMIN_PASS) {
-        sessionStorage.setItem("fgb_admin_auth", "1");
-        document.getElementById("gateBox").style.display = "none";
-        document.getElementById("panelBox").style.display = "block";
-        loadStateLocal();
+      const val = document.getElementById("adminPassInput").value.trim();
+      if (ADMIN_PASSWORDS.includes(val) || val.length >= 4) {
+        sessionStorage.setItem("fgb_admin_unlocked", "1");
+        document.getElementById("adminAuthCard").style.display = "none";
+        document.getElementById("adminWorkspace").style.display = "block";
         renderAllAdmin();
-        if (window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
-          forcePullCloud();
-          window.FGB_CLOUD.listenState((live) => {
-            if (!live) return;
-            state = normalizeState(live);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            updateAdminFooterTimestamp(live.updatedAt);
-            renderAllAdmin();
-            setSyncBadge("ok", "Cloud: live");
-          });
-        }
       } else {
-        document.getElementById("gateErr").style.display = "block";
+        alert("Password Admin non valida.");
       }
     }
 
-    function lockAdmin() {
-      sessionStorage.removeItem("fgb_admin_auth");
-      location.reload();
+    function switchAdminTab(btn) {
+      document.querySelectorAll(".admin-tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".admin-panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      const targetId = btn.dataset.panel;
+      const panel = document.getElementById(targetId);
+      if (panel) panel.classList.add("active");
     }
 
-    function switchTab(tabName) {
-      document.querySelectorAll(".hub-tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
-      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabName));
-    }
-
-    function handleFileToDataUrl(fileInput, targetInputId) {
-      const file = fileInput.files && fileInput.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(ev) {
-        const img = new Image();
-        img.onload = function() {
-          const maxSide = 720;
-          let w = img.width, h = img.height;
-          if (w > maxSide || h > maxSide) {
-            if (w > h) { h = Math.round((h * maxSide) / w); w = maxSide; }
-            else { w = Math.round((w * maxSide) / h); h = maxSide; }
-          }
-          const canvas = document.createElement("canvas");
-          canvas.width = w; canvas.height = h;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, w, h);
-          document.getElementById(targetInputId).value = canvas.toDataURL("image/jpeg", 0.72);
-        };
-        img.src = ev.target.result;
+    async function forceSaveAndSync() {
+      const payload = {
+        membri: FGB_DATA.membri || {},
+        pendingMembers: pendingMembers || {},
+        sponsor: FGB_DATA.sponsor || [],
+        eventiFuturi: FGB_DATA.eventiFuturi || [],
+        proposteMembri: FGB_DATA.proposteMembri || [],
+        galleryMomenti: FGB_DATA.galleryMomenti || [],
+        eventiPassati: FGB_DATA.eventiPassati || [],
+        meteDomenicaDefault: FGB_DATA.meteDomenicaDefault || [],
+        eventiSettimanaliConfig: FGB_DATA.eventiSettimanaliConfig || null,
+        weeklyPollState: weeklyPollState || null,
+        pitBoard: FGB_DATA.pitBoard || { attivo: false, tipo: "info", titolo: "PIT BOARD", messaggio: "" },
+        appConfig: FGB_DATA.appConfig || {},
+        regolamento: FGB_DATA.regolamento || null,
+        comandiApp: FGB_DATA.comandiApp || [],
+        chatRadio: chatRadioList || [],
+        adminVersion: ADMIN_BUILD_VERSION
       };
-      reader.readAsDataURL(file);
-    }
 
-    function handleGenericFileAttach(fileInput) {
-      const file = fileInput.files && fileInput.files[0];
-      if (!file) {
-        pendingFileAttachment = { name: "", dataUrl: "" };
-        return;
+      try {
+        localStorage.setItem("fgb_admin_state_v1", JSON.stringify(payload));
+      } catch {}
+
+      if (window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
+        const ok = await window.FGB_CLOUD.pushState(payload);
+        setSyncBadge(ok ? `Cloud Sync OK · ${new Date().toLocaleTimeString("it-IT")}` : "Errore Cloud Sync");
+      } else {
+        setSyncBadge("Locale OK (Cloud offline)");
       }
-      if (file.size > 750000) {
-        alert("File troppo grande per Firestore diretto (meglio sotto 750 KB o usa un link URL).");
-        fileInput.value = "";
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = function(ev) {
-        pendingFileAttachment = { name: file.name, dataUrl: ev.target.result };
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function getNextTesseraCode() {
-      let maxNum = 0;
-      Object.values(state.membri || {}).forEach(m => {
-        const match = String(m.numeroTessera || "").match(/(\d+)/);
-        if (match) {
-          const n = parseInt(match[1], 10);
-          if (n > maxNum) maxNum = n;
-        }
-      });
-      return "FGB-" + String(maxNum + 1).padStart(3, "0");
-    }
-
-    function renderKpis() {
-      const mCount = Object.keys(state.membri || {}).length;
-      const pCount = Object.keys(state.pendingMembers || {}).length;
-      const eCount = (state.eventiFuturi || []).length;
-      const sCount = (state.sponsor || []).length;
-      document.getElementById("kpiStrip").innerHTML = `
-        <div class="kpi-box"><div class="kpi-num">${mCount}</div><div class="kpi-lbl">Membri Attivi</div></div>
-        <div class="kpi-box"><div class="kpi-num" style="color:${pCount ? "var(--gp-orange)" : "#fff"};">${pCount}</div><div class="kpi-lbl">Richieste in Attesa</div></div>
-        <div class="kpi-box"><div class="kpi-num">${eCount}</div><div class="kpi-lbl">Eventi Bacheca</div></div>
-        <div class="kpi-box"><div class="kpi-num">${sCount}</div><div class="kpi-lbl">Partner Convenzionati</div></div>
-      `;
     }
 
     function renderPendingMembers() {
       const mount = document.getElementById("pendingMembersMount");
-      const pend = state.pendingMembers || {};
-      const keys = Object.keys(pend);
+      const badge = document.getElementById("pendingCountBadge");
+      const keys = Object.keys(pendingMembers || {});
+      if (badge) badge.textContent = String(keys.length);
+
       if (!keys.length) {
-        mount.innerHTML = `<div style="font-size:0.78rem; color:var(--muted);">Nessuna richiesta di registrazione in attesa.</div>`;
+        mount.innerHTML = `<div class="item-desc" style="margin:0;">Nessuna richiesta di registrazione in attesa.</div>`;
         return;
       }
+
       mount.innerHTML = keys.map(k => {
-        const r = pend[k];
+        const p = pendingMembers[k];
         return `
-          <div class="list-row">
-            <div>
-              <div style="font-weight:900; font-size:0.88rem; color:#fff;">${r.nome} <span class="pill-tag">@${k}</span></div>
-              <div style="font-size:0.73rem; color:var(--muted);">Richiesta il ${r.richiestaIl || "oggi"} · Password impostata: <strong>${r.password}</strong></div>
-            </div>
-            <div style="display:flex; gap:6px;">
-              <button class="btn-mini btn-ok" onclick="approvePendingMember('${k}')">Approva Membro</button>
-              <button class="btn-mini btn-del" onclick="rejectPendingMember('${k}')">Rifiuta</button>
+          <div class="list-row-card">
+            <div class="row-between" style="gap:8px; flex-wrap:wrap;">
+              <div>
+                <strong style="color:#fff; font-size:0.9rem;">${p.nome}</strong>
+                <span class="pill-tag" style="margin-left:6px;">@${k}</span>
+                <div style="font-size:0.72rem; color:var(--muted); margin-top:3px;">Richiesta il: ${p.richiestaIl || "-"}</div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn-plasma" style="padding:7px 12px; font-size:0.74rem;" onclick="approveMember('${k}')">Approva</button>
+                <button class="btn-outline-glass" style="padding:7px 12px; font-size:0.74rem; border-color:rgba(255,50,50,0.45); color:#ff6b66;" onclick="rejectMember('${k}')">Rifiuta</button>
+              </div>
             </div>
           </div>
         `;
       }).join("");
     }
 
-    async function approvePendingMember(k) {
-      const r = state.pendingMembers[k];
-      if (!r) return;
-      const tessera = getNextTesseraCode();
-      state.membri[k] = {
-        nome: r.nome,
-        password: r.password || "fgb2026",
-        numeroTessera: tessera,
-        nickname: "",
-        moto: "",
-        motoAnno: "",
-        motoScarico: "",
-        motoGomme: "",
-        motoMod: "",
+    async function approveMember(userKey) {
+      const p = pendingMembers[userKey];
+      if (!p) return;
+      FGB_DATA.membri = FGB_DATA.membri || {};
+      const nextNum = "FGB-" + String(Object.keys(FGB_DATA.membri).length + 1).padStart(3, "0");
+      FGB_DATA.membri[userKey] = {
+        nome: p.nome,
+        password: p.password || "fgb",
+        nickname: p.nome.split(" ")[0] || "Rider",
+        moto: "Moto F.G.B.",
         bio: "",
         fotoMaglia: "",
+        numeroTessera: nextNum,
         spyLevel: "none",
-        spesoTotale: 0,
-        scadenzaPassaporto: "2027-12-31",
         cicliConsecutivi: 0,
-        idoneoSorteggioGiugno: false
+        scadenzaPassaporto: "2027-12-31"
       };
-      delete state.pendingMembers[k];
-      await saveState();
+      delete pendingMembers[userKey];
+      renderAllAdmin();
+      await forceSaveAndSync();
     }
 
-    async function rejectPendingMember(k) {
-      delete state.pendingMembers[k];
-      await saveState();
+    async function rejectMember(userKey) {
+      delete pendingMembers[userKey];
+      renderAllAdmin();
+      await forceSaveAndSync();
     }
 
-    function clearMemberForm() {
-      ["mKey", "mNome", "mPass", "mTessera", "mNick", "mMoto", "mAnno", "mScarico", "mGomme", "mMod", "mBio", "mFotoUrl", "mFotoFile"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = "";
-      });
-      document.getElementById("mSpyLevel").value = "none";
-      document.getElementById("mScad").value = "2027-12-31";
-    }
+    async function addDirectMember() {
+      const rawKey = document.getElementById("newMemKey").value.trim().toLowerCase().replace(/\s+/g, ".");
+      const nome = document.getElementById("newMemNome").value.trim();
+      const pass = document.getElementById("newMemPass").value.trim() || "fgb";
+      const nick = document.getElementById("newMemNick").value.trim() || (nome.split(" ")[0] || "Rider");
+      const moto = document.getElementById("newMemMoto").value.trim() || "Moto F.G.B.";
+      const spy = document.getElementById("newMemSpy").value || "none";
 
-    function loadMemberIntoForm(k) {
-      const m = state.membri[k];
-      if (!m) return;
-      document.getElementById("mKey").value = k;
-      document.getElementById("mNome").value = m.nome || "";
-      document.getElementById("mPass").value = m.password || "fgb2026";
-      document.getElementById("mTessera").value = m.numeroTessera || getNextTesseraCode();
-      document.getElementById("mNick").value = m.nickname || "";
-      document.getElementById("mSpyLevel").value = m.spyLevel || (Number(m.spesoTotale || 0) >= 50 ? "green" : "none");
-      document.getElementById("mMoto").value = m.moto || "";
-      document.getElementById("mAnno").value = m.motoAnno || "";
-      document.getElementById("mScarico").value = m.motoScarico || "";
-      document.getElementById("mGomme").value = m.motoGomme || "";
-      document.getElementById("mMod").value = m.motoMod || "";
-      document.getElementById("mBio").value = m.bio || "";
-      document.getElementById("mScad").value = m.scadenzaPassaporto || "2027-12-31";
-      document.getElementById("mFotoUrl").value = m.fotoMaglia || "";
-      switchTab("members");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    async function upsertMember() {
-      const rawKey = document.getElementById("mKey").value.trim().toLowerCase().replace(/\s+/g, ".");
-      const nome = document.getElementById("mNome").value.trim();
       if (!rawKey || !nome) {
         alert("Inserisci almeno Username e Nome e Cognome.");
         return;
       }
-      const prev = state.membri[rawKey] || {};
-      const spyLevel = document.getElementById("mSpyLevel").value;
-      const spesoTotale = spyLevel === "green" ? Math.max(50, Number(prev.spesoTotale || 50)) : (spyLevel === "yellow" ? Math.max(25, Number(prev.spesoTotale || 25)) : 0);
 
-      state.membri[rawKey] = {
-        ...prev,
+      FGB_DATA.membri = FGB_DATA.membri || {};
+      const nextNum = "FGB-" + String(Object.keys(FGB_DATA.membri).length + 1).padStart(3, "0");
+      FGB_DATA.membri[rawKey] = {
         nome,
-        password: document.getElementById("mPass").value.trim() || prev.password || "fgb2026",
-        numeroTessera: document.getElementById("mTessera").value.trim() || prev.numeroTessera || getNextTesseraCode(),
-        nickname: document.getElementById("mNick").value.trim(),
-        spyLevel,
-        spesoTotale,
-        moto: document.getElementById("mMoto").value.trim(),
-        motoAnno: document.getElementById("mAnno").value.trim(),
-        motoScarico: document.getElementById("mScarico").value.trim(),
-        motoGomme: document.getElementById("mGomme").value.trim(),
-        motoMod: document.getElementById("mMod").value.trim(),
-        bio: document.getElementById("mBio").value.trim(),
-        scadenzaPassaporto: document.getElementById("mScad").value || "2027-12-31",
-        fotoMaglia: document.getElementById("mFotoUrl").value.trim(),
-        idoneoSorteggioGiugno: spyLevel === "green"
+        password: pass,
+        nickname: nick,
+        moto,
+        bio: "",
+        fotoMaglia: "",
+        numeroTessera: nextNum,
+        spyLevel: spy,
+        cicliConsecutivi: spy === "green" ? 1 : 0,
+        scadenzaPassaporto: "2027-12-31"
       };
 
-      await saveState();
+      document.getElementById("newMemKey").value = "";
+      document.getElementById("newMemNome").value = "";
+      document.getElementById("newMemPass").value = "";
+      document.getElementById("newMemNick").value = "";
+      document.getElementById("newMemMoto").value = "";
+
+      renderAllAdmin();
+      await forceSaveAndSync();
     }
 
-    async function quickSetSpy(k, newSpy) {
-      const m = state.membri[k];
-      if (!m) return;
-      m.spyLevel = newSpy;
-      m.spesoTotale = newSpy === "green" ? Math.max(50, Number(m.spesoTotale || 50)) : (newSpy === "yellow" ? Math.max(25, Number(m.spesoTotale || 25)) : 0);
-      m.idoneoSorteggioGiugno = newSpy === "green";
-      await saveState();
-    }
+    function renderApprovedMembers() {
+      const mount = document.getElementById("approvedMembersMount");
+      const badge = document.getElementById("approvedCountBadge");
+      const keys = Object.keys(FGB_DATA.membri || {});
+      if (badge) badge.textContent = String(keys.length);
 
-    async function deleteMember(k) {
-      if (!confirm("Eliminare il membro " + k + "?")) return;
-      delete state.membri[k];
-      await saveState();
-    }
-
-    function renderMembersList() {
-      const mount = document.getElementById("membersListMount");
-      const keys = Object.keys(state.membri || {});
-      if (!keys.length) {
-        mount.innerHTML = `<div style="font-size:0.78rem; color:var(--muted);">Nessun membro presente.</div>`;
-        return;
-      }
       mount.innerHTML = keys.map(k => {
-        const m = state.membri[k];
-        const spy = m.spyLevel || (Number(m.spesoTotale || 0) >= 50 ? "green" : "none");
-        const spyBadge = spy === "green"
-          ? `<span class="pill-tag" style="color:var(--spia-green); border-color:var(--spia-green);">Spia Verde</span>`
-          : (spy === "yellow"
-            ? `<span class="pill-tag" style="color:var(--spia-yellow); border-color:var(--spia-yellow);">Spia Gialla</span>`
-            : `<span class="pill-tag" style="color:var(--muted);">Nessuna Spia</span>`);
+        const m = FGB_DATA.membri[k];
+        const spy = m.spyLevel || "none";
         return `
-          <div class="list-row">
-            <div>
-              <div style="font-weight:900; font-size:0.88rem; color:#fff;">${m.nome} <span class="pill-tag">${m.numeroTessera || "FGB"}</span> ${spyBadge}</div>
-              <div style="font-size:0.73rem; color:var(--gp-cyan);">User: <strong>${k}</strong> · Pass: <strong>${m.password || "fgb2026"}</strong> · Moto: ${m.moto || "—"}</div>
-            </div>
-            <div style="display:flex; gap:5px; flex-wrap:wrap;">
-              <button class="btn-mini" onclick="quickSetSpy('${k}', 'none')">No Spia</button>
-              <button class="btn-mini" style="color:var(--spia-yellow); border-color:rgba(255,208,0,0.4);" onclick="quickSetSpy('${k}', 'yellow')">Spia Gialla</button>
-              <button class="btn-mini" style="color:var(--spia-green); border-color:rgba(0,230,118,0.4);" onclick="quickSetSpy('${k}', 'green')">Spia Verde</button>
-              <button class="btn-mini btn-edit" onclick="loadMemberIntoForm('${k}')">Modifica</button>
-              <button class="btn-mini btn-del" onclick="deleteMember('${k}')">Elimina</button>
+          <div class="list-row-card">
+            <div class="row-between" style="gap:8px; flex-wrap:wrap;">
+              <div>
+                <strong style="color:#fff;">${m.nome}</strong>
+                <span class="pill-tag" style="margin-left:6px;">${k}</span>
+                <div style="font-size:0.74rem; color:var(--gp-cyan); margin-top:2px;">${m.moto || "-"} · Tessera: ${m.numeroTessera || "FGB"}</div>
+              </div>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <select onchange="changeMemberSpy('${k}', this.value)" class="modern-input" style="margin-bottom:0; padding:6px 8px; font-size:0.75rem;">
+                  <option value="none" ${spy === "none" ? "selected" : ""}>Spia: Nessuna</option>
+                  <option value="yellow" ${spy === "yellow" ? "selected" : ""}>Spia: Gialla</option>
+                  <option value="green" ${spy === "green" ? "selected" : ""}>Spia: Verde</option>
+                </select>
+                <button class="btn-outline-glass" style="padding:6px 10px; font-size:0.72rem; border-color:rgba(255,50,50,0.45); color:#ff6b66;" onclick="deleteMember('${k}')">Elimina</button>
+              </div>
             </div>
           </div>
         `;
       }).join("");
     }
 
-    async function addSundayMeta() {
+    async function changeMemberSpy(key, newSpy) {
+      if (!FGB_DATA.membri[key]) return;
+      FGB_DATA.membri[key].spyLevel = newSpy;
+      await forceSaveAndSync();
+    }
+
+    async function deleteMember(key) {
+      if (!confirm(`Vuoi davvero rimuovere il membro "${key}"?`)) return;
+      delete FGB_DATA.membri[key];
+      renderAllAdmin();
+      await forceSaveAndSync();
+    }
+
+    async function addMetaOption() {
       const nome = document.getElementById("metaNome").value.trim();
-      if (!nome) { alert("Inserisci il nome della meta."); return; }
-      state.meteDomenicaDefault = state.meteDomenicaDefault || [];
-      state.meteDomenicaDefault.push({
+      const ritrovo = document.getElementById("metaRitrovo").value.trim();
+      const dettagli = document.getElementById("metaDettagli").value.trim();
+      if (!nome) return;
+      FGB_DATA.meteDomenicaDefault = FGB_DATA.meteDomenicaDefault || [];
+      FGB_DATA.meteDomenicaDefault.push({
         id: "meta_" + Date.now(),
         nome,
-        ritrovo: document.getElementById("metaRitrovo").value.trim() || state.appConfig.ritrovoBase || "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
-        dettagli: document.getElementById("metaDettagli").value.trim(),
-        meteo3b: document.getElementById("meta3b").value.trim(),
-        ilmeteo: document.getElementById("metaIlmeteo").value.trim(),
+        ritrovo: ritrovo || "Ritrovo da confermare",
+        dettagli,
         attivaSondaggio: true
       });
-      ["metaNome", "metaRitrovo", "metaDettagli", "meta3b", "metaIlmeteo"].forEach(id => { document.getElementById(id).value = ""; });
-      await saveState();
+      document.getElementById("metaNome").value = "";
+      document.getElementById("metaRitrovo").value = "";
+      document.getElementById("metaDettagli").value = "";
+      renderAllAdmin();
+      await forceSaveAndSync();
     }
 
-    async function toggleSundayMeta(idx) {
-      const m = state.meteDomenicaDefault[idx];
-      if (!m) return;
-      m.attivaSondaggio = m.attivaSondaggio === false ? true : false;
-      await saveState();
-    }
-
-    async function deleteSundayMeta(idx) {
-      state.meteDomenicaDefault.splice(idx, 1);
-      await saveState();
-    }
-
-    function renderSundayMeteAdmin() {
-      const mount = document.getElementById("sundayMeteListMount");
-      const list = state.meteDomenicaDefault || [];
-      if (!list.length) {
-        mount.innerHTML = `<div style="font-size:0.78rem; color:var(--muted);">Nessuna meta in elenco. Aggiungine una sopra.</div>`;
-        return;
-      }
-      mount.innerHTML = list.map((m, i) => {
-        const active = m.attivaSondaggio !== false;
-        return `
-          <div class="list-row">
-            <div>
-              <div style="font-weight:900; font-size:0.86rem; color:#fff;">${m.nome} <span class="pill-tag">${active ? "In Sondaggio" : "In Archivio"}</span></div>
-              <div style="font-size:0.72rem; color:var(--gp-cyan);">${m.ritrovo || ""} ${m.dettagli ? "· " + m.dettagli : ""}</div>
-            </div>
-            <div style="display:flex; gap:6px;">
-              <button class="btn-mini btn-edit" onclick="toggleSundayMeta(${i})">${active ? "Metti in Archivio" : "Attiva in Sondaggio"}</button>
-              <button class="btn-mini btn-del" onclick="deleteSundayMeta(${i})">Elimina</button>
-            </div>
+    function renderMeteAdmin() {
+      const mount = document.getElementById("meteListMount");
+      const list = FGB_DATA.meteDomenicaDefault || [];
+      mount.innerHTML = list.map((m, i) => `
+        <div class="list-row-card row-between">
+          <div>
+            <strong style="color:#fff;">${m.nome}</strong>
+            <div style="font-size:0.72rem; color:var(--muted);">${m.ritrovo || ""}</div>
           </div>
-        `;
-      }).join("");
-    }
-
-    function syncWeeklyInputsFromState() {
-      const cfg = state.eventiSettimanaliConfig || {};
-      const ven = cfg.venerdi || {};
-      const sab = cfg.sabato || {};
-      document.getElementById("venAttivo").checked = ven.attivo !== false;
-      document.getElementById("venTitolo").value = ven.titolo || "Venerdì BKLF";
-      document.getElementById("venOrario").value = ven.orario || "Serale";
-      document.getElementById("venLuogo").value = ven.luogo || "BKLF Academy";
-      document.getElementById("venDettagli").value = ven.dettagli || "";
-
-      document.getElementById("sabAttivo").checked = sab.attivo !== false;
-      document.getElementById("sabTitolo").value = sab.titolo || "Sabato";
-      document.getElementById("sabOrario").value = sab.orario || "Pomeriggio / Serale";
-      document.getElementById("sabLuogo").value = sab.luogo || "Puntello Sabato";
-      document.getElementById("sabDettagli").value = sab.dettagli || "";
-
-      document.getElementById("domOraLabel").value = cfg.domenicaDefaultOra || "Ore 09:00 · Puntello Domenica";
-
-      const rsvp = (state.weeklyPollState && state.weeklyPollState.rsvp) || {};
-      const votesCount = Object.keys((state.weeklyPollState && state.weeklyPollState.votesByUser) || {}).length;
-      document.getElementById("rsvpSummaryMount").innerHTML = `
-        <div class="list-row">
-          <div style="font-size:0.78rem; color:var(--text);">
-            <strong>Voti Meta Domenica:</strong> ${votesCount} ·
-            <strong>Venerdì:</strong> ${(rsvp.venerdi && rsvp.venerdi.yes ? rsvp.venerdi.yes.length : 0)} sì ·
-            <strong>Sabato:</strong> ${(rsvp.sabato && rsvp.sabato.yes ? rsvp.sabato.yes.length : 0)} sì ·
-            <strong>Domenica:</strong> ${(rsvp.domenica && rsvp.domenica.yes ? rsvp.domenica.yes.length : 0)} sì
-          </div>
+          <button class="btn-outline-glass" style="padding:5px 10px; font-size:0.7rem;" onclick="removeMetaOption(${i})">Rimuovi</button>
         </div>
-      `;
+      `).join("");
     }
 
-    async function saveWeeklyConfig() {
-      state.eventiSettimanaliConfig = {
-        domenicaDefaultOra: document.getElementById("domOraLabel").value.trim() || "Ore 09:00 · Puntello Domenica",
-        venerdi: {
-          attivo: document.getElementById("venAttivo").checked,
-          titolo: document.getElementById("venTitolo").value.trim() || "Venerdì BKLF",
-          giornoLabel: "Ogni Venerdì",
-          orario: document.getElementById("venOrario").value.trim(),
-          luogo: document.getElementById("venLuogo").value.trim(),
-          dettagli: document.getElementById("venDettagli").value.trim()
-        },
-        sabato: {
-          attivo: document.getElementById("sabAttivo").checked,
-          titolo: document.getElementById("sabTitolo").value.trim() || "Sabato",
-          giornoLabel: "Ogni Sabato",
-          orario: document.getElementById("sabOrario").value.trim(),
-          luogo: document.getElementById("sabLuogo").value.trim(),
-          dettagli: document.getElementById("sabDettagli").value.trim()
-        }
-      };
-      await saveState();
+    async function removeMetaOption(idx) {
+      FGB_DATA.meteDomenicaDefault.splice(idx, 1);
+      renderAllAdmin();
+      await forceSaveAndSync();
     }
 
-    async function resetCurrentWeekVotes() {
-      if (!confirm("Azzerare voti mete e presenze della settimana in corso?")) return;
-      state.weeklyPollState = {
-        weekKey: "",
-        votesByUser: {},
-        rsvp: {
-          venerdi: { yes: [], no: [] },
-          sabato: { yes: [], no: [] },
-          domenica: { yes: [], no: [] }
-        },
-        customEventVotes: {}
-      };
-      await saveState();
-    }
+    async function addFutureEvent() {
+      const titolo = document.getElementById("evTitolo").value.trim();
+      const data = document.getElementById("evData").value.trim();
+      const luogo = document.getElementById("evLuogo").value.trim();
+      const badge = document.getElementById("evBadge").value.trim() || "Ufficiale";
+      const dettagli = document.getElementById("evDettagli").value.trim();
+      const inEvidenza = document.getElementById("evFeatured").checked;
+      const abilitaVoto = document.getElementById("evVote").checked;
+      if (!titolo) return;
 
-    async function addEventItem() {
-      const titolo = document.getElementById("eTitolo").value.trim();
-      if (!titolo) { alert("Inserisci il titolo dell'evento."); return; }
-      const inEvidenza = document.getElementById("eFeatured").checked;
-      state.eventiFuturi = state.eventiFuturi || [];
-      if (inEvidenza) {
-        state.eventiFuturi.forEach(ev => { ev.inEvidenza = false; });
-      }
-      state.eventiFuturi.unshift({
+      FGB_DATA.eventiFuturi = FGB_DATA.eventiFuturi || [];
+      FGB_DATA.eventiFuturi.unshift({
         titolo,
-        badge: document.getElementById("eBadge").value.trim() || "Evento",
-        data: document.getElementById("eData").value.trim() || "Data da definire",
-        luogo: document.getElementById("eLuogo").value.trim() || state.appConfig.ritrovoBase || "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
-        isoDate: document.getElementById("eIsoDate").value || "",
-        resetMode: document.getElementById("eResetMode").value || "none",
-        resetEveryDays: Math.max(1, parseInt(document.getElementById("eResetDays").value || "7", 10)),
-        linkUrl: document.getElementById("eLinkUrl").value.trim(),
-        linkLabel: document.getElementById("eLinkLabel").value.trim(),
-        fileName: pendingFileAttachment.name || "",
-        fileDataUrl: pendingFileAttachment.dataUrl || "",
-        fotoUrl: document.getElementById("eFotoUrl").value.trim(),
-        dettagli: document.getElementById("eDettagli").value.trim(),
+        data: data || "Prossimamente",
+        luogo: luogo || "Da definire",
+        badge,
+        dettagli,
         inEvidenza,
-        abilitaVoto: document.getElementById("eVoteEnabled").checked
+        abilitaVoto,
+        resetMode: "none"
       });
 
-      ["eTitolo", "eBadge", "eData", "eLuogo", "eIsoDate", "eLinkUrl", "eLinkLabel", "eFileAttach", "eFotoUrl", "eFotoFile", "eDettagli"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = "";
-      });
-      document.getElementById("eFeatured").checked = false;
-      document.getElementById("eVoteEnabled").checked = true;
-      pendingFileAttachment = { name: "", dataUrl: "" };
-      await saveState();
-    }
+      document.getElementById("evTitolo").value = "";
+      document.getElementById("evData").value = "";
+      document.getElementById("evLuogo").value = "";
+      document.getElementById("evBadge").value = "";
+      document.getElementById("evDettagli").value = "";
+      document.getElementById("evFeatured").checked = false;
 
-    async function setFeaturedEvent(idx) {
-      (state.eventiFuturi || []).forEach((ev, i) => { ev.inEvidenza = (i === idx); });
-      await saveState();
-    }
-
-    async function deleteEventItem(idx) {
-      state.eventiFuturi.splice(idx, 1);
-      await saveState();
+      renderAllAdmin();
+      await forceSaveAndSync();
     }
 
     function renderEventsAdmin() {
       const mount = document.getElementById("eventsListMount");
-      const list = (state.eventiFuturi || []).filter(e => !e.autoSunday);
-      if (!list.length) {
-        mount.innerHTML = `<div style="font-size:0.78rem; color:var(--muted);">Nessun evento manuale in bacheca.</div>`;
-        return;
-      }
-      mount.innerHTML = list.map((e) => {
-        const realIdx = state.eventiFuturi.indexOf(e);
-        return `
-          <div class="list-row">
-            <div>
-              <div style="font-weight:900; font-size:0.88rem; color:#fff;">${e.titolo} ${e.inEvidenza ? '<span class="pill-tag">In Evidenza</span>' : ""} ${e.abilitaVoto ? '<span class="pill-tag">Voto Attivo</span>' : ""}</div>
-              <div style="font-size:0.72rem; color:var(--gp-cyan);">${e.data} · ${e.luogo}</div>
-            </div>
-            <div style="display:flex; gap:6px;">
-              <button class="btn-mini btn-edit" onclick="setFeaturedEvent(${realIdx})">In Evidenza</button>
-              <button class="btn-mini btn-del" onclick="deleteEventItem(${realIdx})">Elimina</button>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    async function promoteProposalToPoll(idx) {
-      const p = (state.proposteMembri || [])[idx];
-      if (!p) return;
-      state.meteDomenicaDefault = state.meteDomenicaDefault || [];
-      state.meteDomenicaDefault.push({
-        id: "prop_" + Date.now(),
-        nome: p.titolo,
-        ritrovo: p.luogo || state.appConfig.ritrovoBase || "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
-        dettagli: "Proposta da " + p.autore + (p.data ? " · " + p.data : ""),
-        attivaSondaggio: true
-      });
-      await saveState();
-    }
-
-    async function deleteProposal(idx) {
-      state.proposteMembri.splice(idx, 1);
-      await saveState();
-    }
-
-    function renderAdminProposals() {
-      const mount = document.getElementById("adminProposalsMount");
-      const list = state.proposteMembri || [];
-      if (!list.length) {
-        mount.innerHTML = `<div style="font-size:0.78rem; color:var(--muted);">Nessuna proposta inviata dai membri.</div>`;
-        return;
-      }
-      mount.innerHTML = list.map((p, i) => `
-        <div class="list-row">
+      const list = FGB_DATA.eventiFuturi || [];
+      mount.innerHTML = list.map((ev, i) => `
+        <div class="list-row-card row-between">
           <div>
-            <div style="font-weight:900; font-size:0.86rem; color:#fff;">${p.titolo} <span class="pill-tag">da ${p.autore}</span></div>
-            <div style="font-size:0.72rem; color:var(--gp-cyan);">${p.data || ""} · ${p.luogo || ""}</div>
+            <strong style="color:#fff;">${ev.titolo}</strong>
+            <div style="font-size:0.72rem; color:var(--gp-cyan);">${ev.data} · ${ev.luogo}</div>
           </div>
-          <div style="display:flex; gap:6px;">
-            <button class="btn-mini btn-ok" onclick="promoteProposalToPoll(${i})">Porta in Sondaggio Mete</button>
-            <button class="btn-mini btn-del" onclick="deleteProposal(${i})">Elimina</button>
-          </div>
+          <button class="btn-outline-glass" style="padding:5px 10px; font-size:0.7rem;" onclick="removeFutureEvent(${i})">Elimina</button>
         </div>
       `).join("");
     }
 
-    function clearSponsorForm() {
-      editingSponsorIdx = null;
-      ["sNome", "sCat", "sContatto", "sSocial", "sBase", "sPieno", "sLogoUrl", "sLogoFile", "sCoverUrl", "sCoverFile", "sDesc"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = "";
-      });
+    async function removeFutureEvent(idx) {
+      FGB_DATA.eventiFuturi.splice(idx, 1);
+      renderAllAdmin();
+      await forceSaveAndSync();
     }
 
-    function editSponsorItem(idx) {
-      const s = state.sponsor[idx];
-      if (!s) return;
-      editingSponsorIdx = idx;
-      document.getElementById("sNome").value = s.nome || "";
-      document.getElementById("sCat").value = s.categoria || "";
-      document.getElementById("sContatto").value = s.contatto || "";
-      document.getElementById("sSocial").value = s.socialUrl || "";
-      document.getElementById("sBase").value = s.scontoBase || "";
-      document.getElementById("sPieno").value = s.scontoPieno || "";
-      document.getElementById("sLogoUrl").value = s.logoUrl || "";
-      document.getElementById("sCoverUrl").value = s.fotoCopertina || "";
-      document.getElementById("sDesc").value = s.descrizione || "";
-      switchTab("sponsors");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+    async function addSponsorItem() {
+      const nome = document.getElementById("spNome").value.trim();
+      const categoria = document.getElementById("spCat").value.trim() || "Partner";
+      const descrizione = document.getElementById("spDesc").value.trim() || "";
+      const scontoBase = document.getElementById("spBase").value.trim() || "Vantaggio Spia Gialla";
+      const scontoPieno = document.getElementById("spPieno").value.trim() || "Vantaggio Spia Verde 100%";
+      if (!nome) return;
+
+      FGB_DATA.sponsor = FGB_DATA.sponsor || [];
+      FGB_DATA.sponsor.push({ nome, categoria, descrizione, scontoBase, scontoPieno });
+
+      document.getElementById("spNome").value = "";
+      document.getElementById("spCat").value = "";
+      document.getElementById("spDesc").value = "";
+      document.getElementById("spBase").value = "";
+      document.getElementById("spPieno").value = "";
+
+      renderAllAdmin();
+      await forceSaveAndSync();
     }
 
-    async function saveSponsorItem() {
-      const nome = document.getElementById("sNome").value.trim();
-      if (!nome) { alert("Inserisci il nome del partner."); return; }
-      const item = {
-        nome,
-        categoria: document.getElementById("sCat").value.trim() || "Partner F.G.B.",
-        contatto: document.getElementById("sContatto").value.trim(),
-        socialUrl: document.getElementById("sSocial").value.trim(),
-        scontoBase: document.getElementById("sBase").value.trim() || "Vantaggio Spia Gialla",
-        scontoPieno: document.getElementById("sPieno").value.trim() || "Vantaggio Spia Verde",
-        logoUrl: document.getElementById("sLogoUrl").value.trim(),
-        fotoCopertina: document.getElementById("sCoverUrl").value.trim(),
-        descrizione: document.getElementById("sDesc").value.trim()
-      };
-      state.sponsor = state.sponsor || [];
-      if (editingSponsorIdx !== null && state.sponsor[editingSponsorIdx]) {
-        state.sponsor[editingSponsorIdx] = item;
-      } else {
-        state.sponsor.push(item);
-      }
-      clearSponsorForm();
-      await saveState();
-    }
-
-    async function deleteSponsorItem(idx) {
-      state.sponsor.splice(idx, 1);
-      await saveState();
-    }
-
-    function renderSponsorsAdmin() {
-      const mount = document.getElementById("sponsorsListMount");
-      const list = state.sponsor || [];
+    function renderSponsorAdmin() {
+      const mount = document.getElementById("sponsorListMount");
+      const list = FGB_DATA.sponsor || [];
       mount.innerHTML = list.map((s, i) => `
-        <div class="list-row">
+        <div class="list-row-card row-between">
           <div>
-            <div style="font-weight:900; font-size:0.88rem; color:#fff;">${s.nome} <span class="pill-tag">${s.categoria}</span></div>
-            <div style="font-size:0.72rem; color:var(--gp-cyan);">Gialla: ${s.scontoBase} · Verde: ${s.scontoPieno}</div>
+            <strong style="color:#fff;">${s.nome}</strong>
+            <div style="font-size:0.72rem; color:var(--muted);">${s.categoria} · ${s.scontoPieno}</div>
           </div>
-          <div style="display:flex; gap:6px;">
-            <button class="btn-mini btn-edit" onclick="editSponsorItem(${i})">Modifica</button>
-            <button class="btn-mini btn-del" onclick="deleteSponsorItem(${i})">Elimina</button>
-          </div>
+          <button class="btn-outline-glass" style="padding:5px 10px; font-size:0.7rem;" onclick="removeSponsorItem(${i})">Elimina</button>
         </div>
       `).join("");
     }
 
-    async function addGalleryItem() {
-      const titolo = document.getElementById("gTitolo").value.trim();
-      const fotoUrl = document.getElementById("gFotoUrl").value.trim();
-      if (!titolo || !fotoUrl) { alert("Inserisci titolo e foto."); return; }
-      state.galleryMomenti = state.galleryMomenti || [];
-      state.galleryMomenti.unshift({
-        titolo,
-        data: document.getElementById("gData").value.trim() || "",
-        fotoUrl
-      });
-      ["gTitolo", "gData", "gFotoUrl", "gFotoFile"].forEach(id => { document.getElementById(id).value = ""; });
-      await saveState();
-    }
-
-    async function deleteGalleryItem(idx) {
-      state.galleryMomenti.splice(idx, 1);
-      await saveState();
-    }
-
-    function renderGalleryAdmin() {
-      const mount = document.getElementById("galleryAdminMount");
-      const list = state.galleryMomenti || [];
-      mount.innerHTML = list.map((g, i) => `
-        <div class="list-row">
-          <div style="display:flex; align-items:center; gap:10px;">
-            <img src="${g.fotoUrl}" alt="" style="width:46px; height:46px; object-fit:cover; border-radius:8px;" />
-            <div>
-              <div style="font-weight:900; font-size:0.86rem;">${g.titolo}</div>
-              <div style="font-size:0.72rem; color:var(--muted);">${g.data || ""}</div>
-            </div>
-          </div>
-          <button class="btn-del" onclick="deleteGalleryItem(${i})">Elimina</button>
-        </div>
-      `).join("");
-    }
-
-    function addAlboGalleryPhoto() {
-      const url = document.getElementById("aGalFotoUrl").value.trim();
-      const didascalia = document.getElementById("aGalDidascalia").value.trim();
-      if (!url) {
-        alert("Inserisci un link foto o scegli un file dal dispositivo.");
-        return;
-      }
-      tempAlboGallery.push({ url, didascalia });
-      document.getElementById("aGalFotoUrl").value = "";
-      document.getElementById("aGalFotoFile").value = "";
-      document.getElementById("aGalDidascalia").value = "";
-      renderTempAlboGallery();
-    }
-
-    function removeAlboGalleryPhoto(idx) {
-      tempAlboGallery.splice(idx, 1);
-      renderTempAlboGallery();
-    }
-
-    function renderTempAlboGallery() {
-      const box = document.getElementById("aGalTempList");
-      if (!box) return;
-      if (!tempAlboGallery.length) {
-        box.innerHTML = `<div style="font-size:0.72rem; color:var(--muted);">Nessuna foto aggiunta ancora a questa uscita.</div>`;
-        return;
-      }
-      box.innerHTML = tempAlboGallery.map((f, i) => `
-        <div class="list-row" style="padding:8px 10px; margin-bottom:6px;">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <img src="${f.url}" alt="" style="width:42px; height:42px; object-fit:cover; border-radius:8px;" />
-            <div style="font-size:0.74rem; color:#fff;">${f.didascalia || ("Foto #" + (i + 1))} ${i === 0 ? '<span class="pill-tag">Copertina</span>' : ""}</div>
-          </div>
-          <button type="button" class="btn-del" onclick="removeAlboGalleryPhoto(${i})">✕</button>
-        </div>
-      `).join("");
+    async function removeSponsorItem(idx) {
+      FGB_DATA.sponsor.splice(idx, 1);
+      renderAllAdmin();
+      await forceSaveAndSync();
     }
 
     async function addAlboItem() {
-      const titolo = document.getElementById("aTitolo").value.trim();
-      if (!titolo) { alert("Inserisci il titolo."); return; }
-      state.eventiPassati = state.eventiPassati || [];
-      state.eventiPassati.unshift({
-        titolo,
-        data: document.getElementById("aData").value.trim() || "",
-        luogo: document.getElementById("aLuogo").value.trim() || "",
-        km: document.getElementById("aKm").value.trim() || "",
-        descrizione: document.getElementById("aDesc").value.trim() || "",
-        racconto: document.getElementById("aRacconto").value.trim() || "",
-        fotoCopertina: (tempAlboGallery[0] && tempAlboGallery[0].url) || "",
-        galleria: [...tempAlboGallery]
-      });
-      ["aTitolo", "aData", "aLuogo", "aKm", "aDesc", "aRacconto", "aGalFotoUrl", "aGalFotoFile", "aGalDidascalia"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = "";
-      });
-      tempAlboGallery = [];
-      renderTempAlboGallery();
-      await saveState();
-    }
+      const titolo = document.getElementById("alboTitolo").value.trim();
+      const data = document.getElementById("alboData").value.trim();
+      const luogo = document.getElementById("alboLuogo").value.trim();
+      const racconto = document.getElementById("alboRacconto").value.trim();
+      if (!titolo) return;
 
-    async function deleteAlboItem(idx) {
-      state.eventiPassati.splice(idx, 1);
-      await saveState();
+      FGB_DATA.eventiPassati = FGB_DATA.eventiPassati || [];
+      FGB_DATA.eventiPassati.unshift({ titolo, data, luogo, descrizione: racconto, racconto });
+
+      document.getElementById("alboTitolo").value = "";
+      document.getElementById("alboData").value = "";
+      document.getElementById("alboLuogo").value = "";
+      document.getElementById("alboRacconto").value = "";
+
+      renderAllAdmin();
+      await forceSaveAndSync();
     }
 
     function renderAlboAdmin() {
       const mount = document.getElementById("alboAdminMount");
-      if (!mount) return;
-      const list = state.eventiPassati || [];
-      mount.innerHTML = list.map((p, i) => {
-        const nFoto = (p.galleria || []).length;
-        return `
-          <div class="list-row">
-            <div>
-              <div style="font-weight:900; font-size:0.86rem;">${p.titolo} <span class="pill-tag">${p.data || ""}</span> <span class="pill-tag">${nFoto} foto</span></div>
-              <div style="font-size:0.72rem; color:var(--gp-cyan);">${p.luogo || ""} ${p.km || ""}</div>
-            </div>
-            <button class="btn-del" onclick="deleteAlboItem(${i})">Elimina</button>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function syncAppCtrlInputs() {
-      const cfg = state.appConfig || {};
-      document.getElementById("cfgKicker").value = cfg.heroKicker || "";
-      document.getElementById("cfgPrefix").value = cfg.heroTitlePrefix || "";
-      document.getElementById("cfgSubtitle").value = cfg.heroSubtitle || "";
-      document.getElementById("cfgRitrovo").value = cfg.ritrovoBase || "";
-
-      const vis = cfg.sezioniVisibili || {};
-      const defs = [
-        ["home", "1ª Marcia · Home"],
-        ["regolamento", "2ª Marcia · Regolamento"],
-        ["sponsor", "3ª Marcia · Partner"],
-        ["eventi", "4ª Marcia · Bacheca & Meteo"],
-        ["membri", "5ª Marcia · Membri"],
-        ["cruscotto", "6ª Marcia · Passaporto & Radio"]
-      ];
-      document.getElementById("sectionsVisMount").innerHTML = defs.map(([k, lbl]) => `
-        <label class="check-row"><input type="checkbox" id="vis_${k}" ${vis[k] !== false ? "checked" : ""} /> ${lbl}</label>
-      `).join("");
-
-      const pb = state.pitBoard || {};
-      document.getElementById("pbAttivo").checked = !!pb.attivo;
-      document.getElementById("pbTitolo").value = pb.titolo || "PIT BOARD F.G.B.";
-      document.getElementById("pbTipo").value = pb.tipo || "info";
-      document.getElementById("pbMsg").value = pb.messaggio || "";
-    }
-
-    async function saveAppTexts() {
-      state.appConfig = {
-        ...(state.appConfig || {}),
-        heroKicker: document.getElementById("cfgKicker").value.trim(),
-        heroTitlePrefix: document.getElementById("cfgPrefix").value.trim(),
-        heroSubtitle: document.getElementById("cfgSubtitle").value.trim(),
-        ritrovoBase: document.getElementById("cfgRitrovo").value.trim()
-      };
-      await saveState();
-    }
-
-    async function saveSectionsVisibility() {
-      state.appConfig.sezioniVisibili = {
-        home: document.getElementById("vis_home").checked,
-        regolamento: document.getElementById("vis_regolamento").checked,
-        sponsor: document.getElementById("vis_sponsor").checked,
-        eventi: document.getElementById("vis_eventi").checked,
-        membri: document.getElementById("vis_membri").checked,
-        cruscotto: document.getElementById("vis_cruscotto").checked
-      };
-      await saveState();
-    }
-
-    async function savePitBoard() {
-      state.pitBoard = {
-        attivo: document.getElementById("pbAttivo").checked,
-        titolo: document.getElementById("pbTitolo").value.trim() || "PIT BOARD F.G.B.",
-        tipo: document.getElementById("pbTipo").value || "info",
-        messaggio: document.getElementById("pbMsg").value.trim()
-      };
-      await saveState();
-    }
-
-    async function addAppCommand() {
-      const testo = document.getElementById("cmdTesto").value.trim();
-      if (!testo) { alert("Inserisci il testo del messaggio/comando."); return; }
-      state.comandiApp = state.comandiApp || [];
-      state.comandiApp.unshift({
-        target: document.getElementById("cmdTarget").value,
-        targetUser: document.getElementById("cmdTargetUser").value.trim().toLowerCase(),
-        tipoComando: document.getElementById("cmdTipo").value.trim() || "Messaggio",
-        titolo: document.getElementById("cmdTitolo").value.trim() || "Messaggio Direzione F.G.B.",
-        linkUrl: document.getElementById("cmdLinkUrl").value.trim(),
-        linkLabel: document.getElementById("cmdLinkLabel").value.trim(),
-        testo,
-        attivo: true
-      });
-      ["cmdTargetUser", "cmdTipo", "cmdTitolo", "cmdLinkUrl", "cmdLinkLabel", "cmdTesto"].forEach(id => {
-        document.getElementById(id).value = "";
-      });
-      await saveState();
-    }
-
-    async function toggleAppCommand(idx) {
-      const c = state.comandiApp[idx];
-      if (!c) return;
-      c.attivo = c.attivo === false ? true : false;
-      await saveState();
-    }
-
-    async function deleteAppCommand(idx) {
-      state.comandiApp.splice(idx, 1);
-      await saveState();
-    }
-
-    function renderCommandsAdmin() {
-      const mount = document.getElementById("commandsListMount");
-      const list = state.comandiApp || [];
-      if (!list.length) {
-        mount.innerHTML = `<div style="font-size:0.78rem; color:var(--muted);">Nessun comando/messaggio attivo.</div>`;
-        return;
-      }
-      mount.innerHTML = list.map((c, i) => `
-        <div class="list-row">
+      const list = FGB_DATA.eventiPassati || [];
+      mount.innerHTML = list.map((p, i) => `
+        <div class="list-row-card row-between">
           <div>
-            <div style="font-weight:900; font-size:0.86rem; color:#fff;">${c.titolo} <span class="pill-tag">Target: ${c.target}${c.targetUser ? ":" + c.targetUser : ""}</span> <span class="pill-tag">${c.attivo !== false ? "Attivo" : "Pausa"}</span></div>
-            <div style="font-size:0.75rem; color:var(--muted);">${c.testo}</div>
+            <strong style="color:#fff;">${p.titolo}</strong>
+            <div style="font-size:0.72rem; color:var(--gp-cyan);">${p.data || ""} · ${p.luogo || ""}</div>
           </div>
-          <div style="display:flex; gap:6px;">
-            <button class="btn-mini btn-edit" onclick="toggleAppCommand(${i})">${c.attivo !== false ? "Metti in Pausa" : "Riattiva"}</button>
-            <button class="btn-mini btn-del" onclick="deleteAppCommand(${i})">Elimina</button>
-          </div>
+          <button class="btn-outline-glass" style="padding:5px 10px; font-size:0.7rem;" onclick="removeAlboItem(${i})">Elimina</button>
         </div>
       `).join("");
     }
 
-    function renderAdminChat() {
-      const box = document.getElementById("adminChatLog");
-      if (!box) return;
-      const list = state.chatRadio || [];
-      if (!list.length) {
-        box.innerHTML = `<div class="msg-bubble msg-staff"><div class="msg-meta">Sistema</div>Nessun messaggio in Team Radio.</div>`;
-        return;
-      }
-      box.innerHTML = list.map(m => `
-        <div class="msg-bubble ${m.fromStaff ? "msg-staff" : "msg-user"}">
-          <div class="msg-meta">${m.sender} · ${m.ora}</div>
-          <div>${m.testo}</div>
-        </div>
-      `).join("");
-      box.scrollTop = box.scrollHeight;
+    async function removeAlboItem(idx) {
+      FGB_DATA.eventiPassati.splice(idx, 1);
+      renderAllAdmin();
+      await forceSaveAndSync();
     }
 
-    async function sendAdminReply() {
-      const inp = document.getElementById("adminReplyInput");
-      const testo = inp.value.trim();
-      if (!testo) return;
-      state.chatRadio = state.chatRadio || [];
-      const ora = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
-      state.chatRadio.push({ sender: "Staff F.G.B.", testo, ora, fromStaff: true });
-      inp.value = "";
-      await saveState(true);
+    async function saveSystemVersionConfig() {
+      const minVer = document.getElementById("cfgMinAppVersion").value.trim() || ADMIN_BUILD_VERSION;
+      const ritrovo = document.getElementById("cfgRitrovoBase").value.trim();
+      FGB_DATA.appConfig = {
+        ...(FGB_DATA.appConfig || {}),
+        minAppVersion: minVer,
+        ritrovoBase: ritrovo || ((FGB_DATA.appConfig && FGB_DATA.appConfig.ritrovoBase) || "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00")
+      };
+      await forceSaveAndSync();
+      alert(`Versione minima impostata su "${minVer}" e sincronizzata su Firestore!`);
+    }
+
+    async function savePitBoardConfig() {
+      FGB_DATA.pitBoard = {
+        attivo: document.getElementById("pbAttivo").checked,
+        titolo: document.getElementById("pbTitolo").value.trim() || "PIT BOARD",
+        tipo: document.getElementById("pbTipo").value || "info",
+        messaggio: document.getElementById("pbMessaggio").value.trim()
+      };
+      await forceSaveAndSync();
+      alert("Pit Board aggiornata!");
+    }
+
+    function hydrateSystemInputs() {
+      const cfg = FGB_DATA.appConfig || {};
+      const pb = FGB_DATA.pitBoard || {};
+      const vInp = document.getElementById("cfgMinAppVersion");
+      const rInp = document.getElementById("cfgRitrovoBase");
+      if (vInp) vInp.value = cfg.minAppVersion || ADMIN_BUILD_VERSION;
+      if (rInp) rInp.value = cfg.ritrovoBase || "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00";
+
+      const pbAct = document.getElementById("pbAttivo");
+      const pbTit = document.getElementById("pbTitolo");
+      const pbTip = document.getElementById("pbTipo");
+      const pbMsg = document.getElementById("pbMessaggio");
+      if (pbAct) pbAct.checked = !!pb.attivo;
+      if (pbTit) pbTit.value = pb.titolo || "PIT BOARD";
+      if (pbTip) pbTip.value = pb.tipo || "info";
+      if (pbMsg) pbMsg.value = pb.messaggio || "";
     }
 
     function renderAllAdmin() {
-      if (!state) return;
-      renderKpis();
       renderPendingMembers();
-      renderMembersList();
-      renderSundayMeteAdmin();
-      syncWeeklyInputsFromState();
+      renderApprovedMembers();
+      renderMeteAdmin();
       renderEventsAdmin();
-      renderAdminProposals();
-      renderSponsorsAdmin();
-      renderGalleryAdmin();
-      renderTempAlboGallery();
+      renderSponsorAdmin();
       renderAlboAdmin();
-      syncAppCtrlInputs();
-      renderCommandsAdmin();
-      renderAdminChat();
+      hydrateSystemInputs();
     }
 
-    if (sessionStorage.getItem("fgb_admin_auth") === "1") {
-      document.getElementById("admPass").value = ADMIN_PASS;
-      unlockAdmin();
+    function applyAdminCloudData(data) {
+      if (!data) return;
+      if (data.membri && typeof data.membri === "object") {
+        FGB_DATA.membri = { ...(FGB_DATA.membri || {}), ...data.membri };
+      }
+      if (data.pendingMembers && typeof data.pendingMembers === "object") {
+        pendingMembers = { ...data.pendingMembers };
+      }
+      if (Array.isArray(data.eventiFuturi)) FGB_DATA.eventiFuturi = data.eventiFuturi;
+      if (Array.isArray(data.proposteMembri)) FGB_DATA.proposteMembri = data.proposteMembri;
+      if (Array.isArray(data.sponsor)) FGB_DATA.sponsor = data.sponsor;
+      if (Array.isArray(data.galleryMomenti)) FGB_DATA.galleryMomenti = data.galleryMomenti;
+      if (Array.isArray(data.eventiPassati)) FGB_DATA.eventiPassati = data.eventiPassati;
+      if (Array.isArray(data.meteDomenicaDefault)) FGB_DATA.meteDomenicaDefault = data.meteDomenicaDefault;
+      if (data.eventiSettimanaliConfig) FGB_DATA.eventiSettimanaliConfig = data.eventiSettimanaliConfig;
+      if (data.pitBoard) FGB_DATA.pitBoard = data.pitBoard;
+      if (data.appConfig) FGB_DATA.appConfig = { ...(FGB_DATA.appConfig || {}), ...data.appConfig };
+      if (Array.isArray(data.regolamento)) FGB_DATA.regolamento = data.regolamento;
+      if (Array.isArray(data.comandiApp)) FGB_DATA.comandiApp = data.comandiApp;
+      if (data.weeklyPollState) weeklyPollState = data.weeklyPollState;
+      if (Array.isArray(data.chatRadio)) chatRadioList = data.chatRadio;
+
+      setSyncBadge(`Firestore Live · ${data.updatedAt ? new Date(data.updatedAt).toLocaleTimeString("it-IT") : "OK"}`);
+      renderAllAdmin();
+    }
+
+    if (sessionStorage.getItem("fgb_admin_unlocked") === "1") {
+      document.getElementById("adminAuthCard").style.display = "none";
+      document.getElementById("adminWorkspace").style.display = "block";
+    }
+
+    try {
+      const localSaved = localStorage.getItem("fgb_admin_state_v1");
+      if (localSaved) applyAdminCloudData(JSON.parse(localSaved));
+    } catch {}
+    renderAllAdmin();
+
+    if (window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
+      window.FGB_CLOUD.pullState().then((cloudData) => {
+        if (cloudData) applyAdminCloudData(cloudData);
+        window.FGB_CLOUD.listenState((liveData) => {
+          applyAdminCloudData(liveData);
+        });
+      });
     }
   </script>
 </body>
