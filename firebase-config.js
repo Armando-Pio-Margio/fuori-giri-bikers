@@ -1,16 +1,14 @@
 const FGB_CONFIG = {
-  whatsappNumero: "393336614845",
+  appName: "Fuori Giri Bikers",
+  whatsappNumero: "393514772936",
   instagramUrl: "https://www.instagram.com/fuori.giri.bikers/",
-  adminPassword: "211327arm",
-  giorniValiditaVerde: 90,
-
+  adminPassword: "fgb-admin-2026",
   firebase: {
-    apiKey: "AIzaSyC48w58LvfB7GX4W2_PbIYW_58AtWJXx6U",
-    authDomain: "fuori-giri-bikers.firebaseapp.com",
-    projectId: "fuori-giri-bikers",
-    storageBucket: "fuori-giri-bikers.firebasestorage.app",
-    messagingSenderId: "482975508084",
-    appId: "1:482975508084:web:f64d6316b058b82e6ad321",
-    measurementId: "G-LC10Y6Z195"
+    apiKey: "INSERISCI_LA_TUA_API_KEY",
+    authDomain: "INSERISCI_TUO_PROGETTO.firebaseapp.com",
+    projectId: "INSERISCI_TUO_PROGETTO",
+    storageBucket: "INSERISCI_TUO_PROGETTO.appspot.com",
+    messagingSenderId: "INSERISCI_SENDER_ID",
+    appId: "INSERISCI_APP_ID"
   }
 };
