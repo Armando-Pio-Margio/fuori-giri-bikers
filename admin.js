@@ -1,45 +1,11 @@
 /* ==========================================================================
-   FUORI GIRI BIKERS — DIREZIONE GARA ADMIN ENGINE (v12.0 + GUIDA 5 FASI)
-   Password default: fgb2026
+   FUORI GIRI BIKERS — DIREZIONE GARA ADMIN ENGINE (v13.0)
+   Password Admin: 22072009nina
    ========================================================================== */
 
-const ADMIN_PASS_DEFAULT = "fgb2026";
-const ADMIN_STATE_KEY = "fgb_cloud_state_v12";
-const ADMIN_AUTH_KEY = "fgb_admin_logged_v12";
-const ADMIN_WIZARD_KEY = "fgb_admin_wizard_steps_v12";
-
-const WIZARD_PHASES = [
-  {
-    id: "step1_membri",
-    title: "Fase 1 · Registra Piloti & Gradi",
-    desc: "Inserisci i membri del gruppo, assegna il grado (Rider Maglia o Status FUORIGIRI 6+) e le eventuali medaglie.",
-    targetId: "sec-adm-membri"
-  },
-  {
-    id: "step2_sponsor",
-    title: "Fase 2 · Configura Partner & Loghi",
-    desc: "Carica i loghi ufficiali degli sponsor, le foto copertura e i due livelli di sconto (Maglia vs FUORIGIRI 6+).",
-    targetId: "sec-adm-sponsor"
-  },
-  {
-    id: "step3_mete",
-    title: "Fase 3 · Imposta il Sondaggio Domenica",
-    desc: "Controlla le mete votabili della settimana, gli orari di puntello e i link Google Maps.",
-    targetId: "sec-adm-mete"
-  },
-  {
-    id: "step4_albo",
-    title: "Fase 4 · Arricchisci Albo Raduni & Gallery",
-    desc: "Aggiungi le uscite storiche del club nell'Albo d'Oro per mostrare agli sponsor l'attività reale del gruppo.",
-    targetId: "sec-adm-albo"
-  },
-  {
-    id: "step5_live",
-    title: "Fase 5 · Verifica Pit Board, News & Backup",
-    desc: "Pubblica un messaggio di benvenuto nella Team Radio, testa la Pit Board e scarica il Backup JSON finale.",
-    targetId: "sec-adm-live"
-  }
-];
+const ADMIN_PASS_DEFAULT = "22072009nina";
+const ADMIN_STATE_KEY = "fgb_cloud_live_v13";
+const ADMIN_AUTH_KEY = "fgb_admin_logged_v13";
 
 let ADMIN_STATE = null;
 
@@ -51,92 +17,95 @@ function escAdmin(str) {
     .replace(/"/g, "&quot;");
 }
 
-function loadAdminState() {
+function getAdminFirebaseUrl() {
+  const cfg = window.FGB_FIREBASE_CONFIG;
+  if (!cfg || !cfg.databaseURL) return null;
+  return cfg.databaseURL.replace(/\/$/, "") + "/fgb_cockpit_state.json";
+}
+
+function mergeAdminWithBase(saved) {
   const base = JSON.parse(JSON.stringify(FGB_DATA));
-  try {
-    const raw = localStorage.getItem(ADMIN_STATE_KEY);
-    if (raw) {
-      const saved = JSON.parse(raw);
-      return {
-        ...base,
-        ...saved,
-        membri: { ...base.membri, ...(saved.membri || {}) },
-        pendingMembers: saved.pendingMembers || [],
-        pendingPhotos: saved.pendingPhotos || [],
-        chatMessages: saved.chatMessages || []
-      };
-    }
-  } catch (e) {}
+  if (!saved || typeof saved !== "object") {
+    return {
+      ...base,
+      pendingMembers: [],
+      pendingPhotos: [],
+      chatMessages: [],
+      mercatinoApprovati: base.mercatinoDefault || [],
+      mercatinoPending: [],
+      mercatinoInteractions: []
+    };
+  }
   return {
     ...base,
-    pendingMembers: [],
-    pendingPhotos: [],
-    chatMessages: []
+    ...saved,
+    appConfig: {
+      ...base.appConfig,
+      ...(saved.appConfig || {}),
+      clubShowcase: {
+        ...base.appConfig.clubShowcase,
+        ...((saved.appConfig && saved.appConfig.clubShowcase) || {})
+      }
+    },
+    membri: { ...base.membri, ...(saved.membri || {}) },
+    pendingMembers: saved.pendingMembers || [],
+    pendingPhotos: saved.pendingPhotos || [],
+    chatMessages: saved.chatMessages || [],
+    mercatinoApprovati: Array.isArray(saved.mercatinoApprovati) ? saved.mercatinoApprovati : (base.mercatinoDefault || []),
+    mercatinoPending: saved.mercatinoPending || [],
+    mercatinoInteractions: saved.mercatinoInteractions || []
   };
 }
 
-function saveAdminState() {
-  localStorage.setItem(ADMIN_STATE_KEY, JSON.stringify(ADMIN_STATE));
-}
-
-function getWizardStatus() {
+function loadAdminStateLocal() {
   try {
-    return JSON.parse(localStorage.getItem(ADMIN_WIZARD_KEY) || "{}");
+    const raw = localStorage.getItem(ADMIN_STATE_KEY);
+    if (raw) return mergeAdminWithBase(JSON.parse(raw));
+  } catch (e) {}
+  return mergeAdminWithBase(null);
+}
+
+async function syncAdminFromCloud() {
+  const url = getAdminFirebaseUrl();
+  const badge = document.getElementById("cloudStatusBadge");
+  if (!url) {
+    if (badge) badge.textContent = "Modalità Locale Attiva · Incolla databaseURL di Firebase in dati.js per sincronizzare tutti i telefoni.";
+    return;
+  }
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && typeof data === "object") {
+        ADMIN_STATE = mergeAdminWithBase(data);
+        localStorage.setItem(ADMIN_STATE_KEY, JSON.stringify(ADMIN_STATE));
+        renderAdminAll();
+      }
+      if (badge) badge.innerHTML = `<span style="color:var(--spia-green); font-weight:800;">● Cloud Firebase Connesso &amp; Sincronizzato</span>`;
+    }
   } catch (e) {
-    return {};
+    if (badge) badge.textContent = "Connessione Cloud non raggiungibile al momento (salvataggio locale attivo).";
   }
 }
 
-function toggleWizardStep(stepId) {
-  const status = getWizardStatus();
-  status[stepId] = !status[stepId];
-  localStorage.setItem(ADMIN_WIZARD_KEY, JSON.stringify(status));
-  renderAdminWizard();
-}
-
-function jumpToAdminSection(targetId) {
-  const el = document.getElementById(targetId);
-  if (el) {
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
+async function saveAdminState() {
+  localStorage.setItem(ADMIN_STATE_KEY, JSON.stringify(ADMIN_STATE));
+  const url = getAdminFirebaseUrl();
+  if (!url) return;
+  try {
+    await fetch(url, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(ADMIN_STATE)
+    });
+  } catch (e) {
+    console.warn("Errore sync Firebase:", e);
   }
-}
-
-function renderAdminWizard() {
-  const mount = document.getElementById("adminWizardStepsMount");
-  if (!mount) return;
-  const status = getWizardStatus();
-  let completed = 0;
-
-  mount.innerHTML = WIZARD_PHASES.map((ph) => {
-    const isDone = Boolean(status[ph.id]);
-    if (isDone) completed++;
-    return `
-      <div style="padding:9px 10px; border-radius:12px; border:1px solid ${isDone ? "rgba(0,230,118,0.4)" : "var(--line)"}; background:${isDone ? "rgba(0,230,118,0.08)" : "rgba(255,255,255,0.03)"}; margin-top:7px;">
-        <div class="row-between">
-          <strong style="font-size:0.82rem; color:${isDone ? "var(--spia-green)" : "#fff"};">${isDone ? "✓ " : ""}${escAdmin(ph.title)}</strong>
-          <span class="pill-tag ${isDone ? "green" : "gold"}">${isDone ? "Completata" : "Da fare"}</span>
-        </div>
-        <div style="font-size:0.74rem; color:var(--muted); margin:4px 0 8px;">${escAdmin(ph.desc)}</div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn-outline-glass" style="padding:5px 10px; font-size:0.7rem;" onclick="jumpToAdminSection('${escAdmin(ph.targetId)}')">Vai alla Sezione ↓</button>
-          <button class="${isDone ? "btn-outline-glass" : "btn-plasma"}" style="padding:5px 10px; font-size:0.7rem;" onclick="toggleWizardStep('${escAdmin(ph.id)}')">
-            ${isDone ? "Riapri Fase" : "Segna Completata ✓"}
-          </button>
-        </div>
-      </div>
-    `;
-  }).join("");
-
-  const pct = Math.round((completed / WIZARD_PHASES.length) * 100);
-  const badge = document.getElementById("wizardProgressBadge");
-  const bar = document.getElementById("wizardProgressBar");
-  if (badge) badge.textContent = `${completed} / ${WIZARD_PHASES.length} Fasi (${pct}%)`;
-  if (bar) bar.style.width = `${pct}%`;
 }
 
 function doAdminLogin() {
   const val = (document.getElementById("adminPassInput").value || "").trim();
-  if (val !== ADMIN_PASS_DEFAULT && val !== "fgb") {
+  if (val !== ADMIN_PASS_DEFAULT) {
     alert("Password Direzione Gara errata.");
     return;
   }
@@ -156,10 +125,72 @@ function showAdminDashboard() {
   document.getElementById("adminDashboardSection").style.display = "block";
   document.getElementById("adminLogoutBtn").style.display = "inline-block";
   renderAdminAll();
+  syncAdminFromCloud();
 }
 
 function renderAdminAll() {
-  renderAdminWizard();
+  const mktCheck = document.getElementById("admMercatinoActive");
+  if (mktCheck) mktCheck.checked = ADMIN_STATE.appConfig.mercatinoAttivo !== false;
+
+  const mktPendingMount = document.getElementById("adminPendingMercatinoMount");
+  if (mktPendingMount) {
+    const pend = ADMIN_STATE.mercatinoPending || [];
+    if (!pend.length) {
+      mktPendingMount.innerHTML = `<div style="font-size:0.74rem; color:var(--muted);">Nessun annuncio in attesa di approvazione.</div>`;
+    } else {
+      mktPendingMount.innerHTML = pend.map((it, idx) => `
+        <div style="padding:9px; border-radius:10px; border:1px solid var(--spia-yellow); margin-top:6px;">
+          ${it.fotoUrl ? `<img src="${escAdmin(it.fotoUrl)}" alt="" style="width:100%; max-height:130px; object-fit:cover; border-radius:8px; margin-bottom:6px;" />` : ""}
+          <div class="row-between">
+            <strong style="font-size:0.84rem; color:#fff;">${escAdmin(it.titolo)} (${escAdmin(it.prezzo)})</strong>
+            <span class="pill-tag gold">${escAdmin(it.categoria)}</span>
+          </div>
+          <div style="font-size:0.72rem; color:var(--gp-cyan);">Venditore: ${escAdmin(it.venditore)} · WA: ${escAdmin(it.contattoWa)}</div>
+          <p class="item-desc" style="margin:4px 0 6px;">${escAdmin(it.descrizione)}</p>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-plasma" style="padding:6px 10px; font-size:0.72rem;" onclick="approveMercatinoItem(${idx})">Approva &amp; Pubblica</button>
+            <button class="btn-outline-glass" style="padding:6px 10px; font-size:0.72rem;" onclick="rejectMercatinoItem(${idx})">Rifiuta</button>
+          </div>
+        </div>
+      `).join("");
+    }
+  }
+
+  const mktAppMount = document.getElementById("adminApprovedMercatinoMount");
+  if (mktAppMount) {
+    const appr = ADMIN_STATE.mercatinoApprovati || [];
+    if (!appr.length) {
+      mktAppMount.innerHTML = `<div style="font-size:0.74rem; color:var(--muted);">Nessun annuncio attivo nel mercatino.</div>`;
+    } else {
+      mktAppMount.innerHTML = appr.map((it, idx) => {
+        const clicks = (ADMIN_STATE.mercatinoInteractions || []).filter((x) => x.itemId === it.id).length;
+        return `
+          <div class="row-between" style="padding:8px; border-radius:10px; border:1px solid var(--line); margin-top:6px;">
+            <div>
+              <strong style="font-size:0.82rem; color:#fff;">${escAdmin(it.titolo)} (${escAdmin(it.prezzo)})</strong>
+              <div style="font-size:0.7rem; color:var(--gp-cyan);">di ${escAdmin(it.venditore)} · <span style="color:var(--spia-green); font-weight:800;">${clicks} contatti ricevuti</span></div>
+            </div>
+            <button class="btn-outline-glass" style="padding:5px 9px; font-size:0.7rem; border-color:var(--gp-red); color:#ff6b6b;" onclick="deleteApprovedMercatinoItem(${idx})">Rimuovi</button>
+          </div>
+        `;
+      }).join("");
+    }
+  }
+
+  const mktStatsMount = document.getElementById("adminMercatinoStatsMount");
+  if (mktStatsMount) {
+    const logs = ADMIN_STATE.mercatinoInteractions || [];
+    if (!logs.length) {
+      mktStatsMount.innerHTML = `<div style="font-size:0.74rem; color:var(--muted);">Nessun contatto registrato ancora sugli annunci.</div>`;
+    } else {
+      mktStatsMount.innerHTML = logs.slice(0, 15).map((lg) => `
+        <div style="padding:6px 8px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid var(--line); margin-top:5px; font-size:0.72rem;">
+          <strong style="color:var(--gp-cyan);">${escAdmin(lg.interessato)}</strong> ha contattato <strong>${escAdmin(lg.venditore)}</strong> per <em>"${escAdmin(lg.itemTitolo)}"</em>
+          <span style="color:var(--muted); float:right;">${escAdmin(lg.timestamp)}</span>
+        </div>
+      `).join("");
+    }
+  }
 
   const pmMount = document.getElementById("adminPendingMembersMount");
   if (pmMount) {
@@ -283,6 +314,35 @@ function renderAdminAll() {
 
 /* ---------------- AZIONI ADMIN ---------------- */
 
+function toggleMercatinoActive(isActive) {
+  ADMIN_STATE.appConfig.mercatinoAttivo = Boolean(isActive);
+  saveAdminState();
+}
+
+function approveMercatinoItem(idx) {
+  const item = ADMIN_STATE.mercatinoPending[idx];
+  if (!item) return;
+  item.approvato = true;
+  if (!ADMIN_STATE.mercatinoApprovati) ADMIN_STATE.mercatinoApprovati = [];
+  ADMIN_STATE.mercatinoApprovati.unshift(item);
+  ADMIN_STATE.mercatinoPending.splice(idx, 1);
+  saveAdminState();
+  renderAdminAll();
+}
+
+function rejectMercatinoItem(idx) {
+  ADMIN_STATE.mercatinoPending.splice(idx, 1);
+  saveAdminState();
+  renderAdminAll();
+}
+
+function deleteApprovedMercatinoItem(idx) {
+  if (!confirm("Rimuovere questo annuncio dal Mercatino?")) return;
+  ADMIN_STATE.mercatinoApprovati.splice(idx, 1);
+  saveAdminState();
+  renderAdminAll();
+}
+
 function approvePendingMember(idx) {
   const pm = ADMIN_STATE.pendingMembers[idx];
   if (!pm) return;
@@ -299,7 +359,7 @@ function approvePendingMember(idx) {
     bio: "Membro Ufficiale F.G.B.",
     spyLevel: "yellow",
     numeroTessera: "FGB-" + String(count).padStart(3, "0"),
-    scadenzaPassaporto: "2027-12-31",
+    scadenzaPassaporto: "2028-12-31",
     medaglie: ["Membro Ufficiale F.G.B."]
   };
   ADMIN_STATE.pendingMembers.splice(idx, 1);
@@ -362,7 +422,7 @@ function addNewMemberAdmin() {
     bio: "Pilota Ufficiale F.G.B.",
     spyLevel,
     numeroTessera: "FGB-" + String(count).padStart(3, "0"),
-    scadenzaPassaporto: "2027-12-31",
+    scadenzaPassaporto: "2028-12-31",
     medaglie: spyLevel === "green" ? ["Status FUORIGIRI 6+"] : ["Rider Maglia"]
   };
   saveAdminState();
@@ -465,7 +525,7 @@ function addSundayMetaAdmin() {
   ADMIN_STATE.meteDomenicaDefault.push({
     id,
     nome,
-    ritrovo: ritrovo || "McDonald's Carinaro / Carrefour Aversa · Ore 09:00",
+    ritrovo: ritrovo || "Puntello Aversa · Ore 08:45",
     dettagli: dettagli || "Percorso di gruppo F.G.B.",
     mapsUrl,
     attivaSondaggio: true
@@ -569,14 +629,14 @@ function exportBackupJson() {
 function resetAllDefault() {
   if (!confirm("Ripristinare tutti i dati ai valori iniziali di dati.js?")) return;
   localStorage.removeItem(ADMIN_STATE_KEY);
-  ADMIN_STATE = loadAdminState();
+  ADMIN_STATE = mergeAdminWithBase(null);
   saveAdminState();
   renderAdminAll();
   alert("Ripristino completato!");
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  ADMIN_STATE = loadAdminState();
+  ADMIN_STATE = loadAdminStateLocal();
   if (sessionStorage.getItem(ADMIN_AUTH_KEY) === "1") {
     showAdminDashboard();
   }
