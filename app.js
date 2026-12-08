@@ -1,6 +1,7 @@
 /* ==========================================================================
-   FUORI GIRI BIKERS — DIGITAL COCKPIT ENGINE (v12.0)
-   - Contagiri 6 Tacche (1..5 + 6+ FUORIGIRI MODE con vibrazione limitatore)
+   FUORI GIRI BIKERS — DIGITAL COCKPIT ENGINE (v12.5 ELITE 60FPS)
+   - Fisica reale lancetta (spring-damper 60fps + Key-On sweep + scroll RPM)
+   - Canvas particellare dinamico (scie telemetriche & scintille Fuorigiri)
    - Home Biglietto da Visita WOW (KPI, Manifesto, Sponsor con Logo, News)
    - Obbligo voto sondaggi/presenza per Membri (sola lettura per Ospiti)
    - Il Mio Box Privato con alert scadenze assicurazione/revisione/gomme/km
@@ -15,20 +16,29 @@ const STORAGE_KEYS = {
 };
 
 const TACH_SLICES = [
-  { id: "home", num: "1", label: "HOME", gearName: "1ª · PADDOCK HOME", angleDeg: -165, rpm: "3.200", leds: 3 },
-  { id: "regolamento", num: "2", label: "SQUADRA", gearName: "2ª · SQUADRA & CODICE", angleDeg: -135, rpm: "5.800", leds: 5 },
-  { id: "cruscotto", num: "3", label: "BOX", gearName: "3ª · PILOTA & BOX", angleDeg: -105, rpm: "8.400", leds: 7 },
-  { id: "sponsor", num: "4", label: "PARTNER", gearName: "4ª · PARTNER & STORE", angleDeg: -75, rpm: "10.900", leds: 9 },
-  { id: "eventi", num: "5", label: "BACHECA", gearName: "5ª · BACHECA & ROADBOOK", angleDeg: -45, rpm: "13.100", leds: 11 },
-  { id: "fuorigiri", num: "6+", label: "FUORIGIRI", gearName: "6+ · FUORIGIRI MODE", angleDeg: -12, rpm: "15.200 LIMITATORE", leds: 12, redzone: true }
+  { id: "home", num: "1", label: "HOME", gearName: "1ª · PADDOCK HOME", angleDeg: -165, baseRpm: 3200, leds: 3 },
+  { id: "regolamento", num: "2", label: "SQUADRA", gearName: "2ª · SQUADRA & CODICE", angleDeg: -135, baseRpm: 5800, leds: 5 },
+  { id: "cruscotto", num: "3", label: "BOX", gearName: "3ª · PILOTA & BOX", angleDeg: -105, baseRpm: 8400, leds: 7 },
+  { id: "sponsor", num: "4", label: "PARTNER", gearName: "4ª · PARTNER & STORE", angleDeg: -75, baseRpm: 10900, leds: 9 },
+  { id: "eventi", num: "5", label: "BACHECA", gearName: "5ª · BACHECA & ROADBOOK", angleDeg: -45, baseRpm: 13100, leds: 11 },
+  { id: "fuorigiri", num: "6+", label: "FUORIGIRI", gearName: "6+ · FUORIGIRI MODE", angleDeg: -11, baseRpm: 15200, leds: 12, redzone: true }
 ];
 
 let APP_STATE = null;
 let CURRENT_SESSION = { logged: false, username: "ospite", isGuest: true };
 let ACTIVE_VIEW = "home";
 let ACTIVE_WEATHER_ZONE = "aversa";
-let REV_LIMITER_INTERVAL = null;
-let CURRENT_NEEDLE_DEG = -165;
+
+/* Stato Fisico della Lancetta (60fps Spring Physics) */
+const NEEDLE_PHYSICS = {
+  currentDeg: -180,
+  targetDeg: -165,
+  velocity: 0,
+  isSweeping: true,
+  sweepPhase: 0, // 0 = salita al limitatore, 1 = ritorno alla marcia
+  scrollBoostDeg: 0,
+  lastRenderedLeds: -1
+};
 
 function cloneDefaultData() {
   return JSON.parse(JSON.stringify(FGB_DATA));
@@ -145,7 +155,7 @@ function openLightbox(src, title) {
   openPop("lightboxPop");
 }
 
-/* ---------------- CONTAGIRI & LANCETTA MATEMATICA + FUORIGIRI 6+ ---------------- */
+/* ---------------- CONTAGIRI & FISICA CONTINUA 60FPS ---------------- */
 
 function polarToCartesian(cx, cy, r, angleDeg) {
   const rad = (angleDeg * Math.PI) / 180;
@@ -178,7 +188,7 @@ function buildSemiTachometer() {
   const cy = 174;
   const rInner = 66;
   const rOuter = 160;
-  const stepDeg = 180 / TACH_SLICES.length; // 30° per spicchio (6 tacche)
+  const stepDeg = 180 / TACH_SLICES.length;
 
   let slicesHtml = "";
   TACH_SLICES.forEach((slice, idx) => {
@@ -203,56 +213,120 @@ function buildSemiTachometer() {
   slicesGroup.innerHTML = slicesHtml;
 
   let ticksHtml = "";
-  for (let deg = -180; deg <= 0; deg += 15) {
+  for (let deg = -180; deg <= 0; deg += 7.5) {
     const isMajor = deg % 30 === 0;
-    const pStart = polarToCartesian(cx, cy, isMajor ? 156 : 160, deg);
+    const isMedium = deg % 15 === 0;
+    const pStart = polarToCartesian(cx, cy, isMajor ? 154 : isMedium ? 158 : 161, deg);
     const pEnd = polarToCartesian(cx, cy, 166, deg);
     const isRed = deg >= -30;
     ticksHtml += `<line x1="${pStart.x.toFixed(1)}" y1="${pStart.y.toFixed(1)}" x2="${pEnd.x.toFixed(1)}" y2="${pEnd.y.toFixed(1)}"
-      stroke="${isRed ? "#ff1e1e" : "rgba(255,255,255,0.45)"}" stroke-width="${isMajor ? 2 : 1.1}" />`;
+      stroke="${isRed ? "#ff1e1e" : "rgba(255,255,255,0.48)"}" stroke-width="${isMajor ? 2.1 : isMedium ? 1.3 : 0.8}" />`;
   }
   ticksGroup.innerHTML = ticksHtml;
 }
 
-function setNeedleAngle(angleDeg) {
-  CURRENT_NEEDLE_DEG = angleDeg;
+function applyNeedleGeometry(angleDeg) {
+  const clamped = Math.max(-180, Math.min(-3, angleDeg));
   const cx = 182;
   const cy = 174;
-  const tip = polarToCartesian(cx, cy, 146, angleDeg);
+  const tip = polarToCartesian(cx, cy, 146, clamped);
+  const tail = polarToCartesian(cx, cy, 14, clamped + 180);
+
   const line = document.getElementById("tachNeedleLine");
   const shadow = document.getElementById("tachNeedleShadow");
   if (line) {
+    line.setAttribute("x1", tail.x.toFixed(2));
+    line.setAttribute("y1", tail.y.toFixed(2));
     line.setAttribute("x2", tip.x.toFixed(2));
     line.setAttribute("y2", tip.y.toFixed(2));
   }
   if (shadow) {
+    shadow.setAttribute("x1", tail.x.toFixed(2));
+    shadow.setAttribute("y1", tail.y.toFixed(2));
     shadow.setAttribute("x2", tip.x.toFixed(2));
     shadow.setAttribute("y2", tip.y.toFixed(2));
   }
 
-  const progress = Math.max(0, Math.min(1, (angleDeg + 180) / 180));
+  const progress = Math.max(0, Math.min(1, (clamped + 180) / 180));
   const arc = document.getElementById("rpmGlowArc");
   if (arc) {
     const totalLen = 522;
     arc.setAttribute("stroke-dashoffset", (totalLen * (1 - progress)).toFixed(1));
+    arc.classList.toggle("rpm-flash", progress > 0.84);
+  }
+
+  // Aggiorna LED di cambiata in tempo reale in base all'angolo effettivo della lancetta
+  const activeLeds = ACTIVE_VIEW === "fuorigiri" && !NEEDLE_PHYSICS.isSweeping
+    ? 12
+    : Math.round(progress * 12);
+
+  if (activeLeds !== NEEDLE_PHYSICS.lastRenderedLeds) {
+    NEEDLE_PHYSICS.lastRenderedLeds = activeLeds;
+    const bar = document.getElementById("shiftLightsBar");
+    if (bar) {
+      bar.classList.toggle("limiter-strobe", activeLeds >= 12);
+    }
+    const leds = document.querySelectorAll("#shiftLightsBar .shift-led");
+    leds.forEach((led, idx) => {
+      led.className = "shift-led";
+      if (idx < activeLeds) {
+        if (idx < 4) led.classList.add("on-green");
+        else if (idx < 8) led.classList.add("on-yellow");
+        else if (idx < 10) led.classList.add("on-orange");
+        else led.classList.add("on-red");
+      }
+    });
   }
 }
 
-function stopRevLimiterBounce() {
-  if (REV_LIMITER_INTERVAL) {
-    clearInterval(REV_LIMITER_INTERVAL);
-    REV_LIMITER_INTERVAL = null;
-  }
-}
+function startTachometerPhysicsLoop() {
+  function tick(now) {
+    const slice = TACH_SLICES.find((s) => s.id === ACTIVE_VIEW) || TACH_SLICES[0];
 
-function startRevLimiterBounce(baseAngleDeg) {
-  stopRevLimiterBounce();
-  let toggle = false;
-  REV_LIMITER_INTERVAL = setInterval(() => {
-    toggle = !toggle;
-    const jitter = toggle ? -3.4 : 2.2;
-    setNeedleAngle(Math.min(-4, baseAngleDeg + jitter));
-  }, 65);
+    if (NEEDLE_PHYSICS.isSweeping) {
+      // Sweep di accensione (Key-On): sale al limitatore e poi scende alla marcia attiva
+      if (NEEDLE_PHYSICS.sweepPhase === 0) {
+        NEEDLE_PHYSICS.currentDeg += ( -5 - NEEDLE_PHYSICS.currentDeg ) * 0.14 + 1.4;
+        if (NEEDLE_PHYSICS.currentDeg >= -7) {
+          NEEDLE_PHYSICS.sweepPhase = 1;
+        }
+      } else {
+        const dest = slice.angleDeg;
+        const force = (dest - NEEDLE_PHYSICS.currentDeg) * 0.12;
+        NEEDLE_PHYSICS.velocity = (NEEDLE_PHYSICS.velocity + force) * 0.76;
+        NEEDLE_PHYSICS.currentDeg += NEEDLE_PHYSICS.velocity;
+        if (Math.abs(dest - NEEDLE_PHYSICS.currentDeg) < 0.35 && Math.abs(NEEDLE_PHYSICS.velocity) < 0.25) {
+          NEEDLE_PHYSICS.currentDeg = dest;
+          NEEDLE_PHYSICS.velocity = 0;
+          NEEDLE_PHYSICS.isSweeping = false;
+        }
+      }
+      applyNeedleGeometry(NEEDLE_PHYSICS.currentDeg);
+    } else {
+      // Fisica normale con molla smorzata + micro-oscillazione motore + boost da scroll
+      const baseTarget = Math.min(-8, slice.angleDeg + NEEDLE_PHYSICS.scrollBoostDeg);
+      const springK = 0.11;
+      const damping = 0.74;
+      const force = (baseTarget - NEEDLE_PHYSICS.currentDeg) * springK;
+      NEEDLE_PHYSICS.velocity = (NEEDLE_PHYSICS.velocity + force) * damping;
+      NEEDLE_PHYSICS.currentDeg += NEEDLE_PHYSICS.velocity;
+
+      let displayDeg = NEEDLE_PHYSICS.currentDeg;
+      if (ACTIVE_VIEW === "fuorigiri") {
+        // Risonanza ad alta frequenza sul limitatore 6+
+        const wave1 = Math.sin(now * 0.055) * 3.2;
+        const wave2 = Math.cos(now * 0.13) * 1.6;
+        displayDeg = -9 + wave1 + wave2;
+      } else {
+        // Leggero respiro del minimo / regime di crociera
+        displayDeg += Math.sin(now * 0.008) * 0.65;
+      }
+      applyNeedleGeometry(displayDeg);
+    }
+
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
 }
 
 function updateTachometerUI(viewId) {
@@ -265,32 +339,10 @@ function updateTachometerUI(viewId) {
     if (lbl) lbl.classList.toggle("active", active);
   });
 
-  if (slice.id === "fuorigiri") {
-    document.body.classList.add("fuorigiri-active");
-    startRevLimiterBounce(slice.angleDeg);
-  } else {
-    document.body.classList.remove("fuorigiri-active");
-    stopRevLimiterBounce();
-    setNeedleAngle(slice.angleDeg);
-  }
-
-  const arc = document.getElementById("rpmGlowArc");
-  if (arc) {
-    arc.classList.toggle("rpm-flash", slice.leds >= 11);
-  }
-
-  const leds = document.querySelectorAll("#shiftLightsBar .shift-led");
-  leds.forEach((led, idx) => {
-    led.className = "shift-led";
-    if (slice.id === "fuorigiri") {
-      led.classList.add("on-red");
-    } else if (idx < slice.leds) {
-      if (idx < 4) led.classList.add("on-green");
-      else if (idx < 8) led.classList.add("on-yellow");
-      else if (idx < 10) led.classList.add("on-orange");
-      else led.classList.add("on-red");
-    }
-  });
+  document.body.classList.toggle("fuorigiri-active", slice.id === "fuorigiri");
+  NEEDLE_PHYSICS.targetDeg = slice.angleDeg;
+  // Impulso di cambiata per dare inerzia reale alla lancetta
+  NEEDLE_PHYSICS.velocity += (slice.angleDeg > NEEDLE_PHYSICS.currentDeg ? 3.5 : -2.5);
 
   const hud = document.getElementById("hudGearPill");
   if (hud) {
@@ -301,6 +353,65 @@ function updateTachometerUI(viewId) {
   }
 }
 
+/* ---------------- CANVAS PARTICELLARE TELEMETRICO (#fxCanvas) ---------------- */
+
+function initCockpitParticles() {
+  const canvas = document.getElementById("fxCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+
+  let width = (canvas.width = window.innerWidth);
+  let height = (canvas.height = window.innerHeight);
+
+  window.addEventListener("resize", () => {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  });
+
+  const particles = Array.from({ length: 34 }, () => ({
+    x: Math.random() * width,
+    y: Math.random() * height,
+    r: 1 + Math.random() * 1.8,
+    speedY: 0.35 + Math.random() * 0.9,
+    driftX: (Math.random() - 0.5) * 0.35,
+    alpha: 0.2 + Math.random() * 0.55
+  }));
+
+  function renderParticles() {
+    ctx.clearRect(0, 0, width, height);
+    const isRedline = ACTIVE_VIEW === "fuorigiri";
+    const speedMult = isRedline ? 3.4 : 1.0;
+
+    particles.forEach((p) => {
+      p.y -= p.speedY * speedMult;
+      p.x += p.driftX * (isRedline ? 2.2 : 1);
+
+      if (p.y < -10) {
+        p.y = height + 10;
+        p.x = Math.random() * width;
+      }
+      if (p.x < 0) p.x = width;
+      if (p.x > width) p.x = 0;
+
+      ctx.beginPath();
+      if (isRedline) {
+        ctx.strokeStyle = `rgba(255, ${60 + Math.floor(Math.random() * 80)}, 40, ${p.alpha})`;
+        ctx.lineWidth = p.r;
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - p.driftX * 6, p.y + 14);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = `rgba(0, 240, 255, ${p.alpha * 0.7})`;
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    requestAnimationFrame(renderParticles);
+  }
+  requestAnimationFrame(renderParticles);
+}
+
 function switchView(viewId) {
   const vis = APP_STATE.appConfig.sezioniVisibili || {};
   if (vis[viewId] === false) {
@@ -308,6 +419,7 @@ function switchView(viewId) {
     return;
   }
   ACTIVE_VIEW = viewId;
+  NEEDLE_PHYSICS.scrollBoostDeg = 0;
   document.querySelectorAll(".page-view").forEach((sec) => {
     sec.classList.toggle("active", sec.id === "view-" + viewId);
   });
@@ -421,7 +533,6 @@ function renderTopBarAndBanners() {
     outBtn.style.display = "none";
   }
 
-  // Pit Board Direzione Gara
   const pitMount = document.getElementById("pitBoardMount");
   if (pitMount) {
     if (APP_STATE.pitBoard && APP_STATE.pitBoard.attivo) {
@@ -439,7 +550,6 @@ function renderTopBarAndBanners() {
     }
   }
 
-  // Promemoria Obbligo Voto Sondaggio & Presenza (SOLO PER MEMBRI LOGGATI)
   const taskMount = document.getElementById("memberTaskReminderMount");
   if (taskMount) {
     if (!CURRENT_SESSION.logged) {
@@ -476,7 +586,6 @@ function renderTopBarAndBanners() {
     }
   }
 
-  // Avvisi Direzione
   const cmdMount = document.getElementById("adminCommandsMount");
   if (cmdMount) {
     const cmds = APP_STATE.adminCommands || [];
@@ -561,7 +670,6 @@ function renderHomeShowcase() {
     `;
   }
 
-  // Presentazione Progetto per Sponsor & Ospiti
   const showcaseMount = document.getElementById("clubShowcaseMount");
   if (showcaseMount) {
     const waSponsorText = encodeURIComponent("Ciao Staff Fuori Giri Bikers! Ho visitato il vostro Digital Cockpit e vorrei informazioni per diventare Partner / Sponsor del club.");
@@ -588,7 +696,6 @@ function renderHomeShowcase() {
     `;
   }
 
-  // Anteprima Sponsor con Logo vicino al nome + Immagine Copertura
   const previewMount = document.getElementById("homePartnersPreviewMount");
   if (previewMount) {
     const list = APP_STATE.sponsor || [];
@@ -629,7 +736,6 @@ function renderHomeShowcase() {
     `;
   }
 
-  // Notizie Motorsport Reali & Visitabili
   const newsMount = document.getElementById("motorsportNewsMount");
   if (newsMount) {
     const news = APP_STATE.notizieMotorsport || [];
@@ -657,7 +763,6 @@ function renderHomeShowcase() {
     `;
   }
 
-  // Radar Fotografi
   const photoRadar = document.getElementById("photographersRadarMount");
   if (photoRadar) {
     const list = APP_STATE.fotografiVerificati || [];
@@ -680,7 +785,6 @@ function renderHomeShowcase() {
     `;
   }
 
-  // Albo Uscite & Raduni Passati
   const alboMount = document.getElementById("alboOroMount");
   if (alboMount) {
     const past = APP_STATE.eventiPassati || [];
@@ -696,7 +800,6 @@ function renderHomeShowcase() {
     `).join("");
   }
 
-  // Gallery Momenti
   const galMount = document.getElementById("homeGalleryMount");
   if (galMount) {
     const photos = APP_STATE.galleryMomenti || [];
@@ -742,7 +845,7 @@ function openPastEventModal(idx) {
   openPop("newsPop");
 }
 
-/* ---------------- SONDAGGIO META & PRESENZE (OBBLIGO MEMBRI / SOLA LETTURA OSPITI) ---------------- */
+/* ---------------- SONDAGGIO META & PRESENZE ---------------- */
 
 function renderWeeklyPollsAndRsvp() {
   const mete = (APP_STATE.meteDomenicaDefault || []).filter((m) => m.attivaSondaggio !== false);
@@ -935,7 +1038,7 @@ function renderRegolamentoAndSquadra() {
   }
 }
 
-/* ---------------- PROFILO & IL MIO BOX PRIVATO (SOLO DEL SINGOLO MEMBRO) ---------------- */
+/* ---------------- PROFILO & IL MIO BOX PRIVATO ---------------- */
 
 function getPrivateBoxData(username) {
   try {
@@ -1055,7 +1158,6 @@ function renderCockpitAndBox() {
     `;
   }
 
-  // Statistiche Pilota
   const p = APP_STATE.presenzeSettimana;
   const confCount = ["venerdi", "sabato", "domenica"].filter((d) => p[d] && p[d][u] === "yes").length;
   const hasVoted = Boolean(APP_STATE.votiPerUtente[u]);
@@ -1080,7 +1182,6 @@ function renderCockpitAndBox() {
     `;
   }
 
-  // IL MIO BOX PRIVATO (VISIBILE SOLO AL SINGOLO MEMBRO)
   const box = getPrivateBoxData(u);
   const dAssic = daysUntilDate(box.scadenzaAssicurazione);
   const dRev = daysUntilDate(box.scadenzaRevisione);
@@ -1156,7 +1257,6 @@ function renderCockpitAndBox() {
     `;
   }
 
-  // Pre-Ride Check
   const checks = [
     "Pressione e battistrada gomme controllati",
     "Livello olio motore, liquido refrigerante e freni OK",
@@ -1186,7 +1286,6 @@ function renderCockpitAndBox() {
     `;
   }
 
-  // Modifica Profilo Pubblico Squadra
   if (editorMount) {
     editorMount.innerHTML = `
       <div class="race-card">
@@ -1575,6 +1674,17 @@ document.addEventListener("DOMContentLoaded", () => {
   buildSemiTachometer();
   updateTachometerUI("home");
   renderAll();
+
+  // Avvia fisica lancetta a 60fps e particelle telemetriche
+  startTachometerPhysicsLoop();
+  initCockpitParticles();
+
+  // Telemetria scroll: la lancetta sale progressivamente con l'accelerazione della pagina
+  window.addEventListener("scroll", () => {
+    const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const ratio = Math.min(1, Math.max(0, window.scrollY / docH));
+    NEEDLE_PHYSICS.scrollBoostDeg = ratio * 18;
+  }, { passive: true });
 
   const euroIn = document.getElementById("inEuro");
   const selP = document.getElementById("selPartner");
