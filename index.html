@@ -7,36 +7,36 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Fuori Giri Bikers" />
-  <link rel="apple-touch-icon" href="logo-fgb.png?v=8" />
-  <meta name="theme-color" content="#030509" />
-  <link rel="stylesheet" href="style.css?v=8" />
+  <meta name="apple-mobile-web-app-title" content="F.G.B." />
+  <link rel="apple-touch-icon" href="logo-fgb.png?v=13" />
+  <link rel="icon" type="image/png" href="logo-fgb.png?v=13" />
+  <meta name="theme-color" content="#020408" />
+  <link rel="stylesheet" href="style.css?v=13" />
 </head>
 <body class="map-sport">
-
   <div class="cockpit-bg-layer" aria-hidden="true"></div>
-  <canvas id="fxCanvas"></canvas>
-  <div class="slipstream-flash" id="slipstreamFlash"></div>
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
+  <div id="slipstreamFlash" class="slipstream-flash" aria-hidden="true"></div>
 
   <header class="top-nav">
     <div class="brand-box">
       <div class="fgb-logo-slot">
-        <img src="logo-fgb.png" alt="Logo Fuori Giri Bikers" class="fgb-brand-img" onerror="this.style.display='none';" />
+        <img src="logo-fgb.png" alt="Logo F.G.B." class="fgb-brand-img" onerror="this.style.display='none';" />
       </div>
       <div>
         <div class="brand-title">Fuori Giri Bikers</div>
-        <span class="brand-sub num">COCKPIT // F.G.B.</span>
+        <span class="brand-sub num">DIGITAL COCKPIT // V13.0</span>
       </div>
     </div>
     <div class="top-btns">
       <a id="topIg" href="https://www.instagram.com/fuori.giri.bikers/" target="_blank" rel="noopener" class="pill-social">IG</a>
-      <button class="pill-access" id="topLoginBtn" onclick="openPop('loginPop')">Accedi</button>
-      <button class="pill-social" id="outBtn" style="display:none;" onclick="doLogout()">Esci</button>
+      <button id="topLoginBtn" class="pill-access" onclick="openPop('loginPop')">Accedi</button>
+      <button id="outBtn" class="pill-social" style="display:none;" onclick="doLogout()">Esci</button>
     </div>
   </header>
 
   <div class="map-bar-wrap">
-    <span class="map-label-txt">Mappa Motore: <strong id="activeMapLabel" style="color:var(--gp-cyan);">SPORT</strong></span>
+    <span class="map-label-txt">Mappa: <strong id="activeMapLabel" style="color:var(--gp-cyan);">SPORT</strong></span>
     <div class="map-pills">
       <button class="map-pill" data-map="road" onclick="setEngineMap('road')">ROAD</button>
       <button class="map-pill active" data-map="sport" onclick="setEngineMap('sport')">SPORT</button>
@@ -48,270 +48,297 @@
     <div id="pitBoardMount"></div>
     <div id="memberTaskReminderMount"></div>
     <div id="adminCommandsMount"></div>
-    <div id="homeInstallBannerMount"></div>
 
-    <!-- MARCIA 1: PADDOCK HOME (BIGLIETTO DA VISITA & SHOWCASE) -->
+    <!-- 1. HOME SHOWCASE -->
     <section id="view-home" class="page-view active">
       <div id="homeHeroMount"></div>
       <div id="clubShowcaseMount"></div>
+      <div id="homeWeeklyPollMount"></div>
+      <div id="homeWeeklyRsvpMount"></div>
       <div id="homePartnersPreviewMount"></div>
+      <div id="homeMercatinoPreviewMount"></div>
       <div id="motorsportNewsMount"></div>
       <div id="photographersRadarMount"></div>
 
-      <div class="race-card" id="homeAlboSection" style="border-color: rgba(0, 240, 255, 0.35);">
+      <div class="race-card">
         <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title" style="color:var(--gp-cyan);">Albo Uscite &amp; Raduni Passati</div>
-          <span class="pill-tag">Storico F.G.B.</span>
+          <div class="item-title">Albo Uscite &amp; Raduni Passati</div>
+          <span class="pill-tag gold">Storico Club</span>
         </div>
-        <p class="item-desc" style="margin-bottom:8px;">Tocca una scheda per aprire il resoconto completo dell'evento e le foto.</p>
         <div id="alboOroMount"></div>
       </div>
 
-      <div id="homeWeeklyPollMount"></div>
-      <div id="homeWeeklyRsvpMount"></div>
-
       <div class="race-card">
         <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Gallery Momenti</div>
-          <button class="pill-access" onclick="openPop('submitPhotoPop')">+ Invia Scatto</button>
+          <div class="item-title">Gallery Scatti Ufficiali</div>
+          <button class="pill-access" onclick="openPop('submitPhotoPop')">+ Invia Foto</button>
         </div>
         <div id="homeGalleryMount"></div>
       </div>
     </section>
 
-    <!-- MARCIA 2: SQUADRA & CODICE -->
+    <!-- 2. SQUADRA & REGOLE -->
     <section id="view-regolamento" class="page-view">
       <div id="regolamentoMount"></div>
       <div id="handSignalsMount"></div>
       <div class="race-card">
         <div class="row-between" style="margin-bottom:8px;">
-          <div class="item-title">Line-Up Ufficiale Piloti F.G.B.</div>
-          <span class="pill-tag">Squadra</span>
+          <div class="item-title">Line-Up Ufficiale Squadra</div>
+          <span class="pill-tag">Piloti &amp; Moto</span>
         </div>
         <div id="membriMount"></div>
       </div>
     </section>
 
-    <!-- MARCIA 3: PILOTA & IL MIO BOX PRIVATO -->
+    <!-- 3. PROFILO & IL MIO BOX -->
     <section id="view-cruscotto" class="page-view">
-      <div id="profileEditorMount"></div>
       <div id="cockpitMount"></div>
       <div id="riderStatsMount"></div>
       <div id="myBoxMount"></div>
       <div id="preRideCheckMount"></div>
-
-      <div class="race-card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Team Radio · Canale Diretto</div>
-          <span class="pill-tag">Live</span>
-        </div>
-        <input id="chatNome" class="modern-input" type="text" placeholder="Il tuo nome o soprannome" />
-        <div id="chatLog" class="chat-box"></div>
-        <div class="chat-input-row">
-          <input id="chatMsg" class="modern-input" style="margin-bottom:0;" type="text" placeholder="Scrivi allo Staff F.G.B..." onkeydown="if(event.key==='Enter') sendChatMsg()" />
-          <button class="btn-plasma" onclick="sendChatMsg()">Invia</button>
-        </div>
-      </div>
+      <div id="profileEditorMount"></div>
     </section>
 
-    <!-- MARCIA 4: PARTNER & STORE -->
+    <!-- 4. PARTNER, MERCATINO & STORE -->
     <section id="view-sponsor" class="page-view">
       <div id="levelsGuideMount"></div>
       <div id="sponsorMount"></div>
+      <div id="mercatinoMount"></div>
       <div id="merchMount"></div>
     </section>
 
-    <!-- MARCIA 5: BACHECA, ROADBOOK & METEO -->
+    <!-- 5. BACHECA & ROADBOOK -->
     <section id="view-eventi" class="page-view">
-      <div id="bachecaPollMount"></div>
-      <div id="bachecaRsvpMount"></div>
-
       <div class="race-card">
         <div class="row-between">
-          <div class="item-title">Meteo Puntelli &amp; Percorsi</div>
-          <span class="pill-tag num" id="weatherZoneBadge">Aversa</span>
+          <div class="item-title">Meteo Puntello &amp; Uscita</div>
+          <span class="pill-tag" id="weatherZoneBadge">Aversa</span>
         </div>
         <div class="zone-tabs-row">
-          <button id="zBtn-aversa" class="zone-tab-btn active" onclick="selectWeatherZone('aversa')">Aversa</button>
-          <button id="zBtn-lagopatria" class="zone-tab-btn" onclick="selectWeatherZone('lagopatria')">Lago Patria</button>
-          <button id="zBtn-licola" class="zone-tab-btn" onclick="selectWeatherZone('licola')">Licola</button>
-          <button id="zBtn-meta" class="zone-tab-btn" onclick="selectWeatherZone('meta')">Meta Domenica</button>
+          <button class="zone-tab-btn active" id="zBtn-aversa" onclick="selectWeatherZone('aversa')">Aversa</button>
+          <button class="zone-tab-btn" id="zBtn-lagopatria" onclick="selectWeatherZone('lagopatria')">Lago Patria</button>
+          <button class="zone-tab-btn" id="zBtn-licola" onclick="selectWeatherZone('licola')">Licola</button>
+          <button class="zone-tab-btn" id="zBtn-meta" onclick="selectWeatherZone('meta')">Meta Domenica</button>
         </div>
         <div id="hourlyWeatherMount"></div>
         <div id="zoneExternalLinksMount" class="grid-rsvp-btns"></div>
       </div>
 
-      <div id="featuredEventMount"></div>
+      <div id="bachecaPollMount"></div>
+      <div id="bachecaRsvpMount"></div>
       <div id="eventiMount"></div>
 
       <div class="race-card">
-        <div class="row-between" style="margin-bottom:8px;">
-          <div class="item-title">Proposte Giri dei Rider</div>
+        <div class="row-between">
+          <div class="item-title">Proponi Itinerario</div>
           <span class="pill-tag">Community</span>
         </div>
-        <div class="grid-rsvp-btns" style="margin-top:0;">
-          <input id="propTitolo" class="modern-input" style="margin-bottom:0;" type="text" placeholder="Meta proposta" />
-          <input id="propData" class="modern-input" style="margin-bottom:0;" type="text" placeholder="Giorno / Orario" />
-        </div>
-        <input id="propLuogo" class="modern-input" style="margin-top:8px;" type="text" placeholder="Puntello / Note percorso" />
+        <input id="propTitolo" class="modern-input" type="text" placeholder="Meta proposta (es. Forca d'Acero)" />
+        <input id="propData" class="modern-input" type="text" placeholder="Giorno (es. Domenica prossima)" />
+        <input id="propLuogo" class="modern-input" type="text" placeholder="Puntello e orario" />
         <button class="btn-outline-glass" style="width:100%;" onclick="addRiderProposal()">Invia Proposta</button>
         <div id="proposteListMount" style="margin-top:10px;"></div>
       </div>
+
+      <div class="race-card">
+        <div class="row-between">
+          <div class="item-title">Team Radio F.G.B.</div>
+          <span class="pill-tag">Live</span>
+        </div>
+        <div id="chatLog" class="chat-box" style="margin-top:8px;"></div>
+        <input id="chatNome" class="modern-input" type="text" placeholder="Il tuo nome" />
+        <div class="chat-input-row">
+          <input id="chatMsg" class="modern-input" style="margin-bottom:0;" type="text" placeholder="Scrivi in bacheca..." onkeydown="if(event.key==='Enter') sendChatMsg()" />
+          <button class="btn-plasma" onclick="sendChatMsg()">Invia</button>
+        </div>
+      </div>
     </section>
 
-    <!-- MARCIA 6+: FUORIGIRI MODE (ZONA ROSSA & PRIVILEGI STATUS FUORIGIRI) -->
+    <!-- 6+. MARCIA FUORIGIRI MODE -->
     <section id="view-fuorigiri" class="page-view">
       <div id="fuorigiriModeMount"></div>
     </section>
 
     <footer class="fgb-footer">
-      <div>Fuori Giri Bikers · Digital Cockpit · Sviluppato da <strong>Armando Pio Margio</strong></div>
-      <div class="ver-line num" id="appBuildFooter">F.G.B. Digital Cockpit · v12.0 · Build 08/12/2026</div>
+      <div><strong>Fuori Giri Bikers</strong> · Digital Cockpit Ufficiale</div>
+      <div class="ver-line num">Versione 13.0 · Cloud Sync &amp; Mercatino Live</div>
       <div class="footer-actions">
-        <button class="btn-outline-glass" style="padding:6px 11px; font-size:0.72rem;" onclick="forceAppRefresh()">Aggiorna Cache App</button>
-        <a href="admin.html" class="pill-social">Pannello Admin</a>
+        <button class="pill-access" onclick="forceAppRefresh()">Aggiorna App</button>
+        <a href="admin.html" class="pill-social">Direzione Gara</a>
       </div>
     </footer>
   </main>
 
-  <!-- POPUP LOGIN -->
-  <div class="pop-backdrop" id="loginPop">
+  <!-- CONTAGIRI SEMICIRCOLARE -->
+  <div class="tach-dock" role="navigation" aria-label="Contagiri Fuori Giri Bikers">
+    <div class="shift-lights-bar" id="shiftLightsBar">
+      <span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span>
+      <span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span>
+      <span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span>
+    </div>
+
+    <div class="semi-tach-wrap">
+      <svg class="semi-svg" id="semiTachSvg" viewBox="0 0 364 178">
+        <defs>
+          <linearGradient id="rpmArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#00e676" />
+            <stop offset="45%" stop-color="#ffd000" />
+            <stop offset="75%" stop-color="#ff6a00" />
+            <stop offset="100%" stop-color="#ff1e1e" />
+          </linearGradient>
+        </defs>
+
+        <path d="M 16 174 A 166 166 0 0 1 348 174" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5" stroke-linecap="round" />
+        <path id="rpmGlowArc" d="M 16 174 A 166 166 0 0 1 348 174" fill="none" stroke="url(#rpmArcGrad)" stroke-width="5"
+              stroke-dasharray="522" stroke-dashoffset="360" stroke-linecap="round" />
+
+        <g id="tachSlicesGroup"></g>
+        <g id="tachTicksGroup"></g>
+
+        <line id="tachNeedleShadow" x1="182" y1="174" x2="42" y2="174" stroke="rgba(255,30,30,0.42)" stroke-width="7" stroke-linecap="round" />
+        <line id="tachNeedleLine" x1="182" y1="174" x2="42" y2="174" stroke="#ff1e1e" stroke-width="3" stroke-linecap="round" />
+        <circle cx="182" cy="174" r="30" fill="#070c16" stroke="rgba(0,240,255,0.35)" stroke-width="1.5" />
+      </svg>
+
+      <div class="semi-logo-hub">
+        <div class="semi-logo-circle">
+          <img src="logo-fgb.png" alt="FGB" onerror="this.style.display='none';" />
+        </div>
+        <div class="semi-hud-pill num" id="hudGearPill">1ª · PADDOCK HOME</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL LOGIN / REGISTRAZIONE -->
+  <div id="loginPop" class="pop-backdrop" onclick="if(event.target===this) closePop('loginPop')">
     <div class="pop-card">
       <div class="pop-head">
-        <h3>Accesso &amp; Registrazione F.G.B.</h3>
+        <h3>Accesso Club F.G.B.</h3>
         <button class="pop-x" onclick="closePop('loginPop')">✕</button>
       </div>
-      <div class="grid-rsvp-btns" style="margin-top:0; margin-bottom:12px;">
-        <button id="tabAuthLogin" class="btn-plasma" onclick="switchAuthMode('login')">Accedi</button>
-        <button id="tabAuthReg" class="btn-outline-glass" onclick="switchAuthMode('register')">Richiedi Account</button>
+      <div style="display:flex; gap:6px; margin-bottom:12px;">
+        <button id="tabAuthLogin" class="btn-plasma" style="flex:1; padding:8px;" onclick="switchAuthMode('login')">Accedi Membro</button>
+        <button id="tabAuthReg" class="btn-outline-glass" style="flex:1; padding:8px;" onclick="switchAuthMode('register')">Nuovo Membro</button>
       </div>
+
       <div id="authLoginBox">
         <label class="field-lbl">Nome Utente</label>
-        <input id="inUser" class="modern-input" type="text" placeholder="es. armando.fgb" />
+        <input id="inUser" class="modern-input" type="text" placeholder="es. armando.fgb" autocomplete="username" />
         <label class="field-lbl">Password</label>
-        <input id="inPass" class="modern-input" type="password" placeholder="Password" onkeydown="if(event.key==='Enter') doLogin()" />
-        <button class="btn-plasma" style="width:100%; margin-bottom:8px;" onclick="doLogin()">Entra nel Cockpit</button>
-        <button class="btn-outline-glass" style="width:100%;" onclick="enterAsGuest()">Continua come Ospite</button>
+        <input id="inPass" class="modern-input" type="password" placeholder="••••••••" autocomplete="current-password" />
+        <button class="btn-plasma" style="width:100%;" onclick="doLogin()">Entra nel Cockpit</button>
+        <button class="btn-outline-glass" style="width:100%; margin-top:8px;" onclick="enterAsGuest()">Continua come Ospite</button>
       </div>
+
       <div id="authRegisterBox" style="display:none;">
+        <p class="item-desc">Richiedi l'attivazione del tuo profilo pilota. La Direzione Gara approverà l'account.</p>
         <label class="field-lbl">Nome e Cognome</label>
-        <input id="regNome" class="modern-input" type="text" placeholder="Nome e Cognome" />
-        <label class="field-lbl">Nome Utente Desiderato</label>
-        <input id="regUser" class="modern-input" type="text" placeholder="es. marco.rossi" />
+        <input id="regNome" class="modern-input" type="text" placeholder="Es. Marco Rossi" />
+        <label class="field-lbl">Username desiderato</label>
+        <input id="regUser" class="modern-input" type="text" placeholder="es. marco.fgb" />
         <label class="field-lbl">Password</label>
         <input id="regPass" class="modern-input" type="password" placeholder="Scegli una password" />
-        <button class="btn-plasma" style="width:100%;" onclick="doRegisterMember()">Invia Richiesta allo Staff</button>
+        <button class="btn-plasma" style="width:100%;" onclick="doRegisterMember()">Invia Richiesta Account</button>
       </div>
     </div>
   </div>
 
-  <!-- POPUP SCONTRINO PARTNER -->
-  <div class="pop-backdrop" id="scontrinoPop">
+  <!-- MODAL INSERISCI ANNUNCIO MERCATINO -->
+  <div id="mercatinoPop" class="pop-backdrop" onclick="if(event.target===this) closePop('mercatinoPop')">
     <div class="pop-card">
       <div class="pop-head">
-        <h3>Invia Scontrino Partner</h3>
-        <button class="pop-x" onclick="closePop('scontrinoPop')">✕</button>
+        <h3>Pubblica Annuncio Mercatino</h3>
+        <button class="pop-x" onclick="closePop('mercatinoPop')">✕</button>
       </div>
-      <label class="field-lbl">Partner Convenzionato</label>
-      <select id="selPartner" class="modern-input"></select>
-      <label class="field-lbl">Importo Scontrino (€)</label>
-      <input id="inEuro" class="modern-input" type="number" min="1" value="50" />
-      <a id="waGo" href="#" target="_blank" rel="noopener" class="btn-plasma" style="width:100%;" onclick="updateWaLink()">Invia Scontrino su WhatsApp</a>
+      <p class="item-desc">L'annuncio verrà controllato dallo Staff F.G.B. prima di andare online. Chi è interessato ti contatterà direttamente su WhatsApp.</p>
+      <label class="field-lbl">Titolo Annuncio *</label>
+      <input id="mktTitolo" class="modern-input" type="text" placeholder="es. Scarico SC-Project / Casco Nolan" />
+      <div class="grid-rsvp-btns" style="margin-top:0;">
+        <div>
+          <label class="field-lbl">Categoria</label>
+          <select id="mktCategoria" class="modern-input">
+            <option value="Accessori & Ricambi">Accessori &amp; Ricambi</option>
+            <option value="Scarichi & Motore">Scarichi &amp; Motore</option>
+            <option value="Abbigliamento & Caschi">Abbigliamento &amp; Caschi</option>
+            <option value="Moto Intere">Moto Intere</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-lbl">Prezzo (€) *</label>
+          <input id="mktPrezzo" class="modern-input" type="text" placeholder="es. € 250" />
+        </div>
+      </div>
+      <label class="field-lbl">Descrizione &amp; Condizioni</label>
+      <textarea id="mktDesc" class="modern-input" rows="2" placeholder="Compatibilità moto, stato d'uso, consegna a mano..."></textarea>
+      <div class="grid-rsvp-btns" style="margin-top:0;">
+        <div>
+          <label class="field-lbl">Tuo Nome *</label>
+          <input id="mktVenditore" class="modern-input" type="text" placeholder="es. Armando" />
+        </div>
+        <div>
+          <label class="field-lbl">Tuo Numero WhatsApp *</label>
+          <input id="mktWhatsapp" class="modern-input" type="tel" placeholder="es. 393331234567" />
+        </div>
+      </div>
+      <label class="field-lbl">Foto Articolo (opzionale)</label>
+      <input id="mktFotoFile" class="modern-input" type="file" accept="image/*" />
+      <button class="btn-plasma" style="width:100%;" onclick="submitMercatinoItem()">Invia Annuncio allo Staff</button>
     </div>
   </div>
 
-  <!-- POPUP ARTICOLO / NEWS / ALBO -->
-  <div class="pop-backdrop" id="newsPop">
+  <!-- MODAL SCONTRINO PARTNER -->
+  <div id="scontrinoPop" class="pop-backdrop" onclick="if(event.target===this) closePop('scontrinoPop')">
+    <div class="pop-card">
+      <div class="pop-head">
+        <h3>Valida Acquisto Partner</h3>
+        <button class="pop-x" onclick="closePop('scontrinoPop')">✕</button>
+      </div>
+      <label class="field-lbl">Partner / Officina</label>
+      <select id="selPartner" class="modern-input"></select>
+      <label class="field-lbl">Importo Scontrino (€)</label>
+      <input id="inEuro" class="modern-input" type="number" step="0.01" placeholder="0.00" />
+      <a id="waGo" href="#" target="_blank" rel="noopener" class="btn-plasma" style="width:100%;">Invia su WhatsApp</a>
+    </div>
+  </div>
+
+  <!-- MODAL ARTICOLO / EVENTO PASSATO -->
+  <div id="newsPop" class="pop-backdrop" onclick="if(event.target===this) closePop('newsPop')">
     <div class="pop-card">
       <div class="pop-head">
         <h3 id="newsPopTitle">Dettaglio</h3>
         <button class="pop-x" onclick="closePop('newsPop')">✕</button>
       </div>
-      <div id="newsPopMeta" style="font-size:0.72rem; color:var(--gp-cyan); font-weight:800; margin-bottom:10px;"></div>
+      <div id="newsPopMeta" style="font-size:0.74rem; color:var(--gp-cyan); margin-bottom:10px;"></div>
       <div id="newsPopBody"></div>
     </div>
   </div>
 
-  <!-- POPUP INVIO SCATTO GALLERY -->
-  <div class="pop-backdrop" id="submitPhotoPop">
+  <!-- MODAL INVIA SCATTO -->
+  <div id="submitPhotoPop" class="pop-backdrop" onclick="if(event.target===this) closePop('submitPhotoPop')">
     <div class="pop-card">
       <div class="pop-head">
-        <h3>Invia Scatto alla Gallery F.G.B.</h3>
+        <h3>Invia Scatto Uscita</h3>
         <button class="pop-x" onclick="closePop('submitPhotoPop')">✕</button>
       </div>
-      <label class="field-lbl">Titolo / Luogo dello Scatto</label>
-      <input id="subPhotoTitle" class="modern-input" type="text" placeholder="es. Sosta al Matese" />
-      <label class="field-lbl">Autore / Nome Rider</label>
+      <input id="subPhotoTitle" class="modern-input" type="text" placeholder="Titolo foto" />
       <input id="subPhotoAuthor" class="modern-input" type="text" placeholder="Il tuo nome" />
-      <label class="field-lbl">Seleziona Foto</label>
       <input id="subPhotoFile" class="modern-input" type="file" accept="image/*" />
-      <button class="btn-plasma" style="width:100%;" onclick="submitGalleryPhoto()">Invia per Approvazione</button>
+      <button class="btn-plasma" style="width:100%;" onclick="submitGalleryPhoto()">Invia allo Staff</button>
     </div>
   </div>
 
-  <!-- POPUP LIGHTBOX FOTO -->
-  <div class="pop-backdrop" id="lightboxPop" onclick="closePop('lightboxPop')">
-    <div class="pop-card" style="max-width:560px; text-align:center;" onclick="event.stopPropagation()">
+  <!-- LIGHTBOX -->
+  <div id="lightboxPop" class="pop-backdrop" onclick="if(event.target===this) closePop('lightboxPop')">
+    <div class="pop-card" style="max-width:560px;">
       <div class="pop-head">
-        <h3 id="lightboxTitle">Foto</h3>
+        <h3 id="lightboxTitle">Anteprima</h3>
         <button class="pop-x" onclick="closePop('lightboxPop')">✕</button>
       </div>
-      <img id="lightboxImg" src="" alt="Anteprima" style="width:100%; max-height:70vh; object-fit:contain; border-radius:12px;" />
+      <img id="lightboxImg" src="" alt="" style="width:100%; border-radius:12px; display:block;" />
     </div>
   </div>
 
-  <!-- CONTAGIRI SEMICIRCOLARE A 6 TACCHE (1..5 + 6+ FUORIGIRI MODE) -->
-  <nav class="tach-dock" aria-label="Menu Contagiri F.G.B.">
-    <div class="shift-lights-bar" id="shiftLightsBar">
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-      <span class="shift-led"></span>
-    </div>
-
-    <div class="semi-tach-wrap" id="semiTachWrap">
-      <svg class="semi-svg" id="semiTachSvg" viewBox="0 0 364 182" aria-hidden="true">
-        <defs>
-          <linearGradient id="rpmArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#00f0ff" />
-            <stop offset="45%" stop-color="#ffd000" />
-            <stop offset="78%" stop-color="#ff6a00" />
-            <stop offset="100%" stop-color="#ff002b" />
-          </linearGradient>
-        </defs>
-
-        <path d="M 16 174 A 166 166 0 0 1 348 174" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="5" stroke-linecap="round" />
-        <path id="rpmGlowArc" d="M 16 174 A 166 166 0 0 1 348 174" fill="none" stroke="url(#rpmArcGrad)" stroke-width="5" stroke-linecap="round" stroke-dasharray="522" stroke-dashoffset="435" />
-
-        <g id="tachSlicesGroup"></g>
-        <g id="tachTicksGroup"></g>
-
-        <!-- LANCETTA CON ROTAZIONE DINAMICA + VIBRAZIONE IN 6+ -->
-        <g id="tachNeedleGroup">
-          <line id="tachNeedleShadow" x1="182" y1="174" x2="36" y2="174" stroke="rgba(255,30,30,0.42)" stroke-width="7" stroke-linecap="round" />
-          <line id="tachNeedleLine" x1="182" y1="174" x2="36" y2="174" stroke="#ff1e1e" stroke-width="3.2" stroke-linecap="round" />
-          <circle cx="182" cy="174" r="10" fill="#0d1320" stroke="#ff1e1e" stroke-width="2.5" />
-        </g>
-      </svg>
-
-      <div class="semi-logo-hub">
-        <div class="semi-logo-circle">
-          <img src="logo-fgb.png" alt="Logo FGB" onerror="this.style.display='none';" />
-        </div>
-        <div class="semi-hud-pill num" id="hudGearPill">1ª · HOME</div>
-      </div>
-    </div>
-  </nav>
-
-  <script src="dati.js?v=8"></script>
-  <script src="app.js?v=8"></script>
+  <script src="dati.js?v=13"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
