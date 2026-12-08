@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fuori Giri Bikers" />
-  <link rel="apple-touch-icon" href="logo-fgb.png?v=6" />
+  <link rel="apple-touch-icon" href="logo-fgb.png?v=8" />
   <meta name="theme-color" content="#030509" />
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body class="map-sport">
 
@@ -46,13 +46,15 @@
 
   <main class="app-main">
     <div id="pitBoardMount"></div>
+    <div id="memberTaskReminderMount"></div>
     <div id="adminCommandsMount"></div>
     <div id="homeInstallBannerMount"></div>
 
-    <!-- VIEW 1: HOME -->
+    <!-- MARCIA 1: PADDOCK HOME (BIGLIETTO DA VISITA & SHOWCASE) -->
     <section id="view-home" class="page-view active">
       <div id="homeHeroMount"></div>
-
+      <div id="clubShowcaseMount"></div>
+      <div id="homePartnersPreviewMount"></div>
       <div id="motorsportNewsMount"></div>
       <div id="photographersRadarMount"></div>
 
@@ -61,7 +63,7 @@
           <div class="item-title" style="color:var(--gp-cyan);">Albo Uscite &amp; Raduni Passati</div>
           <span class="pill-tag">Storico F.G.B.</span>
         </div>
-        <p class="item-desc" style="margin-bottom:8px;">Tocca una scheda per aprire l'articolo completo con foto, didascalie e racconto.</p>
+        <p class="item-desc" style="margin-bottom:8px;">Tocca una scheda per aprire il resoconto completo dell'evento e le foto.</p>
         <div id="alboOroMount"></div>
       </div>
 
@@ -77,28 +79,30 @@
       </div>
     </section>
 
-    <!-- VIEW 2: REGOLE & SQUADRA -->
+    <!-- MARCIA 2: SQUADRA & CODICE -->
     <section id="view-regolamento" class="page-view">
       <div id="regolamentoMount"></div>
+      <div id="handSignalsMount"></div>
       <div class="race-card">
         <div class="row-between" style="margin-bottom:8px;">
-          <div class="item-title">Line-Up Membri F.G.B.</div>
+          <div class="item-title">Line-Up Ufficiale Piloti F.G.B.</div>
           <span class="pill-tag">Squadra</span>
         </div>
         <div id="membriMount"></div>
       </div>
     </section>
 
-    <!-- VIEW 3: PROFILO / PASSAPORTO / IL MIO BOX -->
+    <!-- MARCIA 3: PILOTA & IL MIO BOX PRIVATO -->
     <section id="view-cruscotto" class="page-view">
       <div id="profileEditorMount"></div>
       <div id="cockpitMount"></div>
+      <div id="riderStatsMount"></div>
       <div id="myBoxMount"></div>
       <div id="preRideCheckMount"></div>
 
       <div class="race-card">
         <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Team Radio · Chat Diretta</div>
+          <div class="item-title">Team Radio · Canale Diretto</div>
           <span class="pill-tag">Live</span>
         </div>
         <input id="chatNome" class="modern-input" type="text" placeholder="Il tuo nome o soprannome" />
@@ -110,14 +114,14 @@
       </div>
     </section>
 
-    <!-- VIEW 4: PARTNER & MERCHANDISING -->
+    <!-- MARCIA 4: PARTNER & STORE -->
     <section id="view-sponsor" class="page-view">
       <div id="levelsGuideMount"></div>
       <div id="sponsorMount"></div>
       <div id="merchMount"></div>
     </section>
 
-    <!-- VIEW 5: BACHECA & METEO -->
+    <!-- MARCIA 5: BACHECA, ROADBOOK & METEO -->
     <section id="view-eventi" class="page-view">
       <div id="bachecaPollMount"></div>
       <div id="bachecaRsvpMount"></div>
@@ -155,9 +159,14 @@
       </div>
     </section>
 
+    <!-- MARCIA 6+: FUORIGIRI MODE (ZONA ROSSA & PRIVILEGI STATUS FUORIGIRI) -->
+    <section id="view-fuorigiri" class="page-view">
+      <div id="fuorigiriModeMount"></div>
+    </section>
+
     <footer class="fgb-footer">
       <div>Fuori Giri Bikers · Digital Cockpit · Sviluppato da <strong>Armando Pio Margio</strong></div>
-      <div class="ver-line num" id="appBuildFooter">F.G.B. Digital Cockpit · v10.2 · Build 08/12/2026</div>
+      <div class="ver-line num" id="appBuildFooter">F.G.B. Digital Cockpit · v12.0 · Build 08/12/2026</div>
       <div class="footer-actions">
         <button class="btn-outline-glass" style="padding:6px 11px; font-size:0.72rem;" onclick="forceAppRefresh()">Aggiorna Cache App</button>
         <a href="admin.html" class="pill-social">Pannello Admin</a>
@@ -207,1739 +216,102 @@
       <select id="selPartner" class="modern-input"></select>
       <label class="field-lbl">Importo Scontrino (€)</label>
       <input id="inEuro" class="modern-input" type="number" min="1" value="50" />
-      <a id="waGo" href="#" target="_blank" rel="noopener" class="btn-plasma" style="display:block; text-align:center; text-decoration:none;">Invia su WhatsApp allo Staff</a>
+      <a id="waGo" href="#" target="_blank" rel="noopener" class="btn-plasma" style="width:100%;" onclick="updateWaLink()">Invia Scontrino su WhatsApp</a>
     </div>
   </div>
 
-  <!-- POPUP MODIFICA PROFILO -->
-  <div class="pop-backdrop" id="fullProfilePop">
+  <!-- POPUP ARTICOLO / NEWS / ALBO -->
+  <div class="pop-backdrop" id="newsPop">
     <div class="pop-card">
       <div class="pop-head">
-        <h3>Modifica Profilo Rider</h3>
-        <button class="pop-x" onclick="closePop('fullProfilePop')">✕</button>
+        <h3 id="newsPopTitle">Dettaglio</h3>
+        <button class="pop-x" onclick="closePop('newsPop')">✕</button>
       </div>
-      <div id="fullProfileModalBody"></div>
+      <div id="newsPopMeta" style="font-size:0.72rem; color:var(--gp-cyan); font-weight:800; margin-bottom:10px;"></div>
+      <div id="newsPopBody"></div>
     </div>
   </div>
 
-  <!-- POPUP IL MIO BOX -->
-  <div class="pop-backdrop" id="myBoxPop">
-    <div class="pop-card">
-      <div class="pop-head">
-        <h3>Aggiorna Il Mio Box Moto</h3>
-        <button class="pop-x" onclick="closePop('myBoxPop')">✕</button>
-      </div>
-      <div id="myBoxModalBody"></div>
-    </div>
-  </div>
-
-  <!-- POPUP INVIA SCATTO GALLERY -->
+  <!-- POPUP INVIO SCATTO GALLERY -->
   <div class="pop-backdrop" id="submitPhotoPop">
     <div class="pop-card">
       <div class="pop-head">
         <h3>Invia Scatto alla Gallery F.G.B.</h3>
         <button class="pop-x" onclick="closePop('submitPhotoPop')">✕</button>
       </div>
-      <label class="field-lbl">Titolo Scatto / Giro</label>
-      <input id="subPhotoTitolo" class="modern-input" type="text" placeholder="es. Uscita Lago di Barrea" />
-      <label class="field-lbl">Link Foto (URL diretto) o Nota</label>
-      <input id="subPhotoSrc" class="modern-input" type="text" placeholder="https://..." />
-      <label class="field-lbl">Didascalia</label>
-      <input id="subPhotoDesc" class="modern-input" type="text" placeholder="Breve descrizione dello scatto" />
-      <button class="btn-plasma" style="width:100%;" onclick="submitRiderPhoto()">Invia per Approvazione Staff</button>
+      <label class="field-lbl">Titolo / Luogo dello Scatto</label>
+      <input id="subPhotoTitle" class="modern-input" type="text" placeholder="es. Sosta al Matese" />
+      <label class="field-lbl">Autore / Nome Rider</label>
+      <input id="subPhotoAuthor" class="modern-input" type="text" placeholder="Il tuo nome" />
+      <label class="field-lbl">Seleziona Foto</label>
+      <input id="subPhotoFile" class="modern-input" type="file" accept="image/*" />
+      <button class="btn-plasma" style="width:100%;" onclick="submitGalleryPhoto()">Invia per Approvazione</button>
     </div>
   </div>
 
-  <!-- POPUP ARTICOLO ALBO / NOTIZIA -->
-  <div class="pop-backdrop" id="alboModalPop">
-    <div class="pop-card">
+  <!-- POPUP LIGHTBOX FOTO -->
+  <div class="pop-backdrop" id="lightboxPop" onclick="closePop('lightboxPop')">
+    <div class="pop-card" style="max-width:560px; text-align:center;" onclick="event.stopPropagation()">
       <div class="pop-head">
-        <h3 id="alboModTitle">Dettaglio</h3>
-        <button class="pop-x" onclick="closePop('alboModalPop')">✕</button>
-      </div>
-      <div id="alboModMeta" style="font-size:0.74rem; color:var(--gp-cyan); font-weight:800; margin-bottom:10px;"></div>
-      <div id="alboModContent"></div>
-    </div>
-  </div>
-
-  <!-- POPUP LIGHTBOX -->
-  <div class="pop-backdrop" id="lightboxPop">
-    <div class="pop-card">
-      <div class="pop-head">
-        <h3 id="lbTitle">Anteprima</h3>
+        <h3 id="lightboxTitle">Foto</h3>
         <button class="pop-x" onclick="closePop('lightboxPop')">✕</button>
       </div>
-      <img id="lbImg" src="" alt="" style="width:100%; max-height:60vh; object-fit:contain; border-radius:12px; margin-bottom:8px; display:block;" />
-      <div id="lbCaption" style="font-size:0.78rem; color:var(--muted);"></div>
+      <img id="lightboxImg" src="" alt="Anteprima" style="width:100%; max-height:70vh; object-fit:contain; border-radius:12px;" />
     </div>
   </div>
 
-  <!-- CONTAGIRI TELEMETRICO IN BASSO -->
-  <div class="tach-dock">
-    <div class="shift-lights-bar" id="shiftLightsBar" aria-hidden="true">
-      <span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span>
-      <span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span>
+  <!-- CONTAGIRI SEMICIRCOLARE A 6 TACCHE (1..5 + 6+ FUORIGIRI MODE) -->
+  <nav class="tach-dock" aria-label="Menu Contagiri F.G.B.">
+    <div class="shift-lights-bar" id="shiftLightsBar">
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
     </div>
-    <div class="semi-tach-wrap">
-      <svg class="semi-svg" viewBox="0 0 356 176" role="navigation" aria-label="Navigazione contagiri Fuori Giri Bikers">
+
+    <div class="semi-tach-wrap" id="semiTachWrap">
+      <svg class="semi-svg" id="semiTachSvg" viewBox="0 0 364 182" aria-hidden="true">
         <defs>
-          <linearGradient id="tftLineGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#00f0ff"/>
-            <stop offset="55%" stop-color="#ff6a00"/>
-            <stop offset="100%" stop-color="#ff1e1e"/>
+          <linearGradient id="rpmArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#00f0ff" />
+            <stop offset="45%" stop-color="#ffd000" />
+            <stop offset="78%" stop-color="#ff6a00" />
+            <stop offset="100%" stop-color="#ff002b" />
           </linearGradient>
         </defs>
-        <g class="slice-seg active" data-view="home" data-gear="1" data-prog="0.16" data-rpm-num="2000" onclick="selectSlice(this)">
-          <path d="M 16 162 A 162 162 0 0 1 65 47 L 118 100 A 87 87 0 0 0 91 162 Z"/>
-          <text class="slice-label active" x="55" y="128" text-anchor="middle">HOME</text>
-        </g>
-        <g class="slice-seg" data-view="regolamento" data-gear="2" data-prog="0.34" data-rpm-num="4200" onclick="selectSlice(this)">
-          <path d="M 65 47 A 162 162 0 0 1 143 6 L 160 79 A 87 87 0 0 0 118 100 Z"/>
-          <text class="slice-label" x="115" y="60" text-anchor="middle">REGOLE</text>
-        </g>
-        <g class="slice-seg" data-view="cruscotto" data-gear="3" data-prog="0.52" data-rpm-num="6400" onclick="selectSlice(this)">
-          <path d="M 143 6 A 162 162 0 0 1 213 6 L 196 79 A 87 87 0 0 0 160 79 Z"/>
-          <text class="slice-label" x="178" y="34" text-anchor="middle">PROFILO</text>
-        </g>
-        <g class="slice-seg" data-view="sponsor" data-gear="4" data-prog="0.72" data-rpm-num="8800" onclick="selectSlice(this)">
-          <path d="M 213 6 A 162 162 0 0 1 291 47 L 238 100 A 87 87 0 0 0 196 79 Z"/>
-          <text class="slice-label" x="242" y="60" text-anchor="middle">PARTNER</text>
-        </g>
-        <g class="slice-seg" data-view="eventi" data-gear="6" data-prog="0.92" data-rpm-num="11400" onclick="selectSlice(this)">
-          <path d="M 291 47 A 162 162 0 0 1 340 162 L 265 162 A 87 87 0 0 0 238 100 Z"/>
-          <text class="slice-label" x="301" y="128" text-anchor="middle">BACHECA</text>
-        </g>
 
-        <path id="rpmTrackArc" d="M 16 162 A 162 162 0 0 1 340 162" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="5" stroke-linecap="round"/>
-        <path id="rpmGlowArc" d="M 16 162 A 162 162 0 0 1 340 162" fill="none" stroke="url(#tftLineGrad)" stroke-width="5" stroke-linecap="round" stroke-dasharray="509" stroke-dashoffset="509"/>
+        <path d="M 16 174 A 166 166 0 0 1 348 174" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="5" stroke-linecap="round" />
+        <path id="rpmGlowArc" d="M 16 174 A 166 166 0 0 1 348 174" fill="none" stroke="url(#rpmArcGrad)" stroke-width="5" stroke-linecap="round" stroke-dasharray="522" stroke-dashoffset="435" />
 
-        <!-- Lancetta ancorata matematicamente al perno (178, 162) -->
-        <polygon id="semiNeedlePoly" points="175,163 181,163 59,124 58,122" fill="#ff1e1e"/>
-        <circle cx="178" cy="162" r="7" fill="#0b101b" stroke="#00f0ff" stroke-width="2"/>
+        <g id="tachSlicesGroup"></g>
+        <g id="tachTicksGroup"></g>
+
+        <!-- LANCETTA CON ROTAZIONE DINAMICA + VIBRAZIONE IN 6+ -->
+        <g id="tachNeedleGroup">
+          <line id="tachNeedleShadow" x1="182" y1="174" x2="36" y2="174" stroke="rgba(255,30,30,0.42)" stroke-width="7" stroke-linecap="round" />
+          <line id="tachNeedleLine" x1="182" y1="174" x2="36" y2="174" stroke="#ff1e1e" stroke-width="3.2" stroke-linecap="round" />
+          <circle cx="182" cy="174" r="10" fill="#0d1320" stroke="#ff1e1e" stroke-width="2.5" />
+        </g>
       </svg>
 
       <div class="semi-logo-hub">
         <div class="semi-logo-circle">
-          <img src="logo-fgb.png" alt="FGB Hub" onerror="this.style.display='none';" />
+          <img src="logo-fgb.png" alt="Logo FGB" onerror="this.style.display='none';" />
         </div>
-        <div class="semi-hud-pill num" id="semiHudPill">M1 · 2000 RPM</div>
+        <div class="semi-hud-pill num" id="hudGearPill">1ª · HOME</div>
       </div>
     </div>
-  </div>
+  </nav>
 
-  <script src="dati.js?v=6"></script>
-  <script src="firebase-config.js?v=6"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=6"></script>
-  <script src="hud-fx.js?v=6"></script>
-  <script>
-    const STORAGE_KEY = "fgb_cockpit_state_v10_20261208";
-    const SESSION_KEY = "fgb_cockpit_session_v10_20261208";
-
-    const DEFAULT_STATE = {
-      currentView: "home",
-      engineMap: "sport",
-      sessionUser: null,
-      isGuest: true,
-      selectedWeatherZone: "aversa",
-      weeklyPollVotes: {},
-      weeklyRsvp: {},
-      eventRsvp: {},
-      proposteMembri: [],
-      chatMessages: [
-        {
-          autore: "Staff F.G.B.",
-          ruolo: "Direzione",
-          testo: "Benvenuto nel Team Radio F.G.B.! Qui puoi scrivere allo Staff o condividere aggiornamenti sulle uscite.",
-          ora: "Sistema",
-          isStaff: true
-        }
-      ],
-      preRideChecks: {},
-      myBoxData: {},
-      membriCustom: {},
-      pendingRegistrations: [],
-      pendingGallery: [],
-      customPartners: [],
-      customEvents: [],
-      customAlbo: [],
-      customGallery: [],
-      customNews: [],
-      customFotografi: [],
-      customMerch: [],
-      pitBoard: null,
-      appConfigOverride: null,
-      eventiSettimanaliOverride: null,
-      meteDomenicaOverride: null,
-      comandiApp: null
-    };
-
-    // Angolo in gradi: 0° = sinistra piena, 90° = dritto in alto, 180° = destra piena
-    const SLICE_DEG = {
-      home: 18,
-      regolamento: 54,
-      cruscotto: 90,
-      sponsor: 126,
-      eventi: 162
-    };
-
-    let appState = loadInitialState();
-    let cloudUnsubscribe = null;
-    let isApplyingRemoteState = false;
-    let deferredInstallPrompt = null;
-    let needleAnimFrame = null;
-    let currentNeedleDeg = SLICE_DEG[appState.currentView] ?? 18;
-
-    function cloneDefaultState() {
-      return JSON.parse(JSON.stringify(DEFAULT_STATE));
-    }
-
-    function loadInitialState() {
-      const base = cloneDefaultState();
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          Object.assign(base, parsed);
-        }
-      } catch (e) {}
-      try {
-        const rawSess = sessionStorage.getItem(SESSION_KEY);
-        if (rawSess) {
-          const sess = JSON.parse(rawSess);
-          if (typeof sess.sessionUser !== "undefined") base.sessionUser = sess.sessionUser;
-          if (typeof sess.isGuest === "boolean") base.isGuest = sess.isGuest;
-        }
-      } catch (e) {}
-      return base;
-    }
-
-    function saveSessionLocal() {
-      try {
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify({
-          sessionUser: appState.sessionUser,
-          isGuest: appState.isGuest
-        }));
-      } catch (e) {}
-    }
-
-    function saveState(skipCloud = false) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (e) {}
-      saveSessionLocal();
-
-      if (!skipCloud && !isApplyingRemoteState && window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
-        const cloudPayload = { ...appState };
-        delete cloudPayload.sessionUser;
-        delete cloudPayload.isGuest;
-        window.FGB_CLOUD.pushState(cloudPayload);
-      }
-    }
-
-    function applyCloudData(remote) {
-      if (!remote || typeof remote !== "object") return;
-      isApplyingRemoteState = true;
-      try {
-        const merged = { ...appState, ...remote };
-        merged.sessionUser = appState.sessionUser;
-        merged.isGuest = appState.isGuest;
-        appState = merged;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-        renderAll();
-      } finally {
-        isApplyingRemoteState = false;
-      }
-    }
-
-    async function initCloudSync() {
-      if (!window.FGB_CLOUD || !window.FGB_CLOUD.isReady()) return;
-      const remote = await window.FGB_CLOUD.pullState();
-      if (remote) {
-        applyCloudData(remote);
-      } else {
-        const initialCloud = { ...appState };
-        delete initialCloud.sessionUser;
-        delete initialCloud.isGuest;
-        await window.FGB_CLOUD.pushState(initialCloud);
-      }
-      if (!cloudUnsubscribe) {
-        cloudUnsubscribe = window.FGB_CLOUD.listenState((data) => {
-          applyCloudData(data);
-        });
-      }
-    }
-
-    function getAppConfig() {
-      const baseCfg = (typeof FGB_DATA !== "undefined" && FGB_DATA.appConfig) ? FGB_DATA.appConfig : {};
-      const ov = appState.appConfigOverride || {};
-      return {
-        ...baseCfg,
-        ...ov,
-        sezioniVisibili: {
-          home: true,
-          regolamento: true,
-          cruscotto: true,
-          sponsor: true,
-          eventi: true,
-          ...(baseCfg.sezioniVisibili || {}),
-          ...(ov.sezioniVisibili || {})
-        }
-      };
-    }
-
-    function getWeeklyConfig() {
-      const baseW = (typeof FGB_DATA !== "undefined" && FGB_DATA.eventiSettimanaliConfig) ? FGB_DATA.eventiSettimanaliConfig : {};
-      const ovW = appState.eventiSettimanaliOverride || {};
-      return {
-        ...baseW,
-        ...ovW,
-        venerdi: { ...(baseW.venerdi || {}), ...(ovW.venerdi || {}) },
-        sabato: { ...(baseW.sabato || {}), ...(ovW.sabato || {}) }
-      };
-    }
-
-    function getSundayDestinations() {
-      if (Array.isArray(appState.meteDomenicaOverride) && appState.meteDomenicaOverride.length) {
-        return appState.meteDomenicaOverride;
-      }
-      return (typeof FGB_DATA !== "undefined" && Array.isArray(FGB_DATA.meteDomenicaDefault))
-        ? FGB_DATA.meteDomenicaDefault
-        : [];
-    }
-
-    function getAllMembersMap() {
-      const base = (typeof FGB_DATA !== "undefined" && FGB_DATA.membri) ? FGB_DATA.membri : {};
-      const custom = appState.membriCustom || {};
-      const allKeys = new Set([...Object.keys(base), ...Object.keys(custom)]);
-      const result = {};
-      allKeys.forEach((u) => {
-        result[u] = { ...(base[u] || {}), ...(custom[u] || {}) };
-      });
-      return result;
-    }
-
-    function getCurrentMember() {
-      if (!appState.sessionUser || appState.isGuest) return null;
-      const map = getAllMembersMap();
-      const m = map[appState.sessionUser];
-      if (!m) return null;
-      return { username: appState.sessionUser, ...m };
-    }
-
-    function getPartnersList() {
-      const base = (typeof FGB_DATA !== "undefined" && Array.isArray(FGB_DATA.sponsor)) ? FGB_DATA.sponsor : [];
-      const custom = Array.isArray(appState.customPartners) ? appState.customPartners : [];
-      return [...base, ...custom];
-    }
-
-    function getFutureEventsList() {
-      const base = (typeof FGB_DATA !== "undefined" && Array.isArray(FGB_DATA.eventiFuturi)) ? FGB_DATA.eventiFuturi : [];
-      const custom = Array.isArray(appState.customEvents) ? appState.customEvents : [];
-      return [...base, ...custom];
-    }
-
-    function getPastEventsList() {
-      const base = (typeof FGB_DATA !== "undefined" && Array.isArray(FGB_DATA.eventiPassati)) ? FGB_DATA.eventiPassati : [];
-      const custom = Array.isArray(appState.customAlbo) ? appState.customAlbo : [];
-      return [...custom, ...base];
-    }
-
-    function getGalleryList() {
-      const base = (typeof FGB_DATA !== "undefined" && Array.isArray(FGB_DATA.galleryMomenti)) ? FGB_DATA.galleryMomenti : [];
-      const custom = Array.isArray(appState.customGallery) ? appState.customGallery : [];
-      return [...custom, ...base];
-    }
-
-    function getMotorsportNewsList() {
-      const base = (typeof FGB_DATA !== "undefined" && Array.isArray(FGB_DATA.notizieMotorsport)) ? FGB_DATA.notizieMotorsport : [];
-      const custom = Array.isArray(appState.customNews) ? appState.customNews : [];
-      return [...custom, ...base];
-    }
-
-    function getFotografiList() {
-      const base = (typeof FGB_DATA !== "undefined" && Array.isArray(FGB_DATA.fotografiVerificati)) ? FGB_DATA.fotografiVerificati : [];
-      const custom = Array.isArray(appState.customFotografi) ? appState.customFotografi : [];
-      return [...custom, ...base];
-    }
-
-    function getMerchList() {
-      const base = (typeof FGB_DATA !== "undefined" && Array.isArray(FGB_DATA.merchandising)) ? FGB_DATA.merchandising : [
-        {
-          id: "tshirt_fgb_2026",
-          nome: "T-Shirt Ufficiale Fuori Giri Bikers 2026",
-          prezzo: "€16,00",
-          descrizione: "Maglia ufficiale F.G.B. nero profondo con stampa fronte, retro e maniche. Sblocca subito il livello Spia Gialla presso tutti i partner convenzionati.",
-          taglie: ["S", "M", "L", "XL"]
-        }
-      ];
-      const custom = Array.isArray(appState.customMerch) ? appState.customMerch : [];
-      return [...custom, ...base];
-    }
-
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    function setEngineMap(mode) {
-      const valid = ["road", "sport", "race"];
-      const mapMode = valid.includes(mode) ? mode : "sport";
-      appState.engineMap = mapMode;
-      document.body.classList.remove("map-road", "map-sport", "map-race");
-      document.body.classList.add("map-" + mapMode);
-      const lbl = document.getElementById("activeMapLabel");
-      if (lbl) lbl.textContent = mapMode.toUpperCase();
-      document.querySelectorAll(".map-pill").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.map === mapMode);
-      });
-      triggerSlipstreamFlash();
-      saveState();
-    }
-
-    function triggerSlipstreamFlash() {
-      const el = document.getElementById("slipstreamFlash");
-      if (!el) return;
-      el.classList.remove("fire");
-      void el.offsetWidth;
-      el.classList.add("fire");
-    }
-
-    function drawNeedleAtDeg(deg) {
-      const poly = document.getElementById("semiNeedlePoly");
-      if (!poly) return;
-      const cx = 178;
-      const cy = 162;
-      const len = 124;
-      const baseHalf = 3.2;
-      const tipHalf = 1.0;
-
-      const rad = (deg * Math.PI) / 180;
-      const dx = -Math.cos(rad);
-      const dy = -Math.sin(rad);
-      const px = -dy;
-      const py = dx;
-
-      const b1x = (cx + px * baseHalf).toFixed(1);
-      const b1y = (cy + py * baseHalf).toFixed(1);
-      const b2x = (cx - px * baseHalf).toFixed(1);
-      const b2y = (cy - py * baseHalf).toFixed(1);
-
-      const tx = cx + dx * len;
-      const ty = cy + dy * len;
-      const t1x = (tx - px * tipHalf).toFixed(1);
-      const t1y = (ty - py * tipHalf).toFixed(1);
-      const t2x = (tx + px * tipHalf).toFixed(1);
-      const t2y = (ty + py * tipHalf).toFixed(1);
-
-      poly.setAttribute("points", `${b1x},${b1y} ${b2x},${b2y} ${t1x},${t1y} ${t2x},${t2y}`);
-    }
-
-    function animateTachometerTo(targetProg, gear, rpmNum, viewName) {
-      const glowArc = document.getElementById("rpmGlowArc");
-      const pill = document.getElementById("semiHudPill");
-      const lights = document.querySelectorAll("#shiftLightsBar .shift-led");
-      const totalArcLen = 509;
-
-      if (needleAnimFrame) cancelAnimationFrame(needleAnimFrame);
-
-      const clamped = Math.max(0.05, Math.min(1, Number(targetProg) || 0.16));
-      const targetDeg = (viewName && typeof SLICE_DEG[viewName] === "number")
-        ? SLICE_DEG[viewName]
-        : (clamped * 180);
-      const targetDashOffset = Math.round(totalArcLen * (1 - clamped));
-
-      if (glowArc) {
-        glowArc.setAttribute("stroke-dashoffset", String(targetDashOffset));
-        glowArc.classList.add("rpm-flash");
-        setTimeout(() => glowArc.classList.remove("rpm-flash"), 260);
-      }
-
-      const litCount = Math.max(1, Math.min(lights.length, Math.round(clamped * lights.length)));
-      lights.forEach((led, idx) => {
-        led.className = "shift-led";
-        if (idx < litCount) {
-          if (idx >= 6) led.classList.add("on-red");
-          else if (idx >= 4) led.classList.add("on-orange");
-          else if (idx >= 2) led.classList.add("on-yellow");
-          else led.classList.add("on-green");
-        }
-      });
-
-      if (pill) {
-        pill.textContent = `M${gear || 1} · ${rpmNum || 2000} RPM`;
-        pill.classList.remove("gear-punch");
-        void pill.offsetWidth;
-        pill.classList.add("gear-punch");
-      }
-
-      const startDeg = currentNeedleDeg;
-      const startTime = performance.now();
-      const duration = 260;
-
-      function step(now) {
-        const t = Math.min(1, (now - startTime) / duration);
-        const ease = 1 - Math.pow(1 - t, 3);
-        currentNeedleDeg = startDeg + (targetDeg - startDeg) * ease;
-        drawNeedleAtDeg(currentNeedleDeg);
-        if (t < 1) {
-          needleAnimFrame = requestAnimationFrame(step);
-        } else {
-          currentNeedleDeg = targetDeg;
-          drawNeedleAtDeg(targetDeg);
-        }
-      }
-      needleAnimFrame = requestAnimationFrame(step);
-    }
-
-    function selectSlice(el) {
-      if (!el) return;
-      const view = el.dataset.view || "home";
-      const gear = el.dataset.gear || "1";
-      const prog = el.dataset.prog || "0.16";
-      const rpm = el.dataset.rpmNum || "2000";
-
-      document.querySelectorAll(".slice-seg").forEach((seg) => {
-        const isSel = seg === el;
-        seg.classList.toggle("active", isSel);
-        const txt = seg.querySelector(".slice-label");
-        if (txt) txt.classList.toggle("active", isSel);
-      });
-
-      animateTachometerTo(prog, gear, rpm, view);
-      triggerSlipstreamFlash();
-      switchView(view);
-    }
-
-    function switchView(viewName) {
-      const cfg = getAppConfig();
-      const vis = cfg.sezioniVisibili || {};
-      let target = viewName;
-      if (vis[target] === false) {
-        target = ["home", "regolamento", "cruscotto", "sponsor", "eventi"].find((k) => vis[k] !== false) || "home";
-      }
-
-      appState.currentView = target;
-      document.querySelectorAll(".page-view").forEach((sec) => {
-        sec.classList.toggle("active", sec.id === "view-" + target);
-      });
-
-      const activeSeg = document.querySelector(`.slice-seg[data-view="${target}"]`);
-      if (activeSeg) {
-        document.querySelectorAll(".slice-seg").forEach((s) => {
-          s.classList.toggle("active", s === activeSeg);
-          const lbl = s.querySelector(".slice-label");
-          if (lbl) lbl.classList.toggle("active", s === activeSeg);
-        });
-        animateTachometerTo(activeSeg.dataset.prog, activeSeg.dataset.gear, activeSeg.dataset.rpmNum, target);
-      }
-
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      saveState();
-    }
-
-    function openPop(id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.add("open");
-    }
-
-    function closePop(id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.remove("open");
-    }
-
-    function openLightbox(src, title, caption) {
-      if (!src) return;
-      const img = document.getElementById("lbImg");
-      const t = document.getElementById("lbTitle");
-      const c = document.getElementById("lbCaption");
-      if (img) img.src = src;
-      if (t) t.textContent = title || "Anteprima";
-      if (c) c.textContent = caption || "";
-      openPop("lightboxPop");
-    }
-
-    function switchAuthMode(mode) {
-      const isLogin = mode !== "register";
-      document.getElementById("authLoginBox").style.display = isLogin ? "block" : "none";
-      document.getElementById("authRegisterBox").style.display = isLogin ? "none" : "block";
-      document.getElementById("tabAuthLogin").className = isLogin ? "btn-plasma" : "btn-outline-glass";
-      document.getElementById("tabAuthReg").className = !isLogin ? "btn-plasma" : "btn-outline-glass";
-    }
-
-    function doLogin() {
-      const u = (document.getElementById("inUser").value || "").trim().toLowerCase();
-      const p = (document.getElementById("inPass").value || "").trim();
-      const members = getAllMembersMap();
-      if (!u || !members[u]) {
-        alert("Utente non trovato. Controlla il nome utente o invia una richiesta account.");
-        return;
-      }
-      if (members[u].password && members[u].password !== p) {
-        alert("Password errata.");
-        return;
-      }
-      appState.sessionUser = u;
-      appState.isGuest = false;
-      saveState();
-      closePop("loginPop");
-      renderAll();
-      switchView("cruscotto");
-    }
-
-    function enterAsGuest() {
-      appState.sessionUser = null;
-      appState.isGuest = true;
-      saveState();
-      closePop("loginPop");
-      renderAll();
-    }
-
-    function doLogout() {
-      appState.sessionUser = null;
-      appState.isGuest = true;
-      saveState();
-      renderAll();
-      switchView("home");
-    }
-
-    function doRegisterMember() {
-      const nome = (document.getElementById("regNome").value || "").trim();
-      const user = (document.getElementById("regUser").value || "").trim().toLowerCase().replace(/\s+/g, ".");
-      const pass = (document.getElementById("regPass").value || "").trim();
-      if (!nome || !user || !pass) {
-        alert("Compila nome, nome utente e password.");
-        return;
-      }
-      if (!Array.isArray(appState.pendingRegistrations)) appState.pendingRegistrations = [];
-      appState.pendingRegistrations.push({
-        nome,
-        username: user,
-        password: pass,
-        dataRichiesta: new Date().toLocaleDateString("it-IT")
-      });
-      saveState();
-      alert("Richiesta inviata allo Staff F.G.B.! Una volta approvata potrai accedere con le tue credenziali.");
-      document.getElementById("regNome").value = "";
-      document.getElementById("regUser").value = "";
-      document.getElementById("regPass").value = "";
-      switchAuthMode("login");
-      closePop("loginPop");
-    }
-
-    function submitRiderPhoto() {
-      const titolo = (document.getElementById("subPhotoTitolo").value || "").trim();
-      const src = (document.getElementById("subPhotoSrc").value || "").trim();
-      const didascalia = (document.getElementById("subPhotoDesc").value || "").trim();
-      if (!titolo || !src) {
-        alert("Inserisci titolo e link della foto.");
-        return;
-      }
-      const member = getCurrentMember();
-      if (!Array.isArray(appState.pendingGallery)) appState.pendingGallery = [];
-      appState.pendingGallery.unshift({
-        id: "gal_pend_" + Date.now(),
-        autore: member ? (member.nickname || member.nome) : "Rider",
-        titolo,
-        src,
-        didascalia,
-        data: new Date().toLocaleDateString("it-IT")
-      });
-      saveState();
-      document.getElementById("subPhotoTitolo").value = "";
-      document.getElementById("subPhotoSrc").value = "";
-      document.getElementById("subPhotoDesc").value = "";
-      closePop("submitPhotoPop");
-      alert("Scatto inviato allo Staff! Comparirà nella Gallery appena approvato.");
-    }
-
-    function voteWeeklyDestination(destId) {
-      const key = appState.sessionUser || "ospite_" + (navigator.userAgent || "dev").slice(0, 12);
-      appState.weeklyPollVotes[key] = destId;
-      saveState();
-      renderAll();
-    }
-
-    function setWeeklyRsvp(dayKey, status) {
-      const member = getCurrentMember();
-      const riderId = member ? member.username : "Ospite";
-      if (!appState.weeklyRsvp[dayKey]) appState.weeklyRsvp[dayKey] = {};
-      appState.weeklyRsvp[dayKey][riderId] = status;
-      saveState();
-      renderAll();
-    }
-
-    function setEventRsvp(eventId, status) {
-      const member = getCurrentMember();
-      const riderId = member ? member.username : "Ospite";
-      if (!appState.eventRsvp[eventId]) appState.eventRsvp[eventId] = {};
-      appState.eventRsvp[eventId][riderId] = status;
-      saveState();
-      renderAll();
-    }
-
-    function addRiderProposal() {
-      const titolo = (document.getElementById("propTitolo").value || "").trim();
-      const data = (document.getElementById("propData").value || "").trim();
-      const luogo = (document.getElementById("propLuogo").value || "").trim();
-      if (!titolo) {
-        alert("Inserisci almeno una meta proposta.");
-        return;
-      }
-      const member = getCurrentMember();
-      const autore = member ? (member.nickname || member.nome) : ((document.getElementById("chatNome").value || "").trim() || "Rider");
-      if (!Array.isArray(appState.proposteMembri)) appState.proposteMembri = [];
-      appState.proposteMembri.unshift({
-        id: "prop_" + Date.now(),
-        autore,
-        titolo,
-        data: data || "Da definire",
-        luogo: luogo || "Puntello da concordare",
-        voti: 1
-      });
-      document.getElementById("propTitolo").value = "";
-      document.getElementById("propData").value = "";
-      document.getElementById("propLuogo").value = "";
-      saveState();
-      renderAll();
-    }
-
-    function upvoteProposal(id) {
-      const item = (appState.proposteMembri || []).find((p) => p.id === id);
-      if (!item) return;
-      item.voti = (item.voti || 1) + 1;
-      saveState();
-      renderAll();
-    }
-
-    function sendChatMsg() {
-      const input = document.getElementById("chatMsg");
-      const nomeInput = document.getElementById("chatNome");
-      const testo = (input.value || "").trim();
-      if (!testo) return;
-      const member = getCurrentMember();
-      const autore = member ? (member.nickname || member.nome) : ((nomeInput.value || "").trim() || "Ospite");
-      const ora = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
-      if (!Array.isArray(appState.chatMessages)) appState.chatMessages = [];
-      appState.chatMessages.push({
-        autore,
-        ruolo: member ? "Membro F.G.B." : "Ospite",
-        testo,
-        ora,
-        isStaff: false
-      });
-      input.value = "";
-      saveState();
-      renderChat();
-    }
-
-    function renderChat() {
-      const log = document.getElementById("chatLog");
-      if (!log) return;
-      const msgs = Array.isArray(appState.chatMessages) ? appState.chatMessages : [];
-      log.innerHTML = msgs.map((m) => `
-        <div class="msg-bubble ${m.isStaff ? "msg-staff" : "msg-user"}">
-          <div class="msg-meta">${escapeHtml(m.autore)} · ${escapeHtml(m.ora || "")}</div>
-          <div>${escapeHtml(m.testo)}</div>
-        </div>
-      `).join("");
-      log.scrollTop = log.scrollHeight;
-    }
-
-    function togglePreRideCheck(idx) {
-      if (!Array.isArray(appState.preRideChecks.items)) {
-        appState.preRideChecks = { items: [false, false, false, false, false] };
-      }
-      appState.preRideChecks.items[idx] = !appState.preRideChecks.items[idx];
-      saveState();
-      renderPreRideCheck();
-    }
-
-    function renderPreRideCheck() {
-      const mount = document.getElementById("preRideCheckMount");
-      if (!mount) return;
-      const labels = [
-        "Gomme (pressione & battistrada)",
-        "Freni (livello olio, pastiglie & corsa leva)",
-        "Catena (tensione & lubrificazione)",
-        "Luci, frecce & specchietti",
-        "Batteria, documenti & abbigliamento tecnico"
-      ];
-      const checks = Array.isArray(appState.preRideChecks.items) ? appState.preRideChecks.items : [false, false, false, false, false];
-      const doneCount = checks.filter(Boolean).length;
-
-      mount.innerHTML = `
-        <div class="race-card">
-          <div class="row-between" style="margin-bottom:6px;">
-            <div class="item-title">Pre-Ride Check Moto</div>
-            <span class="pill-tag num">${doneCount}/${labels.length} OK</span>
-          </div>
-          ${labels.map((lbl, i) => `
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.06);">
-              <span style="font-size:0.78rem; color:${checks[i] ? "#00e676" : "var(--text)"};">${escapeHtml(lbl)}</span>
-              <button class="${checks[i] ? "btn-plasma" : "btn-outline-glass"}" style="padding:5px 10px; font-size:0.7rem;" onclick="togglePreRideCheck(${i})">${checks[i] ? "OK" : "Spunta"}</button>
-            </div>
-          `).join("")}
-        </div>
-      `;
-    }
-
-    function getMemberBoxData(username) {
-      const key = username || "ospite";
-      const all = appState.myBoxData || {};
-      return {
-        gommeModello: "Sport / Strada",
-        pressioneAntPost: "2.3 / 2.5 bar",
-        prossimoTagliando: "Tra 2.500 km",
-        scadenzaRevisione: "Da impostare",
-        scadenzaAssicurazione: "Da impostare",
-        noteBox: "Nessuna nota tecnica",
-        ...(all[key] || {})
-      };
-    }
-
-    function openMyBoxModal() {
-      const member = getCurrentMember();
-      const key = member ? member.username : "ospite";
-      const box = getMemberBoxData(key);
-      const body = document.getElementById("myBoxModalBody");
-      body.innerHTML = `
-        <label class="field-lbl">Modello Gomme Montate</label>
-        <input id="boxGomme" class="modern-input" type="text" value="${escapeHtml(box.gommeModello)}" />
-        <label class="field-lbl">Pressione Ant / Post (bar)</label>
-        <input id="boxPress" class="modern-input" type="text" value="${escapeHtml(box.pressioneAntPost)}" />
-        <label class="field-lbl">Prossimo Tagliando / Cambio Olio</label>
-        <input id="boxTagliando" class="modern-input" type="text" value="${escapeHtml(box.prossimoTagliando)}" />
-        <label class="field-lbl">Scadenza Revisione</label>
-        <input id="boxRev" class="modern-input" type="text" value="${escapeHtml(box.scadenzaRevisione)}" />
-        <label class="field-lbl">Scadenza Assicurazione</label>
-        <input id="boxAss" class="modern-input" type="text" value="${escapeHtml(box.scadenzaAssicurazione)}" />
-        <label class="field-lbl">Note Manutenzione</label>
-        <input id="boxNote" class="modern-input" type="text" value="${escapeHtml(box.noteBox)}" />
-        <button class="btn-plasma" style="width:100%;" onclick="saveMyBoxData()">Salva Dati Box</button>
-      `;
-      openPop("myBoxPop");
-    }
-
-    function saveMyBoxData() {
-      const member = getCurrentMember();
-      const key = member ? member.username : "ospite";
-      if (!appState.myBoxData) appState.myBoxData = {};
-      appState.myBoxData[key] = {
-        gommeModello: (document.getElementById("boxGomme").value || "").trim(),
-        pressioneAntPost: (document.getElementById("boxPress").value || "").trim(),
-        prossimoTagliando: (document.getElementById("boxTagliando").value || "").trim(),
-        scadenzaRevisione: (document.getElementById("boxRev").value || "").trim(),
-        scadenzaAssicurazione: (document.getElementById("boxAss").value || "").trim(),
-        noteBox: (document.getElementById("boxNote").value || "").trim()
-      };
-      saveState();
-      closePop("myBoxPop");
-      renderMyBox();
-    }
-
-    function renderMyBox() {
-      const mount = document.getElementById("myBoxMount");
-      if (!mount) return;
-      const member = getCurrentMember();
-      const box = getMemberBoxData(member ? member.username : "ospite");
-      mount.innerHTML = `
-        <div class="race-card" style="border-color: rgba(0, 240, 255, 0.28);">
-          <div class="row-between">
-            <div class="item-title" style="color:var(--gp-cyan);">Il Mio Box · Telemetria &amp; Scadenze</div>
-            <button class="btn-outline-glass" style="padding:5px 10px; font-size:0.72rem;" onclick="openMyBoxModal()">Aggiorna Box</button>
-          </div>
-          <div class="box-grid">
-            <div class="box-metric">
-              <span class="box-metric-lbl">GOMME MONTATE</span>
-              <span class="box-metric-val">${escapeHtml(box.gommeModello)}</span>
-            </div>
-            <div class="box-metric">
-              <span class="box-metric-lbl">PRESSIONE ANT / POST</span>
-              <span class="box-metric-val num">${escapeHtml(box.pressioneAntPost)}</span>
-            </div>
-            <div class="box-metric">
-              <span class="box-metric-lbl">PROSSIMO TAGLIANDO</span>
-              <span class="box-metric-val num">${escapeHtml(box.prossimoTagliando)}</span>
-            </div>
-            <div class="box-metric">
-              <span class="box-metric-lbl">REVISIONE / POLIZZA</span>
-              <span class="box-metric-val num">${escapeHtml(box.scadenzaRevisione)} · ${escapeHtml(box.scadenzaAssicurazione)}</span>
-            </div>
-          </div>
-          ${box.noteBox ? `<div class="item-desc" style="margin:8px 0 0;">Note Box: ${escapeHtml(box.noteBox)}</div>` : ""}
-        </div>
-      `;
-    }
-
-    function openEditProfileModal() {
-      const member = getCurrentMember();
-      if (!member) {
-        openPop("loginPop");
-        return;
-      }
-      const body = document.getElementById("fullProfileModalBody");
-      body.innerHTML = `
-        <label class="field-lbl">Nickname</label>
-        <input id="editNick" class="modern-input" type="text" value="${escapeHtml(member.nickname || "")}" />
-        <label class="field-lbl">Moto</label>
-        <input id="editMoto" class="modern-input" type="text" value="${escapeHtml(member.moto || "")}" />
-        <label class="field-lbl">Anno Moto</label>
-        <input id="editMotoAnno" class="modern-input" type="text" value="${escapeHtml(member.motoAnno || "")}" />
-        <label class="field-lbl">Scarico</label>
-        <input id="editScarico" class="modern-input" type="text" value="${escapeHtml(member.motoScarico || "")}" />
-        <label class="field-lbl">Gomme</label>
-        <input id="editGomme" class="modern-input" type="text" value="${escapeHtml(member.motoGomme || "")}" />
-        <label class="field-lbl">Modifiche Principali</label>
-        <input id="editMod" class="modern-input" type="text" value="${escapeHtml(member.motoMod || "")}" />
-        <label class="field-lbl">Città / Note</label>
-        <input id="editBio" class="modern-input" type="text" value="${escapeHtml(member.bio || "")}" />
-        <button class="btn-plasma" style="width:100%;" onclick="saveMemberProfile()">Salva Profilo</button>
-      `;
-      openPop("fullProfilePop");
-    }
-
-    function saveMemberProfile() {
-      const member = getCurrentMember();
-      if (!member) return;
-      appState.membriCustom[member.username] = {
-        ...(appState.membriCustom[member.username] || {}),
-        nickname: (document.getElementById("editNick").value || "").trim(),
-        moto: (document.getElementById("editMoto").value || "").trim(),
-        motoAnno: (document.getElementById("editMotoAnno").value || "").trim(),
-        motoScarico: (document.getElementById("editScarico").value || "").trim(),
-        motoGomme: (document.getElementById("editGomme").value || "").trim(),
-        motoMod: (document.getElementById("editMod").value || "").trim(),
-        bio: (document.getElementById("editBio").value || "").trim()
-      };
-      saveState();
-      closePop("fullProfilePop");
-      renderAll();
-    }
-
-    function openScontrinoPop(partnerName) {
-      const sel = document.getElementById("selPartner");
-      const euroInput = document.getElementById("inEuro");
-      const waLink = document.getElementById("waGo");
-      const partners = getPartnersList();
-      const waNum = (typeof FGB_CONFIG !== "undefined" && FGB_CONFIG.whatsappNumero)
-        ? FGB_CONFIG.whatsappNumero
-        : (FGB_DATA.whatsappNumero || "393514772936");
-
-      sel.innerHTML = partners.length
-        ? partners.map((p) => `<option value="${escapeHtml(p.nome)}" ${p.nome === partnerName ? "selected" : ""}>${escapeHtml(p.nome)}</option>`).join("")
-        : `<option value="${escapeHtml(partnerName || "Partner F.G.B.")}">${escapeHtml(partnerName || "Partner F.G.B.")}</option>`;
-
-      function updateWaHref() {
-        const member = getCurrentMember();
-        const rider = member ? `${member.nome} (${member.nickname || member.username})` : "Ospite";
-        const pName = sel.value;
-        const amt = euroInput.value || "0";
-        const msg = `Ciao Staff F.G.B., invio scontrino per convenzione partner.\nRider: ${rider}\nPartner: ${pName}\nImporto: €${amt}`;
-        waLink.href = `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
-      }
-
-      sel.onchange = updateWaHref;
-      euroInput.oninput = updateWaHref;
-      updateWaHref();
-      openPop("scontrinoPop");
-    }
-
-    function orderMerchWhatsApp(itemName, selectId) {
-      const sizeEl = document.getElementById(selectId);
-      const taglia = sizeEl ? sizeEl.value : "L";
-      const member = getCurrentMember();
-      const rider = member ? `${member.nome} (${member.nickname || member.username})` : "Rider";
-      const waNum = (typeof FGB_CONFIG !== "undefined" && FGB_CONFIG.whatsappNumero)
-        ? FGB_CONFIG.whatsappNumero
-        : (FGB_DATA.whatsappNumero || "393514772936");
-      const msg = `Ciao Staff F.G.B., vorrei prenotare:\nArticolo: ${itemName}\nTaglia: ${taglia}\nRider: ${rider}`;
-      window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
-    }
-
-    function openAlboArticle(idx) {
-      const list = getPastEventsList();
-      const item = list[idx];
-      if (!item) return;
-      document.getElementById("alboModTitle").textContent = item.titolo || "Evento Passato";
-      document.getElementById("alboModMeta").textContent = `${item.data || ""} · ${item.luogo || ""}`;
-      const body = document.getElementById("alboModContent");
-      const blocks = Array.isArray(item.blocchi) && item.blocchi.length
-        ? item.blocchi
-        : [
-            ...(item.foto ? [{ tipo: "foto", src: item.foto, didascalia: item.titolo || "" }] : []),
-            { tipo: "testo", testo: item.racconto || item.descrizione || "" }
-          ];
-
-      body.innerHTML = blocks.map((b) => {
-        if (b.tipo === "foto" && b.src) {
-          return `
-            <div class="news-article-block-photo">
-              <img src="${escapeHtml(b.src)}" alt="${escapeHtml(b.didascalia || item.titolo || "")}" onclick="openLightbox('${escapeHtml(b.src)}', '${escapeHtml(item.titolo || "")}', '${escapeHtml(b.didascalia || "")}')" />
-              ${b.didascalia ? `<div class="cap">${escapeHtml(b.didascalia)}</div>` : ""}
-            </div>
-          `;
-        }
-        return `<div class="news-article-block-text">${escapeHtml(b.testo || "")}</div>`;
-      }).join("");
-      openPop("alboModalPop");
-    }
-
-    function openNewsArticle(idx) {
-      const list = getMotorsportNewsList();
-      const item = list[idx];
-      if (!item) return;
-      document.getElementById("alboModTitle").textContent = item.titolo || "Notizia Motorsport";
-      document.getElementById("alboModMeta").textContent = `${item.categoria || "Motorsport"} · ${item.data || ""}`;
-      const body = document.getElementById("alboModContent");
-      body.innerHTML = `
-        ${item.foto ? `
-          <div class="news-article-block-photo">
-            <img src="${escapeHtml(item.foto)}" alt="${escapeHtml(item.titolo || "")}" onclick="openLightbox('${escapeHtml(item.foto)}', '${escapeHtml(item.titolo || "")}', '')" />
-          </div>
-        ` : ""}
-        <div class="news-article-block-text">${escapeHtml(item.contenuto || item.riassunto || "")}</div>
-      `;
-      openPop("alboModalPop");
-    }
-
-    function selectWeatherZone(zone) {
-      appState.selectedWeatherZone = zone;
-      saveState();
-      renderWeatherWidget();
-    }
-
-    function renderWeatherWidget() {
-      const zone = appState.selectedWeatherZone || "aversa";
-      const badge = document.getElementById("weatherZoneBadge");
-      const mount = document.getElementById("hourlyWeatherMount");
-      const linksMount = document.getElementById("zoneExternalLinksMount");
-
-      const presets = {
-        aversa: {
-          label: "Aversa",
-          query: "Aversa CE",
-          hours: [
-            { ora: "08:00", temp: "13°", meteo: "Sereno", vento: "9 km/h" },
-            { ora: "10:00", temp: "16°", meteo: "Soleggiato", vento: "11 km/h" },
-            { ora: "12:00", temp: "18°", meteo: "Cielo limpido", vento: "12 km/h" },
-            { ora: "15:00", temp: "17°", meteo: "Poche nubi", vento: "10 km/h" }
-          ]
-        },
-        lagopatria: {
-          label: "Lago Patria",
-          query: "Lago Patria Giugliano in Campania",
-          hours: [
-            { ora: "08:00", temp: "14°", meteo: "Brezza lieve", vento: "13 km/h" },
-            { ora: "10:00", temp: "17°", meteo: "Soleggiato", vento: "14 km/h" },
-            { ora: "12:00", temp: "18°", meteo: "Sereno", vento: "15 km/h" },
-            { ora: "15:00", temp: "17°", meteo: "Sole", vento: "12 km/h" }
-          ]
-        },
-        licola: {
-          label: "Licola",
-          query: "Licola Pozzuoli",
-          hours: [
-            { ora: "08:00", temp: "14°", meteo: "Sereno", vento: "12 km/h" },
-            { ora: "10:00", temp: "17°", meteo: "Soleggiato", vento: "13 km/h" },
-            { ora: "12:00", temp: "18°", meteo: "Cielo terso", vento: "14 km/h" },
-            { ora: "15:00", temp: "17°", meteo: "Sereno", vento: "11 km/h" }
-          ]
-        },
-        meta: {
-          label: "Meta Domenica",
-          query: "Monte Faito Vico Equense",
-          hours: [
-            { ora: "09:00", temp: "11°", meteo: "Aria frizzante", vento: "14 km/h" },
-            { ora: "11:00", temp: "13°", meteo: "Soleggiato", vento: "15 km/h" },
-            { ora: "13:00", temp: "14°", meteo: "Panorama limpido", vento: "13 km/h" },
-            { ora: "16:00", temp: "12°", meteo: "Fresco", vento: "12 km/h" }
-          ]
-        }
-      };
-
-      const cur = presets[zone] || presets.aversa;
-      if (badge) badge.textContent = cur.label;
-      ["aversa", "lagopatria", "licola", "meta"].forEach((k) => {
-        const btn = document.getElementById("zBtn-" + k);
-        if (btn) btn.classList.toggle("active", k === zone);
-      });
-
-      if (mount) {
-        mount.innerHTML = `
-          <div class="hourly-strip">
-            ${cur.hours.map((h) => `
-              <div class="hour-chip">
-                <div style="font-size:0.7rem; font-weight:900; color:var(--gp-cyan);" class="num">${h.ora}</div>
-                <div style="font-size:0.95rem; font-weight:900; color:#fff; margin:2px 0;" class="num">${h.temp}</div>
-                <div style="font-size:0.64rem; color:var(--muted);">${h.meteo}</div>
-                <div style="font-size:0.62rem; color:var(--muted);" class="num">${h.vento}</div>
-              </div>
-            `).join("")}
-          </div>
-        `;
-      }
-
-      if (linksMount) {
-        const q = encodeURIComponent(cur.query);
-        linksMount.innerHTML = `
-          <a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener" class="btn-outline-glass" style="text-align:center; text-decoration:none;">Apri in Maps</a>
-          <a href="https://www.ilmeteo.it/meteo/${encodeURIComponent(cur.label.toLowerCase().replace(/\s+/g, "-"))}" target="_blank" rel="noopener" class="btn-outline-glass" style="text-align:center; text-decoration:none;">Previsioni Dettagliate</a>
-        `;
-      }
-    }
-
-    function renderTopAndHero() {
-      const cfg = getAppConfig();
-      const member = getCurrentMember();
-      const topLoginBtn = document.getElementById("topLoginBtn");
-      const outBtn = document.getElementById("outBtn");
-      const topIg = document.getElementById("topIg");
-
-      if (topIg && (FGB_CONFIG?.instagramUrl || FGB_DATA?.instagramUrl)) {
-        topIg.href = FGB_CONFIG?.instagramUrl || FGB_DATA.instagramUrl;
-      }
-
-      if (member) {
-        topLoginBtn.textContent = member.nickname || member.nome.split(" ")[0];
-        outBtn.style.display = "inline-block";
-      } else {
-        topLoginBtn.textContent = "Accedi";
-        outBtn.style.display = "none";
-      }
-
-      const pitMount = document.getElementById("pitBoardMount");
-      const pb = appState.pitBoard || FGB_DATA.pitBoard;
-      if (pitMount) {
-        if (pb && pb.attivo && (pb.titolo || pb.messaggio)) {
-          pitMount.innerHTML = `
-            <div class="race-card" style="border-color: var(--gp-orange);">
-              <div class="row-between">
-                <div class="item-title" style="color:var(--gp-orange);">${escapeHtml(pb.titolo || "PIT BOARD F.G.B.")}</div>
-                <span class="pill-tag red">PIT BOARD</span>
-              </div>
-              <div class="item-desc" style="margin-bottom:0;">${escapeHtml(pb.messaggio || "")}</div>
-            </div>
-          `;
-        } else {
-          pitMount.innerHTML = "";
-        }
-      }
-
-      const cmdMount = document.getElementById("adminCommandsMount");
-      const cmds = Array.isArray(appState.comandiApp) ? appState.comandiApp : (FGB_DATA.comandiApp || []);
-      if (cmdMount) {
-        if (cmds.length) {
-          cmdMount.innerHTML = cmds.map((c) => `
-            <div class="race-card cmd-banner-card">
-              <div class="row-between">
-                <div class="item-title">${escapeHtml(c.titolo || "Comunicazione Direzione")}</div>
-                <span class="pill-tag">DIREZIONE</span>
-              </div>
-              <div class="item-desc" style="margin-bottom:0;">${escapeHtml(c.testo || "")}</div>
-            </div>
-          `).join("");
-        } else {
-          cmdMount.innerHTML = "";
-        }
-      }
-
-      const installMount = document.getElementById("homeInstallBannerMount");
-      if (installMount) {
-        if (deferredInstallPrompt) {
-          installMount.innerHTML = `
-            <div class="race-card" style="border-color: var(--gp-cyan);">
-              <div class="row-between">
-                <div>
-                  <div class="item-title">Installa Fuori Giri Bikers</div>
-                  <div class="item-desc" style="margin-bottom:0;">Aggiungi il Cockpit alla schermata Home per accesso rapido.</div>
-                </div>
-                <button class="btn-plasma" onclick="installPwaApp()">Installa</button>
-              </div>
-            </div>
-          `;
-        } else {
-          installMount.innerHTML = "";
-        }
-      }
-
-      const heroMount = document.getElementById("homeHeroMount");
-      if (heroMount) {
-        const displayName = member ? (member.nickname || member.nome) : "Rider";
-        const spy = member ? (member.spyLevel || "yellow") : "none";
-        const spyText = spy === "green" ? "Spia Verde · 100%" : (spy === "yellow" ? "Spia Gialla · Maglia" : "Nessuna Spia · Vetrina");
-        const spyLedClass = spy === "green" ? "led-green" : (spy === "yellow" ? "led-yellow" : "led-red");
-
-        heroMount.innerHTML = `
-          <div class="hero-2030">
-            <div class="hero-kicker">${escapeHtml(cfg.heroKicker || "Fuori Giri Bikers · Digital Cockpit")}</div>
-            <div class="hero-logo-ring">
-              <div class="hero-logo-inner">
-                <img src="logo-fgb.png" alt="Logo Fuori Giri Bikers" onerror="this.style.display='none';" />
-              </div>
-            </div>
-            <h1 class="hero-welcome">${escapeHtml(cfg.heroTitlePrefix || "Benvenuto nell'app,")} <span>${escapeHtml(displayName)}</span></h1>
-            <p class="hero-sub">${cfg.heroSubtitle || ""}</p>
-
-            <div class="func-spie-bar">
-              <span class="f-spia ${spyLedClass}" onclick="switchView('cruscotto')"><span class="f-spia-led"></span>${spyText}</span>
-              <span class="f-spia led-cyan" onclick="switchView('eventi')"><span class="f-spia-led"></span>${escapeHtml(cfg.ritrovoBase || "Puntello Ufficiale")}</span>
-            </div>
-
-            <div class="quick-nav-grid">
-              <button class="quick-nav-btn primary" onclick="switchView('eventi')">Sondaggi &amp; Uscite</button>
-              <button class="quick-nav-btn" onclick="switchView('sponsor')">Partner &amp; Maglie</button>
-              <button class="quick-nav-btn" onclick="switchView('cruscotto')">Passaporto &amp; Box</button>
-              <button class="quick-nav-btn" onclick="switchView('regolamento')">Regolamento &amp; Line-Up</button>
-            </div>
-          </div>
-        `;
-      }
-    }
-
-    function renderNewsAndRadar() {
-      const newsMount = document.getElementById("motorsportNewsMount");
-      const newsList = getMotorsportNewsList();
-      if (newsMount) {
-        if (!newsList.length) {
-          newsMount.innerHTML = "";
-        } else {
-          newsMount.innerHTML = `
-            <div class="race-card">
-              <div class="row-between" style="margin-bottom:6px;">
-                <div class="item-title">Notizie Motorsport Live</div>
-                <span class="pill-tag red">Paddock</span>
-              </div>
-              ${newsList.map((n, idx) => `
-                <div class="vote-option-row" style="cursor:pointer;" onclick="openNewsArticle(${idx})">
-                  <div class="row-between">
-                    <strong style="font-size:0.86rem; color:#fff;">${escapeHtml(n.titolo || "")}</strong>
-                    <span class="pill-tag">${escapeHtml(n.categoria || "GP")}</span>
-                  </div>
-                  <div style="font-size:0.76rem; color:var(--muted); margin-top:4px;">${escapeHtml(n.riassunto || "")}</div>
-                </div>
-              `).join("")}
-            </div>
-          `;
-        }
-      }
-
-      const radarMount = document.getElementById("photographersRadarMount");
-      const radarList = getFotografiList();
-      if (radarMount) {
-        if (!radarList.length) {
-          radarMount.innerHTML = "";
-        } else {
-          radarMount.innerHTML = `
-            <div class="race-card" style="border-color: rgba(255, 106, 0, 0.35);">
-              <div class="row-between" style="margin-bottom:6px;">
-                <div class="item-title" style="color:var(--gp-orange);">Radar Fotografi Verificati</div>
-                <span class="pill-tag">Spot Curves</span>
-              </div>
-              ${radarList.map((f) => `
-                <div class="vote-option-row">
-                  <div class="row-between">
-                    <strong style="font-size:0.86rem; color:#fff;">${escapeHtml(f.nome || "Fotografo")}</strong>
-                    <span class="pill-tag num">${escapeHtml(f.orario || "Weekend")}</span>
-                  </div>
-                  <div style="font-size:0.76rem; color:var(--gp-cyan); margin-top:2px;">Spot: ${escapeHtml(f.spot || "")}</div>
-                  ${f.instagram ? `<a href="${escapeHtml(f.instagram)}" target="_blank" rel="noopener" style="display:inline-block; margin-top:5px; font-size:0.72rem; color:#fff; text-decoration:underline;">Apri Profilo Instagram</a>` : ""}
-                </div>
-              `).join("")}
-            </div>
-          `;
-        }
-      }
-    }
-
-    function renderPollsAndRsvp() {
-      const dests = getSundayDestinations();
-      const votes = appState.weeklyPollVotes || {};
-      const counts = {};
-      dests.forEach((d) => { counts[d.id] = 0; });
-      Object.values(votes).forEach((dId) => {
-        if (typeof counts[dId] === "number") counts[dId]++;
-      });
-      const totalVotes = Object.values(counts).reduce((a, b) => a + b, 0);
-      const myKey = appState.sessionUser || "ospite_" + (navigator.userAgent || "dev").slice(0, 12);
-      const myVote = votes[myKey] || "";
-      const wCfg = getWeeklyConfig();
-
-      const pollHtml = `
-        <div class="race-card">
-          <div class="row-between">
-            <div class="item-title">Sondaggio Meta Domenica</div>
-            <span class="pill-tag num">${escapeHtml(wCfg.settimana || "Settimana")}</span>
-          </div>
-          <div class="item-desc">Vota la destinazione per l'uscita domenicale (${totalVotes} voti totali).</div>
-          ${dests.filter((d) => d.attivaSondaggio !== false).map((d) => {
-            const c = counts[d.id] || 0;
-            const pct = totalVotes > 0 ? Math.round((c / totalVotes) * 100) : 0;
-            const isMine = myVote === d.id;
-            return `
-              <div class="vote-option-row ${isMine ? "voted" : ""}">
-                <div class="row-between">
-                  <div>
-                    <strong style="font-size:0.86rem; color:#fff;">${escapeHtml(d.nome)}</strong>
-                    <div style="font-size:0.72rem; color:var(--muted);">${escapeHtml(d.ritrovo || "")}</div>
-                  </div>
-                  <button class="${isMine ? "btn-plasma" : "btn-outline-glass"}" style="padding:6px 10px; font-size:0.72rem;" onclick="voteWeeklyDestination('${escapeHtml(d.id)}')">${isMine ? "Votata" : "Vota"}</button>
-                </div>
-                <div class="vote-bar-track"><div class="vote-bar-fill" style="width:${pct}%;"></div></div>
-                <div style="font-size:0.7rem; color:var(--gp-cyan);" class="num">${c} voti (${pct}%) · ${escapeHtml(d.dettagli || "")}</div>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      `;
-
-      const member = getCurrentMember();
-      const riderId = member ? member.username : "Ospite";
-      const rsvpData = appState.weeklyRsvp || {};
-      const venStatus = (rsvpData.venerdi && rsvpData.venerdi[riderId]) || "";
-      const sabStatus = (rsvpData.sabato && rsvpData.sabato[riderId]) || "";
-      const domStatus = (rsvpData.domenica && rsvpData.domenica[riderId]) || "";
-
-      const rsvpHtml = `
-        <div class="race-card">
-          <div class="row-between" style="margin-bottom:6px;">
-            <div class="item-title">Conferma Presenza Uscite</div>
-            <span class="pill-tag">${escapeHtml(member ? (member.nickname || member.nome) : "Ospite")}</span>
-          </div>
-
-          <div style="margin-bottom:10px;">
-            <div style="font-size:0.8rem; font-weight:800; color:#fff;">${escapeHtml(wCfg.venerdi?.titolo || "Venerdì BKLF")} · <span style="color:var(--gp-cyan);">${escapeHtml(wCfg.venerdi?.orario || "")}</span></div>
-            <div class="grid-rsvp-btns">
-              <button class="${venStatus === "ci_saro" ? "btn-plasma" : "btn-outline-glass"}" onclick="setWeeklyRsvp('venerdi', 'ci_saro')">Ci sarò</button>
-              <button class="${venStatus === "non_ci_saro" ? "btn-plasma" : "btn-outline-glass"}" onclick="setWeeklyRsvp('venerdi', 'non_ci_saro')">Non ci sarò</button>
-            </div>
-          </div>
-
-          <div style="margin-bottom:10px;">
-            <div style="font-size:0.8rem; font-weight:800; color:#fff;">${escapeHtml(wCfg.sabato?.titolo || "Sabato")} · <span style="color:var(--gp-cyan);">${escapeHtml(wCfg.sabato?.orario || "")}</span></div>
-            <div class="grid-rsvp-btns">
-              <button class="${sabStatus === "ci_saro" ? "btn-plasma" : "btn-outline-glass"}" onclick="setWeeklyRsvp('sabato', 'ci_saro')">Ci sarò</button>
-              <button class="${sabStatus === "non_ci_saro" ? "btn-plasma" : "btn-outline-glass"}" onclick="setWeeklyRsvp('sabato', 'non_ci_saro')">Non ci sarò</button>
-            </div>
-          </div>
-
-          <div>
-            <div style="font-size:0.8rem; font-weight:800; color:#fff;">Domenica · <span style="color:var(--gp-cyan);">${escapeHtml(wCfg.domenicaDefaultOra || "Ore 09:00")}</span></div>
-            <div class="grid-rsvp-btns">
-              <button class="${domStatus === "ci_saro" ? "btn-plasma" : "btn-outline-glass"}" onclick="setWeeklyRsvp('domenica', 'ci_saro')">Ci sarò</button>
-              <button class="${domStatus === "non_ci_saro" ? "btn-plasma" : "btn-outline-glass"}" onclick="setWeeklyRsvp('domenica', 'non_ci_saro')">Non ci sarò</button>
-            </div>
-          </div>
-        </div>
-      `;
-
-      const hPoll = document.getElementById("homeWeeklyPollMount");
-      const bPoll = document.getElementById("bachecaPollMount");
-      const hRsvp = document.getElementById("homeWeeklyRsvpMount");
-      const bRsvp = document.getElementById("bachecaRsvpMount");
-      if (hPoll) hPoll.innerHTML = pollHtml;
-      if (bPoll) bPoll.innerHTML = pollHtml;
-      if (hRsvp) hRsvp.innerHTML = rsvpHtml;
-      if (bRsvp) bRsvp.innerHTML = rsvpHtml;
-    }
-
-    function renderAlboAndGallery() {
-      const alboMount = document.getElementById("alboOroMount");
-      const pastList = getPastEventsList();
-      if (alboMount) {
-        if (!pastList.length) {
-          alboMount.innerHTML = `<div class="item-desc" style="margin-bottom:0;">Nessuna uscita passata registrata al momento.</div>`;
-        } else {
-          alboMount.innerHTML = pastList.map((ev, idx) => `
-            <div class="vote-option-row" style="cursor:pointer;" onclick="openAlboArticle(${idx})">
-              <div class="row-between">
-                <strong style="font-size:0.88rem; color:#fff;">${escapeHtml(ev.titolo || "Uscita F.G.B.")}</strong>
-                <span class="pill-tag num">${escapeHtml(ev.data || "")}</span>
-              </div>
-              <div style="font-size:0.74rem; color:var(--gp-cyan); margin-top:2px;">${escapeHtml(ev.luogo || "")}</div>
-              <div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">${escapeHtml(ev.descrizione || ev.racconto || "")}</div>
-            </div>
-          `).join("");
-        }
-      }
-
-      const galMount = document.getElementById("homeGalleryMount");
-      const gallery = getGalleryList();
-      if (galMount) {
-        if (!gallery.length) {
-          galMount.innerHTML = `<div class="item-desc" style="margin-bottom:0;">Nessuno scatto caricato ancora nella gallery. Tocca "+ Invia Scatto" per proporne uno!</div>`;
-        } else {
-          galMount.innerHTML = `<div class="gallery-grid">${gallery.map((g) => `
-            <div class="gallery-card">
-              ${g.src ? `<img src="${escapeHtml(g.src)}" alt="${escapeHtml(g.titolo || "Scatto FGB")}" onclick="openLightbox('${escapeHtml(g.src)}', '${escapeHtml(g.titolo || "")}', '${escapeHtml(g.didascalia || "")}')" />` : ""}
-              <div class="gallery-meta">
-                <div style="font-size:0.84rem; font-weight:800; color:#fff;">${escapeHtml(g.titolo || "Scatto F.G.B.")}</div>
-                <div style="font-size:0.74rem; color:var(--muted); margin-top:2px;">${escapeHtml(g.didascalia || "")}</div>
-              </div>
-            </div>
-          `).join("")}</div>`;
-        }
-      }
-    }
-
-    function renderRulesAndMembers() {
-      const regMount = document.getElementById("regolamentoMount");
-      const rules = (typeof FGB_DATA !== "undefined" && Array.isArray(FGB_DATA.regolamento)) ? FGB_DATA.regolamento : [];
-      if (regMount) {
-        regMount.innerHTML = rules.map((r) => `
-          <div class="race-card">
-            <div class="rule-title">${escapeHtml(r.titolo || "")}</div>
-            ${(r.punti || []).map((p) => `<div class="rule-line">• ${escapeHtml(p)}</div>`).join("")}
-          </div>
-        `).join("");
-      }
-
-      const memMount = document.getElementById("membriMount");
-      const membersObj = getAllMembersMap();
-      const entries = Object.entries(membersObj);
-      if (memMount) {
-        memMount.innerHTML = `<div class="members-grid">${entries.map(([user, m]) => {
-          const spy = m.spyLevel || "yellow";
-          const spyLabel = spy === "green" ? "Spia Verde (100%)" : "Spia Gialla (Maglia)";
-          const medals = Array.isArray(m.medaglie) ? m.medaglie : [];
-          return `
-            <div class="member-card">
-              ${m.fotoMaglia
-                ? `<img src="${escapeHtml(m.fotoMaglia)}" alt="${escapeHtml(m.nome)}" class="member-jersey-img" onclick="openLightbox('${escapeHtml(m.fotoMaglia)}', '${escapeHtml(m.nome)}', 'Maglia & Passaporto F.G.B.')" />`
-                : `<div class="member-jersey-placeholder">Passaporto Pilota · Tessera ${escapeHtml(m.numeroTessera || "F.G.B.")}<br/><strong>${escapeHtml(spyLabel)}</strong></div>`
-              }
-              <div class="member-name-line">${escapeHtml(m.nome)} ${m.nickname ? `· <span style="color:var(--gp-cyan);">"${escapeHtml(m.nickname)}"</span>` : ""}</div>
-              <div class="member-meta-line">${escapeHtml(m.moto || "Moto")} ${m.motoAnno ? `(${escapeHtml(m.motoAnno)})` : ""}</div>
-              <div class="spec-pills">
-                ${m.motoScarico ? `<span class="spec-pill">Scarico: ${escapeHtml(m.motoScarico)}</span>` : ""}
-                ${m.motoGomme ? `<span class="spec-pill">Gomme: ${escapeHtml(m.motoGomme)}</span>` : ""}
-                ${m.motoMod ? `<span class="spec-pill">Mod: ${escapeHtml(m.motoMod)}</span>` : ""}
-              </div>
-              ${medals.length ? `<div class="medal-strip">${medals.map((med) => `<span class="medal-badge">★ ${escapeHtml(med)}</span>`).join("")}</div>` : ""}
-              <div class="member-bio-line">${escapeHtml(m.bio || "")} · <span class="${spy === "green" ? "perk-ok" : "perk-warn"}">${escapeHtml(spyLabel)}</span></div>
-            </div>
-          `;
-        }).join("")}</div>`;
-      }
-    }
-
-    function renderCockpitProfile() {
-      const editorMount = document.getElementById("profileEditorMount");
-      const cockpitMount = document.getElementById("cockpitMount");
-      const member = getCurrentMember();
-
-      if (editorMount) {
-        if (member) {
-          editorMount.innerHTML = `
-            <div class="race-card">
-              <div class="row-between">
-                <div>
-                  <div class="item-title">Profilo Rider Attivo</div>
-                  <div class="item-desc" style="margin-bottom:0;">Aggiorna moto, scarico, gomme e note del tuo profilo.</div>
-                </div>
-                <button class="btn-outline-glass" onclick="openEditProfileModal()">Modifica Profilo</button>
-              </div>
-            </div>
-          `;
-        } else {
-          editorMount.innerHTML = `
-            <div class="race-card">
-              <div class="row-between">
-                <div>
-                  <div class="item-title">Modalità Ospite</div>
-                  <div class="item-desc" style="margin-bottom:0;">Accedi con il tuo account F.G.B. per visualizzare e modificare il tuo Passaporto Pilota.</div>
-                </div>
-                <button class="btn-plasma" onclick="openPop('loginPop')">Accedi</button>
-              </div>
-            </div>
-          `;
-        }
-      }
-
-      if (cockpitMount) {
-        const spy = member ? (member.spyLevel || "yellow") : "none";
-        const pct = spy === "green" ? 100 : (spy === "yellow" ? 65 : 20);
-        const dashOffset = Math.round(213.6 * (1 - pct / 100));
-        const statoClass = spy === "green" ? "stato-verde" : "";
-        const medals = member && Array.isArray(member.medaglie) ? member.medaglie : [];
-
-        cockpitMount.innerHTML = `
-          <div class="holo-license ${statoClass}" id="passportCard">
-            <div class="cluster-top">
-              <span class="spia-pill">${spy === "green" ? "SPIA VERDE · 100%" : (spy === "yellow" ? "SPIA GIALLA · MAGLIA" : "NESSUNA SPIA · VETRINA")}</span>
-              <span class="live-badge num" id="podClock">--/--/---- · --:--:--</span>
-            </div>
-
-            <div class="rider-hero-row">
-              <div class="arc-wrap">
-                <svg viewBox="0 0 84 84">
-                  <circle cx="42" cy="42" r="34" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="6"/>
-                  <circle cx="42" cy="42" r="34" fill="none" stroke="${spy === "green" ? "#00e676" : "#ffd000"}" stroke-width="6" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="${dashOffset}" transform="rotate(-90 42 42)"/>
-                </svg>
-                <div class="arc-label">
-                  <span class="arc-val num">${pct}%</span>
-                  <span class="arc-sub">SPIA</span>
-                </div>
-              </div>
-
-              <div>
-                <div class="rider-name">${escapeHtml(member ? member.nome : "Rider Ospite")} ${member && member.nickname ? `("${escapeHtml(member.nickname)}")` : ""}</div>
-                <div class="rider-bike">${escapeHtml(member ? `${member.moto || ""} ${member.motoAnno ? `(${member.motoAnno})` : ""}` : "Accesso Vetrina F.G.B.")}</div>
-                <div class="discount-callout">${spy === "green" ? "Convenzioni Partner sbloccate al livello pieno" : (spy === "yellow" ? "Convenzioni Partner attive con Maglia F.G.B." : "Sblocca le spie con maglia e partecipazione")}</div>
-              </div>
-            </div>
-
-            ${medals.length ? `<div class="medal-strip">${medals.map((med) => `<span class="medal-badge">★ ${escapeHtml(med)}</span>`).join("")}</div>` : ""}
-
-            <div class="tank-quote">
-              <div class="tank-quote-title">SETUP &amp; MODIFICHE MOTO</div>
-              <div class="tank-quote-text">${escapeHtml(member ? [member.motoScarico, member.motoGomme, member.motoMod].filter(Boolean).join(" · ") : "Effettua il login per visualizzare i dettagli del tuo mezzo.")}</div>
-            </div>
-
-            <div class="spie-row-2">
-              <div class="spia-card-sm">
-                <span class="sm-kicker">TESSERA</span>
-                <span class="sm-value num">${escapeHtml(member ? (member.numeroTessera || "FGB-000") : "OSPITE")}</span>
-              </div>
-              <div class="spia-card-sm">
-                <span class="sm-kicker">VALIDITÀ</span>
-                <span class="sm-value num">${escapeHtml(member ? (member.scadenzaPassaporto || "2027-12-31") : "N/D")}</span>
-              </div>
-            </div>
-
-            <div class="cluster-btns">
-              <button class="btn-plasma" onclick="openScontrinoPop()">Invia Scontrino</button>
-              <button class="btn-outline-glass" onclick="switchView('sponsor')">Vedi Partner</button>
-            </div>
-          </div>
-        `;
-        if (typeof updateLiveClocks === "function") updateLiveClocks();
-      }
-      renderMyBox();
-    }
-
-    function renderSponsorsAndEvents() {
-      const guideMount = document.getElementById("levelsGuideMount");
-      if (guideMount) {
-        guideMount.innerHTML = `
-          <div class="race-card">
-            <div class="row-between" style="margin-bottom:6px;">
-              <div class="item-title">Sistema Spie &amp; Convenzioni Partner</div>
-              <span class="pill-tag">Benefit F.G.B.</span>
-            </div>
-            <div class="perk-box">
-              <div class="perk-warn">Spia Gialla (Maglia): attiva indossando o mostrando la maglia ufficiale F.G.B.</div>
-              <div class="perk-ok">Spia Verde (100%): sblocca il livello pieno delle agevolazioni presso i partner.</div>
-            </div>
-          </div>
-        `;
-      }
-
-      const sponsorMount = document.getElementById("sponsorMount");
-      const partners = getPartnersList();
-      if (sponsorMount) {
-        if (!partners.length) {
-          sponsorMount.innerHTML = `
-            <div class="race-card">
-              <div class="item-title">Partner Convenzionati</div>
-              <div class="item-desc" style="margin-bottom:0;">I partner convenzionati verranno mostrati qui non appena aggiunti dallo Staff o dal Pannello Admin.</div>
-            </div>
-          `;
-        } else {
-          sponsorMount.innerHTML = partners.map((p) => `
-            <div class="race-card">
-              ${p.immagine ? `<img src="${escapeHtml(p.immagine)}" alt="${escapeHtml(p.nome)}" class="partner-hero-img" onclick="openLightbox('${escapeHtml(p.immagine)}', '${escapeHtml(p.nome)}', '${escapeHtml(p.categoria || "")}')" />` : ""}
-              <div class="partner-title-row">
-                ${p.logo ? `<img src="${escapeHtml(p.logo)}" alt="" class="partner-logo-sm" />` : ""}
-                <div class="item-title">${escapeHtml(p.nome)}</div>
-              </div>
-              <div class="item-desc">${escapeHtml(p.descrizione || "")}</div>
-              <div class="perk-box">
-                <div class="perk-warn">Spia Gialla: ${escapeHtml(p.scontoGiallo || "Agevolazione base")}</div>
-                <div class="perk-ok">Spia Verde: ${escapeHtml(p.scontoVerde || "Agevolazione piena")}</div>
-              </div>
-              <div class="partner-actions-row">
-                <button class="btn-plasma" onclick="openScontrinoPop('${escapeHtml(p.nome)}')">Invia Scontrino</button>
-                ${p.link ? `<a href="${escapeHtml(p.link)}" target="_blank" rel="noopener" class="btn-outline-glass" style="text-decoration:none;">Sito / Social</a>` : ""}
-              </div>
-            </div>
-          `).join("");
-        }
-      }
-
-      const merchMount = document.getElementById("merchMount");
-      const merchList = getMerchList();
-      if (merchMount) {
-        merchMount.innerHTML = `
-          <div class="race-card" style="border-color: rgba(0, 240, 255, 0.3);">
-            <div class="row-between" style="margin-bottom:6px;">
-              <div class="item-title" style="color:var(--gp-cyan);">Merchandising Ufficiale F.G.B.</div>
-              <span class="pill-tag">Store Crew</span>
-            </div>
-            ${merchList.map((m, idx) => {
-              const selId = "merchSize_" + idx;
-              const sizes = Array.isArray(m.taglie) && m.taglie.length ? m.taglie : ["S", "M", "L", "XL"];
-              return `
-                <div class="vote-option-row">
-                  <div class="row-between">
-                    <strong style="font-size:0.88rem; color:#fff;">${escapeHtml(m.nome)}</strong>
-                    <span class="pill-tag num">${escapeHtml(m.prezzo || "€16,00")}</span>
-                  </div>
-                  <div class="item-desc">${escapeHtml(m.descrizione || "")}</div>
-                  <div class="chat-input-row">
-                    <select id="${selId}" class="modern-input" style="margin-bottom:0; max-width:110px;">
-                      ${sizes.map((sz) => `<option value="${escapeHtml(sz)}">Taglia ${escapeHtml(sz)}</option>`).join("")}
-                    </select>
-                    <button class="btn-plasma" style="flex:1;" onclick="orderMerchWhatsApp('${escapeHtml(m.nome)}', '${selId}')">Prenota su WhatsApp</button>
-                  </div>
-                </div>
-              `;
-            }).join("")}
-          </div>
-        `;
-      }
-
-      const featMount = document.getElementById("featuredEventMount");
-      const evMount = document.getElementById("eventiMount");
-      const events = getFutureEventsList();
-      if (featMount) featMount.innerHTML = "";
-      if (evMount) {
-        if (!events.length) {
-          evMount.innerHTML = `
-            <div class="race-card">
-              <div class="item-title">Raduni &amp; Eventi in Programma</div>
-              <div class="item-desc" style="margin-bottom:0;">Nessun evento extra in programma oltre alle uscite settimanali. Controlla il sondaggio della domenica qui sopra!</div>
-            </div>
-          `;
-        } else {
-          evMount.innerHTML = events.map((ev) => {
-            const member = getCurrentMember();
-            const riderId = member ? member.username : "Ospite";
-            const st = (appState.eventRsvp[ev.id] && appState.eventRsvp[ev.id][riderId]) || "";
-            return `
-              <div class="race-card">
-                <div class="row-between">
-                  <div class="item-title">${escapeHtml(ev.titolo)}</div>
-                  <span class="pill-tag num">${escapeHtml(ev.data || "")}</span>
-                </div>
-                <div style="font-size:0.74rem; color:var(--gp-cyan); margin-top:4px;">${escapeHtml(ev.luogo || "")}</div>
-                <div class="item-desc">${escapeHtml(ev.descrizione || "")}</div>
-                <div class="grid-rsvp-btns">
-                  <button class="${st === "ci_saro" ? "btn-plasma" : "btn-outline-glass"}" onclick="setEventRsvp('${escapeHtml(ev.id)}', 'ci_saro')">Ci sarò</button>
-                  <button class="${st === "non_ci_saro" ? "btn-plasma" : "btn-outline-glass"}" onclick="setEventRsvp('${escapeHtml(ev.id)}', 'non_ci_saro')">Non ci sarò</button>
-                </div>
-              </div>
-            `;
-          }).join("");
-        }
-      }
-
-      const propMount = document.getElementById("proposteListMount");
-      const props = Array.isArray(appState.proposteMembri) ? appState.proposteMembri : [];
-      if (propMount) {
-        propMount.innerHTML = props.map((p) => `
-          <div class="vote-option-row">
-            <div class="row-between">
-              <div>
-                <strong style="font-size:0.84rem; color:#fff;">${escapeHtml(p.titolo)}</strong>
-                <div style="font-size:0.72rem; color:var(--muted);">${escapeHtml(p.data)} · ${escapeHtml(p.luogo)} · di ${escapeHtml(p.autore)}</div>
-              </div>
-              <button class="btn-outline-glass" style="padding:5px 10px; font-size:0.72rem;" onclick="upvoteProposal('${escapeHtml(p.id)}')">+1 (${p.voti || 1})</button>
-            </div>
-          </div>
-        `).join("");
-      }
-    }
-
-    function applySectionVisibility() {
-      const cfg = getAppConfig();
-      const vis = cfg.sezioniVisibili || {};
-      document.querySelectorAll(".slice-seg").forEach((seg) => {
-        const v = seg.dataset.view;
-        if (v && vis[v] === false) {
-          seg.style.opacity = "0.25";
-        } else {
-          seg.style.opacity = "1";
-        }
-      });
-    }
-
-    function renderAll() {
-      setEngineMap(appState.engineMap || "sport");
-      applySectionVisibility();
-      renderTopAndHero();
-      renderNewsAndRadar();
-      renderAlboAndGallery();
-      renderPollsAndRsvp();
-      renderRulesAndMembers();
-      renderCockpitProfile();
-      renderPreRideCheck();
-      renderChat();
-      renderWeatherWidget();
-      renderSponsorsAndEvents();
-
-      const activeSec = document.querySelector(".page-view.active");
-      const currentV = appState.currentView || "home";
-      if (!activeSec || activeSec.id !== "view-" + currentV) {
-        document.querySelectorAll(".page-view").forEach((sec) => {
-          sec.classList.toggle("active", sec.id === "view-" + currentV);
-        });
-      }
-      const activeSeg = document.querySelector(`.slice-seg[data-view="${currentV}"]`);
-      if (activeSeg) {
-        document.querySelectorAll(".slice-seg").forEach((s) => {
-          s.classList.toggle("active", s === activeSeg);
-          const lbl = s.querySelector(".slice-label");
-          if (lbl) lbl.classList.toggle("active", s === activeSeg);
-        });
-        animateTachometerTo(activeSeg.dataset.prog, activeSeg.dataset.gear, activeSeg.dataset.rpmNum, currentV);
-      }
-    }
-
-    async function forceAppRefresh() {
-      try {
-        if ("serviceWorker" in navigator) {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          for (const reg of regs) await reg.unregister();
-        }
-        if ("caches" in window) {
-          const keys = await caches.keys();
-          for (const k of keys) await caches.delete(k);
-        }
-      } catch (e) {}
-      location.reload();
-    }
-
-    window.addEventListener("beforeinstallprompt", (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      renderTopAndHero();
-    });
-
-    async function installPwaApp() {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      renderTopAndHero();
-    }
-
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js?v=6").catch((err) => {
-          console.warn("SW non registrato:", err);
-        });
-      });
-    }
-
-    drawNeedleAtDeg(currentNeedleDeg);
-    renderAll();
-    initCloudSync();
-  </script>
+  <script src="dati.js?v=8"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
