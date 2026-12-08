@@ -46,52 +46,41 @@
 
     <!-- DASHBOARD ADMIN COMPLETA -->
     <div id="adminDashboardSection" style="display:none;">
+      
+      <!-- GUIDA RAPIDA IN 5 FASI (SETUP WIZARD) -->
+      <div class="race-card" id="adminWizardCard" style="border-color: var(--spia-yellow); background: linear-gradient(155deg, rgba(38, 30, 10, 0.96), rgba(9, 13, 22, 0.98));">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title" style="color:var(--spia-yellow);">Percorso Guidato Configurazione Club</div>
+          <span class="pill-tag gold num" id="wizardProgressBadge">0 / 5 Fasi</span>
+        </div>
+        <p class="item-desc" style="margin-bottom:8px;">Segui queste 5 fasi in ordine per mettere online l'app completa senza dimenticare nulla:</p>
+        <div class="vote-bar-track" style="margin-bottom:10px;"><div class="vote-bar-fill" id="wizardProgressBar" style="width:0%;"></div></div>
+        <div id="adminWizardStepsMount"></div>
+      </div>
+
+      <!-- CONTROLLO GENERALE & BACKUP -->
       <div class="race-card" style="border-color: var(--gp-cyan);">
         <div class="row-between">
           <div>
-            <div class="item-title" style="color:var(--gp-cyan);">Controllo Generale &amp; Salvataggio</div>
-            <div style="font-size:0.74rem; color:var(--muted);">Ogni modifica aggiorna subito l'app. Puoi anche esportare o ripristinare un backup JSON.</div>
+            <div class="item-title" style="color:var(--gp-cyan);">Salvataggio &amp; Sicurezza Dati</div>
+            <div style="font-size:0.74rem; color:var(--muted);">Quando finisci una fase, salva un Backup JSON così non perdi mai nulla.</div>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn-outline-glass" style="padding:7px 10px; font-size:0.72rem;" onclick="exportBackupJson()">Esporta Backup</button>
+            <button class="btn-plasma" style="padding:7px 10px; font-size:0.72rem;" onclick="exportBackupJson()">Salva Backup JSON</button>
             <button class="btn-outline-glass" style="padding:7px 10px; font-size:0.72rem; border-color:var(--gp-red); color:#ff6b6b;" onclick="resetAllDefault()">Reset Default</button>
           </div>
         </div>
       </div>
 
-      <!-- 1. RICHIESTE NUOVI MEMBRI & FOTO IN ATTESA -->
-      <div class="race-card">
+      <!-- FASE 1: GESTIONE MEMBRI, GRADI & MEDAGLIE -->
+      <div class="race-card" id="sec-adm-membri">
         <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Richieste Account &amp; Scatti Gallery</div>
-          <span class="pill-tag gold">Approvazioni</span>
+          <div class="item-title">1. Piloti, Gradi (Maglia / FUORIGIRI 6+) &amp; Medaglie</div>
+          <span class="pill-tag green">Fase 1</span>
         </div>
-        <div id="adminPendingMembersMount"></div>
-        <div id="adminPendingPhotosMount" style="margin-top:10px;"></div>
-      </div>
-
-      <!-- 2. PIT BOARD LIVE & COMANDI DIREZIONE -->
-      <div class="race-card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Pit Board Live &amp; Avvisi in Home</div>
-          <span class="pill-tag red">Broadcast</span>
-        </div>
-        <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; margin-bottom:8px; cursor:pointer;">
-          <input type="checkbox" id="admPitActive" />
-          <span>Attiva Banner Pit Board rosso in cima all'app</span>
-        </label>
-        <input id="admPitTitle" class="modern-input" type="text" placeholder="Titolo Pit Board (es. Cambio Orario Puntello)" />
-        <input id="admPitMsg" class="modern-input" type="text" placeholder="Messaggio urgente per tutti i piloti..." />
-        <button class="btn-plasma" style="width:100%;" onclick="savePitBoard()">Aggiorna Pit Board</button>
-      </div>
-
-      <!-- 3. GESTIONE MEMBRI, GRADI (MAGLIA / FUORIGIRI 6+) & MEDAGLIE -->
-      <div class="race-card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Gestione Piloti, Gradi &amp; Medaglie</div>
-          <span class="pill-tag green">Squadra</span>
-        </div>
+        <div id="adminPendingMembersMount" style="margin-bottom:8px;"></div>
         <div style="padding:10px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,0.02); margin-bottom:10px;">
-          <div style="font-size:0.8rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">+ Aggiungi Nuovo Membro Ufficiale</div>
+          <div style="font-size:0.8rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">+ Registra Nuovo Membro Ufficiale</div>
           <div class="grid-rsvp-btns" style="margin-top:0;">
             <input id="newMemName" class="modern-input" type="text" placeholder="Nome e Cognome" />
             <input id="newMemUser" class="modern-input" type="text" placeholder="Username (es. luca.fgb)" />
@@ -107,11 +96,11 @@
         <div id="adminMembersListMount"></div>
       </div>
 
-      <!-- 4. GESTIONE PARTNER & SPONSOR (CON LOGO & COPERTURA) -->
-      <div class="race-card">
+      <!-- FASE 2: GESTIONE PARTNER & SPONSOR -->
+      <div class="race-card" id="sec-adm-sponsor">
         <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Partner &amp; Sponsor Ufficiali</div>
-          <span class="pill-tag">Convenzioni</span>
+          <div class="item-title">2. Partner &amp; Sponsor (Loghi + Vantaggi)</div>
+          <span class="pill-tag green">Fase 2</span>
         </div>
         <div style="padding:10px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,0.02); margin-bottom:10px;">
           <div style="font-size:0.8rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">+ Aggiungi Partner / Sponsor</div>
@@ -130,10 +119,10 @@
         <div id="adminSponsorsListMount"></div>
       </div>
 
-      <!-- 5. SONDAGGIO METE DOMENICA & PRESENZE SETTIMANALI -->
-      <div class="race-card">
+      <!-- FASE 3: SONDAGGIO METE DOMENICA -->
+      <div class="race-card" id="sec-adm-mete">
         <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Mete Domenica &amp; Sondaggio</div>
+          <div class="item-title">3. Mete Domenica &amp; Sondaggio Settimanale</div>
           <button class="pill-social" onclick="resetWeeklyVotesAndRsvp()">Azzera Voti Settimana</button>
         </div>
         <div class="grid-rsvp-btns" style="margin-top:0;">
@@ -146,13 +135,14 @@
         <div id="adminMeteListMount"></div>
       </div>
 
-      <!-- 6. EVENTI FUTURI & ALBO USCITE PASSATE -->
-      <div class="race-card">
+      <!-- FASE 4: ALBO USCITE PASSATE & GALLERY -->
+      <div class="race-card" id="sec-adm-albo">
         <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Eventi &amp; Albo Uscite Passate</div>
-          <span class="pill-tag gold">Storico &amp; Raduni</span>
+          <div class="item-title">4. Albo Uscite Passate &amp; Scatti Gallery</div>
+          <span class="pill-tag gold">Fase 4</span>
         </div>
-        <div style="font-size:0.78rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">+ Pubblica nell'Albo Uscite Passate</div>
+        <div id="adminPendingPhotosMount" style="margin-bottom:10px;"></div>
+        <div style="font-size:0.78rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">+ Pubblica nell'Albo Uscite &amp; Raduni Passati</div>
         <input id="pastTitle" class="modern-input" type="text" placeholder="Titolo Uscita / Raduno" />
         <div class="grid-rsvp-btns" style="margin-top:0;">
           <input id="pastDate" class="modern-input" type="text" placeholder="Data (es. 14 Dicembre 2026)" />
@@ -164,12 +154,21 @@
         <div id="adminPastEventsMount"></div>
       </div>
 
-      <!-- 7. NOTIZIE MOTORSPORT & TEAM RADIO -->
-      <div class="race-card">
+      <!-- FASE 5: PIT BOARD LIVE, NEWS & TEAM RADIO -->
+      <div class="race-card" id="sec-adm-live">
         <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Paddock News &amp; Team Radio Staff</div>
-          <span class="pill-tag">Contenuti</span>
+          <div class="item-title">5. Pit Board Live, News &amp; Team Radio</div>
+          <span class="pill-tag red">Fase 5</span>
         </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; margin-bottom:8px; cursor:pointer;">
+          <input type="checkbox" id="admPitActive" />
+          <span>Attiva Banner Pit Board rosso in cima all'app</span>
+        </label>
+        <input id="admPitTitle" class="modern-input" type="text" placeholder="Titolo Pit Board (es. Cambio Orario Puntello)" />
+        <input id="admPitMsg" class="modern-input" type="text" placeholder="Messaggio urgente per tutti i piloti..." />
+        <button class="btn-plasma" style="width:100%; margin-bottom:12px;" onclick="savePitBoard()">Aggiorna Pit Board</button>
+
+        <div style="font-size:0.78rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">+ Aggiungi Notizia Motorsport con Link</div>
         <input id="newsTitle" class="modern-input" type="text" placeholder="Titolo Notizia" />
         <div class="grid-rsvp-btns" style="margin-top:0;">
           <input id="newsCat" class="modern-input" type="text" placeholder="Categoria (es. MotoGP)" />
@@ -179,7 +178,7 @@
         <input id="newsSummary" class="modern-input" type="text" placeholder="Riassunto notizia" />
         <button class="btn-outline-glass" style="width:100%; margin-bottom:12px;" onclick="addNewsAdmin()">Pubblica Notizia</button>
 
-        <div style="font-size:0.78rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">Invia Messaggio Ufficiale nella Team Radio</div>
+        <div style="font-size:0.78rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">Messaggio Ufficiale nella Team Radio</div>
         <div class="chat-input-row">
           <input id="adminRadioMsg" class="modern-input" style="margin-bottom:0;" type="text" placeholder="Comunicazione ufficiale Staff F.G.B..." />
           <button class="btn-plasma" onclick="sendAdminRadio()">Invia</button>
