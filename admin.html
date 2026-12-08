@@ -4,13 +4,44 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Direzione Gara F.G.B. — Admin Cockpit</title>
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Admin F.G.B." />
-  <link rel="apple-touch-icon" href="logo-fgb.png?v=13" />
   <meta name="theme-color" content="#020408" />
-  <link rel="stylesheet" href="style.css?v=13" />
+  <link rel="stylesheet" href="style.css?v=14" />
+  <style>
+    .adm-card {
+      background: rgba(12, 17, 29, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .adm-sub-card {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.025);
+      margin-top: 8px;
+    }
+    .adm-btn-sm {
+      padding: 6px 10px;
+      border-radius: 9px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.07);
+      color: #fff;
+    }
+    .adm-btn-ok {
+      background: rgba(0, 230, 118, 0.18);
+      border-color: rgba(0, 230, 118, 0.45);
+      color: #69f0ae;
+    }
+    .adm-btn-del {
+      background: rgba(255, 30, 30, 0.18);
+      border-color: rgba(255, 30, 30, 0.45);
+      color: #ff8a80;
+    }
+  </style>
 </head>
 <body class="map-sport">
   <div class="cockpit-bg-layer" aria-hidden="true"></div>
@@ -22,177 +53,141 @@
       </div>
       <div>
         <div class="brand-title">Direzione Gara F.G.B.</div>
-        <span class="brand-sub num">ADMIN CONTROL // V13.0</span>
+        <span class="brand-sub">ADMIN COCKPIT // V14.0</span>
       </div>
     </div>
     <div class="top-btns">
-      <a href="index.html" class="pill-access">Apri App Piloti</a>
-      <button id="adminLogoutBtn" class="pill-social" style="display:none;" onclick="adminLogout()">Esci</button>
+      <a href="index.html" class="pill-social">App Piloti</a>
+      <button id="adminLogoutBtn" class="pill-access" style="display:none;" onclick="adminLogout()">Esci</button>
     </div>
   </header>
 
-  <main class="app-main" style="padding-bottom: 110px;">
-    <section id="adminLoginSection" class="race-card" style="max-width:440px; margin:20px auto;">
-      <div class="row-between" style="margin-bottom:8px;">
-        <div class="item-title">Accesso Direzione Gara</div>
-        <span class="pill-tag red">Riservato Staff</span>
-      </div>
-      <p class="item-desc">Inserisci la password amministratore per gestire membri, gradi FUORIGIRI 6+, sponsor, mercatino, sondaggi e contenuti.</p>
-      <label class="field-lbl">Password Direzione Gara</label>
-      <input id="adminPassInput" class="modern-input" type="password" placeholder="Password Admin" onkeydown="if(event.key==='Enter') doAdminLogin()" />
+  <main class="app-main" style="padding-bottom: 84px;">
+    <!-- LOGIN ADMIN -->
+    <section id="adminLoginSection" class="adm-card" style="max-width:420px; margin:24px auto;">
+      <div class="item-title" style="color:var(--gp-cyan);">Accesso Direzione Gara</div>
+      <p class="item-desc">Inserisci la password Admin per gestire il club, gli sponsor, il mercatino e la sincronizzazione Firebase.</p>
+      <label class="field-lbl">Password Admin</label>
+      <input id="admPassInput" class="modern-input" type="password" placeholder="Password Direzione Gara" onkeydown="if(event.key==='Enter') doAdminLogin()" />
       <button class="btn-plasma" style="width:100%;" onclick="doAdminLogin()">Sblocca Pannello Admin</button>
     </section>
 
-    <div id="adminDashboardSection" style="display:none;">
-      <div class="race-card" style="border-color: var(--gp-cyan);">
+    <!-- PANNELLO ADMIN -->
+    <section id="adminDashboardSection" style="display:none;">
+      <div class="adm-card">
         <div class="row-between">
           <div>
-            <div class="item-title" style="color:var(--gp-cyan);">Cloud Sync &amp; Sicurezza Dati</div>
-            <div id="cloudStatusBadge" style="font-size:0.74rem; color:var(--muted);">Verifica connessione Cloud...</div>
+            <div class="item-title" style="color:var(--spia-green);">Connessione Cloud &amp; Stato Sistema</div>
+            <div id="cloudStatusText" style="font-size:0.74rem; color:var(--muted); margin-top:2px;">Verifica stato Firebase...</div>
           </div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn-plasma" style="padding:7px 10px; font-size:0.72rem;" onclick="exportBackupJson()">Salva Backup JSON</button>
-            <button class="btn-outline-glass" style="padding:7px 10px; font-size:0.72rem; border-color:var(--gp-red); color:#ff6b6b;" onclick="resetAllDefault()">Reset Default</button>
-          </div>
+          <button class="btn-outline-glass" style="padding:7px 11px; font-size:0.72rem;" onclick="pushStateToCloudManual()">Forza Sync Cloud</button>
         </div>
       </div>
 
-      <div class="race-card" style="border-color: var(--spia-yellow);">
+      <!-- PIT BOARD LIVE -->
+      <div class="adm-card">
         <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title" style="color:var(--spia-yellow);">Mercatino Bikers &amp; Analytics Contatti</div>
-          <span class="pill-tag gold">Moderazione + Dati</span>
-        </div>
-        <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; margin-bottom:10px; cursor:pointer;">
-          <input type="checkbox" id="admMercatinoActive" onchange="toggleMercatinoActive(this.checked)" />
-          <span>Sezione Mercatino ATTIVA e visibile nell'App</span>
-        </label>
-
-        <div style="font-size:0.78rem; font-weight:800; color:var(--gp-cyan); margin-bottom:4px;">Annunci in Attesa di Approvazione</div>
-        <div id="adminPendingMercatinoMount" style="margin-bottom:10px;"></div>
-
-        <div style="font-size:0.78rem; font-weight:800; color:var(--spia-green); margin-bottom:4px;">Annunci Pubblicati nel Mercatino</div>
-        <div id="adminApprovedMercatinoMount" style="margin-bottom:10px;"></div>
-
-        <div style="font-size:0.78rem; font-weight:800; color:var(--gp-orange); margin-bottom:4px;">Registro Interazioni (Chi ha contattato chi)</div>
-        <div id="adminMercatinoStatsMount"></div>
-      </div>
-
-      <div class="race-card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Piloti, Gradi (Maglia / FUORIGIRI 6+) &amp; Medaglie</div>
-          <span class="pill-tag green">Squadra</span>
-        </div>
-        <div id="adminPendingMembersMount" style="margin-bottom:8px;"></div>
-        <div style="padding:10px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,0.02); margin-bottom:10px;">
-          <div style="font-size:0.8rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">+ Registra Nuovo Membro Ufficiale</div>
-          <div class="grid-rsvp-btns" style="margin-top:0;">
-            <input id="newMemName" class="modern-input" type="text" placeholder="Nome e Cognome" />
-            <input id="newMemUser" class="modern-input" type="text" placeholder="Username (es. marco.fgb)" />
-            <input id="newMemPass" class="modern-input" type="text" placeholder="Password" />
-            <input id="newMemMoto" class="modern-input" type="text" placeholder="Moto (es. Yamaha R7)" />
-          </div>
-          <select id="newMemLevel" class="modern-input">
-            <option value="yellow">Grado: Rider Maglia</option>
-            <option value="green">Grado: Status FUORIGIRI 6+</option>
-          </select>
-          <button class="btn-plasma" style="width:100%;" onclick="addNewMemberAdmin()">Crea Membro</button>
-        </div>
-        <div id="adminMembersListMount"></div>
-      </div>
-
-      <div class="race-card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Partner &amp; Sponsor (Loghi + Vantaggi)</div>
-          <span class="pill-tag">Convenzioni</span>
-        </div>
-        <div style="padding:10px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,0.02); margin-bottom:10px;">
-          <div style="font-size:0.8rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">+ Aggiungi Partner / Sponsor</div>
-          <input id="spName" class="modern-input" type="text" placeholder="Nome Azienda / Partner" />
-          <input id="spCat" class="modern-input" type="text" placeholder="Categoria (es. Officina & Ricambi)" />
-          <label class="field-lbl">Carica Logo Partner (comparirà accanto al nome)</label>
-          <input id="spLogoFile" class="modern-input" type="file" accept="image/*" />
-          <label class="field-lbl">Carica Foto Copertura / Negozio (opzionale)</label>
-          <input id="spPhotoFile" class="modern-input" type="file" accept="image/*" />
-          <input id="spDesc" class="modern-input" type="text" placeholder="Descrizione breve attività" />
-          <input id="spScontoYellow" class="modern-input" type="text" placeholder="Vantaggio Rider Maglia" />
-          <input id="spScontoGreen" class="modern-input" type="text" placeholder="Vantaggio Status FUORIGIRI 6+" />
-          <input id="spLink" class="modern-input" type="text" placeholder="Link Instagram o Sito Web" />
-          <button class="btn-plasma" style="width:100%;" onclick="addSponsorAdmin()">Salva Partner</button>
-        </div>
-        <div id="adminSponsorsListMount"></div>
-      </div>
-
-      <div class="race-card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Mete Domenica &amp; Sondaggio Settimanale</div>
-          <button class="pill-social" onclick="resetWeeklyVotesAndRsvp()">Azzera Voti Settimana</button>
-        </div>
-        <div class="grid-rsvp-btns" style="margin-top:0;">
-          <input id="metaNome" class="modern-input" type="text" placeholder="Nome Meta (es. Forca d'Acero)" />
-          <input id="metaRitrovo" class="modern-input" type="text" placeholder="Puntello e Orario" />
-        </div>
-        <input id="metaDettagli" class="modern-input" type="text" placeholder="Km e note percorso" />
-        <input id="metaMaps" class="modern-input" type="text" placeholder="Link Google Maps (opzionale)" />
-        <button class="btn-outline-glass" style="width:100%; margin-bottom:10px;" onclick="addSundayMetaAdmin()">+ Aggiungi Meta al Sondaggio</button>
-        <div id="adminMeteListMount"></div>
-      </div>
-
-      <div class="race-card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Albo Uscite Passate &amp; Scatti Gallery</div>
-          <span class="pill-tag gold">Storico &amp; Moderazione</span>
-        </div>
-        <div id="adminPendingPhotosMount" style="margin-bottom:10px;"></div>
-        <div style="font-size:0.78rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">+ Pubblica nell'Albo Uscite &amp; Raduni Passati</div>
-        <input id="pastTitle" class="modern-input" type="text" placeholder="Titolo Uscita / Raduno" />
-        <div class="grid-rsvp-btns" style="margin-top:0;">
-          <input id="pastDate" class="modern-input" type="text" placeholder="Data (es. 14 Dicembre 2026)" />
-          <input id="pastPlace" class="modern-input" type="text" placeholder="Luogo" />
-        </div>
-        <input id="pastDesc" class="modern-input" type="text" placeholder="Breve descrizione" />
-        <textarea id="pastStory" class="modern-input" rows="3" placeholder="Racconto completo dell'evento..."></textarea>
-        <button class="btn-plasma" style="width:100%; margin-bottom:10px;" onclick="addPastEventAdmin()">Pubblica nell'Albo</button>
-        <div id="adminPastEventsMount"></div>
-      </div>
-
-      <div class="race-card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Pit Board Live, News &amp; Team Radio</div>
+          <div class="item-title">Pit Board Live (Avviso in Cima all'App)</div>
           <span class="pill-tag red">Broadcast</span>
         </div>
         <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; margin-bottom:8px; cursor:pointer;">
-          <input type="checkbox" id="admPitActive" />
-          <span>Attiva Banner Pit Board rosso in cima all'app</span>
+          <input id="pitActiveChk" type="checkbox" />
+          <span>Mostra avviso live a tutti i visitatori</span>
         </label>
-        <input id="admPitTitle" class="modern-input" type="text" placeholder="Titolo Pit Board (es. Cambio Orario Puntello)" />
-        <input id="admPitMsg" class="modern-input" type="text" placeholder="Messaggio urgente per tutti i piloti..." />
-        <button class="btn-plasma" style="width:100%; margin-bottom:12px;" onclick="savePitBoard()">Aggiorna Pit Board</button>
-
-        <div style="font-size:0.78rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">+ Aggiungi Notizia Motorsport con Link</div>
-        <input id="newsTitle" class="modern-input" type="text" placeholder="Titolo Notizia" />
-        <div class="grid-rsvp-btns" style="margin-top:0;">
-          <input id="newsCat" class="modern-input" type="text" placeholder="Categoria (es. MotoGP)" />
-          <input id="newsSource" class="modern-input" type="text" placeholder="Nome Fonte (es. MotoGP.com)" />
-        </div>
-        <input id="newsUrl" class="modern-input" type="text" placeholder="Link URL articolo esterno (https://...)" />
-        <input id="newsSummary" class="modern-input" type="text" placeholder="Riassunto notizia" />
-        <button class="btn-outline-glass" style="width:100%; margin-bottom:12px;" onclick="addNewsAdmin()">Pubblica Notizia</button>
-
-        <div style="font-size:0.78rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">Messaggio Ufficiale nella Team Radio</div>
-        <div class="chat-input-row">
-          <input id="adminRadioMsg" class="modern-input" style="margin-bottom:0;" type="text" placeholder="Comunicazione ufficiale Staff F.G.B..." />
-          <button class="btn-plasma" onclick="sendAdminRadio()">Invia</button>
-        </div>
+        <input id="pitTitleInput" class="modern-input" type="text" placeholder="Titolo avviso (es. Cambio Puntello Domenica)" />
+        <textarea id="pitMsgInput" class="modern-input" rows="2" placeholder="Testo avviso..."></textarea>
+        <button class="btn-plasma" style="width:100%;" onclick="savePitBoard()">Salva Pit Board</button>
       </div>
-    </div>
+
+      <!-- RICHIESTE ACCOUNT MEMBRI -->
+      <div class="adm-card">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Richieste Nuovi Membri</div>
+          <span id="pendingMembersBadge" class="pill-tag gold">0</span>
+        </div>
+        <div id="pendingMembersMount"></div>
+      </div>
+
+      <!-- MEMBRI ATTIVI -->
+      <div class="adm-card">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Membri Attivi &amp; Gradi</div>
+          <span id="activeMembersCountBadge" class="pill-tag">0</span>
+        </div>
+        <div id="activeMembersMount"></div>
+      </div>
+
+      <!-- SPONSOR & PARTNER -->
+      <div class="adm-card">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Gestione Sponsor &amp; Convenzioni</div>
+          <span class="pill-tag green">Partner</span>
+        </div>
+        <div id="sponsorsListAdminMount"></div>
+        <hr style="border:0; border-top:1px solid var(--line); margin:12px 0;" />
+        <div style="font-size:0.84rem; font-weight:800; color:var(--gp-cyan); margin-bottom:4px;">Aggiungi Nuovo Sponsor</div>
+        <input id="newSpNome" class="modern-input" type="text" placeholder="Nome Partner (es. CS Selleria / Adrenalin Bike)" />
+        <input id="newSpCat" class="modern-input" type="text" placeholder="Categoria (es. Selleria Moto / Officina)" />
+        <input id="newSpDesc" class="modern-input" type="text" placeholder="Descrizione attività" />
+        <input id="newSpGiallo" class="modern-input" type="text" placeholder="Sconto Rider Maglia" />
+        <input id="newSpVerde" class="modern-input" type="text" placeholder="Sconto Status FUORIGIRI 6+" />
+        <input id="newSpLink" class="modern-input" type="text" placeholder="Link Instagram o Sito (opzionale)" />
+        <button class="btn-plasma" style="width:100%;" onclick="addSponsorAdmin()">+ Aggiungi Sponsor</button>
+      </div>
+
+      <!-- MERCATINO BIKERS (DA APPROVARE + APPROVATI + INTERAZIONI) -->
+      <div class="adm-card">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Mercatino Bikers · Approvazioni</div>
+          <span id="mktPendingBadge" class="pill-tag gold">0 in attesa</span>
+        </div>
+        <div id="mktPendingMount"></div>
+
+        <div style="font-size:0.84rem; font-weight:800; color:var(--spia-green); margin-top:12px;">Annunci Pubblicati</div>
+        <div id="mktApprovedMount"></div>
+
+        <div style="font-size:0.84rem; font-weight:800; color:var(--gp-cyan); margin-top:14px;">Registro Interazioni &amp; Contatti Mercatino</div>
+        <p class="item-desc" style="margin-bottom:6px;">Mostra chi ha cliccato per contattare un venditore su WhatsApp.</p>
+        <div id="mktInteractionsMount"></div>
+      </div>
+
+      <!-- FOTO GALLERY IN ATTESA -->
+      <div class="adm-card">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Foto Gallery in Attesa</div>
+          <span id="pendingPhotosBadge" class="pill-tag">0</span>
+        </div>
+        <div id="pendingPhotosMount"></div>
+      </div>
+
+      <!-- SONDAGGI METE DOMENICA -->
+      <div class="adm-card">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Mete Sondaggio Domenica</div>
+          <span class="pill-tag">Polls</span>
+        </div>
+        <div id="pollsAdminMount"></div>
+        <input id="newPollName" class="modern-input" type="text" placeholder="Nome nuova meta (es. Monte Faito)" style="margin-top:8px;" />
+        <input id="newPollRitrovo" class="modern-input" type="text" placeholder="Puntello e orario (es. Aversa ore 08:45)" />
+        <input id="newPollDettagli" class="modern-input" type="text" placeholder="Dettagli percorso" />
+        <button class="btn-outline-glass" style="width:100%;" onclick="addSundayPollMeta()">+ Aggiungi Meta al Sondaggio</button>
+      </div>
+
+      <!-- RESET TOTALE -->
+      <div class="adm-card" style="border-color: rgba(255, 30, 30, 0.35);">
+        <div class="item-title" style="color:#ff6b6b;">Ripristino Dati di Base</div>
+        <p class="item-desc">Ripristina i valori iniziali di <code>dati.js</code> (utile se vuoi azzerare modifiche locali).</p>
+        <button class="adm-btn-sm adm-btn-del" style="width:100%; padding:10px;" onclick="resetAllState()">Ripristina Stato Iniziale</button>
+      </div>
+    </section>
   </main>
 
   <div class="admin-ios-dock">
-    <span style="font-size:0.74rem; font-weight:800; color:var(--gp-cyan);">DIREZIONE GARA F.G.B.</span>
-    <a href="index.html" class="btn-plasma" style="padding:7px 12px; font-size:0.74rem;">Torna all'App</a>
+    <a href="index.html" class="btn-outline-glass" style="padding:8px 14px; font-size:0.78rem;">← Torna all'App</a>
+    <span style="font-size:0.72rem; font-weight:800; color:var(--gp-cyan);">F.G.B. ADMIN V14.0</span>
   </div>
 
-  <script src="dati.js?v=13"></script>
-  <script src="admin.js?v=13"></script>
+  <script src="dati.js?v=14"></script>
+  <script src="admin.js?v=14"></script>
 </body>
 </html>
