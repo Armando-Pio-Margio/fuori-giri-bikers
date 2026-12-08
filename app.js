@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FUORI GIRI BIKERS — DIGITAL COCKPIT APPLICATION ENGINE (v14.0 - COMPLETO)
+   FUORI GIRI BIKERS — DIGITAL COCKPIT APPLICATION ENGINE (v14.0 - WORKER API)
    ========================================================================== */
 
 const STORAGE_KEYS = {
@@ -43,10 +43,26 @@ function esc(str) {
     .replace(/"/g, "&quot;");
 }
 
-function getFirebaseUrl() {
-  const cfg = window.FGB_FIREBASE_CONFIG;
-  if (!cfg || !cfg.databaseURL) return null;
-  return cfg.databaseURL.replace(/\/$/, "") + "/fgb_cockpit_state.json";
+function getWorkerUrl() {
+  const cfg = window.FGB_API_CONFIG || window.FGB_FIREBASE_CONFIG;
+  const raw = cfg && (cfg.workerUrl || cfg.databaseURL);
+  if (!raw) return null;
+  if (raw.includes(".workers.dev")) return raw.replace(/\/$/, "");
+  return null;
+}
+
+async function sendWorkerAction(type, payload) {
+  const base = getWorkerUrl();
+  if (!base) return;
+  try {
+    await fetch(base + "/action", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type, payload })
+    });
+  } catch (e) {
+    console.warn("Azione cloud non riuscita:", e);
+  }
 }
 
 function mergeWithBase(saved) {
@@ -93,27 +109,16 @@ function loadStateLocal() {
 
 async function saveState() {
   localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(APP_STATE));
-  const url = getFirebaseUrl();
-  if (!url) return;
-  try {
-    await fetch(url, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(APP_STATE)
-    });
-  } catch (e) {
-    console.warn("Sync Firebase non riuscito:", e);
-  }
 }
 
 async function syncFromCloud() {
-  const url = getFirebaseUrl();
-  if (!url) return;
+  const base = getWorkerUrl();
+  if (!base) return;
   try {
-    const res = await fetch(url, { cache: "no-store" });
+    const res = await fetch(base + "/state?t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) return;
     const remote = await res.json();
-    if (remote && typeof remote === "object") {
+    if (remote && !remote.empty && typeof remote === "object") {
       APP_STATE = mergeWithBase(remote);
       localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(APP_STATE));
       renderAll();
@@ -460,11 +465,34 @@ function switchAuthMode(mode) {
   }
 }
 
-function doLogin() {
+async function doLogin() {
   const user = (document.getElementById("inUser").value || "").trim().toLowerCase();
   const pass = (document.getElementById("inPass").value || "").trim();
+  const base = getWorkerUrl();
+
+  if (base) {
+    try {
+      const res = await fetch(base + "/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: "member", username: user, password: pass })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.ok) {
+          if (data.member) APP_STATE.membri[user] = { ...(APP_STATE.membri[user] || {}), ...data.member };
+          CURRENT_SESSION = { logged: true, username: user, isGuest: false };
+          saveSession();
+          closePop("loginPop");
+          renderAll();
+          return;
+        }
+      }
+    } catch (e) {}
+  }
+
   const member = APP_STATE.membri[user];
-  if (!member || member.password !== pass) {
+  if (!member || !member.password || member.password !== pass) {
     alert("Credenziali non valide. Controlla username e password.");
     return;
   }
@@ -499,13 +527,15 @@ function doRegisterMember() {
     alert("Questo nome utente è già registrato.");
     return;
   }
-  APP_STATE.pendingMembers.push({
+  const reqObj = {
     nome,
     username,
     password,
     date: new Date().toLocaleDateString("it-IT")
-  });
+  };
+  APP_STATE.pendingMembers.push(reqObj);
   saveState();
+  sendWorkerAction("member_request", reqObj);
   closePop("loginPop");
   alert("Richiesta inviata alla Direzione Gara F.G.B.! Appena approvata potrai accedere.");
 }
@@ -869,7 +899,7 @@ function submitMercatinoItem() {
 
   const file = document.getElementById("mktFotoFile").files[0];
   const finalize = (fotoUrl) => {
-    APP_STATE.mercatinoPending.unshift({
+    const newItem = {
       id: "mkt_" + Date.now(),
       titolo,
       categoria,
@@ -880,8 +910,10 @@ function submitMercatinoItem() {
       fotoUrl: fotoUrl || "",
       data: new Date().toLocaleDateString("it-IT"),
       approvato: false
-    });
+    };
+    APP_STATE.mercatinoPending.unshift(newItem);
     saveState();
+    sendWorkerAction("mercatino_add", newItem);
     ["mktTitolo", "mktPrezzo", "mktDesc", "mktVenditore", "mktWhatsapp"].forEach((id) => {
       document.getElementById(id).value = "";
     });
@@ -906,16 +938,18 @@ function contactMercatinoSeller(itemId) {
 
   const m = getCurrentMember();
   const buyerName = m ? `${m.nome} (@${CURRENT_SESSION.username})` : "Visitatore Ospite";
-
-  if (!APP_STATE.mercatinoInteractions) APP_STATE.mercatinoInteractions = [];
-  APP_STATE.mercatinoInteractions.unshift({
+  const logEntry = {
     itemId: item.id,
     itemTitolo: item.titolo,
     venditore: item.venditore,
     interessato: buyerName,
     timestamp: new Date().toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
-  });
+  };
+
+  if (!APP_STATE.mercatinoInteractions) APP_STATE.mercatinoInteractions = [];
+  APP_STATE.mercatinoInteractions.unshift(logEntry);
   saveState();
+  sendWorkerAction("mercatino_contact", logEntry);
 
   const waNum = (item.contattoWa || APP_STATE.whatsappNumero).replace(/\D/g, "");
   const msg = encodeURIComponent(`Ciao ${item.venditore}! Ho visto il tuo annuncio "${item.titolo}" (${item.prezzo}) sul Mercatino dell'app Fuori Giri Bikers. È ancora disponibile?`);
@@ -1032,6 +1066,7 @@ function voteSundayMeta(metaId) {
   APP_STATE.votiPerUtente[u] = metaId;
   APP_STATE.votiDomenica[metaId] = (APP_STATE.votiDomenica[metaId] || 0) + 1;
   saveState();
+  sendWorkerAction("vote_poll", { username: u, metaId });
   renderAll();
 }
 
@@ -1043,6 +1078,7 @@ function setWeeklyRsvp(dayKey, val) {
   if (!APP_STATE.presenzeSettimana[dayKey]) APP_STATE.presenzeSettimana[dayKey] = {};
   APP_STATE.presenzeSettimana[dayKey][CURRENT_SESSION.username] = val;
   saveState();
+  sendWorkerAction("rsvp", { username: CURRENT_SESSION.username, dayKey, val });
   renderAll();
 }
 
@@ -1721,6 +1757,7 @@ function sendChatMsg() {
     time: new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })
   });
   saveState();
+  sendWorkerAction("chat", { sender, text });
   textEl.value = "";
   renderChat();
 }
@@ -1735,13 +1772,15 @@ function submitGalleryPhoto() {
   }
   const reader = new FileReader();
   reader.onload = function (e) {
-    APP_STATE.pendingPhotos.push({
+    const photoObj = {
       titolo,
       autore,
       img: e.target.result,
       date: new Date().toLocaleDateString("it-IT")
-    });
+    };
+    APP_STATE.pendingPhotos.push(photoObj);
     saveState();
+    sendWorkerAction("photo_add", photoObj);
     closePop("submitPhotoPop");
     alert("Scatto inviato allo Staff! Appena approvato comparirà nella Gallery.");
   };
