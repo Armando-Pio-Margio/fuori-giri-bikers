@@ -3,719 +3,197 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Admin Cockpit — Fuori Giri Bikers</title>
+  <title>Direzione Gara F.G.B. — Admin Cockpit</title>
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Admin F.G.B." />
+  <link rel="apple-touch-icon" href="logo-fgb.png?v=8" />
   <meta name="theme-color" content="#030509" />
-  <link rel="stylesheet" href="style.css?v=5" />
-  <style>
-    .admin-wrap {
-      max-width: 860px;
-      margin: 0 auto;
-      padding: 16px 14px 80px;
-      position: relative;
-      z-index: 10;
-    }
-    .admin-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 14px;
-    }
-    .admin-tab {
-      padding: 7px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--line);
-      background: rgba(255,255,255,0.05);
-      color: var(--muted);
-      font-size: 0.74rem;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .admin-tab.active {
-      border-color: var(--gp-cyan);
-      color: #fff;
-      background: rgba(0, 240, 255, 0.16);
-    }
-    .admin-sec {
-      display: none;
-    }
-    .admin-sec.active {
-      display: block;
-    }
-    .cloud-status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.68rem;
-      font-weight: 900;
-      border: 1px solid var(--line);
-      background: rgba(255,255,255,0.05);
-    }
-    .cloud-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #ffd000;
-    }
-    .cloud-dot.ok {
-      background: #00e676;
-      box-shadow: 0 0 8px #00e676;
-    }
-  </style>
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
-<body class="map-sport">
+<body class="map-race">
   <div class="cockpit-bg-layer" aria-hidden="true"></div>
 
   <header class="top-nav">
     <div class="brand-box">
       <div class="fgb-logo-slot">
-        <img src="logo-fgb.png" alt="Logo FGB" class="fgb-brand-img" onerror="this.style.display='none';" />
+        <img src="logo-fgb.png" alt="Logo F.G.B." class="fgb-brand-img" onerror="this.style.display='none';" />
       </div>
       <div>
-        <div class="brand-title">Direzione Gara · Admin F.G.B.</div>
-        <div class="cloud-status-pill">
-          <span class="cloud-dot" id="cloudDot"></span>
-          <span id="cloudStatusTxt" class="num">CONNESSIONE CLOUD...</span>
-        </div>
+        <div class="brand-title">Direzione Gara F.G.B.</div>
+        <span class="brand-sub num">ADMIN CONTROL // V12.0</span>
       </div>
     </div>
     <div class="top-btns">
-      <a href="index.html" class="pill-access">Apri App</a>
+      <a href="index.html" class="pill-access">Apri App Piloti</a>
+      <button id="adminLogoutBtn" class="pill-social" style="display:none;" onclick="adminLogout()">Esci</button>
     </div>
   </header>
 
-  <main class="admin-wrap">
-    <!-- GATE PASSWORD -->
-    <div id="adminLockBox" class="race-card" style="max-width:420px; margin:40px auto;">
-      <div class="item-title" style="margin-bottom:6px;">Accesso Direzione Gara</div>
-      <div class="item-desc">Inserisci la password amministratore per gestire il Cockpit F.G.B.</div>
-      <input id="adminPassIn" class="modern-input" type="password" placeholder="Password Admin" onkeydown="if(event.key==='Enter') unlockAdmin()" />
-      <button class="btn-plasma" style="width:100%;" onclick="unlockAdmin()">Sblocca Pannello</button>
-    </div>
-
-    <!-- PANNELLO CONTROLLO -->
-    <div id="adminPanelBox" style="display:none;">
-      <div class="admin-tabs">
-        <button class="admin-tab active" onclick="switchAdminTab('tab-pit', this)">Pit Board &amp; Uscite</button>
-        <button class="admin-tab" onclick="switchAdminTab('tab-membri', this)">Membri &amp; Medaglie</button>
-        <button class="admin-tab" onclick="switchAdminTab('tab-radar', this)">Notizie &amp; Fotografi</button>
-        <button class="admin-tab" onclick="switchAdminTab('tab-gallery', this)">Gallery &amp; Albo</button>
-        <button class="admin-tab" onclick="switchAdminTab('tab-partner', this)">Partner &amp; Merch</button>
-        <button class="admin-tab" onclick="switchAdminTab('tab-radio', this)">Team Radio &amp; RSVP</button>
+  <main class="app-main" style="padding-bottom: 110px;">
+    <!-- ACCESSO DIREZIONE GARA -->
+    <section id="adminLoginSection" class="race-card" style="max-width:440px; margin:20px auto;">
+      <div class="row-between" style="margin-bottom:8px;">
+        <div class="item-title">Accesso Direzione Gara</div>
+        <span class="pill-tag red">Riservato Staff</span>
       </div>
+      <p class="item-desc">Inserisci la password amministratore per gestire membri, gradi FUORIGIRI 6+, sponsor, loghi, sondaggi e contenuti.</p>
+      <label class="field-lbl">Password Direzione Gara</label>
+      <input id="adminPassInput" class="modern-input" type="password" placeholder="Password Admin" onkeydown="if(event.key==='Enter') doAdminLogin()" />
+      <button class="btn-plasma" style="width:100%;" onclick="doAdminLogin()">Sblocca Pannello Admin</button>
+    </section>
 
-      <!-- TAB 1: PIT BOARD & USCITE -->
-      <div id="tab-pit" class="admin-sec active">
-        <div class="race-card">
-          <div class="item-title" style="color:var(--gp-orange); margin-bottom:8px;">Pit Board (Banner Avviso in Cima all'App)</div>
-          <label class="field-lbl">Titolo Avviso</label>
-          <input id="admPitTitle" class="modern-input" type="text" placeholder="es. PUNTELLO ANTICIPATO ALLE 08:30" />
-          <label class="field-lbl">Messaggio</label>
-          <input id="admPitMsg" class="modern-input" type="text" placeholder="Testo comunicazione urgente..." />
-          <div class="grid-rsvp-btns">
-            <button class="btn-plasma" onclick="savePitBoard(true)">Attiva Pit Board</button>
-            <button class="btn-outline-glass" onclick="savePitBoard(false)">Disattiva Pit Board</button>
+    <!-- DASHBOARD ADMIN COMPLETA -->
+    <div id="adminDashboardSection" style="display:none;">
+      <div class="race-card" style="border-color: var(--gp-cyan);">
+        <div class="row-between">
+          <div>
+            <div class="item-title" style="color:var(--gp-cyan);">Controllo Generale &amp; Salvataggio</div>
+            <div style="font-size:0.74rem; color:var(--muted);">Ogni modifica aggiorna subito l'app. Puoi anche esportare o ripristinare un backup JSON.</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-outline-glass" style="padding:7px 10px; font-size:0.72rem;" onclick="exportBackupJson()">Esporta Backup</button>
+            <button class="btn-outline-glass" style="padding:7px 10px; font-size:0.72rem; border-color:var(--gp-red); color:#ff6b6b;" onclick="resetAllDefault()">Reset Default</button>
           </div>
         </div>
-
-        <div class="race-card">
-          <div class="item-title" style="margin-bottom:8px;">Configurazione Settimanale (Venerdì / Sabato / Domenica)</div>
-          <label class="field-lbl">Etichetta Settimana</label>
-          <input id="admWeekLabel" class="modern-input" type="text" placeholder="es. Settimana 08-14/12/2026" />
-          <label class="field-lbl">Titolo Venerdì</label>
-          <input id="admVenTitle" class="modern-input" type="text" />
-          <label class="field-lbl">Orario Venerdì</label>
-          <input id="admVenOra" class="modern-input" type="text" />
-          <label class="field-lbl">Titolo Sabato</label>
-          <input id="admSabTitle" class="modern-input" type="text" />
-          <label class="field-lbl">Orario Sabato</label>
-          <input id="admSabOra" class="modern-input" type="text" />
-          <label class="field-lbl">Orario Default Domenica</label>
-          <input id="admDomOra" class="modern-input" type="text" />
-          <button class="btn-plasma" style="width:100%;" onclick="saveWeeklyAdmin()">Salva Uscite Settimanali</button>
-        </div>
-
-        <div class="race-card">
-          <div class="item-title" style="margin-bottom:8px;">Aggiungi Evento / Raduno Futuro</div>
-          <input id="admEvTitolo" class="modern-input" type="text" placeholder="Titolo Raduno / Evento" />
-          <input id="admEvData" class="modern-input" type="text" placeholder="Data (es. Domenica 20 Dicembre)" />
-          <input id="admEvLuogo" class="modern-input" type="text" placeholder="Luogo / Puntello" />
-          <input id="admEvDesc" class="modern-input" type="text" placeholder="Descrizione e dettagli" />
-          <button class="btn-plasma" style="width:100%;" onclick="addFutureEventAdmin()">Pubblica Evento</button>
-          <div id="admEventsList" style="margin-top:10px;"></div>
-        </div>
       </div>
 
-      <!-- TAB 2: MEMBRI, APPROVAZIONI & MEDAGLIE -->
-      <div id="tab-membri" class="admin-sec">
-        <div class="race-card">
-          <div class="item-title" style="margin-bottom:8px;">Richieste Account in Sospeso</div>
-          <div id="admPendingUsers"></div>
+      <!-- 1. RICHIESTE NUOVI MEMBRI & FOTO IN ATTESA -->
+      <div class="race-card">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Richieste Account &amp; Scatti Gallery</div>
+          <span class="pill-tag gold">Approvazioni</span>
         </div>
+        <div id="adminPendingMembersMount"></div>
+        <div id="adminPendingPhotosMount" style="margin-top:10px;"></div>
+      </div>
 
-        <div class="race-card">
-          <div class="item-title" style="margin-bottom:8px;">Gestione Spie &amp; Medaglie Membri</div>
-          <label class="field-lbl">Seleziona Membro</label>
-          <select id="admMemberSelect" class="modern-input" onchange="loadMemberAdminForm()"></select>
-          <label class="field-lbl">Livello Spia</label>
-          <select id="admMemberSpy" class="modern-input">
-            <option value="yellow">Spia Gialla (Maglia Ufficiale)</option>
-            <option value="green">Spia Verde (100% Attivo)</option>
+      <!-- 2. PIT BOARD LIVE & COMANDI DIREZIONE -->
+      <div class="race-card">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Pit Board Live &amp; Avvisi in Home</div>
+          <span class="pill-tag red">Broadcast</span>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; margin-bottom:8px; cursor:pointer;">
+          <input type="checkbox" id="admPitActive" />
+          <span>Attiva Banner Pit Board rosso in cima all'app</span>
+        </label>
+        <input id="admPitTitle" class="modern-input" type="text" placeholder="Titolo Pit Board (es. Cambio Orario Puntello)" />
+        <input id="admPitMsg" class="modern-input" type="text" placeholder="Messaggio urgente per tutti i piloti..." />
+        <button class="btn-plasma" style="width:100%;" onclick="savePitBoard()">Aggiorna Pit Board</button>
+      </div>
+
+      <!-- 3. GESTIONE MEMBRI, GRADI (MAGLIA / FUORIGIRI 6+) & MEDAGLIE -->
+      <div class="race-card">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Gestione Piloti, Gradi &amp; Medaglie</div>
+          <span class="pill-tag green">Squadra</span>
+        </div>
+        <div style="padding:10px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,0.02); margin-bottom:10px;">
+          <div style="font-size:0.8rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">+ Aggiungi Nuovo Membro Ufficiale</div>
+          <div class="grid-rsvp-btns" style="margin-top:0;">
+            <input id="newMemName" class="modern-input" type="text" placeholder="Nome e Cognome" />
+            <input id="newMemUser" class="modern-input" type="text" placeholder="Username (es. luca.fgb)" />
+            <input id="newMemPass" class="modern-input" type="text" placeholder="Password" />
+            <input id="newMemMoto" class="modern-input" type="text" placeholder="Moto (es. Yamaha R7)" />
+          </div>
+          <select id="newMemLevel" class="modern-input">
+            <option value="yellow">Grado: Rider Maglia</option>
+            <option value="green">Grado: Status FUORIGIRI 6+</option>
           </select>
-          <label class="field-lbl">Medaglie Staff (separate da virgola)</label>
-          <input id="admMemberMedals" class="modern-input" type="text" placeholder="es. Fondatore FGB, Stakanovista Uscite, Road Captain" />
-          <label class="field-lbl">URL Foto Maglia / Passaporto (opzionale)</label>
-          <input id="admMemberPhoto" class="modern-input" type="text" placeholder="https://..." />
-          <button class="btn-plasma" style="width:100%;" onclick="saveMemberAdmin()">Aggiorna Membro</button>
+          <button class="btn-plasma" style="width:100%;" onclick="addNewMemberAdmin()">Crea Membro</button>
         </div>
+        <div id="adminMembersListMount"></div>
       </div>
 
-      <!-- TAB 3: NOTIZIE MOTORSPORT & RADAR FOTOGRAFI -->
-      <div id="tab-radar" class="admin-sec">
-        <div class="race-card">
-          <div class="item-title" style="margin-bottom:8px;">Pubblica Notizia Motorsport</div>
-          <input id="admNewsTitle" class="modern-input" type="text" placeholder="Titolo notizia" />
-          <input id="admNewsCat" class="modern-input" type="text" placeholder="Categoria (es. MotoGP, CIVS, News FGB)" />
-          <input id="admNewsFoto" class="modern-input" type="text" placeholder="URL Foto (opzionale)" />
-          <input id="admNewsSum" class="modern-input" type="text" placeholder="Riassunto breve" />
-          <textarea id="admNewsBody" class="modern-input" rows="3" placeholder="Testo completo articolo..."></textarea>
-          <button class="btn-plasma" style="width:100%;" onclick="addNewsAdmin()">Pubblica Notizia</button>
-          <div id="admNewsList" style="margin-top:10px;"></div>
+      <!-- 4. GESTIONE PARTNER & SPONSOR (CON LOGO & COPERTURA) -->
+      <div class="race-card">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Partner &amp; Sponsor Ufficiali</div>
+          <span class="pill-tag">Convenzioni</span>
         </div>
-
-        <div class="race-card">
-          <div class="item-title" style="margin-bottom:8px;">Radar Fotografi Verificati</div>
-          <input id="admFotoNome" class="modern-input" type="text" placeholder="Nome / Pagina Fotografo" />
-          <input id="admFotoSpot" class="modern-input" type="text" placeholder="Spot (es. Curva Forca d'Acero / Lago Patria)" />
-          <input id="admFotoOra" class="modern-input" type="text" placeholder="Fascia Oraria (es. Domenica 10:00 - 13:00)" />
-          <input id="admFotoIg" class="modern-input" type="text" placeholder="Link Instagram (https://...)" />
-          <button class="btn-plasma" style="width:100%;" onclick="addPhotographerAdmin()">Aggiungi al Radar</button>
-          <div id="admFotografiList" style="margin-top:10px;"></div>
+        <div style="padding:10px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,0.02); margin-bottom:10px;">
+          <div style="font-size:0.8rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">+ Aggiungi Partner / Sponsor</div>
+          <input id="spName" class="modern-input" type="text" placeholder="Nome Azienda / Partner" />
+          <input id="spCat" class="modern-input" type="text" placeholder="Categoria (es. Officina & Ricambi)" />
+          <label class="field-lbl">Carica Logo Partner (comparirà accanto al nome)</label>
+          <input id="spLogoFile" class="modern-input" type="file" accept="image/*" />
+          <label class="field-lbl">Carica Foto Copertura / Negozio (opzionale)</label>
+          <input id="spPhotoFile" class="modern-input" type="file" accept="image/*" />
+          <input id="spDesc" class="modern-input" type="text" placeholder="Descrizione breve attività" />
+          <input id="spScontoYellow" class="modern-input" type="text" placeholder="Vantaggio Rider Maglia" />
+          <input id="spScontoGreen" class="modern-input" type="text" placeholder="Vantaggio Status FUORIGIRI 6+" />
+          <input id="spLink" class="modern-input" type="text" placeholder="Link Instagram o Sito Web" />
+          <button class="btn-plasma" style="width:100%;" onclick="addSponsorAdmin()">Salva Partner</button>
         </div>
+        <div id="adminSponsorsListMount"></div>
       </div>
 
-      <!-- TAB 4: GALLERY & ALBO USCITE PASSATE -->
-      <div id="tab-gallery" class="admin-sec">
-        <div class="race-card">
-          <div class="item-title" style="margin-bottom:8px;">Scatti Inviati dai Rider (Da Approvare)</div>
-          <div id="admPendingGallery"></div>
+      <!-- 5. SONDAGGIO METE DOMENICA & PRESENZE SETTIMANALI -->
+      <div class="race-card">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Mete Domenica &amp; Sondaggio</div>
+          <button class="pill-social" onclick="resetWeeklyVotesAndRsvp()">Azzera Voti Settimana</button>
         </div>
-
-        <div class="race-card">
-          <div class="item-title" style="margin-bottom:8px;">Aggiungi Scatto Diretto in Gallery</div>
-          <input id="admGalTitle" class="modern-input" type="text" placeholder="Titolo scatto" />
-          <input id="admGalSrc" class="modern-input" type="text" placeholder="URL Immagine (https://...)" />
-          <input id="admGalDesc" class="modern-input" type="text" placeholder="Didascalia" />
-          <button class="btn-plasma" style="width:100%;" onclick="addGalleryAdmin()">Pubblica in Gallery</button>
-          <div id="admGalleryList" style="margin-top:10px;"></div>
+        <div class="grid-rsvp-btns" style="margin-top:0;">
+          <input id="metaNome" class="modern-input" type="text" placeholder="Nome Meta (es. Forca d'Acero)" />
+          <input id="metaRitrovo" class="modern-input" type="text" placeholder="Puntello e Orario" />
         </div>
-
-        <div class="race-card">
-          <div class="item-title" style="margin-bottom:8px;">Aggiungi Articolo Albo Uscite Passate</div>
-          <input id="admAlboTitle" class="modern-input" type="text" placeholder="Titolo uscita o raduno" />
-          <input id="admAlboData" class="modern-input" type="text" placeholder="Data (es. 07 Giugno 2026)" />
-          <input id="admAlboLuogo" class="modern-input" type="text" placeholder="Luogo" />
-          <input id="admAlboFoto" class="modern-input" type="text" placeholder="URL Foto copertina (opzionale)" />
-          <textarea id="admAlboDesc" class="modern-input" rows="3" placeholder="Racconto dell'uscita..."></textarea>
-          <button class="btn-plasma" style="width:100%;" onclick="addAlboAdmin()">Pubblica nell'Albo</button>
-          <div id="admAlboList" style="margin-top:10px;"></div>
-        </div>
+        <input id="metaDettagli" class="modern-input" type="text" placeholder="Km e note percorso" />
+        <input id="metaMaps" class="modern-input" type="text" placeholder="Link Google Maps (opzionale)" />
+        <button class="btn-outline-glass" style="width:100%; margin-bottom:10px;" onclick="addSundayMetaAdmin()">+ Aggiungi Meta al Sondaggio</button>
+        <div id="adminMeteListMount"></div>
       </div>
 
-      <!-- TAB 5: PARTNER & MERCHANDISING -->
-      <div id="tab-partner" class="admin-sec">
-        <div class="race-card">
-          <div class="item-title" style="margin-bottom:8px;">Aggiungi Partner Convenzionato</div>
-          <input id="admPartNome" class="modern-input" type="text" placeholder="Nome Partner (es. CS Selleria)" />
-          <input id="admPartDesc" class="modern-input" type="text" placeholder="Descrizione attività" />
-          <input id="admPartGiallo" class="modern-input" type="text" placeholder="Vantaggio Spia Gialla (Maglia)" />
-          <input id="admPartVerde" class="modern-input" type="text" placeholder="Vantaggio Spia Verde (100%)" />
-          <input id="admPartImg" class="modern-input" type="text" placeholder="URL Foto Banner (opzionale)" />
-          <input id="admPartLink" class="modern-input" type="text" placeholder="Link IG / Sito (opzionale)" />
-          <button class="btn-plasma" style="width:100%;" onclick="addPartnerAdmin()">Salva Partner</button>
-          <div id="admPartnersList" style="margin-top:10px;"></div>
+      <!-- 6. EVENTI FUTURI & ALBO USCITE PASSATE -->
+      <div class="race-card">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Eventi &amp; Albo Uscite Passate</div>
+          <span class="pill-tag gold">Storico &amp; Raduni</span>
         </div>
-
-        <div class="race-card">
-          <div class="item-title" style="margin-bottom:8px;">Aggiungi Articolo Merchandising</div>
-          <input id="admMerchNome" class="modern-input" type="text" placeholder="Nome articolo" />
-          <input id="admMerchPrezzo" class="modern-input" type="text" placeholder="Prezzo (es. €16,00)" />
-          <input id="admMerchDesc" class="modern-input" type="text" placeholder="Descrizione e dettagli" />
-          <button class="btn-plasma" style="width:100%;" onclick="addMerchAdmin()">Aggiungi Articolo</button>
-          <div id="admMerchList" style="margin-top:10px;"></div>
+        <div style="font-size:0.78rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">+ Pubblica nell'Albo Uscite Passate</div>
+        <input id="pastTitle" class="modern-input" type="text" placeholder="Titolo Uscita / Raduno" />
+        <div class="grid-rsvp-btns" style="margin-top:0;">
+          <input id="pastDate" class="modern-input" type="text" placeholder="Data (es. 14 Dicembre 2026)" />
+          <input id="pastPlace" class="modern-input" type="text" placeholder="Luogo" />
         </div>
+        <input id="pastDesc" class="modern-input" type="text" placeholder="Breve descrizione" />
+        <textarea id="pastStory" class="modern-input" rows="3" placeholder="Racconto completo dell'evento..."></textarea>
+        <button class="btn-plasma" style="width:100%; margin-bottom:10px;" onclick="addPastEventAdmin()">Pubblica nell'Albo</button>
+        <div id="adminPastEventsMount"></div>
       </div>
 
-      <!-- TAB 6: TEAM RADIO & RIEPILOGO RSVP -->
-      <div id="tab-radio" class="admin-sec">
-        <div class="race-card">
-          <div class="item-title" style="margin-bottom:8px;">Rispondi nel Team Radio come Staff F.G.B.</div>
-          <div id="admChatLog" class="chat-box"></div>
-          <div class="chat-input-row">
-            <input id="admChatIn" class="modern-input" style="margin-bottom:0;" type="text" placeholder="Messaggio ufficiale Staff..." onkeydown="if(event.key==='Enter') sendStaffChat()" />
-            <button class="btn-plasma" onclick="sendStaffChat()">Invia</button>
-          </div>
-          <button class="btn-outline-glass" style="width:100%; margin-top:8px;" onclick="clearChatAdmin()">Svuota Cronologia Chat</button>
+      <!-- 7. NOTIZIE MOTORSPORT & TEAM RADIO -->
+      <div class="race-card">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Paddock News &amp; Team Radio Staff</div>
+          <span class="pill-tag">Contenuti</span>
         </div>
+        <input id="newsTitle" class="modern-input" type="text" placeholder="Titolo Notizia" />
+        <div class="grid-rsvp-btns" style="margin-top:0;">
+          <input id="newsCat" class="modern-input" type="text" placeholder="Categoria (es. MotoGP)" />
+          <input id="newsSource" class="modern-input" type="text" placeholder="Nome Fonte (es. MotoGP.com)" />
+        </div>
+        <input id="newsUrl" class="modern-input" type="text" placeholder="Link URL articolo esterno (https://...)" />
+        <input id="newsSummary" class="modern-input" type="text" placeholder="Riassunto notizia" />
+        <button class="btn-outline-glass" style="width:100%; margin-bottom:12px;" onclick="addNewsAdmin()">Pubblica Notizia</button>
 
-        <div class="race-card">
-          <div class="row-between" style="margin-bottom:8px;">
-            <div class="item-title">Riepilogo Presenze &amp; Sondaggio</div>
-            <button class="btn-outline-glass" style="padding:5px 10px; font-size:0.72rem;" onclick="resetWeeklyVotesAdmin()">Azzera Voti Settimana</button>
-          </div>
-          <div id="admRsvpSummary" class="item-desc" style="margin-bottom:0;"></div>
+        <div style="font-size:0.78rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">Invia Messaggio Ufficiale nella Team Radio</div>
+        <div class="chat-input-row">
+          <input id="adminRadioMsg" class="modern-input" style="margin-bottom:0;" type="text" placeholder="Comunicazione ufficiale Staff F.G.B..." />
+          <button class="btn-plasma" onclick="sendAdminRadio()">Invia</button>
         </div>
       </div>
     </div>
   </main>
 
-  <script src="dati.js?v=5"></script>
-  <script src="firebase-config.js?v=5"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=5"></script>
-  <script>
-    const STORAGE_KEY = "fgb_cockpit_state_v10_20261208";
-    let adminState = {};
+  <div class="admin-ios-dock">
+    <span style="font-size:0.74rem; font-weight:800; color:var(--gp-cyan);">DIREZIONE GARA F.G.B.</span>
+    <a href="index.html" class="btn-plasma" style="padding:7px 12px; font-size:0.74rem;">Torna all'App</a>
+  </div>
 
-    function loadLocalAdminState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        adminState = raw ? JSON.parse(raw) : {};
-      } catch (e) {
-        adminState = {};
-      }
-      if (!Array.isArray(adminState.customPartners)) adminState.customPartners = [];
-      if (!Array.isArray(adminState.customEvents)) adminState.customEvents = [];
-      if (!Array.isArray(adminState.customAlbo)) adminState.customAlbo = [];
-      if (!Array.isArray(adminState.customGallery)) adminState.customGallery = [];
-      if (!Array.isArray(adminState.customNews)) adminState.customNews = [];
-      if (!Array.isArray(adminState.customFotografi)) adminState.customFotografi = [];
-      if (!Array.isArray(adminState.customMerch)) adminState.customMerch = [];
-      if (!Array.isArray(adminState.pendingRegistrations)) adminState.pendingRegistrations = [];
-      if (!Array.isArray(adminState.pendingGallery)) adminState.pendingGallery = [];
-      if (!Array.isArray(adminState.chatMessages)) adminState.chatMessages = [];
-      if (!adminState.membriCustom) adminState.membriCustom = {};
-    }
-
-    async function syncSaveAdmin() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(adminState));
-      } catch (e) {}
-      if (window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
-        await window.FGB_CLOUD.pushState(adminState);
-      }
-      renderAdminAll();
-    }
-
-    function unlockAdmin() {
-      const pass = (document.getElementById("adminPassIn").value || "").trim();
-      const expected = (typeof FGB_CONFIG !== "undefined" && FGB_CONFIG.adminPassword) ? FGB_CONFIG.adminPassword : "fgb-admin-2026";
-      if (pass !== expected) {
-        alert("Password Admin errata.");
-        return;
-      }
-      sessionStorage.setItem("fgb_admin_unlocked", "1");
-      document.getElementById("adminLockBox").style.display = "none";
-      document.getElementById("adminPanelBox").style.display = "block";
-      renderAdminAll();
-    }
-
-    function switchAdminTab(tabId, btn) {
-      document.querySelectorAll(".admin-sec").forEach((s) => s.classList.remove("active"));
-      document.querySelectorAll(".admin-tab").forEach((t) => t.classList.remove("active"));
-      const target = document.getElementById(tabId);
-      if (target) target.classList.add("active");
-      if (btn) btn.classList.add("active");
-    }
-
-    function savePitBoard(attivo) {
-      adminState.pitBoard = {
-        attivo: Boolean(attivo),
-        titolo: (document.getElementById("admPitTitle").value || "").trim(),
-        messaggio: (document.getElementById("admPitMsg").value || "").trim()
-      };
-      syncSaveAdmin();
-      alert(attivo ? "Pit Board attivata!" : "Pit Board disattivata.");
-    }
-
-    function saveWeeklyAdmin() {
-      adminState.eventiSettimanaliOverride = {
-        settimana: (document.getElementById("admWeekLabel").value || "").trim(),
-        venerdi: {
-          titolo: (document.getElementById("admVenTitle").value || "").trim(),
-          orario: (document.getElementById("admVenOra").value || "").trim()
-        },
-        sabato: {
-          titolo: (document.getElementById("admSabTitle").value || "").trim(),
-          orario: (document.getElementById("admSabOra").value || "").trim()
-        },
-        domenicaDefaultOra: (document.getElementById("admDomOra").value || "").trim()
-      };
-      syncSaveAdmin();
-      alert("Programma settimanale aggiornato!");
-    }
-
-    function addFutureEventAdmin() {
-      const titolo = (document.getElementById("admEvTitolo").value || "").trim();
-      if (!titolo) return;
-      adminState.customEvents.unshift({
-        id: "ev_" + Date.now(),
-        titolo,
-        data: (document.getElementById("admEvData").value || "").trim(),
-        luogo: (document.getElementById("admEvLuogo").value || "").trim(),
-        descrizione: (document.getElementById("admEvDesc").value || "").trim()
-      });
-      document.getElementById("admEvTitolo").value = "";
-      document.getElementById("admEvData").value = "";
-      document.getElementById("admEvLuogo").value = "";
-      document.getElementById("admEvDesc").value = "";
-      syncSaveAdmin();
-    }
-
-    function removeCustomArrayItem(key, idx) {
-      if (!Array.isArray(adminState[key])) return;
-      adminState[key].splice(idx, 1);
-      syncSaveAdmin();
-    }
-
-    function approveRegistration(idx) {
-      const req = adminState.pendingRegistrations[idx];
-      if (!req) return;
-      adminState.membriCustom[req.username] = {
-        nome: req.nome,
-        nickname: req.nome.split(" ")[0],
-        password: req.password,
-        moto: "Da impostare",
-        motoAnno: "",
-        spyLevel: "yellow",
-        numeroTessera: "FGB-" + String(Math.floor(100 + Math.random() * 899)),
-        scadenzaPassaporto: "2027-12-31",
-        medaglie: ["Membro Ufficiale"]
-      };
-      adminState.pendingRegistrations.splice(idx, 1);
-      syncSaveAdmin();
-    }
-
-    function getAllMembersAdmin() {
-      const base = (typeof FGB_DATA !== "undefined" && FGB_DATA.membri) ? FGB_DATA.membri : {};
-      const custom = adminState.membriCustom || {};
-      const keys = new Set([...Object.keys(base), ...Object.keys(custom)]);
-      const out = {};
-      keys.forEach((k) => { out[k] = { ...(base[k] || {}), ...(custom[k] || {}) }; });
-      return out;
-    }
-
-    function loadMemberAdminForm() {
-      const sel = document.getElementById("admMemberSelect");
-      if (!sel || !sel.value) return;
-      const m = getAllMembersAdmin()[sel.value];
-      if (!m) return;
-      document.getElementById("admMemberSpy").value = m.spyLevel || "yellow";
-      document.getElementById("admMemberMedals").value = Array.isArray(m.medaglie) ? m.medaglie.join(", ") : "";
-      document.getElementById("admMemberPhoto").value = m.fotoMaglia || "";
-    }
-
-    function saveMemberAdmin() {
-      const sel = document.getElementById("admMemberSelect");
-      const u = sel.value;
-      if (!u) return;
-      const medalsRaw = (document.getElementById("admMemberMedals").value || "").trim();
-      const medaglie = medalsRaw ? medalsRaw.split(",").map((s) => s.trim()).filter(Boolean) : [];
-      adminState.membriCustom[u] = {
-        ...(adminState.membriCustom[u] || {}),
-        spyLevel: document.getElementById("admMemberSpy").value,
-        medaglie,
-        fotoMaglia: (document.getElementById("admMemberPhoto").value || "").trim()
-      };
-      syncSaveAdmin();
-      alert("Profilo membro aggiornato!");
-    }
-
-    function addNewsAdmin() {
-      const titolo = (document.getElementById("admNewsTitle").value || "").trim();
-      if (!titolo) return;
-      adminState.customNews.unshift({
-        id: "news_" + Date.now(),
-        titolo,
-        categoria: (document.getElementById("admNewsCat").value || "Motorsport").trim(),
-        foto: (document.getElementById("admNewsFoto").value || "").trim(),
-        riassunto: (document.getElementById("admNewsSum").value || "").trim(),
-        contenuto: (document.getElementById("admNewsBody").value || "").trim(),
-        data: new Date().toLocaleDateString("it-IT")
-      });
-      document.getElementById("admNewsTitle").value = "";
-      document.getElementById("admNewsCat").value = "";
-      document.getElementById("admNewsFoto").value = "";
-      document.getElementById("admNewsSum").value = "";
-      document.getElementById("admNewsBody").value = "";
-      syncSaveAdmin();
-    }
-
-    function addPhotographerAdmin() {
-      const nome = (document.getElementById("admFotoNome").value || "").trim();
-      if (!nome) return;
-      adminState.customFotografi.unshift({
-        nome,
-        spot: (document.getElementById("admFotoSpot").value || "").trim(),
-        orario: (document.getElementById("admFotoOra").value || "").trim(),
-        instagram: (document.getElementById("admFotoIg").value || "").trim()
-      });
-      document.getElementById("admFotoNome").value = "";
-      document.getElementById("admFotoSpot").value = "";
-      document.getElementById("admFotoOra").value = "";
-      document.getElementById("admFotoIg").value = "";
-      syncSaveAdmin();
-    }
-
-    function approveGalleryPhoto(idx) {
-      const item = adminState.pendingGallery[idx];
-      if (!item) return;
-      adminState.customGallery.unshift({
-        titolo: item.titolo,
-        src: item.src,
-        didascalia: `${item.didascalia || ""} (by ${item.autore || "Rider"})`
-      });
-      adminState.pendingGallery.splice(idx, 1);
-      syncSaveAdmin();
-    }
-
-    function addGalleryAdmin() {
-      const titolo = (document.getElementById("admGalTitle").value || "").trim();
-      const src = (document.getElementById("admGalSrc").value || "").trim();
-      if (!titolo || !src) return;
-      adminState.customGallery.unshift({
-        titolo,
-        src,
-        didascalia: (document.getElementById("admGalDesc").value || "").trim()
-      });
-      document.getElementById("admGalTitle").value = "";
-      document.getElementById("admGalSrc").value = "";
-      document.getElementById("admGalDesc").value = "";
-      syncSaveAdmin();
-    }
-
-    function addAlboAdmin() {
-      const titolo = (document.getElementById("admAlboTitle").value || "").trim();
-      if (!titolo) return;
-      adminState.customAlbo.unshift({
-        titolo,
-        data: (document.getElementById("admAlboData").value || "").trim(),
-        luogo: (document.getElementById("admAlboLuogo").value || "").trim(),
-        foto: (document.getElementById("admAlboFoto").value || "").trim(),
-        racconto: (document.getElementById("admAlboDesc").value || "").trim()
-      });
-      document.getElementById("admAlboTitle").value = "";
-      document.getElementById("admAlboData").value = "";
-      document.getElementById("admAlboLuogo").value = "";
-      document.getElementById("admAlboFoto").value = "";
-      document.getElementById("admAlboDesc").value = "";
-      syncSaveAdmin();
-    }
-
-    function addPartnerAdmin() {
-      const nome = (document.getElementById("admPartNome").value || "").trim();
-      if (!nome) return;
-      adminState.customPartners.push({
-        nome,
-        descrizione: (document.getElementById("admPartDesc").value || "").trim(),
-        scontoGiallo: (document.getElementById("admPartGiallo").value || "").trim(),
-        scontoVerde: (document.getElementById("admPartVerde").value || "").trim(),
-        immagine: (document.getElementById("admPartImg").value || "").trim(),
-        link: (document.getElementById("admPartLink").value || "").trim()
-      });
-      document.getElementById("admPartNome").value = "";
-      document.getElementById("admPartDesc").value = "";
-      document.getElementById("admPartGiallo").value = "";
-      document.getElementById("admPartVerde").value = "";
-      document.getElementById("admPartImg").value = "";
-      document.getElementById("admPartLink").value = "";
-      syncSaveAdmin();
-    }
-
-    function addMerchAdmin() {
-      const nome = (document.getElementById("admMerchNome").value || "").trim();
-      if (!nome) return;
-      adminState.customMerch.unshift({
-        id: "merch_" + Date.now(),
-        nome,
-        prezzo: (document.getElementById("admMerchPrezzo").value || "€16,00").trim(),
-        descrizione: (document.getElementById("admMerchDesc").value || "").trim(),
-        taglie: ["S", "M", "L", "XL"]
-      });
-      document.getElementById("admMerchNome").value = "";
-      document.getElementById("admMerchPrezzo").value = "";
-      document.getElementById("admMerchDesc").value = "";
-      syncSaveAdmin();
-    }
-
-    function sendStaffChat() {
-      const inp = document.getElementById("admChatIn");
-      const testo = (inp.value || "").trim();
-      if (!testo) return;
-      adminState.chatMessages.push({
-        autore: "Staff F.G.B.",
-        ruolo: "Direzione",
-        testo,
-        ora: new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }),
-        isStaff: true
-      });
-      inp.value = "";
-      syncSaveAdmin();
-    }
-
-    function clearChatAdmin() {
-      adminState.chatMessages = [];
-      syncSaveAdmin();
-    }
-
-    function resetWeeklyVotesAdmin() {
-      adminState.weeklyPollVotes = {};
-      adminState.weeklyRsvp = {};
-      syncSaveAdmin();
-    }
-
-    function renderAdminAll() {
-      const pb = adminState.pitBoard || {};
-      document.getElementById("admPitTitle").value = pb.titolo || "";
-      document.getElementById("admPitMsg").value = pb.messaggio || "";
-
-      const baseW = (typeof FGB_DATA !== "undefined" && FGB_DATA.eventiSettimanaliConfig) ? FGB_DATA.eventiSettimanaliConfig : {};
-      const ovW = adminState.eventiSettimanaliOverride || {};
-      document.getElementById("admWeekLabel").value = ovW.settimana || baseW.settimana || "";
-      document.getElementById("admVenTitle").value = ovW.venerdi?.titolo || baseW.venerdi?.titolo || "";
-      document.getElementById("admVenOra").value = ovW.venerdi?.orario || baseW.venerdi?.orario || "";
-      document.getElementById("admSabTitle").value = ovW.sabato?.titolo || baseW.sabato?.titolo || "";
-      document.getElementById("admSabOra").value = ovW.sabato?.orario || baseW.sabato?.orario || "";
-      document.getElementById("admDomOra").value = ovW.domenicaDefaultOra || baseW.domenicaDefaultOra || "";
-
-      document.getElementById("admEventsList").innerHTML = (adminState.customEvents || []).map((e, i) => `
-        <div class="vote-option-row row-between">
-          <span>${e.titolo} (${e.data})</span>
-          <button class="btn-outline-glass" style="padding:4px 8px;" onclick="removeCustomArrayItem('customEvents', ${i})">Elimina</button>
-        </div>
-      `).join("");
-
-      document.getElementById("admPendingUsers").innerHTML = (adminState.pendingRegistrations || []).length
-        ? adminState.pendingRegistrations.map((r, i) => `
-            <div class="vote-option-row row-between">
-              <div><strong>${r.nome}</strong> (${r.username})</div>
-              <div style="display:flex; gap:6px;">
-                <button class="btn-plasma" style="padding:5px 9px;" onclick="approveRegistration(${i})">Approva</button>
-                <button class="btn-outline-glass" style="padding:5px 9px;" onclick="removeCustomArrayItem('pendingRegistrations', ${i})">Rifiuta</button>
-              </div>
-            </div>
-          `).join("")
-        : `<div class="item-desc" style="margin-bottom:0;">Nessuna richiesta in sospeso.</div>`;
-
-      const membersMap = getAllMembersAdmin();
-      const sel = document.getElementById("admMemberSelect");
-      const prevSel = sel.value;
-      sel.innerHTML = Object.entries(membersMap).map(([u, m]) => `<option value="${u}">${m.nome} (${u})</option>`).join("");
-      if (prevSel && membersMap[prevSel]) sel.value = prevSel;
-      loadMemberAdminForm();
-
-      document.getElementById("admNewsList").innerHTML = (adminState.customNews || []).map((n, i) => `
-        <div class="vote-option-row row-between">
-          <span>${n.titolo}</span>
-          <button class="btn-outline-glass" style="padding:4px 8px;" onclick="removeCustomArrayItem('customNews', ${i})">Elimina</button>
-        </div>
-      `).join("");
-
-      document.getElementById("admFotografiList").innerHTML = (adminState.customFotografi || []).map((f, i) => `
-        <div class="vote-option-row row-between">
-          <span>${f.nome} · ${f.spot}</span>
-          <button class="btn-outline-glass" style="padding:4px 8px;" onclick="removeCustomArrayItem('customFotografi', ${i})">Elimina</button>
-        </div>
-      `).join("");
-
-      document.getElementById("admPendingGallery").innerHTML = (adminState.pendingGallery || []).length
-        ? adminState.pendingGallery.map((g, i) => `
-            <div class="vote-option-row row-between">
-              <div><strong>${g.titolo}</strong> · di ${g.autore}</div>
-              <div style="display:flex; gap:6px;">
-                <button class="btn-plasma" style="padding:5px 9px;" onclick="approveGalleryPhoto(${i})">Pubblica</button>
-                <button class="btn-outline-glass" style="padding:5px 9px;" onclick="removeCustomArrayItem('pendingGallery', ${i})">Scarta</button>
-              </div>
-            </div>
-          `).join("")
-        : `<div class="item-desc" style="margin-bottom:0;">Nessuno scatto in coda.</div>`;
-
-      document.getElementById("admGalleryList").innerHTML = (adminState.customGallery || []).map((g, i) => `
-        <div class="vote-option-row row-between">
-          <span>${g.titolo}</span>
-          <button class="btn-outline-glass" style="padding:4px 8px;" onclick="removeCustomArrayItem('customGallery', ${i})">Elimina</button>
-        </div>
-      `).join("");
-
-      document.getElementById("admAlboList").innerHTML = (adminState.customAlbo || []).map((a, i) => `
-        <div class="vote-option-row row-between">
-          <span>${a.titolo} (${a.data})</span>
-          <button class="btn-outline-glass" style="padding:4px 8px;" onclick="removeCustomArrayItem('customAlbo', ${i})">Elimina</button>
-        </div>
-      `).join("");
-
-      document.getElementById("admPartnersList").innerHTML = (adminState.customPartners || []).map((p, i) => `
-        <div class="vote-option-row row-between">
-          <span>${p.nome}</span>
-          <button class="btn-outline-glass" style="padding:4px 8px;" onclick="removeCustomArrayItem('customPartners', ${i})">Elimina</button>
-        </div>
-      `).join("");
-
-      document.getElementById("admMerchList").innerHTML = (adminState.customMerch || []).map((m, i) => `
-        <div class="vote-option-row row-between">
-          <span>${m.nome} (${m.prezzo})</span>
-          <button class="btn-outline-glass" style="padding:4px 8px;" onclick="removeCustomArrayItem('customMerch', ${i})">Elimina</button>
-        </div>
-      `).join("");
-
-      const chatBox = document.getElementById("admChatLog");
-      chatBox.innerHTML = (adminState.chatMessages || []).map((m) => `
-        <div class="msg-bubble ${m.isStaff ? "msg-staff" : "msg-user"}">
-          <div class="msg-meta">${m.autore} · ${m.ora || ""}</div>
-          <div>${m.testo}</div>
-        </div>
-      `).join("");
-
-      const rsvp = adminState.weeklyRsvp || {};
-      const venYes = Object.entries(rsvp.venerdi || {}).filter(([, v]) => v === "ci_saro").map(([k]) => k).join(", ") || "Nessuno";
-      const sabYes = Object.entries(rsvp.sabato || {}).filter(([, v]) => v === "ci_saro").map(([k]) => k).join(", ") || "Nessuno";
-      const domYes = Object.entries(rsvp.domenica || {}).filter(([, v]) => v === "ci_saro").map(([k]) => k).join(", ") || "Nessuno";
-      document.getElementById("admRsvpSummary").innerHTML = `
-        <div><strong>Venerdì:</strong> ${venYes}</div>
-        <div><strong>Sabato:</strong> ${sabYes}</div>
-        <div><strong>Domenica:</strong> ${domYes}</div>
-      `;
-    }
-
-    async function initAdmin() {
-      loadLocalAdminState();
-      if (sessionStorage.getItem("fgb_admin_unlocked") === "1") {
-        document.getElementById("adminLockBox").style.display = "none";
-        document.getElementById("adminPanelBox").style.display = "block";
-      }
-
-      if (window.FGB_CLOUD && window.FGB_CLOUD.isReady()) {
-        document.getElementById("cloudDot").classList.add("ok");
-        document.getElementById("cloudStatusTxt").textContent = "CLOUD ATTIVO (fgb_app/main_state)";
-        const remote = await window.FGB_CLOUD.pullState();
-        if (remote) {
-          adminState = { ...adminState, ...remote };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(adminState));
-        }
-        window.FGB_CLOUD.listenState((data) => {
-          adminState = { ...adminState, ...data };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(adminState));
-          renderAdminAll();
-        });
-      } else {
-        document.getElementById("cloudStatusTxt").textContent = "MODALITÀ LOCALE (OFFLINE)";
-      }
-      renderAdminAll();
-    }
-
-    initAdmin();
-  </script>
+  <script src="dati.js?v=8"></script>
+  <script src="admin.js?v=8"></script>
 </body>
 </html>
