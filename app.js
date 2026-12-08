@@ -1,26 +1,14 @@
 /* ==========================================================================
-   FUORI GIRI BIKERS — DIGITAL COCKPIT ENGINE (v13.0)
-   - Sync automatico con Firebase Realtime Database (zero perdita dati)
-   - Lancetta contagiri 60fps fluida (Key-On sweep + molla + scroll)
-   - Sezione Mercatino Bikers attivabile con approvazione Admin e tracking contatti
+   FUORI GIRI BIKERS — DIGITAL COCKPIT APPLICATION ENGINE (v14.0 - PARTE 1/2)
    ========================================================================== */
 
 const STORAGE_KEYS = {
-  STATE: "fgb_cloud_live_v13",
-  SESSION: "fgb_user_session_v13",
-  MY_BOX: "fgb_private_box_v13",
-  PRE_RIDE: "fgb_preride_v13",
-  MAP: "fgb_engine_map_v13"
+  STATE: "fgb_cloud_live_v14",
+  SESSION: "fgb_session_v14",
+  MAP: "fgb_engine_map_v14",
+  MY_BOX: "fgb_my_box_v14",
+  PRE_RIDE: "fgb_pre_ride_v14"
 };
-
-const TACH_SLICES = [
-  { id: "home", num: "1", label: "HOME", gearName: "1ª · PADDOCK HOME", angleDeg: -165, leds: 3 },
-  { id: "regolamento", num: "2", label: "SQUADRA", gearName: "2ª · SQUADRA & CODICE", angleDeg: -135, leds: 5 },
-  { id: "cruscotto", num: "3", label: "BOX", gearName: "3ª · PILOTA & BOX", angleDeg: -105, leds: 7 },
-  { id: "sponsor", num: "4", label: "PARTNER", gearName: "4ª · PARTNER & MERCATINO", angleDeg: -75, leds: 9 },
-  { id: "eventi", num: "5", label: "BACHECA", gearName: "5ª · BACHECA & ROADBOOK", angleDeg: -45, leds: 11 },
-  { id: "fuorigiri", num: "6+", label: "FUORIGIRI", gearName: "6+ · FUORIGIRI MODE", angleDeg: -11, leds: 12, redzone: true }
-];
 
 let APP_STATE = null;
 let CURRENT_SESSION = { logged: false, username: "ospite", isGuest: true };
@@ -29,16 +17,33 @@ let ACTIVE_WEATHER_ZONE = "aversa";
 let ACTIVE_MKT_CAT = "Tutti";
 
 const NEEDLE_PHYSICS = {
-  currentDeg: -180,
-  targetDeg: -165,
+  currentDeg: -154,
+  targetDeg: -154,
   velocity: 0,
+  scrollBoostDeg: 0,
   isSweeping: true,
   sweepPhase: 0,
-  scrollBoostDeg: 0,
   lastRenderedLeds: -1
 };
 
-function getFirebaseEndpoint() {
+const TACH_SLICES = [
+  { id: "home", num: "1", label: "HOME", gearName: "N · HOME", angleDeg: -154, redzone: false },
+  { id: "regolamento", num: "2", label: "SQUADRA", gearName: "1ª · SQUADRA", angleDeg: -124, redzone: false },
+  { id: "cruscotto", num: "3", label: "BOX", gearName: "2ª · IL MIO BOX", angleDeg: -96, redzone: false },
+  { id: "sponsor", num: "4", label: "PARTNER", gearName: "3ª · PARTNER", angleDeg: -68, redzone: false },
+  { id: "eventi", num: "5", label: "POLLS", gearName: "4ª · SONDAGGI", angleDeg: -40, redzone: false },
+  { id: "fuorigiri", num: "6+", label: "FUORIGIRI", gearName: "6+ · FUORIGIRI", angleDeg: -12, redzone: true }
+];
+
+function esc(str) {
+  return String(str == null ? "" : str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function getFirebaseUrl() {
   const cfg = window.FGB_FIREBASE_CONFIG;
   if (!cfg || !cfg.databaseURL) return null;
   return cfg.databaseURL.replace(/\/$/, "") + "/fgb_cockpit_state.json";
@@ -49,16 +54,9 @@ function mergeWithBase(saved) {
   if (!saved || typeof saved !== "object") {
     return {
       ...base,
-      votiDomenica: {},
-      votiPerUtente: {},
-      presenzeSettimana: { venerdi: {}, sabato: {}, domenica: {} },
-      proposteGiri: [],
-      chatMessages: [
-        { sender: "Staff F.G.B.", isStaff: true, text: "Benvenuto nella Team Radio ufficiale Fuori Giri Bikers!", time: "Direzione Gara" }
-      ],
       pendingMembers: [],
       pendingPhotos: [],
-      adminCommands: [],
+      chatMessages: [],
       mercatinoApprovati: base.mercatinoDefault || [],
       mercatinoPending: [],
       mercatinoInteractions: []
@@ -73,23 +71,12 @@ function mergeWithBase(saved) {
       clubShowcase: {
         ...base.appConfig.clubShowcase,
         ...((saved.appConfig && saved.appConfig.clubShowcase) || {})
-      },
-      sezioniVisibili: {
-        ...base.appConfig.sezioniVisibili,
-        ...((saved.appConfig && saved.appConfig.sezioniVisibili) || {})
       }
     },
     membri: { ...base.membri, ...(saved.membri || {}) },
-    votiDomenica: saved.votiDomenica || {},
-    votiPerUtente: saved.votiPerUtente || {},
-    presenzeSettimana: saved.presenzeSettimana || { venerdi: {}, sabato: {}, domenica: {} },
-    proposteGiri: saved.proposteGiri || [],
-    chatMessages: saved.chatMessages || [
-      { sender: "Staff F.G.B.", isStaff: true, text: "Benvenuto nella Team Radio ufficiale Fuori Giri Bikers!", time: "Direzione Gara" }
-    ],
     pendingMembers: saved.pendingMembers || [],
     pendingPhotos: saved.pendingPhotos || [],
-    adminCommands: saved.adminCommands || [],
+    chatMessages: saved.chatMessages || [],
     mercatinoApprovati: Array.isArray(saved.mercatinoApprovati) ? saved.mercatinoApprovati : (base.mercatinoDefault || []),
     mercatinoPending: saved.mercatinoPending || [],
     mercatinoInteractions: saved.mercatinoInteractions || []
@@ -104,28 +91,10 @@ function loadStateLocal() {
   return mergeWithBase(null);
 }
 
-async function syncFromCloud() {
-  const url = getFirebaseEndpoint();
+async function saveState() {
+  localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(APP_STATE));
+  const url = getFirebaseUrl();
   if (!url) return;
-  try {
-    const res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) return;
-    const cloudData = await res.json();
-    if (cloudData && typeof cloudData === "object") {
-      APP_STATE = mergeWithBase(cloudData);
-      localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(APP_STATE));
-      renderAll();
-    } else {
-      await pushToCloud();
-    }
-  } catch (e) {
-    console.warn("Sync cloud offline, uso cache locale:", e);
-  }
-}
-
-async function pushToCloud() {
-  const url = getFirebaseEndpoint();
-  if (!url || !APP_STATE) return;
   try {
     await fetch(url, {
       method: "PUT",
@@ -133,24 +102,32 @@ async function pushToCloud() {
       body: JSON.stringify(APP_STATE)
     });
   } catch (e) {
-    console.warn("Errore salvataggio cloud:", e);
+    console.warn("Sync Firebase non riuscito:", e);
   }
 }
 
-function saveState() {
+async function syncFromCloud() {
+  const url = getFirebaseUrl();
+  if (!url) return;
   try {
-    localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(APP_STATE));
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) return;
+    const remote = await res.json();
+    if (remote && typeof remote === "object") {
+      APP_STATE = mergeWithBase(remote);
+      localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(APP_STATE));
+      renderAll();
+    }
   } catch (e) {}
-  pushToCloud();
 }
 
 function loadSession() {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.SESSION);
     if (raw) {
-      const s = JSON.parse(raw);
-      if (s && s.logged && s.username && APP_STATE.membri[s.username]) {
-        CURRENT_SESSION = { logged: true, username: s.username, isGuest: false };
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.logged && APP_STATE.membri[parsed.username]) {
+        CURRENT_SESSION = { logged: true, username: parsed.username, isGuest: false };
         return;
       }
     }
@@ -167,14 +144,6 @@ function getCurrentMember() {
   return APP_STATE.membri[CURRENT_SESSION.username] || null;
 }
 
-function esc(str) {
-  return String(str == null ? "" : str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 function openPop(id) {
   const el = document.getElementById(id);
   if (el) el.classList.add("open");
@@ -185,15 +154,20 @@ function closePop(id) {
   if (el) el.classList.remove("open");
 }
 
-function openLightbox(src, title) {
+function openLightbox(src, caption) {
+  const m = document.getElementById("lightboxModal");
   const img = document.getElementById("lightboxImg");
-  const ttl = document.getElementById("lightboxTitle");
-  if (img) img.src = src;
-  if (ttl) ttl.textContent = title || "Anteprima Foto";
-  openPop("lightboxPop");
+  const cap = document.getElementById("lightboxCaption");
+  if (!m || !img) return;
+  img.src = src;
+  if (cap) cap.textContent = caption || "";
+  m.classList.add("open");
 }
 
-/* ---------------- CONTAGIRI & FISICA 60FPS ---------------- */
+function closeLightbox() {
+  const m = document.getElementById("lightboxModal");
+  if (m) m.classList.remove("open");
+}
 
 function polarToCartesian(cx, cy, r, angleDeg) {
   const rad = (angleDeg * Math.PI) / 180;
@@ -468,8 +442,6 @@ function setEngineMap(mapName) {
   });
 }
 
-/* ---------------- AUTENTICAZIONE & REGISTRAZIONE ---------------- */
-
 function switchAuthMode(mode) {
   const loginBox = document.getElementById("authLoginBox");
   const regBox = document.getElementById("authRegisterBox");
@@ -537,1296 +509,3 @@ function doRegisterMember() {
   closePop("loginPop");
   alert("Richiesta inviata alla Direzione Gara F.G.B.! Appena approvata potrai accedere.");
 }
-
-/* ---------------- HOME SHOWCASE & PROMEMORIA ---------------- */
-
-function renderTopBarAndBanners() {
-  const topIg = document.getElementById("topIg");
-  if (topIg) topIg.href = APP_STATE.instagramUrl;
-
-  const loginBtn = document.getElementById("topLoginBtn");
-  const outBtn = document.getElementById("outBtn");
-  const m = getCurrentMember();
-  if (m) {
-    loginBtn.textContent = m.nickname || m.nome.split(" ")[0];
-    outBtn.style.display = "inline-block";
-  } else {
-    loginBtn.textContent = "Accedi";
-    outBtn.style.display = "none";
-  }
-
-  const pitMount = document.getElementById("pitBoardMount");
-  if (pitMount) {
-    if (APP_STATE.pitBoard && APP_STATE.pitBoard.attivo) {
-      pitMount.innerHTML = `
-        <div class="race-card" style="border-color: var(--gp-red); background: linear-gradient(135deg, rgba(60,10,14,0.95), rgba(14,16,25,0.98));">
-          <div class="row-between">
-            <div class="item-title" style="color:#ff6b6b;">DIREZIONE GARA · ${esc(APP_STATE.pitBoard.titolo || "AVVISO LIVE")}</div>
-            <span class="pill-tag red">LIVE</span>
-          </div>
-          <p class="item-desc" style="color:#fff; margin-bottom:0;">${esc(APP_STATE.pitBoard.messaggio)}</p>
-        </div>
-      `;
-    } else {
-      pitMount.innerHTML = "";
-    }
-  }
-
-  const taskMount = document.getElementById("memberTaskReminderMount");
-  if (taskMount) {
-    if (!CURRENT_SESSION.logged) {
-      taskMount.innerHTML = "";
-    } else {
-      const u = CURRENT_SESSION.username;
-      const hasVotedMeta = Boolean(APP_STATE.votiPerUtente[u]);
-      const p = APP_STATE.presenzeSettimana;
-      const hasRsvp = Boolean((p.venerdi && p.venerdi[u]) || (p.sabato && p.sabato[u]) || (p.domenica && p.domenica[u]));
-      if (hasVotedMeta && hasRsvp) {
-        taskMount.innerHTML = `
-          <div class="race-card task-alert-card done" style="padding:10px 14px;">
-            <div class="row-between">
-              <div style="font-size:0.78rem; font-weight:800; color:var(--spia-green);">Compito Settimanale Completato · Voto Meta &amp; Presenza Registrati ✓</div>
-              <span class="pill-tag green">OK</span>
-            </div>
-          </div>
-        `;
-      } else {
-        const missing = [];
-        if (!hasVotedMeta) missing.push("Voto Meta Domenica");
-        if (!hasRsvp) missing.push("Conferma Presenza Weekend");
-        taskMount.innerHTML = `
-          <div class="race-card task-alert-card">
-            <div class="row-between">
-              <div class="item-title" style="color:var(--spia-yellow); font-size:0.86rem;">Azione Richiesta Pilota · ${esc(missing.join(" + "))}</div>
-              <span class="pill-tag gold">Obbligatorio Membri</span>
-            </div>
-            <p class="item-desc" style="margin:4px 0 8px;">Come membro F.G.B. ricorda di esprimere il tuo voto per organizzare al meglio puntelli e uscite.</p>
-            <button class="btn-plasma" style="padding:7px 12px; font-size:0.74rem;" onclick="switchView('eventi')">Vai subito a Votare</button>
-          </div>
-        `;
-      }
-    }
-  }
-}
-
-function renderHomeShowcase() {
-  const cfg = APP_STATE.appConfig;
-  const sc = cfg.clubShowcase;
-  const m = getCurrentMember();
-  const totalMembers = Object.keys(APP_STATE.membri).length;
-  const totalSponsors = (APP_STATE.sponsor || []).length;
-  const isFuorigiri = m && m.spyLevel === "green";
-
-  const heroMount = document.getElementById("homeHeroMount");
-  if (heroMount) {
-    const statusLabel = !m
-      ? "Modalità Ospite · Scopri il Club"
-      : isFuorigiri
-        ? "Status FUORIGIRI 6+ Attivo"
-        : "Grado Rider Maglia Attivo";
-
-    const ledClass = !m ? "led-cyan" : isFuorigiri ? "led-green" : "led-yellow";
-
-    heroMount.innerHTML = `
-      <div class="hero-2030">
-        <span class="hero-kicker">${esc(cfg.heroKicker)}</span>
-        <div class="hero-logo-ring">
-          <div class="hero-logo-inner">
-            <img src="logo-fgb.png" alt="F.G.B." onerror="this.style.display='none';" />
-          </div>
-        </div>
-        <h1 class="hero-welcome">${esc(cfg.heroTitlePrefix)} <span>Fuori Giri Bikers</span></h1>
-        <p class="hero-sub">${esc(cfg.heroSubtitle)}</p>
-
-        <div class="func-spie-bar">
-          <span class="f-spia ${ledClass}" onclick="switchView('${m ? "cruscotto" : "fuorigiri"}')">
-            <span class="f-spia-led"></span> ${esc(statusLabel)}
-          </span>
-          <span class="f-spia led-red" onclick="switchView('fuorigiri')">
-            <span class="f-spia-led"></span> Marcia 6+ FUORIGIRI
-          </span>
-        </div>
-
-        <div class="kpi-showcase-grid">
-          <div class="kpi-box">
-            <span class="kpi-val num">${esc(sc.kpiAnni)}</span>
-            <span class="kpi-lbl">Attività Club</span>
-            <span class="kpi-sub">${esc(sc.kpiAnniSub)}</span>
-          </div>
-          <div class="kpi-box">
-            <span class="kpi-val num">${totalMembers}</span>
-            <span class="kpi-lbl">Membri Attivi</span>
-            <span class="kpi-sub">Squadra Ufficiale</span>
-          </div>
-          <div class="kpi-box">
-            <span class="kpi-val num">${esc(sc.kpiUsciteTotali)}</span>
-            <span class="kpi-lbl">Uscite &amp; Raduni</span>
-            <span class="kpi-sub">${esc(sc.kpiUsciteSub)}</span>
-          </div>
-          <div class="kpi-box">
-            <span class="kpi-val num">${totalSponsors}</span>
-            <span class="kpi-lbl">Partner Ufficiali</span>
-            <span class="kpi-sub">Convenzioni Attive</span>
-          </div>
-        </div>
-
-        <div class="quick-nav-grid">
-          <button class="quick-nav-btn primary" onclick="switchView('eventi')">Sondaggi &amp; Roadbook</button>
-          <button class="quick-nav-btn" onclick="switchView('sponsor')">Partner &amp; Mercatino</button>
-        </div>
-      </div>
-    `;
-  }
-
-  const showcaseMount = document.getElementById("clubShowcaseMount");
-  if (showcaseMount) {
-    const waSponsorText = encodeURIComponent("Ciao Staff Fuori Giri Bikers! Ho visitato il vostro Digital Cockpit e vorrei informazioni per diventare Partner / Sponsor del club.");
-    showcaseMount.innerHTML = `
-      <div class="race-card showcase-card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title" style="color:var(--gp-orange);">${esc(sc.titolo)}</div>
-          <span class="pill-tag gold">${esc(sc.badge)}</span>
-        </div>
-        <p class="item-desc">${esc(sc.descrizione)}</p>
-        <div style="margin:8px 0 12px;">
-          ${(sc.puntiForza || []).map((pt) => `
-            <div class="showcase-bullet">
-              <span class="showcase-bullet-dot"></span>
-              <span>${esc(pt)}</span>
-            </div>
-          `).join("")}
-        </div>
-        <div class="grid-rsvp-btns">
-          <a href="https://wa.me/${esc(APP_STATE.whatsappNumero)}?text=${waSponsorText}" target="_blank" rel="noopener" class="btn-plasma">Diventa Partner F.G.B.</a>
-          <button class="btn-outline-glass" onclick="switchView('regolamento')">Scopri Squadra &amp; Regole</button>
-        </div>
-      </div>
-    `;
-  }
-
-  const previewMount = document.getElementById("homePartnersPreviewMount");
-  if (previewMount) {
-    const list = APP_STATE.sponsor || [];
-    previewMount.innerHTML = `
-      <div class="race-card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Partner &amp; Sponsor Ufficiali</div>
-          <button class="pill-access" onclick="switchView('sponsor')">Vedi Convenzioni</button>
-        </div>
-        <div class="sponsor-preview-grid">
-          ${list.map((sp) => {
-            const initials = (sp.nome || "FG").slice(0, 2).toUpperCase();
-            const logoHtml = sp.logoUrl
-              ? `<img src="${esc(sp.logoUrl)}" alt="Logo ${esc(sp.nome)}" class="sponsor-logo-badge" />`
-              : `<div class="sponsor-logo-fallback">${esc(initials)}</div>`;
-            const bannerHtml = sp.fotoUrl
-              ? `<img src="${esc(sp.fotoUrl)}" alt="${esc(sp.nome)}" class="sponsor-preview-banner" />`
-              : "";
-            return `
-              <div class="sponsor-preview-card">
-                ${bannerHtml}
-                <div style="padding:10px;">
-                  <div class="sponsor-header-flex">
-                    ${logoHtml}
-                    <div>
-                      <div style="font-size:0.88rem; font-weight:900; color:#fff;">${esc(sp.nome)}</div>
-                      <div style="font-size:0.68rem; color:var(--gp-cyan); font-weight:700;">${esc(sp.categoria)}</div>
-                    </div>
-                  </div>
-                  <p class="item-desc" style="margin:8px 0 6px; font-size:0.76rem;">${esc(sp.descrizione)}</p>
-                  <span class="pill-tag green">Convenzione Attiva</span>
-                </div>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      </div>
-    `;
-  }
-
-  const mktPreview = document.getElementById("homeMercatinoPreviewMount");
-  if (mktPreview) {
-    if (cfg.mercatinoAttivo === false) {
-      mktPreview.innerHTML = "";
-    } else {
-      const items = (APP_STATE.mercatinoApprovati || []).filter((it) => it.approvato !== false);
-      mktPreview.innerHTML = `
-        <div class="race-card" style="border-color: rgba(0, 240, 255, 0.35);">
-          <div class="row-between" style="margin-bottom:6px;">
-            <div class="item-title">Mercatino Bikers F.G.B.</div>
-            <span class="pill-tag num">${items.length} Annunci Verificati</span>
-          </div>
-          <p class="item-desc" style="margin-bottom:8px;">Cerchi un casco, uno scarico o una moto nel gruppo? Consulta gli annunci approvati dallo Staff o pubblica il tuo.</p>
-          <div class="grid-rsvp-btns" style="margin-top:0;">
-            <button class="btn-plasma" style="padding:8px 10px; font-size:0.74rem;" onclick="switchView('sponsor')">Esplora Annunci</button>
-            <button class="btn-outline-glass" style="padding:8px 10px; font-size:0.74rem;" onclick="openPop('mercatinoPop')">+ Vendi / Pubblica</button>
-          </div>
-        </div>
-      `;
-    }
-  }
-
-  const newsMount = document.getElementById("motorsportNewsMount");
-  if (newsMount) {
-    const news = APP_STATE.notizieMotorsport || [];
-    newsMount.innerHTML = `
-      <div class="race-card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Paddock News · Motorsport Live</div>
-          <span class="pill-tag red">MotoGP · SBK · CIVS</span>
-        </div>
-        ${news.map((n, idx) => `
-          <div style="padding:10px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,0.03); margin-top:8px;">
-            <div class="row-between">
-              <span class="pill-tag">${esc(n.categoria || "Motorsport")}</span>
-              <span style="font-size:0.68rem; color:var(--muted); font-weight:700;">${esc(n.fonteNome || n.data || "")}</span>
-            </div>
-            <div style="font-size:0.88rem; font-weight:900; color:#fff; margin-top:6px;">${esc(n.titolo)}</div>
-            <p class="item-desc" style="margin:4px 0 8px;">${esc(n.riassunto)}</p>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              ${n.urlEsterno ? `<a href="${esc(n.urlEsterno)}" target="_blank" rel="noopener" class="btn-plasma" style="padding:6px 11px; font-size:0.72rem;">Visita Fonte Ufficiale ↗</a>` : ""}
-              <button class="btn-outline-glass" style="padding:6px 11px; font-size:0.72rem;" onclick="openNewsModal(${idx})">Leggi Approfondimento</button>
-            </div>
-          </div>
-        `).join("")}
-      </div>
-    `;
-  }
-
-  const photoRadar = document.getElementById("photographersRadarMount");
-  if (photoRadar) {
-    const list = APP_STATE.fotografiVerificati || [];
-    photoRadar.innerHTML = `
-      <div class="race-card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Radar Fotografi Verificati</div>
-          <span class="pill-tag">Curve &amp; Spot</span>
-        </div>
-        ${list.map((f) => `
-          <div class="row-between" style="padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.07);">
-            <div>
-              <div style="font-size:0.84rem; font-weight:800; color:#fff;">${esc(f.nome)}</div>
-              <div style="font-size:0.72rem; color:var(--gp-cyan);">${esc(f.spot)} · ${esc(f.orario)}</div>
-            </div>
-            ${f.instagram ? `<a href="${esc(f.instagram)}" target="_blank" rel="noopener" class="pill-social">Instagram ↗</a>` : ""}
-          </div>
-        `).join("")}
-      </div>
-    `;
-  }
-
-  const alboMount = document.getElementById("alboOroMount");
-  if (alboMount) {
-    const past = APP_STATE.eventiPassati || [];
-    alboMount.innerHTML = past.map((ev, idx) => `
-      <div onclick="openPastEventModal(${idx})" style="cursor:pointer; padding:10px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,0.03); margin-top:8px;">
-        <div class="row-between">
-          <div style="font-size:0.88rem; font-weight:900; color:#fff;">${esc(ev.titolo)}</div>
-          <span class="pill-tag gold">${esc(ev.data)}</span>
-        </div>
-        <div style="font-size:0.74rem; color:var(--gp-cyan); margin-top:2px;">${esc(ev.luogo)}</div>
-        <p class="item-desc" style="margin:4px 0 0;">${esc(ev.descrizione)}</p>
-      </div>
-    `).join("");
-  }
-
-  const galMount = document.getElementById("homeGalleryMount");
-  if (galMount) {
-    const photos = APP_STATE.galleryMomenti || [];
-    if (!photos.length) {
-      galMount.innerHTML = `<p class="item-desc" style="margin-bottom:0;">Nessuno scatto pubblicato ancora. Invia la prima foto dell'uscita!</p>`;
-    } else {
-      galMount.innerHTML = `<div class="gallery-grid">` + photos.map((p) => `
-        <div class="gallery-card">
-          <img src="${esc(p.img)}" alt="${esc(p.titolo)}" onclick="openLightbox('${esc(p.img)}', '${esc(p.titolo)}')" />
-          <div class="gallery-meta">
-            <div style="font-size:0.82rem; font-weight:800; color:#fff;">${esc(p.titolo)}</div>
-            <div style="font-size:0.7rem; color:var(--muted);">Scatto di ${esc(p.autore || "Rider F.G.B.")}</div>
-          </div>
-        </div>
-      `).join("") + `</div>`;
-    }
-  }
-}
-
-function openNewsModal(idx) {
-  const n = (APP_STATE.notizieMotorsport || [])[idx];
-  if (!n) return;
-  document.getElementById("newsPopTitle").textContent = n.titolo;
-  document.getElementById("newsPopMeta").textContent = `${n.categoria || "Motorsport"} · ${n.fonteNome || ""}`;
-  document.getElementById("newsPopBody").innerHTML = `
-    <div class="news-article-block-text">${esc(n.contenuto || n.riassunto)}</div>
-    ${n.urlEsterno ? `<a href="${esc(n.urlEsterno)}" target="_blank" rel="noopener" class="btn-plasma" style="width:100%;">Apri Sito Ufficiale ${esc(n.fonteNome || "")} ↗</a>` : ""}
-  `;
-  openPop("newsPop");
-}
-
-function openPastEventModal(idx) {
-  const ev = (APP_STATE.eventiPassati || [])[idx];
-  if (!ev) return;
-  document.getElementById("newsPopTitle").textContent = ev.titolo;
-  document.getElementById("newsPopMeta").textContent = `${ev.data} · ${ev.luogo}`;
-  let html = "";
-  if (ev.fotoUrl) {
-    html += `<div class="news-article-block-photo"><img src="${esc(ev.fotoUrl)}" alt="${esc(ev.titolo)}" onclick="openLightbox('${esc(ev.fotoUrl)}', '${esc(ev.titolo)}')" /></div>`;
-  }
-  html += `<div class="news-article-block-text">${esc(ev.racconto || ev.descrizione)}</div>`;
-  document.getElementById("newsPopBody").innerHTML = html;
-  openPop("newsPop");
-}
-
-/* ---------------- MERCATINO BIKERS + TRACKING INTERAZIONI ---------------- */
-
-function filterMercatinoCat(cat) {
-  ACTIVE_MKT_CAT = cat;
-  renderPartnerAndMerch();
-}
-
-function submitMercatinoItem() {
-  const titolo = document.getElementById("mktTitolo").value.trim();
-  const categoria = document.getElementById("mktCategoria").value;
-  const prezzo = document.getElementById("mktPrezzo").value.trim();
-  const descrizione = document.getElementById("mktDesc").value.trim();
-  const venditore = document.getElementById("mktVenditore").value.trim();
-  const contattoWa = document.getElementById("mktWhatsapp").value.replace(/\D/g, "");
-
-  if (!titolo || !prezzo || !venditore || !contattoWa) {
-    alert("Compila almeno Titolo, Prezzo, il tuo Nome e il numero WhatsApp.");
-    return;
-  }
-
-  const file = document.getElementById("mktFotoFile").files[0];
-  const finalize = (fotoUrl) => {
-    APP_STATE.mercatinoPending.unshift({
-      id: "mkt_" + Date.now(),
-      titolo,
-      categoria,
-      prezzo,
-      descrizione: descrizione || "Contatta il venditore per dettagli.",
-      venditore,
-      contattoWa,
-      fotoUrl: fotoUrl || "",
-      data: new Date().toLocaleDateString("it-IT"),
-      approvato: false
-    });
-    saveState();
-    ["mktTitolo", "mktPrezzo", "mktDesc", "mktVenditore", "mktWhatsapp"].forEach((id) => {
-      document.getElementById(id).value = "";
-    });
-    document.getElementById("mktFotoFile").value = "";
-    closePop("mercatinoPop");
-    alert("Annuncio inviato allo Staff F.G.B.! Appena approvato comparirà nel Mercatino.");
-  };
-
-  if (file) {
-    const r = new FileReader();
-    r.onload = (e) => finalize(e.target.result || "");
-    r.onerror = () => finalize("");
-    r.readAsDataURL(file);
-  } else {
-    finalize("");
-  }
-}
-
-function contactMercatinoSeller(itemId) {
-  const item = (APP_STATE.mercatinoApprovati || []).find((x) => x.id === itemId);
-  if (!item) return;
-
-  const m = getCurrentMember();
-  const buyerName = m ? `${m.nome} (@${CURRENT_SESSION.username})` : "Visitatore Ospite";
-
-  if (!APP_STATE.mercatinoInteractions) APP_STATE.mercatinoInteractions = [];
-  APP_STATE.mercatinoInteractions.unshift({
-    itemId: item.id,
-    itemTitolo: item.titolo,
-    venditore: item.venditore,
-    interessato: buyerName,
-    timestamp: new Date().toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
-  });
-  saveState();
-
-  const waNum = (item.contattoWa || APP_STATE.whatsappNumero).replace(/\D/g, "");
-  const msg = encodeURIComponent(`Ciao ${item.venditore}! Ho visto il tuo annuncio "${item.titolo}" (${item.prezzo}) sul Mercatino dell'app Fuori Giri Bikers. È ancora disponibile?`);
-  window.open(`https://wa.me/${waNum}?text=${msg}`, "_blank", "noopener");
-}
-
-/* ---------------- SONDAGGIO META & PRESENZE ---------------- */
-
-function renderWeeklyPollsAndRsvp() {
-  const mete = (APP_STATE.meteDomenicaDefault || []).filter((m) => m.attivaSondaggio !== false);
-  const votesMap = APP_STATE.votiDomenica || {};
-  const userChoice = CURRENT_SESSION.logged ? APP_STATE.votiPerUtente[CURRENT_SESSION.username] : null;
-
-  let totalVotes = 0;
-  mete.forEach((m) => { totalVotes += Number(votesMap[m.id] || 0); });
-
-  const pollHtml = `
-    <div class="race-card">
-      <div class="row-between">
-        <div class="item-title">Sondaggio Meta Domenica</div>
-        <span class="pill-tag num">${totalVotes} voti</span>
-      </div>
-      <p class="item-desc">
-        ${CURRENT_SESSION.logged
-          ? "Compito Pilota: seleziona la tua preferenza per l'uscita domenicale."
-          : "Accesso Ospite: puoi seguire i risultati in diretta. Il voto è riservato ai membri F.G.B."}
-      </p>
-      ${mete.map((meta) => {
-        const count = Number(votesMap[meta.id] || 0);
-        const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
-        const isVoted = userChoice === meta.id;
-        return `
-          <div class="vote-option-row ${isVoted ? "voted" : ""}">
-            <div class="row-between">
-              <strong style="font-size:0.86rem; color:#fff;">${esc(meta.nome)}</strong>
-              <span class="num" style="font-size:0.74rem; color:var(--gp-cyan); font-weight:800;">${count} voti (${pct}%)</span>
-            </div>
-            <div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">${esc(meta.ritrovo)}</div>
-            <div style="font-size:0.72rem; color:var(--text); margin-top:2px;">${esc(meta.dettagli)}</div>
-            <div class="vote-bar-track"><div class="vote-bar-fill" style="width:${pct}%;"></div></div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
-              ${CURRENT_SESSION.logged
-                ? `<button class="${isVoted ? "btn-plasma" : "btn-outline-glass"}" style="padding:6px 12px; font-size:0.74rem;" onclick="voteSundayMeta('${esc(meta.id)}')">${isVoted ? "Votato ✓" : "Vota questa Meta"}</button>`
-                : `<button class="btn-outline-glass" style="padding:6px 12px; font-size:0.74rem;" onclick="openPop('loginPop')">Accedi come Membro per Votare</button>`
-              }
-              ${meta.mapsUrl ? `<a href="${esc(meta.mapsUrl)}" target="_blank" rel="noopener" class="pill-social">Apri Itinerario Maps ↗</a>` : ""}
-            </div>
-          </div>
-        `;
-      }).join("")}
-    </div>
-  `;
-
-  const wCfg = APP_STATE.eventiSettimanaliConfig;
-  const p = APP_STATE.presenzeSettimana;
-  const u = CURRENT_SESSION.username;
-
-  function countYes(dayObj) {
-    return Object.values(dayObj || {}).filter((v) => v === "yes").length;
-  }
-
-  const rsvpHtml = `
-    <div class="race-card">
-      <div class="row-between">
-        <div class="item-title">Conferma Presenza Settimanale</div>
-        <span class="pill-tag">${esc(wCfg.settimana)}</span>
-      </div>
-      ${["venerdi", "sabato", "domenica"].map((dayKey) => {
-        const title = dayKey === "venerdi" ? wCfg.venerdi.titolo : dayKey === "sabato" ? wCfg.sabato.titolo : "Domenica Uscita Ufficiale";
-        const sub = dayKey === "venerdi" ? wCfg.venerdi.orario : dayKey === "sabato" ? wCfg.sabato.orario : wCfg.domenicaDefaultOra;
-        const yesCount = countYes(p[dayKey]);
-        const myStatus = CURRENT_SESSION.logged && p[dayKey] ? p[dayKey][u] : null;
-        return `
-          <div style="padding:10px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,0.03); margin-top:8px;">
-            <div class="row-between">
-              <div>
-                <div style="font-size:0.84rem; font-weight:800; color:#fff;">${esc(title)}</div>
-                <div style="font-size:0.72rem; color:var(--muted);">${esc(sub)}</div>
-              </div>
-              <span class="pill-tag green num">${yesCount} presenti</span>
-            </div>
-            ${CURRENT_SESSION.logged ? `
-              <div class="grid-rsvp-btns">
-                <button class="${myStatus === "yes" ? "btn-plasma" : "btn-outline-glass"}" style="padding:7px;" onclick="setWeeklyRsvp('${dayKey}', 'yes')">Ci sarò ✓</button>
-                <button class="${myStatus === "no" ? "btn-plasma" : "btn-outline-glass"}" style="padding:7px;" onclick="setWeeklyRsvp('${dayKey}', 'no')">Assente</button>
-              </div>
-            ` : `
-              <div style="margin-top:6px; font-size:0.72rem; color:var(--muted);">Conferma presenza riservata ai membri F.G.B.</div>
-            `}
-          </div>
-        `;
-      }).join("")}
-    </div>
-  `;
-
-  ["homeWeeklyPollMount", "bachecaPollMount"].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.innerHTML = pollHtml;
-  });
-  ["homeWeeklyRsvpMount", "bachecaRsvpMount"].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.innerHTML = rsvpHtml;
-  });
-}
-
-function voteSundayMeta(metaId) {
-  if (!CURRENT_SESSION.logged) {
-    openPop("loginPop");
-    return;
-  }
-  const u = CURRENT_SESSION.username;
-  const prev = APP_STATE.votiPerUtente[u];
-  if (prev && APP_STATE.votiDomenica[prev] > 0) {
-    APP_STATE.votiDomenica[prev] -= 1;
-  }
-  APP_STATE.votiPerUtente[u] = metaId;
-  APP_STATE.votiDomenica[metaId] = (APP_STATE.votiDomenica[metaId] || 0) + 1;
-  saveState();
-  renderAll();
-}
-
-function setWeeklyRsvp(dayKey, val) {
-  if (!CURRENT_SESSION.logged) {
-    openPop("loginPop");
-    return;
-  }
-  if (!APP_STATE.presenzeSettimana[dayKey]) APP_STATE.presenzeSettimana[dayKey] = {};
-  APP_STATE.presenzeSettimana[dayKey][CURRENT_SESSION.username] = val;
-  saveState();
-  renderAll();
-}
-
-/* ---------------- SQUADRA & REGOLAMENTO ---------------- */
-
-function renderRegolamentoAndSquadra() {
-  const regMount = document.getElementById("regolamentoMount");
-  if (regMount) {
-    regMount.innerHTML = (APP_STATE.regolamento || []).map((r) => `
-      <div class="race-card">
-        <div class="rule-title">${esc(r.titolo)}</div>
-        ${(r.punti || []).map((pt) => `<div class="rule-line">• ${esc(pt)}</div>`).join("")}
-      </div>
-    `).join("");
-  }
-
-  const sigMount = document.getElementById("handSignalsMount");
-  if (sigMount) {
-    sigMount.innerHTML = `
-      <div class="race-card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Segnali di Gruppo in Marcia</div>
-          <span class="pill-tag">Sicurezza Strada</span>
-        </div>
-        ${(APP_STATE.segnaliGruppo || []).map((s) => `
-          <div style="padding:7px 0; border-bottom:1px solid rgba(255,255,255,0.06);">
-            <div style="font-size:0.8rem; font-weight:800; color:#fff;">${esc(s.segnale)}</div>
-            <div style="font-size:0.74rem; color:var(--gp-cyan);">${esc(s.significato)}</div>
-          </div>
-        `).join("")}
-      </div>
-    `;
-  }
-
-  const memMount = document.getElementById("membriMount");
-  if (memMount) {
-    const entries = Object.entries(APP_STATE.membri || {});
-    memMount.innerHTML = `<div class="members-grid">` + entries.map(([uname, m]) => {
-      const isTop = m.spyLevel === "green";
-      const badgeHtml = isTop
-        ? `<span class="pill-tag green">Status FUORIGIRI 6+</span>`
-        : `<span class="pill-tag gold">Rider Maglia</span>`;
-      const imgHtml = m.fotoMagliaUrl
-        ? `<img src="${esc(m.fotoMagliaUrl)}" alt="${esc(m.nome)}" class="member-jersey-img" onclick="openLightbox('${esc(m.fotoMagliaUrl)}', '${esc(m.nome)}')" />`
-        : `<div class="member-jersey-placeholder">Tessera ${esc(m.numeroTessera || "FGB")} · ${esc(m.moto || "Moto F.G.B.")}</div>`;
-      return `
-        <div class="member-card">
-          ${imgHtml}
-          <div class="row-between">
-            <div class="member-name-line">${esc(m.nome)}</div>
-            ${badgeHtml}
-          </div>
-          <div class="member-meta-line">${esc(m.moto || "")} ${m.motoAnno ? `(${esc(m.motoAnno)})` : ""}</div>
-          <div class="spec-pills">
-            ${m.motoScarico ? `<span class="spec-pill">Scarico: ${esc(m.motoScarico)}</span>` : ""}
-            ${m.motoGomme ? `<span class="spec-pill">Gomme: ${esc(m.motoGomme)}</span>` : ""}
-          </div>
-          ${m.motoMod ? `<div class="member-bio-line">Setup: ${esc(m.motoMod)}</div>` : ""}
-          ${m.bio ? `<div class="member-bio-line">${esc(m.bio)}</div>` : ""}
-          ${(m.medaglie && m.medaglie.length) ? `
-            <div class="medal-strip">
-              ${m.medaglie.map((med) => `<span class="medal-badge">★ ${esc(med)}</span>`).join("")}
-            </div>
-          ` : ""}
-        </div>
-      `;
-    }).join("") + `</div>`;
-  }
-}
-
-/* ---------------- PROFILO & IL MIO BOX PRIVATO ---------------- */
-
-function getPrivateBoxData(username) {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.MY_BOX + "_" + username);
-    if (raw) return JSON.parse(raw);
-  } catch (e) {}
-  return {
-    gommeModello: "",
-    pressioneAnt: "2.3",
-    pressionePost: "2.5",
-    kmAttuali: "",
-    kmCambioGomme: "",
-    kmTagliando: "",
-    scadenzaAssicurazione: "",
-    scadenzaRevisione: "",
-    noteMeccaniche: ""
-  };
-}
-
-function savePrivateBoxData() {
-  if (!CURRENT_SESSION.logged) return;
-  const u = CURRENT_SESSION.username;
-  const data = {
-    gommeModello: document.getElementById("boxGomme").value,
-    pressioneAnt: document.getElementById("boxPressAnt").value,
-    pressionePost: document.getElementById("boxPressPost").value,
-    kmAttuali: document.getElementById("boxKmAttuali").value,
-    kmCambioGomme: document.getElementById("boxKmGomme").value,
-    kmTagliando: document.getElementById("boxKmTagliando").value,
-    scadenzaAssicurazione: document.getElementById("boxAssic").value,
-    scadenzaRevisione: document.getElementById("boxRev").value,
-    noteMeccaniche: document.getElementById("boxNote").value
-  };
-  localStorage.setItem(STORAGE_KEYS.MY_BOX + "_" + u, JSON.stringify(data));
-  renderCockpitAndBox();
-  alert("Dati privati de Il Mio Box salvati sul tuo dispositivo!");
-}
-
-function daysUntilDate(dateStr) {
-  if (!dateStr) return null;
-  const target = new Date(dateStr + "T00:00:00");
-  if (isNaN(target.getTime())) return null;
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  return Math.round((target - now) / (1000 * 60 * 60 * 24));
-}
-
-function renderCockpitAndBox() {
-  const m = getCurrentMember();
-  const cockpitMount = document.getElementById("cockpitMount");
-  const editorMount = document.getElementById("profileEditorMount");
-  const statsMount = document.getElementById("riderStatsMount");
-  const boxMount = document.getElementById("myBoxMount");
-  const preRideMount = document.getElementById("preRideCheckMount");
-
-  if (!m) {
-    if (cockpitMount) {
-      cockpitMount.innerHTML = `
-        <div class="race-card" style="text-align:center;">
-          <div class="item-title">Area Riservata Piloti F.G.B.</div>
-          <p class="item-desc">Accedi con le tue credenziali per aprire il tuo Passaporto Olografico, le statistiche personali e la sezione privata <strong>Il Mio Box</strong>.</p>
-          <button class="btn-plasma" onclick="openPop('loginPop')">Accedi o Richiedi Account</button>
-        </div>
-      `;
-    }
-    if (editorMount) editorMount.innerHTML = "";
-    if (statsMount) statsMount.innerHTML = "";
-    if (boxMount) boxMount.innerHTML = "";
-    if (preRideMount) preRideMount.innerHTML = "";
-    return;
-  }
-
-  const u = CURRENT_SESSION.username;
-  const isTop = m.spyLevel === "green";
-  const pct = isTop ? 100 : 55;
-  const strokeDash = 220 - (220 * pct) / 100;
-
-  if (cockpitMount) {
-    cockpitMount.innerHTML = `
-      <div class="holo-license ${isTop ? "stato-verde" : ""}">
-        <div class="cluster-top">
-          <span class="spia-pill num">PASSAPORTO UFFICIALE · ${esc(m.numeroTessera || "FGB")}</span>
-          <span class="live-badge">Scad. ${esc(m.scadenzaPassaporto || "2028-12-31")}</span>
-        </div>
-        <div class="rider-hero-row">
-          <div class="arc-wrap">
-            <svg viewBox="0 0 80 80">
-              <circle cx="40" cy="40" r="35" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="6" />
-              <circle cx="40" cy="40" r="35" fill="none" stroke="${isTop ? "#00e676" : "#ffd000"}" stroke-width="6"
-                stroke-dasharray="220" stroke-dashoffset="${strokeDash}" transform="rotate(-90 40 40)" stroke-linecap="round" />
-            </svg>
-            <div class="arc-label">
-              <span class="arc-val num">${pct}%</span>
-              <span class="arc-sub">${isTop ? "6+ MAX" : "MAGLIA"}</span>
-            </div>
-          </div>
-          <div>
-            <div class="rider-name">${esc(m.nome)}</div>
-            <div class="rider-bike">${esc(m.moto || "Moto non inserita")} ${m.motoAnno ? `(${esc(m.motoAnno)})` : ""}</div>
-            <div class="discount-callout">${isTop ? "Status FUORIGIRI 6+ Attivo · Sconti Massimi" : "Grado Rider Maglia Attivo"}</div>
-          </div>
-        </div>
-        <div class="tank-quote">
-          <div class="tank-quote-title">SETUP MOTO PUBBLICO</div>
-          <div class="tank-quote-text">${esc(m.motoMod || "Configurazione standard")}</div>
-        </div>
-        ${(m.medaglie && m.medaglie.length) ? `
-          <div class="medal-strip">
-            ${m.medaglie.map((med) => `<span class="medal-badge">★ ${esc(med)}</span>`).join("")}
-          </div>
-        ` : ""}
-        <div class="cluster-btns">
-          <button class="btn-plasma" onclick="openScontrinoModal()">Invia Scontrino Partner</button>
-          <button class="btn-outline-glass" onclick="switchView('fuorigiri')">Vantaggi FUORIGIRI 6+</button>
-        </div>
-      </div>
-    `;
-  }
-
-  const p = APP_STATE.presenzeSettimana;
-  const confCount = ["venerdi", "sabato", "domenica"].filter((d) => p[d] && p[d][u] === "yes").length;
-  const hasVoted = Boolean(APP_STATE.votiPerUtente[u]);
-  if (statsMount) {
-    statsMount.innerHTML = `
-      <div class="race-card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Telemetria &amp; Statistiche Pilota</div>
-          <span class="pill-tag">Live</span>
-        </div>
-        <div class="box-grid">
-          <div class="box-metric">
-            <span class="box-metric-lbl">Presenze Settimana</span>
-            <span class="box-metric-val num">${confCount} / 3 Uscite</span>
-          </div>
-          <div class="box-metric">
-            <span class="box-metric-lbl">Sondaggio Domenica</span>
-            <span class="box-metric-val">${hasVoted ? "Votato ✓" : "Da votare"}</span>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  const box = getPrivateBoxData(u);
-  const dAssic = daysUntilDate(box.scadenzaAssicurazione);
-  const dRev = daysUntilDate(box.scadenzaRevisione);
-  const assicAlertClass = dAssic !== null ? (dAssic <= 15 ? "alert-danger" : dAssic <= 45 ? "alert-warn" : "") : "";
-  const revAlertClass = dRev !== null ? (dRev <= 15 ? "alert-danger" : dRev <= 45 ? "alert-warn" : "") : "";
-
-  if (boxMount) {
-    boxMount.innerHTML = `
-      <div class="race-card" style="border-color: rgba(0, 240, 255, 0.4);">
-        <div class="row-between">
-          <div class="item-title" style="color:var(--gp-cyan);">Il Mio Box Privato · Scadenze &amp; Manutenzione</div>
-          <span class="pill-tag">Solo Tu</span>
-        </div>
-        <p class="item-desc">Sezione strettamente privata: questi dati restano sul tuo dispositivo per tenere sotto controllo gomme, km, assicurazione e revisione.</p>
-
-        <div class="box-grid" style="margin-bottom:10px;">
-          <div class="box-metric ${assicAlertClass}">
-            <span class="box-metric-lbl">Assicurazione</span>
-            <span class="box-metric-val num">${box.scadenzaAssicurazione ? `${esc(box.scadenzaAssicurazione)} (${dAssic} gg)` : "Non impostata"}</span>
-          </div>
-          <div class="box-metric ${revAlertClass}">
-            <span class="box-metric-lbl">Revisione Ministeriale</span>
-            <span class="box-metric-val num">${box.scadenzaRevisione ? `${esc(box.scadenzaRevisione)} (${dRev} gg)` : "Non impostata"}</span>
-          </div>
-          <div class="box-metric">
-            <span class="box-metric-lbl">Km Attuali / Cambio Gomme</span>
-            <span class="box-metric-val num">${esc(box.kmAttuali || "—")} km / ${esc(box.kmCambioGomme || "—")} km</span>
-          </div>
-          <div class="box-metric">
-            <span class="box-metric-lbl">Pressioni Ant / Post</span>
-            <span class="box-metric-val num">${esc(box.pressioneAnt || "2.3")} / ${esc(box.pressionePost || "2.5")} bar</span>
-          </div>
-        </div>
-
-        <div class="grid-rsvp-btns">
-          <div>
-            <label class="field-lbl">Modello Gomme Montate</label>
-            <input id="boxGomme" class="modern-input" type="text" value="${esc(box.gommeModello)}" placeholder="es. Metzeler Sportec M5" />
-          </div>
-          <div>
-            <label class="field-lbl">Km Attuali Moto</label>
-            <input id="boxKmAttuali" class="modern-input" type="number" value="${esc(box.kmAttuali)}" placeholder="es. 18500" />
-          </div>
-          <div>
-            <label class="field-lbl">Km Prossimo Cambio Gomme</label>
-            <input id="boxKmGomme" class="modern-input" type="number" value="${esc(box.kmCambioGomme)}" placeholder="es. 22000" />
-          </div>
-          <div>
-            <label class="field-lbl">Km Prossimo Tagliando</label>
-            <input id="boxKmTagliando" class="modern-input" type="number" value="${esc(box.kmTagliando)}" placeholder="es. 24000" />
-          </div>
-          <div>
-            <label class="field-lbl">Scadenza Assicurazione</label>
-            <input id="boxAssic" class="modern-input" type="date" value="${esc(box.scadenzaAssicurazione)}" />
-          </div>
-          <div>
-            <label class="field-lbl">Scadenza Revisione</label>
-            <input id="boxRev" class="modern-input" type="date" value="${esc(box.scadenzaRevisione)}" />
-          </div>
-          <div>
-            <label class="field-lbl">Pressione Anteriore (bar)</label>
-            <input id="boxPressAnt" class="modern-input" type="text" value="${esc(box.pressioneAnt)}" />
-          </div>
-          <div>
-            <label class="field-lbl">Pressione Posteriore (bar)</label>
-            <input id="boxPressPost" class="modern-input" type="text" value="${esc(box.pressionePost)}" />
-          </div>
-        </div>
-        <label class="field-lbl">Note Meccaniche &amp; Lavori</label>
-        <input id="boxNote" class="modern-input" type="text" value="${esc(box.noteMeccaniche)}" placeholder="es. Spurgo freni fatto, catena ingrassata..." />
-        <button class="btn-plasma" style="width:100%;" onclick="savePrivateBoxData()">Salva Dati Privati Box</button>
-      </div>
-    `;
-  }
-
-  const checks = [
-    "Pressione e battistrada gomme controllati",
-    "Livello olio motore, liquido refrigerante e freni OK",
-    "Tensione e lubrificazione catena verificate",
-    "Luci, stop, frecce e specchietti funzionanti",
-    "Documenti, patente, casco e protezioni pronti"
-  ];
-  let savedChecks = {};
-  try {
-    savedChecks = JSON.parse(localStorage.getItem(STORAGE_KEYS.PRE_RIDE + "_" + u) || "{}");
-  } catch (e) {}
-
-  if (preRideMount) {
-    preRideMount.innerHTML = `
-      <div class="race-card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Pre-Ride Check Prima di Partire</div>
-          <span class="pill-tag">Sicurezza</span>
-        </div>
-        ${checks.map((c, idx) => `
-          <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; color:var(--text); padding:6px 0; cursor:pointer;">
-            <input type="checkbox" ${savedChecks[idx] ? "checked" : ""} onchange="togglePreRideCheck(${idx}, this.checked)" />
-            <span>${esc(c)}</span>
-          </label>
-        `).join("")}
-      </div>
-    `;
-  }
-
-  if (editorMount) {
-    editorMount.innerHTML = `
-      <div class="race-card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Modifica Scheda Pubblica Squadra</div>
-          <span class="pill-tag">Line-Up</span>
-        </div>
-        <div class="grid-rsvp-btns">
-          <input id="edMoto" class="modern-input" type="text" value="${esc(m.moto || "")}" placeholder="Modello Moto" />
-          <input id="edAnno" class="modern-input" type="text" value="${esc(m.motoAnno || "")}" placeholder="Anno" />
-          <input id="edScarico" class="modern-input" type="text" value="${esc(m.motoScarico || "")}" placeholder="Scarico" />
-          <input id="edGomme" class="modern-input" type="text" value="${esc(m.motoGomme || "")}" placeholder="Gomme" />
-        </div>
-        <input id="edMod" class="modern-input" type="text" value="${esc(m.motoMod || "")}" placeholder="Modifiche tecniche / estetiche" />
-        <button class="btn-outline-glass" style="width:100%;" onclick="saveMemberPublicProfile()">Aggiorna Scheda Pubblica</button>
-      </div>
-    `;
-  }
-}
-
-function togglePreRideCheck(idx, checked) {
-  if (!CURRENT_SESSION.logged) return;
-  const u = CURRENT_SESSION.username;
-  let obj = {};
-  try {
-    obj = JSON.parse(localStorage.getItem(STORAGE_KEYS.PRE_RIDE + "_" + u) || "{}");
-  } catch (e) {}
-  obj[idx] = checked;
-  localStorage.setItem(STORAGE_KEYS.PRE_RIDE + "_" + u, JSON.stringify(obj));
-}
-
-function saveMemberPublicProfile() {
-  const m = getCurrentMember();
-  if (!m) return;
-  m.moto = document.getElementById("edMoto").value.trim();
-  m.motoAnno = document.getElementById("edAnno").value.trim();
-  m.motoScarico = document.getElementById("edScarico").value.trim();
-  m.motoGomme = document.getElementById("edGomme").value.trim();
-  m.motoMod = document.getElementById("edMod").value.trim();
-  saveState();
-  renderAll();
-  alert("Scheda pubblica aggiornata nella Line-Up Squadra!");
-}
-
-/* ---------------- PARTNER, MERCATINO & STORE ---------------- */
-
-function renderPartnerAndMerch() {
-  const guideMount = document.getElementById("levelsGuideMount");
-  if (guideMount) {
-    guideMount.innerHTML = `
-      <div class="race-card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Come Funzionano i Gradi Convenzione</div>
-          <span class="pill-tag">Trasparenza</span>
-        </div>
-        <div class="perk-box">
-          <div class="perk-warn">● RIDER MAGLIA: sbloccato con la T-Shirt ufficiale F.G.B. — dà diritto agli sconti base presso tutti i partner.</div>
-          <div class="perk-ok">● STATUS FUORIGIRI (Marcia 6+): riservato ai membri attivi nelle uscite e nella vita del club — sblocca le tariffe massime riservate.</div>
-        </div>
-      </div>
-    `;
-  }
-
-  const spMount = document.getElementById("sponsorMount");
-  if (spMount) {
-    spMount.innerHTML = (APP_STATE.sponsor || []).map((sp, idx) => {
-      const initials = (sp.nome || "FG").slice(0, 2).toUpperCase();
-      const logoHtml = sp.logoUrl
-        ? `<img src="${esc(sp.logoUrl)}" alt="Logo ${esc(sp.nome)}" class="sponsor-logo-badge" />`
-        : `<div class="sponsor-logo-fallback">${esc(initials)}</div>`;
-      return `
-        <div class="race-card">
-          ${sp.fotoUrl ? `<img src="${esc(sp.fotoUrl)}" alt="${esc(sp.nome)}" class="partner-hero-img" onclick="openLightbox('${esc(sp.fotoUrl)}', '${esc(sp.nome)}')" />` : ""}
-          <div class="row-between">
-            <div class="sponsor-header-flex">
-              ${logoHtml}
-              <div>
-                <div class="item-title">${esc(sp.nome)}</div>
-                <div style="font-size:0.72rem; color:var(--gp-cyan); font-weight:700;">${esc(sp.categoria)}</div>
-              </div>
-            </div>
-            <span class="pill-tag green">Partner Ufficiale</span>
-          </div>
-          <p class="item-desc">${esc(sp.descrizione)}</p>
-          <div class="perk-box">
-            <div class="perk-warn">Rider Maglia: ${esc(sp.scontoGiallo)}</div>
-            <div class="perk-ok">Status FUORIGIRI 6+: ${esc(sp.scontoVerde)}</div>
-          </div>
-          <div class="partner-actions-row">
-            <button class="btn-plasma" style="padding:8px 12px; font-size:0.75rem;" onclick="openScontrinoModal(${idx})">Invia Scontrino Partner</button>
-            ${sp.link ? `<a href="${esc(sp.link)}" target="_blank" rel="noopener" class="btn-outline-glass" style="padding:8px 12px; font-size:0.75rem;">Pagina Partner ↗</a>` : ""}
-          </div>
-        </div>
-      `;
-    }).join("");
-  }
-
-  const mktMount = document.getElementById("mercatinoMount");
-  if (mktMount) {
-    if (APP_STATE.appConfig.mercatinoAttivo === false) {
-      mktMount.innerHTML = "";
-    } else {
-      const allItems = (APP_STATE.mercatinoApprovati || []).filter((it) => it.approvato !== false);
-      const cats = ["Tutti", "Moto Intere", "Scarichi & Motore", "Abbigliamento & Caschi", "Accessori & Ricambi"];
-      const filtered = ACTIVE_MKT_CAT === "Tutti" ? allItems : allItems.filter((it) => it.categoria === ACTIVE_MKT_CAT);
-
-      mktMount.innerHTML = `
-        <div class="race-card" style="border-color: rgba(0, 240, 255, 0.42);">
-          <div class="row-between" style="margin-bottom:6px;">
-            <div class="item-title" style="color:var(--gp-cyan);">Mercatino Bikers · Annunci Approvati</div>
-            <button class="btn-plasma" style="padding:6px 11px; font-size:0.72rem;" onclick="openPop('mercatinoPop')">+ Inserisci Annuncio</button>
-          </div>
-          <p class="item-desc">Tutti gli annunci sono controllati dalla Direzione Gara prima della pubblicazione. Clicca su Contatta per parlare direttamente col venditore.</p>
-          <div class="zone-tabs-row">
-            ${cats.map((c) => `
-              <button class="zone-tab-btn ${ACTIVE_MKT_CAT === c ? "active" : ""}" onclick="filterMercatinoCat('${esc(c)}')">${esc(c)}</button>
-            `).join("")}
-          </div>
-          ${!filtered.length
-            ? `<div style="font-size:0.78rem; color:var(--muted); padding:8px 0;">Nessun annuncio in questa categoria al momento.</div>`
-            : filtered.map((item) => `
-              <div style="padding:10px; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,0.03); margin-top:8px;">
-                ${item.fotoUrl ? `<img src="${esc(item.fotoUrl)}" alt="${esc(item.titolo)}" class="partner-hero-img" onclick="openLightbox('${esc(item.fotoUrl)}', '${esc(item.titolo)}')" />` : ""}
-                <div class="row-between">
-                  <strong style="font-size:0.9rem; color:#fff;">${esc(item.titolo)}</strong>
-                  <span class="pill-tag gold num">${esc(item.prezzo)}</span>
-                </div>
-                <div style="font-size:0.7rem; color:var(--gp-cyan); margin-top:2px;">${esc(item.categoria)} · Venditore: ${esc(item.venditore)}</div>
-                <p class="item-desc" style="margin:6px 0 8px;">${esc(item.descrizione)}</p>
-                <button class="btn-plasma" style="width:100%; padding:8px; font-size:0.76rem;" onclick="contactMercatinoSeller('${esc(item.id)}')">Contatta ${esc(item.venditore)} su WhatsApp ↗</button>
-              </div>
-            `).join("")
-          }
-        </div>
-      `;
-    }
-  }
-
-  const merchMount = document.getElementById("merchMount");
-  if (merchMount) {
-    const items = APP_STATE.merchandising || [];
-    merchMount.innerHTML = `
-      <div class="race-card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Store &amp; Merchandising Ufficiale</div>
-          <span class="pill-tag gold">F.G.B. Gear</span>
-        </div>
-        ${items.map((it, idx) => `
-          <div style="padding:10px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,0.03); margin-top:8px;">
-            <div class="row-between">
-              <strong style="font-size:0.88rem; color:#fff;">${esc(it.nome)}</strong>
-              <span class="pill-tag gold num">${esc(it.prezzo)}</span>
-            </div>
-            <p class="item-desc">${esc(it.descrizione)}</p>
-            <div style="display:flex; gap:8px; align-items:center;">
-              <select id="merchSize-${idx}" class="modern-input" style="margin-bottom:0; max-width:110px;">
-                ${(it.taglie || ["M", "L", "XL"]).map((t) => `<option value="${esc(t)}">Taglia ${esc(t)}</option>`).join("")}
-              </select>
-              <button class="btn-plasma" style="flex:1;" onclick="orderMerchItem(${idx})">Prenota su WhatsApp</button>
-            </div>
-          </div>
-        `).join("")}
-      </div>
-    `;
-  }
-}
-
-function renderFuorigiriMode() {
-  const mount = document.getElementById("fuorigiriModeMount");
-  if (!mount) return;
-  const m = getCurrentMember();
-  const isUnlocked = m && m.spyLevel === "green";
-
-  mount.innerHTML = `
-    <div class="race-card fuorigiri-hero-card">
-      <div class="row-between">
-        <span class="pill-tag red">MARCIA 6+ · LIMITATORE ATTIVO</span>
-        <span class="pill-tag ${isUnlocked ? "green" : "gold"}">${isUnlocked ? "SBLOCCATO SUL TUO PROFILO ✓" : "LIVELLO ELITE CLUB"}</span>
-      </div>
-      <h2 style="margin:10px 0 6px; font-size:1.25rem; font-weight:900; color:#fff;">Status <span style="color:#ff3b3b;">FUORIGIRI 6+</span></h2>
-      <p class="item-desc" style="color:#e2e8f0;">
-        Hai spinto il contagiri oltre il limitatore. Lo <strong>Status FUORIGIRI 6+</strong> è il riconoscimento massimo riservato ai membri che vivono davvero il gruppo, partecipano con costanza alle uscite e rappresentano i valori Fuori Giri Bikers su strada.
-      </p>
-      <div style="margin:12px 0;">
-        <div class="showcase-bullet">
-          <span class="showcase-bullet-dot" style="background:#ff3b3b; box-shadow:0 0 8px #ff3b3b;"></span>
-          <span><strong>Sconti Massimi presso tutti i Partner:</strong> accesso alle tariffe riservate più vantaggiose su officina, ricambi, selleria e servizi convenzionati.</span>
-        </div>
-        <div class="showcase-bullet">
-          <span class="showcase-bullet-dot" style="background:#ff3b3b; box-shadow:0 0 8px #ff3b3b;"></span>
-          <span><strong>Passaporto Olografico 100% &amp; Badge Ufficiale:</strong> riconoscimento immediato nella Line-Up Squadra e nelle medaglie Direzione Gara.</span>
-        </div>
-        <div class="showcase-bullet">
-          <span class="showcase-bullet-dot" style="background:#ff3b3b; box-shadow:0 0 8px #ff3b3b;"></span>
-          <span><strong>Priorità Raduni, Eventi &amp; Posti Riservati:</strong> prelazione sulle iscrizioni agli eventi a numero chiuso, contest e iniziative speciali del club.</span>
-        </div>
-      </div>
-      <div class="grid-rsvp-btns">
-        <button class="btn-plasma" onclick="switchView('sponsor')">Vedi Sconti FUORIGIRI 6+</button>
-        <button class="btn-outline-glass" onclick="switchView('cruscotto')">Vai al Mio Passaporto</button>
-      </div>
-    </div>
-  `;
-}
-
-function openScontrinoModal(partnerIdx) {
-  const sel = document.getElementById("selPartner");
-  if (sel) {
-    sel.innerHTML = (APP_STATE.sponsor || []).map((sp, i) => `<option value="${esc(sp.nome)}" ${i === partnerIdx ? "selected" : ""}>${esc(sp.nome)}</option>`).join("");
-  }
-  updateWaLink();
-  openPop("scontrinoPop");
-}
-
-function updateWaLink() {
-  const partner = document.getElementById("selPartner").value;
-  const euro = document.getElementById("inEuro").value || "0";
-  const m = getCurrentMember();
-  const riderName = m ? m.nome : "Rider F.G.B.";
-  const grado = m && m.spyLevel === "green" ? "Status FUORIGIRI 6+" : "Rider Maglia";
-  const msg = encodeURIComponent(`Ciao Staff F.G.B.! Sono ${riderName} (${grado}). Invio scontrino presso ${partner} di €${euro} per validazione convenzione.`);
-  const waGo = document.getElementById("waGo");
-  if (waGo) waGo.href = `https://wa.me/${APP_STATE.whatsappNumero}?text=${msg}`;
-}
-
-function orderMerchItem(idx) {
-  const item = (APP_STATE.merchandising || [])[idx];
-  if (!item) return;
-  const size = document.getElementById("merchSize-" + idx).value;
-  const m = getCurrentMember();
-  const who = m ? m.nome : "Rider / Ospite";
-  const msg = encodeURIComponent(`Ciao Staff F.G.B.! Sono ${who}, vorrei prenotare: ${item.nome} (${item.prezzo}) - Taglia ${size}.`);
-  window.open(`https://wa.me/${APP_STATE.whatsappNumero}?text=${msg}`, "_blank", "noopener");
-}
-
-/* ---------------- BACHECA, METEO & TEAM RADIO ---------------- */
-
-const WEATHER_ZONES = {
-  aversa: { label: "Aversa", query: "Aversa", meteoUrl: "https://www.ilmeteo.it/meteo/Aversa" },
-  lagopatria: { label: "Lago Patria", query: "Lago+Patria", meteoUrl: "https://www.ilmeteo.it/meteo/Giugliano+in+Campania" },
-  licola: { label: "Licola", query: "Licola", meteoUrl: "https://www.ilmeteo.it/meteo/Pozzuoli" },
-  meta: { label: "Meta Domenica", query: "Monte+Faito", meteoUrl: "https://www.ilmeteo.it/meteo/Monte+Faito" }
-};
-
-function selectWeatherZone(zoneKey) {
-  ACTIVE_WEATHER_ZONE = zoneKey;
-  document.querySelectorAll(".zone-tab-btn").forEach((b) => {
-    b.classList.toggle("active", b.id === "zBtn-" + zoneKey);
-  });
-  renderWeatherAndEvents();
-}
-
-function renderWeatherAndEvents() {
-  const z = WEATHER_ZONES[ACTIVE_WEATHER_ZONE] || WEATHER_ZONES.aversa;
-  const badge = document.getElementById("weatherZoneBadge");
-  if (badge) badge.textContent = z.label;
-
-  const hourly = document.getElementById("hourlyWeatherMount");
-  if (hourly) {
-    hourly.innerHTML = `
-      <div class="hourly-strip">
-        <div class="hour-chip"><div style="font-size:0.66rem; color:var(--muted);">08:45</div><div class="num" style="font-weight:900;">Puntello</div><div style="font-size:0.65rem; color:var(--gp-cyan);">Partenza</div></div>
-        <div class="hour-chip"><div style="font-size:0.66rem; color:var(--muted);">11:00</div><div class="num" style="font-weight:900;">Tour</div><div style="font-size:0.65rem; color:var(--spia-green);">Asfalto OK</div></div>
-        <div class="hour-chip"><div style="font-size:0.66rem; color:var(--muted);">13:00</div><div class="num" style="font-weight:900;">Sosta</div><div style="font-size:0.65rem; color:var(--spia-yellow);">Pausa</div></div>
-        <div class="hour-chip"><div style="font-size:0.66rem; color:var(--muted);">16:30</div><div class="num" style="font-weight:900;">Rientro</div><div style="font-size:0.65rem; color:var(--gp-cyan);">Base</div></div>
-      </div>
-    `;
-  }
-
-  const links = document.getElementById("zoneExternalLinksMount");
-  if (links) {
-    links.innerHTML = `
-      <a href="${esc(z.meteoUrl)}" target="_blank" rel="noopener" class="btn-plasma" style="padding:8px; font-size:0.74rem;">Previsioni Orarie Live ↗</a>
-      <a href="https://www.google.com/maps/search/?api=1&query=${esc(z.query)}" target="_blank" rel="noopener" class="btn-outline-glass" style="padding:8px; font-size:0.74rem;">Apri Puntello Maps ↗</a>
-    `;
-  }
-
-  const evMount = document.getElementById("eventiMount");
-  if (evMount) {
-    const evs = APP_STATE.eventiFuturi || [];
-    evMount.innerHTML = evs.length ? evs.map((ev) => `
-      <div class="race-card">
-        <div class="row-between">
-          <div class="item-title">${esc(ev.titolo)}</div>
-          <span class="pill-tag gold">${esc(ev.data)}</span>
-        </div>
-        <div style="font-size:0.74rem; color:var(--gp-cyan); margin-top:2px;">${esc(ev.luogo)}</div>
-        <p class="item-desc">${esc(ev.descrizione)}</p>
-      </div>
-    `).join("") : "";
-  }
-
-  const propMount = document.getElementById("proposteListMount");
-  if (propMount) {
-    const list = APP_STATE.proposteGiri || [];
-    propMount.innerHTML = list.map((pr, i) => `
-      <div class="row-between" style="padding:8px; border-radius:10px; border:1px solid var(--line); margin-top:6px;">
-        <div>
-          <div style="font-size:0.82rem; font-weight:800; color:#fff;">${esc(pr.titolo)} <span style="color:var(--gp-cyan);">(${esc(pr.data)})</span></div>
-          <div style="font-size:0.7rem; color:var(--muted);">${esc(pr.luogo)} · da ${esc(pr.autore)}</div>
-        </div>
-        <button class="pill-access num" onclick="upvoteProposal(${i})">+1 (${pr.voti || 1})</button>
-      </div>
-    `).join("");
-  }
-}
-
-function addRiderProposal() {
-  const titolo = document.getElementById("propTitolo").value.trim();
-  const data = document.getElementById("propData").value.trim();
-  const luogo = document.getElementById("propLuogo").value.trim();
-  if (!titolo) {
-    alert("Inserisci almeno la meta proposta.");
-    return;
-  }
-  const m = getCurrentMember();
-  APP_STATE.proposteGiri.unshift({
-    titolo,
-    data: data || "Prossimo weekend",
-    luogo: luogo || "Puntello da definire",
-    autore: m ? m.nome : "Rider F.G.B.",
-    voti: 1
-  });
-  saveState();
-  document.getElementById("propTitolo").value = "";
-  document.getElementById("propData").value = "";
-  document.getElementById("propLuogo").value = "";
-  renderWeatherAndEvents();
-}
-
-function upvoteProposal(idx) {
-  if (!APP_STATE.proposteGiri[idx]) return;
-  APP_STATE.proposteGiri[idx].voti = (APP_STATE.proposteGiri[idx].voti || 1) + 1;
-  saveState();
-  renderWeatherAndEvents();
-}
-
-function renderChat() {
-  const box = document.getElementById("chatLog");
-  if (!box) return;
-  const m = getCurrentMember();
-  const nameInput = document.getElementById("chatNome");
-  if (m && nameInput && !nameInput.value) nameInput.value = m.nome;
-
-  box.innerHTML = (APP_STATE.chatMessages || []).map((msg) => `
-    <div class="msg-bubble ${msg.isStaff ? "msg-staff" : "msg-user"}">
-      <div class="msg-meta">${esc(msg.sender)} · ${esc(msg.time || "")}</div>
-      <div>${esc(msg.text)}</div>
-    </div>
-  `).join("");
-  box.scrollTop = box.scrollHeight;
-}
-
-function sendChatMsg() {
-  const textEl = document.getElementById("chatMsg");
-  const nameEl = document.getElementById("chatNome");
-  const text = (textEl.value || "").trim();
-  if (!text) return;
-  const m = getCurrentMember();
-  const sender = (nameEl.value || "").trim() || (m ? m.nome : "Ospite F.G.B.");
-  APP_STATE.chatMessages.push({
-    sender,
-    isStaff: false,
-    text,
-    time: new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })
-  });
-  saveState();
-  textEl.value = "";
-  renderChat();
-}
-
-function submitGalleryPhoto() {
-  const titolo = document.getElementById("subPhotoTitle").value.trim();
-  const autore = document.getElementById("subPhotoAuthor").value.trim() || "Rider F.G.B.";
-  const file = document.getElementById("subPhotoFile").files[0];
-  if (!titolo || !file) {
-    alert("Inserisci un titolo e seleziona una foto.");
-    return;
-  }
-  const reader = new FileReader();
-  reader.onload = function (e) {
-    APP_STATE.pendingPhotos.push({
-      titolo,
-      autore,
-      img: e.target.result,
-      date: new Date().toLocaleDateString("it-IT")
-    });
-    saveState();
-    closePop("submitPhotoPop");
-    alert("Scatto inviato allo Staff! Appena approvato comparirà nella Gallery.");
-  };
-  reader.readAsDataURL(file);
-}
-
-function forceAppRefresh() {
-  if ("caches" in window) {
-    caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
-  }
-  window.location.reload(true);
-}
-
-function renderAll() {
-  renderTopBarAndBanners();
-  renderHomeShowcase();
-  renderWeeklyPollsAndRsvp();
-  renderRegolamentoAndSquadra();
-  renderCockpitAndBox();
-  renderPartnerAndMerch();
-  renderFuorigiriMode();
-  renderWeatherAndEvents();
-  renderChat();
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  APP_STATE = loadStateLocal();
-  loadSession();
-
-  const savedMap = localStorage.getItem(STORAGE_KEYS.MAP) || "sport";
-  setEngineMap(savedMap);
-
-  buildSemiTachometer();
-  updateTachometerUI("home");
-  renderAll();
-  syncFromCloud();
-
-  startTachometerPhysicsLoop();
-  initCockpitParticles();
-
-  window.addEventListener("scroll", () => {
-    const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    const ratio = Math.min(1, Math.max(0, window.scrollY / docH));
-    NEEDLE_PHYSICS.scrollBoostDeg = ratio * 18;
-  }, { passive: true });
-
-  const euroIn = document.getElementById("inEuro");
-  const selP = document.getElementById("selPartner");
-  if (euroIn) euroIn.addEventListener("input", updateWaLink);
-  if (selP) selP.addEventListener("change", updateWaLink);
-});
