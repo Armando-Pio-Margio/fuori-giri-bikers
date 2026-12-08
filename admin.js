@@ -1,11 +1,45 @@
 /* ==========================================================================
-   FUORI GIRI BIKERS — DIREZIONE GARA ADMIN ENGINE (v12.0)
+   FUORI GIRI BIKERS — DIREZIONE GARA ADMIN ENGINE (v12.0 + GUIDA 5 FASI)
    Password default: fgb2026
    ========================================================================== */
 
 const ADMIN_PASS_DEFAULT = "fgb2026";
 const ADMIN_STATE_KEY = "fgb_cloud_state_v12";
 const ADMIN_AUTH_KEY = "fgb_admin_logged_v12";
+const ADMIN_WIZARD_KEY = "fgb_admin_wizard_steps_v12";
+
+const WIZARD_PHASES = [
+  {
+    id: "step1_membri",
+    title: "Fase 1 · Registra Piloti & Gradi",
+    desc: "Inserisci i membri del gruppo, assegna il grado (Rider Maglia o Status FUORIGIRI 6+) e le eventuali medaglie.",
+    targetId: "sec-adm-membri"
+  },
+  {
+    id: "step2_sponsor",
+    title: "Fase 2 · Configura Partner & Loghi",
+    desc: "Carica i loghi ufficiali degli sponsor, le foto copertura e i due livelli di sconto (Maglia vs FUORIGIRI 6+).",
+    targetId: "sec-adm-sponsor"
+  },
+  {
+    id: "step3_mete",
+    title: "Fase 3 · Imposta il Sondaggio Domenica",
+    desc: "Controlla le mete votabili della settimana, gli orari di puntello e i link Google Maps.",
+    targetId: "sec-adm-mete"
+  },
+  {
+    id: "step4_albo",
+    title: "Fase 4 · Arricchisci Albo Raduni & Gallery",
+    desc: "Aggiungi le uscite storiche del club nell'Albo d'Oro per mostrare agli sponsor l'attività reale del gruppo.",
+    targetId: "sec-adm-albo"
+  },
+  {
+    id: "step5_live",
+    title: "Fase 5 · Verifica Pit Board, News & Backup",
+    desc: "Pubblica un messaggio di benvenuto nella Team Radio, testa la Pit Board e scarica il Backup JSON finale.",
+    targetId: "sec-adm-live"
+  }
+];
 
 let ADMIN_STATE = null;
 
@@ -45,6 +79,61 @@ function saveAdminState() {
   localStorage.setItem(ADMIN_STATE_KEY, JSON.stringify(ADMIN_STATE));
 }
 
+function getWizardStatus() {
+  try {
+    return JSON.parse(localStorage.getItem(ADMIN_WIZARD_KEY) || "{}");
+  } catch (e) {
+    return {};
+  }
+}
+
+function toggleWizardStep(stepId) {
+  const status = getWizardStatus();
+  status[stepId] = !status[stepId];
+  localStorage.setItem(ADMIN_WIZARD_KEY, JSON.stringify(status));
+  renderAdminWizard();
+}
+
+function jumpToAdminSection(targetId) {
+  const el = document.getElementById(targetId);
+  if (el) {
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function renderAdminWizard() {
+  const mount = document.getElementById("adminWizardStepsMount");
+  if (!mount) return;
+  const status = getWizardStatus();
+  let completed = 0;
+
+  mount.innerHTML = WIZARD_PHASES.map((ph) => {
+    const isDone = Boolean(status[ph.id]);
+    if (isDone) completed++;
+    return `
+      <div style="padding:9px 10px; border-radius:12px; border:1px solid ${isDone ? "rgba(0,230,118,0.4)" : "var(--line)"}; background:${isDone ? "rgba(0,230,118,0.08)" : "rgba(255,255,255,0.03)"}; margin-top:7px;">
+        <div class="row-between">
+          <strong style="font-size:0.82rem; color:${isDone ? "var(--spia-green)" : "#fff"};">${isDone ? "✓ " : ""}${escAdmin(ph.title)}</strong>
+          <span class="pill-tag ${isDone ? "green" : "gold"}">${isDone ? "Completata" : "Da fare"}</span>
+        </div>
+        <div style="font-size:0.74rem; color:var(--muted); margin:4px 0 8px;">${escAdmin(ph.desc)}</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-outline-glass" style="padding:5px 10px; font-size:0.7rem;" onclick="jumpToAdminSection('${escAdmin(ph.targetId)}')">Vai alla Sezione ↓</button>
+          <button class="${isDone ? "btn-outline-glass" : "btn-plasma"}" style="padding:5px 10px; font-size:0.7rem;" onclick="toggleWizardStep('${escAdmin(ph.id)}')">
+            ${isDone ? "Riapri Fase" : "Segna Completata ✓"}
+          </button>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  const pct = Math.round((completed / WIZARD_PHASES.length) * 100);
+  const badge = document.getElementById("wizardProgressBadge");
+  const bar = document.getElementById("wizardProgressBar");
+  if (badge) badge.textContent = `${completed} / ${WIZARD_PHASES.length} Fasi (${pct}%)`;
+  if (bar) bar.style.width = `${pct}%`;
+}
+
 function doAdminLogin() {
   const val = (document.getElementById("adminPassInput").value || "").trim();
   if (val !== ADMIN_PASS_DEFAULT && val !== "fgb") {
@@ -70,7 +159,8 @@ function showAdminDashboard() {
 }
 
 function renderAdminAll() {
-  // 1. Richieste Nuovi Membri
+  renderAdminWizard();
+
   const pmMount = document.getElementById("adminPendingMembersMount");
   if (pmMount) {
     const pms = ADMIN_STATE.pendingMembers || [];
@@ -92,7 +182,6 @@ function renderAdminAll() {
     }
   }
 
-  // 2. Foto Gallery in Attesa
   const ppMount = document.getElementById("adminPendingPhotosMount");
   if (ppMount) {
     const pps = ADMIN_STATE.pendingPhotos || [];
@@ -117,13 +206,11 @@ function renderAdminAll() {
     }
   }
 
-  // 3. Pit Board
   const pit = ADMIN_STATE.pitBoard || {};
   document.getElementById("admPitActive").checked = Boolean(pit.attivo);
   document.getElementById("admPitTitle").value = pit.titolo || "";
   document.getElementById("admPitMsg").value = pit.messaggio || "";
 
-  // 4. Membri Squadra
   const memMount = document.getElementById("adminMembersListMount");
   if (memMount) {
     const entries = Object.entries(ADMIN_STATE.membri || {});
@@ -151,7 +238,6 @@ function renderAdminAll() {
     }).join("");
   }
 
-  // 5. Sponsor & Partner
   const spMount = document.getElementById("adminSponsorsListMount");
   if (spMount) {
     spMount.innerHTML = (ADMIN_STATE.sponsor || []).map((sp, idx) => `
@@ -168,7 +254,6 @@ function renderAdminAll() {
     `).join("");
   }
 
-  // 6. Mete Domenica
   const meteMount = document.getElementById("adminMeteListMount");
   if (meteMount) {
     meteMount.innerHTML = (ADMIN_STATE.meteDomenicaDefault || []).map((mt, idx) => `
@@ -182,7 +267,6 @@ function renderAdminAll() {
     `).join("");
   }
 
-  // 7. Albo Uscite Passate
   const pastMount = document.getElementById("adminPastEventsMount");
   if (pastMount) {
     pastMount.innerHTML = (ADMIN_STATE.eventiPassati || []).map((ev, idx) => `
