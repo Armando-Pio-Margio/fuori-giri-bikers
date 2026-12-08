@@ -1,23 +1,20 @@
 /* ==========================================================================
-   FUORI GIRI BIKERS — BASE DATI & CONFIGURAZIONE CLOUD (v14.0)
-   - Inserisci l'URL del tuo Firebase Realtime Database in FGB_FIREBASE_CONFIG.databaseURL
-   - Tutti i dati salvati in Admin / App vengono sincronizzati lì senza perdersi
-     quando aggiorni i file di codice su GitHub.
+   FUORI GIRI BIKERS — CENTRAL DATA REPOSITORY (v14.0 - WORKER API)
    ========================================================================== */
 
-window.FGB_FIREBASE_CONFIG = {
-  // Esempio: "https://fuorigiri-bikers-default-rtdb.europe-west1.firebasedatabase.app"
-  databaseURL: ""
+window.FGB_API_CONFIG = {
+  workerUrl: "https://fgb-cockpit-api.armandopiomargio2006arm.workers.dev"
 };
 
 const FGB_DATA = {
-  whatsappNumero: "393330000000",
+  whatsappNumero: "393514780338",
   instagramUrl: "https://www.instagram.com/fuori.giri.bikers/",
 
   appConfig: {
-    heroKicker: "DIGITAL COCKPIT · CARINARO & AGRO AVERSANO",
-    heroTitlePrefix: "Benvenuto in",
-    heroSubtitle: "Community motociclistica Fuori Giri Bikers: uscite domenicali, convenzioni partner, sondaggi, mercatino e Status FUORIGIRI 6+.",
+    heroKicker: "Fuori Giri Bikers · Digital Cockpit",
+    heroTitlePrefix: "Benvenuto nell'app,",
+    heroSubtitle: "Passaporto digitale, uscite del weekend, sondaggi, partner convenzionati e mercatino del gruppo.",
+    ritrovoBase: "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 08:45",
     mercatinoAttivo: true,
     sezioniVisibili: {
       home: true,
@@ -28,108 +25,32 @@ const FGB_DATA = {
       fuorigiri: true
     },
     clubShowcase: {
-      titolo: "Identità Fuori Giri Bikers",
-      badge: "Carinaro · Campania",
-      descrizione: "Un gruppo nato dalla passione vera per le due ruote, l'asfalto e la condivisione tra Carinaro, Aversa e i migliori percorsi dell'entroterra e della costa.",
-      kpiAnni: "2025–26",
-      kpiAnniSub: "Attività & Raduni",
-      kpiUsciteTotali: "15+",
-      kpiUsciteSub: "Tour & Eventi",
+      badge: "Community & Strada",
+      titolo: "Cos'è Fuori Giri Bikers",
+      descrizione: "Un gruppo nato dalla passione autentica per le due ruote, i tornanti del weekend, il rispetto reciproco in marcia e la voglia di condividere ogni curva insieme.",
       puntiForza: [
-        "Organizzazione chiara di puntelli, andature e mete domenicali con sondaggi reali.",
-        "Convenzioni dedicate ai membri con due livelli: Rider Maglia e Status FUORIGIRI 6+.",
-        "Mercatino interno moderato dallo Staff per comprare e vendere tra appassionati."
-      ]
+        "Uscite organizzate con puntelli chiari, andature ordinate e spirito di gruppo.",
+        "Convenzioni reali con officine, ricambi, gommisti e realtà locali dedicate ai rider.",
+        "Passaporto digitale, sondaggi condivisi e mercatino controllato per la community."
+      ],
+      kpiAnni: "2024+",
+      kpiAnniSub: "Attività Continua",
+      kpiUsciteTotali: "45+",
+      kpiUsciteSub: "Tour & Raduni"
     }
   },
 
   pitBoard: {
     attivo: false,
-    titolo: "",
-    messaggio: ""
+    titolo: "AVVISO DIREZIONE GARA",
+    messaggio: "Puntello confermato e controllo gomme prima della partenza."
   },
-
-  adminCommands: [],
-
-  /* SOLO IL TUO PROFILO ATTIVO — TUTTI GLI ALTRI MEMBRI RIMOSSI */
-  membri: {
-    "armando.fgb": {
-      nome: "Armando Pio Margio",
-      nickname: "Armando",
-      password: "fgb2026",
-      moto: "Kawasaki Z800e",
-      motoAnno: "2013",
-      motoScarico: "SC-Project GP M2",
-      motoGomme: "Metzeler Sportec M5 Interact",
-      motoMod: "Airbox Z800 + Sprint Filter, pompa radiale RCB S1-FL 17mm, tubi in treccia Allegri",
-      bio: "Founder & Direzione Gara Fuori Giri Bikers · Carinaro.",
-      spyLevel: "green",
-      numeroTessera: "FGB-001",
-      scadenzaPassaporto: "2028-12-31",
-      medaglie: ["Founder F.G.B.", "Status FUORIGIRI 6+", "Direzione Gara"]
-    }
-  },
-
-  /* SPONSOR & PARTNER PRINCIPALI (MODIFICABILI E AMPLIABILI DA ADMIN) */
-  sponsor: [
-    {
-      nome: "CS Selleria",
-      categoria: "Selleria Moto & Personalizzazioni",
-      logoUrl: "",
-      fotoUrl: "",
-      descrizione: "Rivestimenti selle, antiscivolo, imbottiture comfort e personalizzazioni su misura per moto stradali e sportive.",
-      scontoGiallo: "Sconto dedicato ai possessori di Maglia F.G.B.",
-      scontoVerde: "Agevolazione massima Status FUORIGIRI 6+",
-      link: "https://www.instagram.com/fuori.giri.bikers/"
-    },
-    {
-      nome: "Adrenalin Bike",
-      categoria: "Moto, Ricambi & Accessori",
-      logoUrl: "",
-      fotoUrl: "",
-      descrizione: "Supporto tecnico, accessori, componenti e passione due ruote per i piloti del territorio.",
-      scontoGiallo: "Sconto riservato Rider Maglia F.G.B.",
-      scontoVerde: "Condizioni top Status FUORIGIRI 6+",
-      link: "https://www.instagram.com/fuori.giri.bikers/"
-    }
-  ],
-
-  merchandising: [
-    {
-      nome: "T-Shirt Ufficiale Fuori Giri Bikers",
-      prezzo: "€20",
-      descrizione: "Maglia ufficiale del club per sbloccare il grado Rider Maglia e partecipare alle uscite e convenzioni.",
-      taglie: ["S", "M", "L", "XL"]
-    }
-  ],
-
-  meteDomenicaDefault: [
-    {
-      id: "meta_matese",
-      nome: "Lago del Matese & Piedimonte",
-      ritrovo: "Carinaro / Aversa · Puntello ore 08:45",
-      dettagli: "Curve nell'entroterra casertano e sosta panoramica.",
-      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Lago+del+Matese",
-      attivaSondaggio: true
-    },
-    {
-      id: "meta_costiera",
-      nome: "Monte di Procida / Costa Flegrea",
-      ritrovo: "Carinaro / Aversa · Puntello ore 09:00",
-      dettagli: "Itinerario costiero e relax sul litorale.",
-      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Monte+di+Procida",
-      attivaSondaggio: true
-    }
-  ],
-
-  votiDomenica: {},
-  votiPerUtente: {},
 
   eventiSettimanaliConfig: {
-    settimana: "Programmazione Settimanale F.G.B.",
-    venerdi: { titolo: "Venerdì Ritrovo & Chiacchiere", orario: "Sera · Ritrovo zona Aversa / Carinaro" },
-    sabato: { titolo: "Sabato Garage / Aperitivo", orario: "Pomeriggio / Sera" },
-    domenicaDefaultOra: "Domenica Mattina · Puntello Ufficiale"
+    settimana: "Settimana Corrente",
+    venerdi: { titolo: "Venerdì Ritrovo Sera", orario: "Ore 21:30 · Puntello serale e chiacchiere" },
+    sabato: { titolo: "Sabato Pomeriggio / Giro", orario: "Ore 15:30 · Ritrovo e giro corto" },
+    domenicaDefaultOra: "Domenica Ore 08:45 · Partenza Tour Principale"
   },
 
   presenzeSettimana: {
@@ -138,69 +59,159 @@ const FGB_DATA = {
     domenica: {}
   },
 
-  eventiFuturi: [],
+  membri: {
+    armando: {
+      nome: "Armando Pio Margio",
+      nickname: "Armando",
+      numeroTessera: "FGB-001",
+      scadenzaPassaporto: "2028-12-31",
+      spyLevel: "green",
+      moto: "Kawasaki Z800e",
+      motoAnno: "2013",
+      motoScarico: "SC-Project GP M2",
+      motoGomme: "Metzeler Sportec M5 Interact",
+      motoMod: "Airbox Z800 + Sprint Filter, tubi in treccia Allegri, pompa radiale RCB S1-FL 17mm",
+      bio: "Founder & Direzione Gara Fuori Giri Bikers · Carinaro / Aversa",
+      medaglie: ["Founder F.G.B.", "Direzione Gara", "Top Rider 6+"],
+      fotoMagliaUrl: ""
+    }
+  },
+
+  sponsor: [
+    {
+      nome: "CS Selleria",
+      categoria: "Selleria & Personalizzazioni Moto",
+      scontoGiallo: "Sconto dedicato Rider Maglia F.G.B.",
+      scontoVerde: "Tariffa massima riservata Status FUORIGIRI 6+",
+      descrizione: "Rifacimento selle, imbottiture, grip e personalizzazioni su misura per moto stradali e sportive.",
+      link: "",
+      logoUrl: "",
+      fotoUrl: ""
+    },
+    {
+      nome: "Adrenalin Bike",
+      categoria: "Officina, Ricambi & Accessori",
+      scontoGiallo: "Sconto dedicato Rider Maglia F.G.B.",
+      scontoVerde: "Tariffa massima riservata Status FUORIGIRI 6+",
+      descrizione: "Manutenzione, ricambi, accessori e supporto tecnico per gli appassionati delle due ruote.",
+      link: "",
+      logoUrl: "",
+      fotoUrl: ""
+    }
+  ],
+
+  mercatinoDefault: [],
+
+  merchandising: [
+    {
+      nome: "T-Shirt Ufficiale Fuori Giri Bikers",
+      prezzo: "€20",
+      descrizione: "Maglia ufficiale del club per partecipare alle uscite e sbloccare il grado Rider Maglia.",
+      taglie: ["S", "M", "L", "XL"]
+    },
+    {
+      nome: "Felpa Squadra F.G.B.",
+      prezzo: "€35",
+      descrizione: "Felpa pesante con grafica Fuori Giri Bikers ideale per i ritrovi serali e le trasferte.",
+      taglie: ["S", "M", "L", "XL"]
+    }
+  ],
+
+  meteDomenicaDefault: [
+    {
+      id: "meta_matese",
+      nome: "Lago del Matese & Tornanti",
+      ritrovo: "Ore 08:45 · Carrefour 24h Aversa",
+      dettagli: "Tour misto collina/montagna con sosta panoramica e rientro pomeridiano.",
+      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Lago+del+Matese",
+      attivaSondaggio: true
+    },
+    {
+      id: "meta_taburno",
+      nome: "Monte Taburno / Sant'Agata de' Goti",
+      ritrovo: "Ore 08:45 · McDonald's Carinaro",
+      dettagli: "Percorso guidato tra curve, borghi e pausa caffè in gruppo.",
+      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Monte+Taburno",
+      attivaSondaggio: true
+    },
+    {
+      id: "meta_costiera",
+      nome: "Litorale & Lago Patria / Sperlonga",
+      ritrovo: "Ore 09:00 · Puntello Litorale",
+      dettagli: "Uscita più rilassata sul litorale con sosta fotografica e lungomare.",
+      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Lago+Patria",
+      attivaSondaggio: true
+    }
+  ],
+
+  votiDomenica: {},
+  votiPerUtente: {},
+
+  eventiFuturi: [
+    {
+      titolo: "Uscita Ufficiale Domenicale F.G.B.",
+      data: "Prossima Domenica",
+      luogo: "Puntello Aversa / Carinaro",
+      descrizione: "Ritrovo puntuale con pieno fatto e gomme in ordine. La meta finale segue l'esito del sondaggio."
+    }
+  ],
 
   eventiPassati: [
     {
-      titolo: "Raduno F.G.B. al BKLF Academy",
-      data: "7 Giugno 2026",
-      luogo: "Lago Patria (NA)",
-      descrizione: "Incontro moto e auto, contest, sponsor e giornata di community Fuori Giri Bikers.",
-      racconto: "Una giornata intensa con moto, amici, sponsor e spirito di gruppo che ha segnato una tappa importante per Fuori Giri Bikers."
+      titolo: "Raduno & Motoraduno BKLF Academy",
+      data: "Giugno 2026",
+      luogo: "BKLF Academy",
+      descrizione: "Giornata di motori, community, foto e confronto tra appassionati su due e quattro ruote.",
+      racconto: "Una giornata intensa e partecipata insieme a tanti rider e amici del gruppo, tra asfalto, foto ricordo e spirito di aggregazione.",
+      fotoUrl: ""
+    }
+  ],
+
+  notizieMotorsport: [
+    {
+      titolo: "Paddock Live · Aggiornamenti MotoGP & SBK",
+      categoria: "Motorsport",
+      fonteNome: "Paddock F.G.B.",
+      urlEsterno: "https://www.motogp.com",
+      riassunto: "Tutte le novità dai weekend di gara, classifiche e approfondimenti tecnici dal mondo delle due ruote.",
+      contenuto: "Segui qui le principali notizie e i link ufficiali del motorsport per restare aggiornato su piste, piloti e regolamenti.",
+      data: "2026"
     }
   ],
 
   fotografiVerificati: [],
   galleryMomenti: [],
-
-  notizieMotorsport: [
-    {
-      titolo: "Portale Ufficiale MotoGP",
-      categoria: "MotoGP",
-      data: "Live",
-      fonteNome: "MotoGP.com",
-      urlEsterno: "https://www.motogp.com/",
-      riassunto: "Classifiche, calendari, risultati e aggiornamenti ufficiali del Motomondiale.",
-      contenuto: "Consulta direttamente il portale ufficiale MotoGP per classifiche, orari e novità della stagione."
-    },
-    {
-      titolo: "Portale Ufficiale WorldSBK",
-      categoria: "Superbike",
-      data: "Live",
-      fonteNome: "WorldSBK.com",
-      urlEsterno: "https://www.worldsbk.com/",
-      riassunto: "Tutte le news e i round del campionato mondiale derivate di serie.",
-      contenuto: "Segui risultati, tempi e approfondimenti del campionato WorldSBK."
-    }
-  ],
+  proposteGiri: [],
 
   regolamento: [
     {
-      titolo: "Codice di Strada & Disciplina di Gruppo",
+      titolo: "1. Disciplina di Marcia & Sicurezza",
       punti: [
-        "Rispetto del Codice della Strada e massima prudenza nei centri abitati.",
-        "Si viaggia a sfalsato mantendo sempre distanza di sicurezza.",
-        "Nessun sorpasso azzardato all'interno del gruppo."
+        "Si viaggia sempre con luci accese, abbigliamento tecnico adeguato e rispetto del Codice della Strada.",
+        "Vietati sorpassi azzardati all'interno del gruppo o manovre pericolose vicino ad altri rider.",
+        "Chi chiude il gruppo mantiene la posizione e segnala eventuali rallentamenti o imprevisti."
       ]
     },
     {
-      titolo: "Gradi & Convenzioni",
+      titolo: "2. Puntelli, Pieno & Organizzazione",
       punti: [
-        "Rider Maglia: chi indossa la maglia ufficiale e partecipa alla vita del gruppo.",
-        "Status FUORIGIRI 6+: riconoscimento massimo per presenze, impegno e spirito di squadra."
+        "Presentarsi ai puntelli con serbatoio pieno e moto in regola con revisione e assicurazione.",
+        "Votare tempestivamente il sondaggio della domenica aiuta la Direzione Gara a definire orari e soste."
+      ]
+    },
+    {
+      titolo: "3. Gradi, Convenzioni & Spirito di Club",
+      punti: [
+        "Il rispetto reciproco viene prima di tutto: dentro e fuori dalla sella rappresenti Fuori Giri Bikers.",
+        "Le convenzioni con i partner sono riservate ai membri attivi secondo il proprio grado."
       ]
     }
   ],
 
   segnaliGruppo: [
-    { segnale: "Mano alzata / Palmo aperto", significato: "Rallentare o sosta imminente" },
-    { segnale: "Gamba o mano verso il basso", significato: "Buca, ghiaia, sporco o ostacolo sull'asfalto" },
-    { segnale: "Braccio teso di lato", significato: "Segnalazione svolta o cambio corsia" }
-  ],
-
-  /* MERCATINO BIKERS (APPROVATO DALL'ADMIN + REGISTRO INTERAZIONI) */
-  mercatinoDefault: [],
-  mercatinoApprovati: [],
-  mercatinoPending: [],
-  mercatinoInteractions: []
+    { segnale: "Gamba o braccio teso verso il basso", significato: "Buca, ghiaia, sporco o ostacolo sull'asfalto sul lato indicato." },
+    { segnale: "Mano alzata con palmo aperto", significato: "Rallentare gradualmente o prepararsi a una sosta/svolta." },
+    { segnale: "Due dita verso il basso", significato: "Fila indiana / andatura ordinata per traffico o tratti stretti." },
+    { segnale: "Lampeggio o cenno verso il serbatoio", significato: "Necessità di rifornimento carburante alla prossima area." }
+  ]
 };
