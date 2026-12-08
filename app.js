@@ -1,109 +1,147 @@
 /* ==========================================================================
-   FUORI GIRI BIKERS — DIGITAL COCKPIT ENGINE (v12.5 ELITE 60FPS)
-   - Fisica reale lancetta (spring-damper 60fps + Key-On sweep + scroll RPM)
-   - Canvas particellare dinamico (scie telemetriche & scintille Fuorigiri)
-   - Home Biglietto da Visita WOW (KPI, Manifesto, Sponsor con Logo, News)
-   - Obbligo voto sondaggi/presenza per Membri (sola lettura per Ospiti)
-   - Il Mio Box Privato con alert scadenze assicurazione/revisione/gomme/km
+   FUORI GIRI BIKERS — DIGITAL COCKPIT ENGINE (v13.0)
+   - Sync automatico con Firebase Realtime Database (zero perdita dati)
+   - Lancetta contagiri 60fps fluida (Key-On sweep + molla + scroll)
+   - Sezione Mercatino Bikers attivabile con approvazione Admin e tracking contatti
    ========================================================================== */
 
 const STORAGE_KEYS = {
-  STATE: "fgb_cloud_state_v12",
-  SESSION: "fgb_user_session_v12",
-  MY_BOX: "fgb_private_box_v12",
-  PRE_RIDE: "fgb_preride_v12",
-  MAP: "fgb_engine_map_v12"
+  STATE: "fgb_cloud_live_v13",
+  SESSION: "fgb_user_session_v13",
+  MY_BOX: "fgb_private_box_v13",
+  PRE_RIDE: "fgb_preride_v13",
+  MAP: "fgb_engine_map_v13"
 };
 
 const TACH_SLICES = [
-  { id: "home", num: "1", label: "HOME", gearName: "1ª · PADDOCK HOME", angleDeg: -165, baseRpm: 3200, leds: 3 },
-  { id: "regolamento", num: "2", label: "SQUADRA", gearName: "2ª · SQUADRA & CODICE", angleDeg: -135, baseRpm: 5800, leds: 5 },
-  { id: "cruscotto", num: "3", label: "BOX", gearName: "3ª · PILOTA & BOX", angleDeg: -105, baseRpm: 8400, leds: 7 },
-  { id: "sponsor", num: "4", label: "PARTNER", gearName: "4ª · PARTNER & STORE", angleDeg: -75, baseRpm: 10900, leds: 9 },
-  { id: "eventi", num: "5", label: "BACHECA", gearName: "5ª · BACHECA & ROADBOOK", angleDeg: -45, baseRpm: 13100, leds: 11 },
-  { id: "fuorigiri", num: "6+", label: "FUORIGIRI", gearName: "6+ · FUORIGIRI MODE", angleDeg: -11, baseRpm: 15200, leds: 12, redzone: true }
+  { id: "home", num: "1", label: "HOME", gearName: "1ª · PADDOCK HOME", angleDeg: -165, leds: 3 },
+  { id: "regolamento", num: "2", label: "SQUADRA", gearName: "2ª · SQUADRA & CODICE", angleDeg: -135, leds: 5 },
+  { id: "cruscotto", num: "3", label: "BOX", gearName: "3ª · PILOTA & BOX", angleDeg: -105, leds: 7 },
+  { id: "sponsor", num: "4", label: "PARTNER", gearName: "4ª · PARTNER & MERCATINO", angleDeg: -75, leds: 9 },
+  { id: "eventi", num: "5", label: "BACHECA", gearName: "5ª · BACHECA & ROADBOOK", angleDeg: -45, leds: 11 },
+  { id: "fuorigiri", num: "6+", label: "FUORIGIRI", gearName: "6+ · FUORIGIRI MODE", angleDeg: -11, leds: 12, redzone: true }
 ];
 
 let APP_STATE = null;
 let CURRENT_SESSION = { logged: false, username: "ospite", isGuest: true };
 let ACTIVE_VIEW = "home";
 let ACTIVE_WEATHER_ZONE = "aversa";
+let ACTIVE_MKT_CAT = "Tutti";
 
-/* Stato Fisico della Lancetta (60fps Spring Physics) */
 const NEEDLE_PHYSICS = {
   currentDeg: -180,
   targetDeg: -165,
   velocity: 0,
   isSweeping: true,
-  sweepPhase: 0, // 0 = salita al limitatore, 1 = ritorno alla marcia
+  sweepPhase: 0,
   scrollBoostDeg: 0,
   lastRenderedLeds: -1
 };
 
-function cloneDefaultData() {
-  return JSON.parse(JSON.stringify(FGB_DATA));
+function getFirebaseEndpoint() {
+  const cfg = window.FGB_FIREBASE_CONFIG;
+  if (!cfg || !cfg.databaseURL) return null;
+  return cfg.databaseURL.replace(/\/$/, "") + "/fgb_cockpit_state.json";
 }
 
-function loadState() {
-  const base = cloneDefaultData();
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.STATE);
-    if (raw) {
-      const saved = JSON.parse(raw);
-      return {
-        ...base,
-        ...saved,
-        appConfig: {
-          ...base.appConfig,
-          ...(saved.appConfig || {}),
-          clubShowcase: {
-            ...base.appConfig.clubShowcase,
-            ...((saved.appConfig && saved.appConfig.clubShowcase) || {})
-          },
-          sezioniVisibili: {
-            ...base.appConfig.sezioniVisibili,
-            ...((saved.appConfig && saved.appConfig.sezioniVisibili) || {})
-          }
-        },
-        membri: { ...base.membri, ...(saved.membri || {}) },
-        votiDomenica: saved.votiDomenica || {},
-        votiPerUtente: saved.votiPerUtente || {},
-        presenzeSettimana: saved.presenzeSettimana || { venerdi: {}, sabato: {}, domenica: {} },
-        partecipazioniEventi: saved.partecipazioniEventi || {},
-        proposteGiri: saved.proposteGiri || [],
-        chatMessages: saved.chatMessages || [
-          { sender: "Staff F.G.B.", isStaff: true, text: "Benvenuto nella Team Radio ufficiale Fuori Giri Bikers!", time: "Direzione Gara" }
-        ],
-        pendingMembers: saved.pendingMembers || [],
-        pendingPhotos: saved.pendingPhotos || [],
-        adminCommands: saved.adminCommands || []
-      };
-    }
-  } catch (e) {
-    console.warn("Errore lettura stato:", e);
+function mergeWithBase(saved) {
+  const base = JSON.parse(JSON.stringify(FGB_DATA));
+  if (!saved || typeof saved !== "object") {
+    return {
+      ...base,
+      votiDomenica: {},
+      votiPerUtente: {},
+      presenzeSettimana: { venerdi: {}, sabato: {}, domenica: {} },
+      proposteGiri: [],
+      chatMessages: [
+        { sender: "Staff F.G.B.", isStaff: true, text: "Benvenuto nella Team Radio ufficiale Fuori Giri Bikers!", time: "Direzione Gara" }
+      ],
+      pendingMembers: [],
+      pendingPhotos: [],
+      adminCommands: [],
+      mercatinoApprovati: base.mercatinoDefault || [],
+      mercatinoPending: [],
+      mercatinoInteractions: []
+    };
   }
   return {
     ...base,
-    votiDomenica: {},
-    votiPerUtente: {},
-    presenzeSettimana: { venerdi: {}, sabato: {}, domenica: {} },
-    partecipazioniEventi: {},
-    proposteGiri: [],
-    chatMessages: [
+    ...saved,
+    appConfig: {
+      ...base.appConfig,
+      ...(saved.appConfig || {}),
+      clubShowcase: {
+        ...base.appConfig.clubShowcase,
+        ...((saved.appConfig && saved.appConfig.clubShowcase) || {})
+      },
+      sezioniVisibili: {
+        ...base.appConfig.sezioniVisibili,
+        ...((saved.appConfig && saved.appConfig.sezioniVisibili) || {})
+      }
+    },
+    membri: { ...base.membri, ...(saved.membri || {}) },
+    votiDomenica: saved.votiDomenica || {},
+    votiPerUtente: saved.votiPerUtente || {},
+    presenzeSettimana: saved.presenzeSettimana || { venerdi: {}, sabato: {}, domenica: {} },
+    proposteGiri: saved.proposteGiri || [],
+    chatMessages: saved.chatMessages || [
       { sender: "Staff F.G.B.", isStaff: true, text: "Benvenuto nella Team Radio ufficiale Fuori Giri Bikers!", time: "Direzione Gara" }
     ],
-    pendingMembers: [],
-    pendingPhotos: [],
-    adminCommands: []
+    pendingMembers: saved.pendingMembers || [],
+    pendingPhotos: saved.pendingPhotos || [],
+    adminCommands: saved.adminCommands || [],
+    mercatinoApprovati: Array.isArray(saved.mercatinoApprovati) ? saved.mercatinoApprovati : (base.mercatinoDefault || []),
+    mercatinoPending: saved.mercatinoPending || [],
+    mercatinoInteractions: saved.mercatinoInteractions || []
   };
+}
+
+function loadStateLocal() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.STATE);
+    if (raw) return mergeWithBase(JSON.parse(raw));
+  } catch (e) {}
+  return mergeWithBase(null);
+}
+
+async function syncFromCloud() {
+  const url = getFirebaseEndpoint();
+  if (!url) return;
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) return;
+    const cloudData = await res.json();
+    if (cloudData && typeof cloudData === "object") {
+      APP_STATE = mergeWithBase(cloudData);
+      localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(APP_STATE));
+      renderAll();
+    } else {
+      await pushToCloud();
+    }
+  } catch (e) {
+    console.warn("Sync cloud offline, uso cache locale:", e);
+  }
+}
+
+async function pushToCloud() {
+  const url = getFirebaseEndpoint();
+  if (!url || !APP_STATE) return;
+  try {
+    await fetch(url, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(APP_STATE)
+    });
+  } catch (e) {
+    console.warn("Errore salvataggio cloud:", e);
+  }
 }
 
 function saveState() {
   try {
     localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(APP_STATE));
-  } catch (e) {
-    console.warn("Errore salvataggio stato:", e);
-  }
+  } catch (e) {}
+  pushToCloud();
 }
 
 function loadSession() {
@@ -155,7 +193,7 @@ function openLightbox(src, title) {
   openPop("lightboxPop");
 }
 
-/* ---------------- CONTAGIRI & FISICA CONTINUA 60FPS ---------------- */
+/* ---------------- CONTAGIRI & FISICA 60FPS ---------------- */
 
 function polarToCartesian(cx, cy, r, angleDeg) {
   const rad = (angleDeg * Math.PI) / 180;
@@ -255,7 +293,6 @@ function applyNeedleGeometry(angleDeg) {
     arc.classList.toggle("rpm-flash", progress > 0.84);
   }
 
-  // Aggiorna LED di cambiata in tempo reale in base all'angolo effettivo della lancetta
   const activeLeds = ACTIVE_VIEW === "fuorigiri" && !NEEDLE_PHYSICS.isSweeping
     ? 12
     : Math.round(progress * 12);
@@ -263,9 +300,7 @@ function applyNeedleGeometry(angleDeg) {
   if (activeLeds !== NEEDLE_PHYSICS.lastRenderedLeds) {
     NEEDLE_PHYSICS.lastRenderedLeds = activeLeds;
     const bar = document.getElementById("shiftLightsBar");
-    if (bar) {
-      bar.classList.toggle("limiter-strobe", activeLeds >= 12);
-    }
+    if (bar) bar.classList.toggle("limiter-strobe", activeLeds >= 12);
     const leds = document.querySelectorAll("#shiftLightsBar .shift-led");
     leds.forEach((led, idx) => {
       led.className = "shift-led";
@@ -284,12 +319,9 @@ function startTachometerPhysicsLoop() {
     const slice = TACH_SLICES.find((s) => s.id === ACTIVE_VIEW) || TACH_SLICES[0];
 
     if (NEEDLE_PHYSICS.isSweeping) {
-      // Sweep di accensione (Key-On): sale al limitatore e poi scende alla marcia attiva
       if (NEEDLE_PHYSICS.sweepPhase === 0) {
-        NEEDLE_PHYSICS.currentDeg += ( -5 - NEEDLE_PHYSICS.currentDeg ) * 0.14 + 1.4;
-        if (NEEDLE_PHYSICS.currentDeg >= -7) {
-          NEEDLE_PHYSICS.sweepPhase = 1;
-        }
+        NEEDLE_PHYSICS.currentDeg += (-5 - NEEDLE_PHYSICS.currentDeg) * 0.14 + 1.4;
+        if (NEEDLE_PHYSICS.currentDeg >= -7) NEEDLE_PHYSICS.sweepPhase = 1;
       } else {
         const dest = slice.angleDeg;
         const force = (dest - NEEDLE_PHYSICS.currentDeg) * 0.12;
@@ -303,22 +335,15 @@ function startTachometerPhysicsLoop() {
       }
       applyNeedleGeometry(NEEDLE_PHYSICS.currentDeg);
     } else {
-      // Fisica normale con molla smorzata + micro-oscillazione motore + boost da scroll
       const baseTarget = Math.min(-8, slice.angleDeg + NEEDLE_PHYSICS.scrollBoostDeg);
-      const springK = 0.11;
-      const damping = 0.74;
-      const force = (baseTarget - NEEDLE_PHYSICS.currentDeg) * springK;
-      NEEDLE_PHYSICS.velocity = (NEEDLE_PHYSICS.velocity + force) * damping;
+      const force = (baseTarget - NEEDLE_PHYSICS.currentDeg) * 0.11;
+      NEEDLE_PHYSICS.velocity = (NEEDLE_PHYSICS.velocity + force) * 0.74;
       NEEDLE_PHYSICS.currentDeg += NEEDLE_PHYSICS.velocity;
 
       let displayDeg = NEEDLE_PHYSICS.currentDeg;
       if (ACTIVE_VIEW === "fuorigiri") {
-        // Risonanza ad alta frequenza sul limitatore 6+
-        const wave1 = Math.sin(now * 0.055) * 3.2;
-        const wave2 = Math.cos(now * 0.13) * 1.6;
-        displayDeg = -9 + wave1 + wave2;
+        displayDeg = -9 + Math.sin(now * 0.055) * 3.2 + Math.cos(now * 0.13) * 1.6;
       } else {
-        // Leggero respiro del minimo / regime di crociera
         displayDeg += Math.sin(now * 0.008) * 0.65;
       }
       applyNeedleGeometry(displayDeg);
@@ -341,7 +366,6 @@ function updateTachometerUI(viewId) {
 
   document.body.classList.toggle("fuorigiri-active", slice.id === "fuorigiri");
   NEEDLE_PHYSICS.targetDeg = slice.angleDeg;
-  // Impulso di cambiata per dare inerzia reale alla lancetta
   NEEDLE_PHYSICS.velocity += (slice.angleDeg > NEEDLE_PHYSICS.currentDeg ? 3.5 : -2.5);
 
   const hud = document.getElementById("hudGearPill");
@@ -352,8 +376,6 @@ function updateTachometerUI(viewId) {
     hud.classList.add("gear-punch");
   }
 }
-
-/* ---------------- CANVAS PARTICELLARE TELEMETRICO (#fxCanvas) ---------------- */
 
 function initCockpitParticles() {
   const canvas = document.getElementById("fxCanvas");
@@ -516,7 +538,7 @@ function doRegisterMember() {
   alert("Richiesta inviata alla Direzione Gara F.G.B.! Appena approvata potrai accedere.");
 }
 
-/* ---------------- RENDER HOME SHOWCASE & PROMEMORIA VOTO MEMBRI ---------------- */
+/* ---------------- HOME SHOWCASE & PROMEMORIA ---------------- */
 
 function renderTopBarAndBanners() {
   const topIg = document.getElementById("topIg");
@@ -585,20 +607,6 @@ function renderTopBarAndBanners() {
       }
     }
   }
-
-  const cmdMount = document.getElementById("adminCommandsMount");
-  if (cmdMount) {
-    const cmds = APP_STATE.adminCommands || [];
-    cmdMount.innerHTML = cmds.slice(0, 2).map((c) => `
-      <div class="race-card cmd-banner-card">
-        <div class="row-between">
-          <div class="item-title">${esc(c.titolo)}</div>
-          <span class="pill-tag">${esc(c.data || "Direzione")}</span>
-        </div>
-        <p class="item-desc" style="margin-bottom:0;">${esc(c.testo)}</p>
-      </div>
-    `).join("");
-  }
 }
 
 function renderHomeShowcase() {
@@ -664,7 +672,7 @@ function renderHomeShowcase() {
 
         <div class="quick-nav-grid">
           <button class="quick-nav-btn primary" onclick="switchView('eventi')">Sondaggi &amp; Roadbook</button>
-          <button class="quick-nav-btn" onclick="switchView('fuorigiri')">Vantaggi FUORIGIRI 6+</button>
+          <button class="quick-nav-btn" onclick="switchView('sponsor')">Partner &amp; Mercatino</button>
         </div>
       </div>
     `;
@@ -734,6 +742,28 @@ function renderHomeShowcase() {
         </div>
       </div>
     `;
+  }
+
+  const mktPreview = document.getElementById("homeMercatinoPreviewMount");
+  if (mktPreview) {
+    if (cfg.mercatinoAttivo === false) {
+      mktPreview.innerHTML = "";
+    } else {
+      const items = (APP_STATE.mercatinoApprovati || []).filter((it) => it.approvato !== false);
+      mktPreview.innerHTML = `
+        <div class="race-card" style="border-color: rgba(0, 240, 255, 0.35);">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title">Mercatino Bikers F.G.B.</div>
+            <span class="pill-tag num">${items.length} Annunci Verificati</span>
+          </div>
+          <p class="item-desc" style="margin-bottom:8px;">Cerchi un casco, uno scarico o una moto nel gruppo? Consulta gli annunci approvati dallo Staff o pubblica il tuo.</p>
+          <div class="grid-rsvp-btns" style="margin-top:0;">
+            <button class="btn-plasma" style="padding:8px 10px; font-size:0.74rem;" onclick="switchView('sponsor')">Esplora Annunci</button>
+            <button class="btn-outline-glass" style="padding:8px 10px; font-size:0.74rem;" onclick="openPop('mercatinoPop')">+ Vendi / Pubblica</button>
+          </div>
+        </div>
+      `;
+    }
   }
 
   const newsMount = document.getElementById("motorsportNewsMount");
@@ -843,6 +873,81 @@ function openPastEventModal(idx) {
   html += `<div class="news-article-block-text">${esc(ev.racconto || ev.descrizione)}</div>`;
   document.getElementById("newsPopBody").innerHTML = html;
   openPop("newsPop");
+}
+
+/* ---------------- MERCATINO BIKERS + TRACKING INTERAZIONI ---------------- */
+
+function filterMercatinoCat(cat) {
+  ACTIVE_MKT_CAT = cat;
+  renderPartnerAndMerch();
+}
+
+function submitMercatinoItem() {
+  const titolo = document.getElementById("mktTitolo").value.trim();
+  const categoria = document.getElementById("mktCategoria").value;
+  const prezzo = document.getElementById("mktPrezzo").value.trim();
+  const descrizione = document.getElementById("mktDesc").value.trim();
+  const venditore = document.getElementById("mktVenditore").value.trim();
+  const contattoWa = document.getElementById("mktWhatsapp").value.replace(/\D/g, "");
+
+  if (!titolo || !prezzo || !venditore || !contattoWa) {
+    alert("Compila almeno Titolo, Prezzo, il tuo Nome e il numero WhatsApp.");
+    return;
+  }
+
+  const file = document.getElementById("mktFotoFile").files[0];
+  const finalize = (fotoUrl) => {
+    APP_STATE.mercatinoPending.unshift({
+      id: "mkt_" + Date.now(),
+      titolo,
+      categoria,
+      prezzo,
+      descrizione: descrizione || "Contatta il venditore per dettagli.",
+      venditore,
+      contattoWa,
+      fotoUrl: fotoUrl || "",
+      data: new Date().toLocaleDateString("it-IT"),
+      approvato: false
+    });
+    saveState();
+    ["mktTitolo", "mktPrezzo", "mktDesc", "mktVenditore", "mktWhatsapp"].forEach((id) => {
+      document.getElementById(id).value = "";
+    });
+    document.getElementById("mktFotoFile").value = "";
+    closePop("mercatinoPop");
+    alert("Annuncio inviato allo Staff F.G.B.! Appena approvato comparirà nel Mercatino.");
+  };
+
+  if (file) {
+    const r = new FileReader();
+    r.onload = (e) => finalize(e.target.result || "");
+    r.onerror = () => finalize("");
+    r.readAsDataURL(file);
+  } else {
+    finalize("");
+  }
+}
+
+function contactMercatinoSeller(itemId) {
+  const item = (APP_STATE.mercatinoApprovati || []).find((x) => x.id === itemId);
+  if (!item) return;
+
+  const m = getCurrentMember();
+  const buyerName = m ? `${m.nome} (@${CURRENT_SESSION.username})` : "Visitatore Ospite";
+
+  if (!APP_STATE.mercatinoInteractions) APP_STATE.mercatinoInteractions = [];
+  APP_STATE.mercatinoInteractions.unshift({
+    itemId: item.id,
+    itemTitolo: item.titolo,
+    venditore: item.venditore,
+    interessato: buyerName,
+    timestamp: new Date().toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+  });
+  saveState();
+
+  const waNum = (item.contattoWa || APP_STATE.whatsappNumero).replace(/\D/g, "");
+  const msg = encodeURIComponent(`Ciao ${item.venditore}! Ho visto il tuo annuncio "${item.titolo}" (${item.prezzo}) sul Mercatino dell'app Fuori Giri Bikers. È ancora disponibile?`);
+  window.open(`https://wa.me/${waNum}?text=${msg}`, "_blank", "noopener");
 }
 
 /* ---------------- SONDAGGIO META & PRESENZE ---------------- */
@@ -1099,7 +1204,7 @@ function renderCockpitAndBox() {
       cockpitMount.innerHTML = `
         <div class="race-card" style="text-align:center;">
           <div class="item-title">Area Riservata Piloti F.G.B.</div>
-          <p class="item-desc">Accedi con le tue credenziali per aprire il tuo Passaporto Olografico, le statistiche personali e la sezione privata <strong>Il Mio Box</strong> (scadenze gomme, assicurazione, revisione e km).</p>
+          <p class="item-desc">Accedi con le tue credenziali per aprire il tuo Passaporto Olografico, le statistiche personali e la sezione privata <strong>Il Mio Box</strong>.</p>
           <button class="btn-plasma" onclick="openPop('loginPop')">Accedi o Richiedi Account</button>
         </div>
       `;
@@ -1121,7 +1226,7 @@ function renderCockpitAndBox() {
       <div class="holo-license ${isTop ? "stato-verde" : ""}">
         <div class="cluster-top">
           <span class="spia-pill num">PASSAPORTO UFFICIALE · ${esc(m.numeroTessera || "FGB")}</span>
-          <span class="live-badge">Scad. ${esc(m.scadenzaPassaporto || "2027-12-31")}</span>
+          <span class="live-badge">Scad. ${esc(m.scadenzaPassaporto || "2028-12-31")}</span>
         </div>
         <div class="rider-hero-row">
           <div class="arc-wrap">
@@ -1195,7 +1300,7 @@ function renderCockpitAndBox() {
           <div class="item-title" style="color:var(--gp-cyan);">Il Mio Box Privato · Scadenze &amp; Manutenzione</div>
           <span class="pill-tag">Solo Tu</span>
         </div>
-        <p class="item-desc">Sezione strettamente privata: questi dati sono visibili esclusivamente a te per tenere sotto controllo gomme, km, assicurazione e revisione.</p>
+        <p class="item-desc">Sezione strettamente privata: questi dati restano sul tuo dispositivo per tenere sotto controllo gomme, km, assicurazione e revisione.</p>
 
         <div class="box-grid" style="margin-bottom:10px;">
           <div class="box-metric ${assicAlertClass}">
@@ -1219,7 +1324,7 @@ function renderCockpitAndBox() {
         <div class="grid-rsvp-btns">
           <div>
             <label class="field-lbl">Modello Gomme Montate</label>
-            <input id="boxGomme" class="modern-input" type="text" value="${esc(box.gommeModello)}" placeholder="es. Pirelli Diablo Rosso IV" />
+            <input id="boxGomme" class="modern-input" type="text" value="${esc(box.gommeModello)}" placeholder="es. Metzeler Sportec M5" />
           </div>
           <div>
             <label class="field-lbl">Km Attuali Moto</label>
@@ -1330,7 +1435,7 @@ function saveMemberPublicProfile() {
   alert("Scheda pubblica aggiornata nella Line-Up Squadra!");
 }
 
-/* ---------------- PARTNER, STORE & MARCIA 6+ FUORIGIRI MODE ---------------- */
+/* ---------------- PARTNER, MERCATINO & STORE ---------------- */
 
 function renderPartnerAndMerch() {
   const guideMount = document.getElementById("levelsGuideMount");
@@ -1383,6 +1488,47 @@ function renderPartnerAndMerch() {
     }).join("");
   }
 
+  const mktMount = document.getElementById("mercatinoMount");
+  if (mktMount) {
+    if (APP_STATE.appConfig.mercatinoAttivo === false) {
+      mktMount.innerHTML = "";
+    } else {
+      const allItems = (APP_STATE.mercatinoApprovati || []).filter((it) => it.approvato !== false);
+      const cats = ["Tutti", "Moto Intere", "Scarichi & Motore", "Abbigliamento & Caschi", "Accessori & Ricambi"];
+      const filtered = ACTIVE_MKT_CAT === "Tutti" ? allItems : allItems.filter((it) => it.categoria === ACTIVE_MKT_CAT);
+
+      mktMount.innerHTML = `
+        <div class="race-card" style="border-color: rgba(0, 240, 255, 0.42);">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title" style="color:var(--gp-cyan);">Mercatino Bikers · Annunci Approvati</div>
+            <button class="btn-plasma" style="padding:6px 11px; font-size:0.72rem;" onclick="openPop('mercatinoPop')">+ Inserisci Annuncio</button>
+          </div>
+          <p class="item-desc">Tutti gli annunci sono controllati dalla Direzione Gara prima della pubblicazione. Clicca su Contatta per parlare direttamente col venditore.</p>
+          <div class="zone-tabs-row">
+            ${cats.map((c) => `
+              <button class="zone-tab-btn ${ACTIVE_MKT_CAT === c ? "active" : ""}" onclick="filterMercatinoCat('${esc(c)}')">${esc(c)}</button>
+            `).join("")}
+          </div>
+          ${!filtered.length
+            ? `<div style="font-size:0.78rem; color:var(--muted); padding:8px 0;">Nessun annuncio in questa categoria al momento.</div>`
+            : filtered.map((item) => `
+              <div style="padding:10px; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,0.03); margin-top:8px;">
+                ${item.fotoUrl ? `<img src="${esc(item.fotoUrl)}" alt="${esc(item.titolo)}" class="partner-hero-img" onclick="openLightbox('${esc(item.fotoUrl)}', '${esc(item.titolo)}')" />` : ""}
+                <div class="row-between">
+                  <strong style="font-size:0.9rem; color:#fff;">${esc(item.titolo)}</strong>
+                  <span class="pill-tag gold num">${esc(item.prezzo)}</span>
+                </div>
+                <div style="font-size:0.7rem; color:var(--gp-cyan); margin-top:2px;">${esc(item.categoria)} · Venditore: ${esc(item.venditore)}</div>
+                <p class="item-desc" style="margin:6px 0 8px;">${esc(item.descrizione)}</p>
+                <button class="btn-plasma" style="width:100%; padding:8px; font-size:0.76rem;" onclick="contactMercatinoSeller('${esc(item.id)}')">Contatta ${esc(item.venditore)} su WhatsApp ↗</button>
+              </div>
+            `).join("")
+          }
+        </div>
+      `;
+    }
+  }
+
   const merchMount = document.getElementById("merchMount");
   if (merchMount) {
     const items = APP_STATE.merchandising || [];
@@ -1428,7 +1574,6 @@ function renderFuorigiriMode() {
       <p class="item-desc" style="color:#e2e8f0;">
         Hai spinto il contagiri oltre il limitatore. Lo <strong>Status FUORIGIRI 6+</strong> è il riconoscimento massimo riservato ai membri che vivono davvero il gruppo, partecipano con costanza alle uscite e rappresentano i valori Fuori Giri Bikers su strada.
       </p>
-
       <div style="margin:12px 0;">
         <div class="showcase-bullet">
           <span class="showcase-bullet-dot" style="background:#ff3b3b; box-shadow:0 0 8px #ff3b3b;"></span>
@@ -1442,12 +1587,7 @@ function renderFuorigiriMode() {
           <span class="showcase-bullet-dot" style="background:#ff3b3b; box-shadow:0 0 8px #ff3b3b;"></span>
           <span><strong>Priorità Raduni, Eventi &amp; Posti Riservati:</strong> prelazione sulle iscrizioni agli eventi a numero chiuso, contest e iniziative speciali del club.</span>
         </div>
-        <div class="showcase-bullet">
-          <span class="showcase-bullet-dot" style="background:#ff3b3b; box-shadow:0 0 8px #ff3b3b;"></span>
-          <span><strong>Supporto Diretto Staff &amp; Media:</strong> priorità negli scatti ufficiali dei raduni e voce attiva nelle scelte dei grandi tour stagionali.</span>
-        </div>
       </div>
-
       <div class="grid-rsvp-btns">
         <button class="btn-plasma" onclick="switchView('sponsor')">Vedi Sconti FUORIGIRI 6+</button>
         <button class="btn-outline-glass" onclick="switchView('cruscotto')">Vai al Mio Passaporto</button>
@@ -1512,7 +1652,7 @@ function renderWeatherAndEvents() {
   if (hourly) {
     hourly.innerHTML = `
       <div class="hourly-strip">
-        <div class="hour-chip"><div style="font-size:0.66rem; color:var(--muted);">09:00</div><div class="num" style="font-weight:900;">Puntello</div><div style="font-size:0.65rem; color:var(--gp-cyan);">Partenza</div></div>
+        <div class="hour-chip"><div style="font-size:0.66rem; color:var(--muted);">08:45</div><div class="num" style="font-weight:900;">Puntello</div><div style="font-size:0.65rem; color:var(--gp-cyan);">Partenza</div></div>
         <div class="hour-chip"><div style="font-size:0.66rem; color:var(--muted);">11:00</div><div class="num" style="font-weight:900;">Tour</div><div style="font-size:0.65rem; color:var(--spia-green);">Asfalto OK</div></div>
         <div class="hour-chip"><div style="font-size:0.66rem; color:var(--muted);">13:00</div><div class="num" style="font-weight:900;">Sosta</div><div style="font-size:0.65rem; color:var(--spia-yellow);">Pausa</div></div>
         <div class="hour-chip"><div style="font-size:0.66rem; color:var(--muted);">16:30</div><div class="num" style="font-weight:900;">Rientro</div><div style="font-size:0.65rem; color:var(--gp-cyan);">Base</div></div>
@@ -1665,7 +1805,7 @@ function renderAll() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  APP_STATE = loadState();
+  APP_STATE = loadStateLocal();
   loadSession();
 
   const savedMap = localStorage.getItem(STORAGE_KEYS.MAP) || "sport";
@@ -1674,12 +1814,11 @@ document.addEventListener("DOMContentLoaded", () => {
   buildSemiTachometer();
   updateTachometerUI("home");
   renderAll();
+  syncFromCloud();
 
-  // Avvia fisica lancetta a 60fps e particelle telemetriche
   startTachometerPhysicsLoop();
   initCockpitParticles();
 
-  // Telemetria scroll: la lancetta sale progressivamente con l'accelerazione della pagina
   window.addEventListener("scroll", () => {
     const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     const ratio = Math.min(1, Math.max(0, window.scrollY / docH));
