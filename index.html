@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fuori Giri Bikers" />
-  <link rel="apple-touch-icon" href="logo-fgb.png?v=5" />
+  <link rel="apple-touch-icon" href="logo-fgb.png?v=6" />
   <meta name="theme-color" content="#030509" />
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body class="map-sport">
 
@@ -157,7 +157,7 @@
 
     <footer class="fgb-footer">
       <div>Fuori Giri Bikers · Digital Cockpit · Sviluppato da <strong>Armando Pio Margio</strong></div>
-      <div class="ver-line num" id="appBuildFooter">F.G.B. Digital Cockpit · v10.1 · Build 08/12/2026</div>
+      <div class="ver-line num" id="appBuildFooter">F.G.B. Digital Cockpit · v10.2 · Build 08/12/2026</div>
       <div class="footer-actions">
         <button class="btn-outline-glass" style="padding:6px 11px; font-size:0.72rem;" onclick="forceAppRefresh()">Aggiorna Cache App</button>
         <a href="admin.html" class="pill-social">Pannello Admin</a>
@@ -313,10 +313,9 @@
         <path id="rpmTrackArc" d="M 16 162 A 162 162 0 0 1 340 162" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="5" stroke-linecap="round"/>
         <path id="rpmGlowArc" d="M 16 162 A 162 162 0 0 1 340 162" fill="none" stroke="url(#tftLineGrad)" stroke-width="5" stroke-linecap="round" stroke-dasharray="509" stroke-dashoffset="509"/>
 
-        <g id="semiNeedle" transform="rotate(-72 178 162)">
-          <polygon points="175,162 181,162 179,38 177,38" fill="#ff1e1e"/>
-          <circle cx="178" cy="162" r="7" fill="#0b101b" stroke="#00f0ff" stroke-width="2"/>
-        </g>
+        <!-- Lancetta ancorata matematicamente al perno (178, 162) -->
+        <polygon id="semiNeedlePoly" points="175,163 181,163 59,124 58,122" fill="#ff1e1e"/>
+        <circle cx="178" cy="162" r="7" fill="#0b101b" stroke="#00f0ff" stroke-width="2"/>
       </svg>
 
       <div class="semi-logo-hub">
@@ -328,12 +327,12 @@
     </div>
   </div>
 
-  <script src="dati.js?v=5"></script>
-  <script src="firebase-config.js?v=5"></script>
+  <script src="dati.js?v=6"></script>
+  <script src="firebase-config.js?v=6"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=5"></script>
-  <script src="hud-fx.js?v=5"></script>
+  <script src="firebase-sync.js?v=6"></script>
+  <script src="hud-fx.js?v=6"></script>
   <script>
     const STORAGE_KEY = "fgb_cockpit_state_v10_20261208";
     const SESSION_KEY = "fgb_cockpit_session_v10_20261208";
@@ -376,12 +375,13 @@
       comandiApp: null
     };
 
-    const SLICE_ANGLES = {
-      home: -72,
-      regolamento: -36,
-      cruscotto: 0,
-      sponsor: 36,
-      eventi: 72
+    // Angolo in gradi: 0° = sinistra piena, 90° = dritto in alto, 180° = destra piena
+    const SLICE_DEG = {
+      home: 18,
+      regolamento: 54,
+      cruscotto: 90,
+      sponsor: 126,
+      eventi: 162
     };
 
     let appState = loadInitialState();
@@ -389,7 +389,7 @@
     let isApplyingRemoteState = false;
     let deferredInstallPrompt = null;
     let needleAnimFrame = null;
-    let currentNeedleAngle = SLICE_ANGLES[appState.currentView] ?? -72;
+    let currentNeedleDeg = SLICE_DEG[appState.currentView] ?? 18;
 
     function cloneDefaultState() {
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -610,8 +610,37 @@
       el.classList.add("fire");
     }
 
+    function drawNeedleAtDeg(deg) {
+      const poly = document.getElementById("semiNeedlePoly");
+      if (!poly) return;
+      const cx = 178;
+      const cy = 162;
+      const len = 124;
+      const baseHalf = 3.2;
+      const tipHalf = 1.0;
+
+      const rad = (deg * Math.PI) / 180;
+      const dx = -Math.cos(rad);
+      const dy = -Math.sin(rad);
+      const px = -dy;
+      const py = dx;
+
+      const b1x = (cx + px * baseHalf).toFixed(1);
+      const b1y = (cy + py * baseHalf).toFixed(1);
+      const b2x = (cx - px * baseHalf).toFixed(1);
+      const b2y = (cy - py * baseHalf).toFixed(1);
+
+      const tx = cx + dx * len;
+      const ty = cy + dy * len;
+      const t1x = (tx - px * tipHalf).toFixed(1);
+      const t1y = (ty - py * tipHalf).toFixed(1);
+      const t2x = (tx + px * tipHalf).toFixed(1);
+      const t2y = (ty + py * tipHalf).toFixed(1);
+
+      poly.setAttribute("points", `${b1x},${b1y} ${b2x},${b2y} ${t1x},${t1y} ${t2x},${t2y}`);
+    }
+
     function animateTachometerTo(targetProg, gear, rpmNum, viewName) {
-      const needle = document.getElementById("semiNeedle");
       const glowArc = document.getElementById("rpmGlowArc");
       const pill = document.getElementById("semiHudPill");
       const lights = document.querySelectorAll("#shiftLightsBar .shift-led");
@@ -620,9 +649,9 @@
       if (needleAnimFrame) cancelAnimationFrame(needleAnimFrame);
 
       const clamped = Math.max(0.05, Math.min(1, Number(targetProg) || 0.16));
-      const targetAngle = (viewName && typeof SLICE_ANGLES[viewName] === "number")
-        ? SLICE_ANGLES[viewName]
-        : (-90 + clamped * 180);
+      const targetDeg = (viewName && typeof SLICE_DEG[viewName] === "number")
+        ? SLICE_DEG[viewName]
+        : (clamped * 180);
       const targetDashOffset = Math.round(totalArcLen * (1 - clamped));
 
       if (glowArc) {
@@ -649,22 +678,20 @@
         pill.classList.add("gear-punch");
       }
 
-      const startAngle = currentNeedleAngle;
+      const startDeg = currentNeedleDeg;
       const startTime = performance.now();
       const duration = 260;
 
       function step(now) {
         const t = Math.min(1, (now - startTime) / duration);
         const ease = 1 - Math.pow(1 - t, 3);
-        currentNeedleAngle = startAngle + (targetAngle - startAngle) * ease;
-        if (needle) {
-          needle.style.transformOrigin = "178px 162px";
-          needle.setAttribute("transform", `rotate(${currentNeedleAngle.toFixed(1)} 178 162)`);
-        }
+        currentNeedleDeg = startDeg + (targetDeg - startDeg) * ease;
+        drawNeedleAtDeg(currentNeedleDeg);
         if (t < 1) {
           needleAnimFrame = requestAnimationFrame(step);
         } else {
-          currentNeedleAngle = targetAngle;
+          currentNeedleDeg = targetDeg;
+          drawNeedleAtDeg(targetDeg);
         }
       }
       needleAnimFrame = requestAnimationFrame(step);
@@ -1904,12 +1931,13 @@
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js?v=5").catch((err) => {
+        navigator.serviceWorker.register("./sw.js?v=6").catch((err) => {
           console.warn("SW non registrato:", err);
         });
       });
     }
 
+    drawNeedleAtDeg(currentNeedleDeg);
     renderAll();
     initCloudSync();
   </script>
