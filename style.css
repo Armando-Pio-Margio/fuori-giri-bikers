@@ -1,15 +1,15 @@
 :root {
-  --bg: #030509;
-  --panel: rgba(10, 15, 25, 0.94);
-  --line: rgba(255, 255, 255, 0.12);
-  --text: #f3f7fc;
-  --muted: #9aa6ba;
+  --bg: #020408;
+  --panel: rgba(9, 14, 24, 0.92);
+  --line: rgba(255, 255, 255, 0.13);
+  --text: #f4f8fd;
+  --muted: #9aa7bd;
   --gp-red: #ff1e1e;
   --gp-orange: #ff6a00;
   --gp-cyan: #00f0ff;
   --spia-green: #00e676;
   --spia-yellow: #ffd000;
-  --shadow-glow: 0 0 24px rgba(255, 42, 20, 0.35);
+  --shadow-glow: 0 0 28px rgba(255, 42, 20, 0.42);
 }
 
 * {
@@ -47,32 +47,34 @@ body.map-race {
 
 body.fuorigiri-active {
   --gp-cyan: #ff3b3b;
-  --shadow-glow: 0 0 32px rgba(255, 0, 43, 0.55);
+  --shadow-glow: 0 0 38px rgba(255, 0, 43, 0.65);
 }
 
 .num {
   font-variant-numeric: tabular-nums;
 }
 
+/* Sfondo Trama Carbonio + Griglia Telemetrica */
 .cockpit-bg-layer {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(circle at 50% 8%, rgba(255, 30, 30, 0.16), transparent 46%),
-    radial-gradient(circle at 85% 75%, rgba(0, 240, 255, 0.09), transparent 42%),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.015) 0px, rgba(255, 255, 255, 0.015) 1px, transparent 1px, transparent 32px),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.015) 0px, rgba(255, 255, 255, 0.015) 1px, transparent 1px, transparent 32px),
-    linear-gradient(180deg, #04070e 0%, #020306 100%);
+    radial-gradient(circle at 50% 6%, rgba(255, 30, 30, 0.2), transparent 48%),
+    radial-gradient(circle at 88% 72%, rgba(0, 240, 255, 0.12), transparent 45%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.014) 0px, rgba(255, 255, 255, 0.014) 2px, transparent 2px, transparent 8px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.014) 0px, rgba(255, 255, 255, 0.014) 2px, transparent 2px, transparent 8px),
+    linear-gradient(180deg, #03060d 0%, #010205 100%);
+  transition: background 0.5s ease;
 }
 
 body.fuorigiri-active .cockpit-bg-layer {
   background:
-    radial-gradient(circle at 50% 10%, rgba(255, 0, 43, 0.28), transparent 52%),
-    radial-gradient(circle at 85% 75%, rgba(255, 106, 0, 0.14), transparent 45%),
-    repeating-linear-gradient(0deg, rgba(255, 30, 30, 0.025) 0px, rgba(255, 30, 30, 0.025) 1px, transparent 1px, transparent 32px),
-    linear-gradient(180deg, #0b0408 0%, #020306 100%);
+    radial-gradient(circle at 50% 10%, rgba(255, 0, 43, 0.34), transparent 55%),
+    radial-gradient(circle at 85% 75%, rgba(255, 106, 0, 0.18), transparent 48%),
+    repeating-linear-gradient(45deg, rgba(255, 30, 30, 0.025) 0px, rgba(255, 30, 30, 0.025) 2px, transparent 2px, transparent 8px),
+    linear-gradient(180deg, #0d0307 0%, #010205 100%);
 }
 
 #fxCanvas {
@@ -90,16 +92,16 @@ body.fuorigiri-active .cockpit-bg-layer {
   z-index: 3;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.16), transparent);
+  background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.22), rgba(255, 30, 30, 0.16), transparent);
 }
 
 .slipstream-flash.fire {
-  animation: slipSweep 0.36s ease-out forwards;
+  animation: slipSweep 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes slipSweep {
-  0% { opacity: 0.9; transform: translateX(-35%); }
-  100% { opacity: 0; transform: translateX(35%); }
+  0% { opacity: 0.95; transform: translateX(-45%) skewX(-12deg); }
+  100% { opacity: 0; transform: translateX(45%) skewX(-12deg); }
 }
 
 .top-nav {
@@ -111,9 +113,10 @@ body.fuorigiri-active .cockpit-bg-layer {
   justify-content: space-between;
   gap: 8px;
   padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
-  background: rgba(5, 8, 15, 0.94);
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--line);
+  background: rgba(4, 7, 14, 0.88);
+  backdrop-filter: blur(18px) saturate(140%);
+  border-bottom: 1px solid rgba(0, 240, 255, 0.18);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
 }
 
 .brand-box {
@@ -124,16 +127,16 @@ body.fuorigiri-active .cockpit-bg-layer {
 }
 
 .fgb-logo-slot {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid rgba(0, 240, 255, 0.35);
+  border: 1px solid rgba(0, 240, 255, 0.45);
   background: #0c121e;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  box-shadow: 0 0 12px rgba(0, 240, 255, 0.18);
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.26);
 }
 
 .fgb-brand-img {
@@ -144,7 +147,7 @@ body.fuorigiri-active .cockpit-bg-layer {
 }
 
 .brand-title {
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   font-weight: 900;
   letter-spacing: 0.02em;
   color: #fff;
@@ -157,7 +160,7 @@ body.fuorigiri-active .cockpit-bg-layer {
   font-size: 0.62rem;
   font-weight: 800;
   color: var(--gp-cyan);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
 }
 
 .top-btns {
@@ -168,7 +171,7 @@ body.fuorigiri-active .cockpit-bg-layer {
 }
 
 .pill-social, .pill-access {
-  padding: 6px 10px;
+  padding: 6px 11px;
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 800;
@@ -177,12 +180,18 @@ body.fuorigiri-active .cockpit-bg-layer {
   background: rgba(255, 255, 255, 0.06);
   color: #fff;
   cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.pill-social:active, .pill-access:active {
+  transform: scale(0.94);
 }
 
 .pill-access {
   border-color: var(--gp-cyan);
   color: var(--gp-cyan);
-  background: rgba(0, 240, 255, 0.1);
+  background: rgba(0, 240, 255, 0.12);
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.16);
 }
 
 .map-bar-wrap {
@@ -212,7 +221,7 @@ body.fuorigiri-active .cockpit-bg-layer {
 }
 
 .map-pill {
-  padding: 4px 10px;
+  padding: 4px 11px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.04);
@@ -220,13 +229,15 @@ body.fuorigiri-active .cockpit-bg-layer {
   font-size: 0.68rem;
   font-weight: 900;
   cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .map-pill.active {
   border-color: var(--gp-cyan);
   color: #fff;
-  background: rgba(0, 240, 255, 0.18);
-  box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
+  background: rgba(0, 240, 255, 0.2);
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.32);
+  transform: translateY(-1px);
 }
 
 .app-main {
@@ -234,7 +245,7 @@ body.fuorigiri-active .cockpit-bg-layer {
   z-index: 10;
   max-width: 780px;
   margin: 0 auto;
-  padding: 12px 14px 235px;
+  padding: 12px 14px 238px;
 }
 
 .page-view {
@@ -245,25 +256,55 @@ body.fuorigiri-active .cockpit-bg-layer {
   display: block;
 }
 
+/* Entrata Staggered WOW per tutte le card della vista attiva */
+.page-view.active > * {
+  animation: cardTelemetryIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.page-view.active > *:nth-child(1) { animation-delay: 0.02s; }
+.page-view.active > *:nth-child(2) { animation-delay: 0.07s; }
+.page-view.active > *:nth-child(3) { animation-delay: 0.12s; }
+.page-view.active > *:nth-child(4) { animation-delay: 0.17s; }
+.page-view.active > *:nth-child(5) { animation-delay: 0.22s; }
+.page-view.active > *:nth-child(6) { animation-delay: 0.27s; }
+
+@keyframes cardTelemetryIn {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
 .race-card {
   position: relative;
-  background: var(--panel);
-  border: 1px solid var(--line);
+  background: linear-gradient(165deg, rgba(13, 20, 34, 0.94), rgba(7, 11, 19, 0.96));
+  border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 18px;
   padding: 14px;
   margin-bottom: 12px;
-  backdrop-filter: blur(12px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform 0.22s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.race-card:hover {
+  border-color: rgba(0, 240, 255, 0.32);
 }
 
 .race-card::before {
   content: "";
   position: absolute;
   top: 0;
-  left: 16px;
-  right: 16px;
+  left: 18px;
+  right: 18px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.35), transparent);
+  background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.48), transparent);
 }
 
 .row-between {
@@ -278,6 +319,7 @@ body.fuorigiri-active .cockpit-bg-layer {
   font-size: 0.96rem;
   font-weight: 900;
   color: #fff;
+  letter-spacing: 0.01em;
 }
 
 .item-desc {
@@ -293,31 +335,33 @@ body.fuorigiri-active .cockpit-bg-layer {
   border-radius: 999px;
   font-size: 0.66rem;
   font-weight: 800;
-  border: 1px solid rgba(0, 240, 255, 0.35);
+  border: 1px solid rgba(0, 240, 255, 0.38);
   color: var(--gp-cyan);
-  background: rgba(0, 240, 255, 0.08);
+  background: rgba(0, 240, 255, 0.1);
   white-space: nowrap;
 }
 
 .pill-tag.red {
-  border-color: rgba(255, 30, 30, 0.45);
+  border-color: rgba(255, 30, 30, 0.52);
   color: #ff6b6b;
-  background: rgba(255, 30, 30, 0.12);
+  background: rgba(255, 30, 30, 0.15);
 }
 
 .pill-tag.gold {
-  border-color: rgba(255, 208, 0, 0.45);
+  border-color: rgba(255, 208, 0, 0.5);
   color: #ffe066;
-  background: rgba(255, 208, 0, 0.12);
+  background: rgba(255, 208, 0, 0.14);
 }
 
 .pill-tag.green {
-  border-color: rgba(0, 230, 118, 0.45);
+  border-color: rgba(0, 230, 118, 0.5);
   color: var(--spia-green);
-  background: rgba(0, 230, 118, 0.12);
+  background: rgba(0, 230, 118, 0.14);
 }
 
 .btn-plasma {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -331,6 +375,28 @@ body.fuorigiri-active .cockpit-bg-layer {
   font-weight: 900;
   cursor: pointer;
   box-shadow: var(--shadow-glow);
+  transition: transform 0.16s ease, filter 0.2s ease;
+}
+
+.btn-plasma::after {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -60%;
+  width: 40%;
+  height: 200%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+  transform: rotate(25deg);
+  animation: btnSheen 4.2s infinite ease-in-out;
+}
+
+@keyframes btnSheen {
+  0%, 72% { left: -60%; }
+  100% { left: 135%; }
+}
+
+.btn-plasma:active {
+  transform: scale(0.96);
 }
 
 .btn-outline-glass {
@@ -340,12 +406,22 @@ body.fuorigiri-active .cockpit-bg-layer {
   text-decoration: none;
   padding: 10px 14px;
   border-radius: 12px;
-  border: 1px solid var(--line);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.05);
   color: #fff;
   font-size: 0.8rem;
   font-weight: 800;
   cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.btn-outline-glass:hover {
+  border-color: var(--gp-cyan);
+  background: rgba(0, 240, 255, 0.08);
+}
+
+.btn-outline-glass:active {
+  transform: scale(0.96);
 }
 
 .field-lbl {
@@ -361,45 +437,57 @@ body.fuorigiri-active .cockpit-bg-layer {
   padding: 10px 12px;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: rgba(4, 7, 14, 0.88);
+  background: rgba(4, 7, 14, 0.9);
   color: #fff;
   font-size: 0.84rem;
   margin-bottom: 10px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .modern-input:focus {
   outline: none;
   border-color: var(--gp-cyan);
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.22);
 }
 
+/* HERO ELITE CON ANELLO ROTANTE AL NÉON */
 .hero-2030 {
+  position: relative;
+  overflow: hidden;
   text-align: center;
-  padding: 18px 14px;
+  padding: 20px 14px;
   border-radius: 22px;
-  border: 1px solid rgba(0, 240, 255, 0.3);
-  background: linear-gradient(160deg, rgba(16, 23, 38, 0.97), rgba(7, 11, 19, 0.99));
+  border: 1px solid rgba(0, 240, 255, 0.36);
+  background: linear-gradient(160deg, rgba(16, 24, 42, 0.97), rgba(6, 10, 18, 0.99));
   margin-bottom: 12px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .hero-kicker {
   display: inline-block;
   font-size: 0.66rem;
   font-weight: 900;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
   color: var(--gp-cyan);
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .hero-logo-ring {
-  width: 96px;
-  height: 96px;
+  position: relative;
+  width: 104px;
+  height: 104px;
   margin: 0 auto 12px;
   border-radius: 50%;
-  padding: 3px;
-  background: linear-gradient(135deg, var(--gp-red), var(--gp-cyan));
-  box-shadow: 0 0 26px rgba(0, 240, 255, 0.3);
+  padding: 3.5px;
+  background: conic-gradient(from 0deg, var(--gp-red), var(--gp-orange), var(--gp-cyan), var(--gp-red));
+  box-shadow: 0 0 32px rgba(0, 240, 255, 0.34);
+  animation: spinHalo 7s linear infinite;
+}
+
+@keyframes spinHalo {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 
 .hero-logo-inner {
@@ -408,6 +496,12 @@ body.fuorigiri-active .cockpit-bg-layer {
   border-radius: 50%;
   overflow: hidden;
   background: #070b13;
+  animation: spinHaloReverse 7s linear infinite;
+}
+
+@keyframes spinHaloReverse {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(-360deg); }
 }
 
 .hero-logo-inner img {
@@ -419,13 +513,15 @@ body.fuorigiri-active .cockpit-bg-layer {
 
 .hero-welcome {
   margin: 0;
-  font-size: 1.34rem;
+  font-size: 1.38rem;
   font-weight: 900;
   color: #fff;
 }
 
 .hero-welcome span {
-  color: var(--gp-cyan);
+  background: linear-gradient(90deg, #fff, var(--gp-cyan));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .hero-sub {
@@ -450,16 +546,22 @@ body.fuorigiri-active .cockpit-bg-layer {
 }
 
 .kpi-box {
-  padding: 10px 8px;
+  padding: 11px 8px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(0, 240, 255, 0.18);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
   text-align: center;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.kpi-box:hover {
+  transform: translateY(-2px);
+  border-color: var(--gp-cyan);
 }
 
 .kpi-val {
   display: block;
-  font-size: 1.05rem;
+  font-size: 1.08rem;
   font-weight: 900;
   color: #fff;
 }
@@ -481,8 +583,8 @@ body.fuorigiri-active .cockpit-bg-layer {
 }
 
 .showcase-card {
-  border-color: rgba(255, 106, 0, 0.35);
-  background: linear-gradient(165deg, rgba(18, 22, 34, 0.96), rgba(9, 13, 22, 0.98));
+  border-color: rgba(255, 106, 0, 0.4);
+  background: linear-gradient(165deg, rgba(20, 24, 38, 0.96), rgba(9, 13, 22, 0.98));
 }
 
 .showcase-bullet {
@@ -507,10 +609,17 @@ body.fuorigiri-active .cockpit-bg-layer {
 
 .task-alert-card {
   border-color: var(--spia-yellow);
-  background: linear-gradient(135deg, rgba(42, 34, 10, 0.95), rgba(11, 15, 25, 0.98));
+  background: linear-gradient(135deg, rgba(44, 35, 10, 0.96), rgba(11, 15, 25, 0.98));
+  animation: pulseBorderGold 2.4s infinite ease-in-out;
+}
+
+@keyframes pulseBorderGold {
+  0%, 100% { box-shadow: 0 0 14px rgba(255, 208, 0, 0.22); }
+  50% { box-shadow: 0 0 26px rgba(255, 208, 0, 0.45); }
 }
 
 .task-alert-card.done {
+  animation: none;
   border-color: rgba(0, 230, 118, 0.35);
   background: rgba(10, 18, 22, 0.92);
 }
@@ -527,13 +636,13 @@ body.fuorigiri-active .cockpit-bg-layer {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
+  padding: 5px 11px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.05);
   font-size: 0.7rem;
   font-weight: 800;
-  color: var(--muted);
+  color: var(--text);
   cursor: pointer;
 }
 
@@ -542,12 +651,18 @@ body.fuorigiri-active .cockpit-bg-layer {
   height: 8px;
   border-radius: 50%;
   background: #64748b;
+  animation: ledBeat 1.6s infinite ease-in-out;
 }
 
-.f-spia.led-green .f-spia-led { background: var(--spia-green); box-shadow: 0 0 8px var(--spia-green); }
-.f-spia.led-yellow .f-spia-led { background: var(--spia-yellow); box-shadow: 0 0 8px var(--spia-yellow); }
-.f-spia.led-red .f-spia-led { background: var(--gp-red); box-shadow: 0 0 8px var(--gp-red); }
-.f-spia.led-cyan .f-spia-led { background: var(--gp-cyan); box-shadow: 0 0 8px var(--gp-cyan); }
+@keyframes ledBeat {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.25); opacity: 0.7; }
+}
+
+.f-spia.led-green .f-spia-led { background: var(--spia-green); box-shadow: 0 0 9px var(--spia-green); }
+.f-spia.led-yellow .f-spia-led { background: var(--spia-yellow); box-shadow: 0 0 9px var(--spia-yellow); }
+.f-spia.led-red .f-spia-led { background: var(--gp-red); box-shadow: 0 0 9px var(--gp-red); }
+.f-spia.led-cyan .f-spia-led { background: var(--gp-cyan); box-shadow: 0 0 9px var(--gp-cyan); }
 
 .quick-nav-grid {
   display: grid;
@@ -557,14 +672,19 @@ body.fuorigiri-active .cockpit-bg-layer {
 }
 
 .quick-nav-btn {
-  padding: 10px;
+  padding: 11px;
   border-radius: 12px;
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
   color: #fff;
   font-size: 0.76rem;
   font-weight: 800;
   cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.2s ease;
+}
+
+.quick-nav-btn:hover {
+  border-color: var(--gp-cyan);
 }
 
 .quick-nav-btn.primary {
@@ -589,9 +709,15 @@ body.fuorigiri-active .cockpit-bg-layer {
 
 .sponsor-preview-card {
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(0, 240, 255, 0.2);
   background: rgba(255, 255, 255, 0.03);
   overflow: hidden;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.sponsor-preview-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--gp-cyan);
 }
 
 .sponsor-preview-banner {
@@ -608,24 +734,24 @@ body.fuorigiri-active .cockpit-bg-layer {
 }
 
 .sponsor-logo-badge {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
   object-fit: cover;
-  border: 1px solid rgba(0, 240, 255, 0.35);
+  border: 1px solid rgba(0, 240, 255, 0.42);
   background: #0b101b;
   flex-shrink: 0;
 }
 
 .sponsor-logo-fallback {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  border: 1px solid rgba(0, 240, 255, 0.35);
-  background: linear-gradient(135deg, rgba(255, 30, 30, 0.25), rgba(0, 240, 255, 0.2));
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  border: 1px solid rgba(0, 240, 255, 0.42);
+  background: linear-gradient(135deg, rgba(255, 30, 30, 0.28), rgba(0, 240, 255, 0.24));
   display: grid;
   place-items: center;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 900;
   color: #fff;
   flex-shrink: 0;
@@ -637,17 +763,18 @@ body.fuorigiri-active .cockpit-bg-layer {
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.03);
   margin-top: 8px;
+  transition: border-color 0.2s ease, background 0.2s ease;
 }
 
 .vote-option-row.voted {
   border-color: var(--gp-cyan);
-  background: rgba(0, 240, 255, 0.08);
+  background: rgba(0, 240, 255, 0.09);
 }
 
 .vote-bar-track {
-  height: 6px;
+  height: 7px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.09);
   overflow: hidden;
   margin: 7px 0;
 }
@@ -655,6 +782,7 @@ body.fuorigiri-active .cockpit-bg-layer {
 .vote-bar-fill {
   height: 100%;
   background: linear-gradient(90deg, var(--gp-cyan), var(--gp-orange));
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .grid-rsvp-btns {
@@ -830,13 +958,31 @@ body.fuorigiri-active .cockpit-bg-layer {
   margin-top: 8px;
 }
 
+/* PASSAPORTO OLOGRAFICO CON RIFLESSO DINAMICO */
 .holo-license {
-  padding: 14px;
+  position: relative;
+  overflow: hidden;
+  padding: 15px;
   border-radius: 20px;
   border: 1px solid var(--spia-yellow);
   background: linear-gradient(155deg, rgba(24, 28, 38, 0.96), rgba(8, 12, 20, 0.98));
   margin-bottom: 12px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+
+.holo-license::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(115deg, transparent 35%, rgba(0, 240, 255, 0.12) 48%, rgba(255, 255, 255, 0.16) 50%, transparent 62%);
+  transform: translateX(-60%);
+  animation: holoShimmer 5s infinite ease-in-out;
+  pointer-events: none;
+}
+
+@keyframes holoShimmer {
+  0%, 55% { transform: translateX(-65%); }
+  100% { transform: translateX(65%); }
 }
 
 .holo-license.stato-verde {
@@ -987,8 +1133,14 @@ body.fuorigiri-active .cockpit-bg-layer {
 /* FUORIGIRI MODE 6+ */
 .fuorigiri-hero-card {
   border-color: #ff1e1e;
-  background: linear-gradient(155deg, rgba(48, 8, 14, 0.96), rgba(10, 12, 20, 0.99));
-  box-shadow: 0 0 36px rgba(255, 0, 43, 0.35);
+  background: linear-gradient(155deg, rgba(54, 8, 15, 0.96), rgba(10, 12, 20, 0.99));
+  box-shadow: 0 0 42px rgba(255, 0, 43, 0.42);
+  animation: redlinePulse 1.8s infinite ease-in-out;
+}
+
+@keyframes redlinePulse {
+  0%, 100% { box-shadow: 0 0 28px rgba(255, 0, 43, 0.35); }
+  50% { box-shadow: 0 0 48px rgba(255, 0, 43, 0.65); }
 }
 
 .chat-box {
@@ -1114,8 +1266,8 @@ body.fuorigiri-active .cockpit-bg-layer {
   position: fixed;
   inset: 0;
   z-index: 80;
-  background: rgba(0, 0, 0, 0.76);
-  backdrop-filter: blur(8px);
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(10px);
   display: none;
   align-items: center;
   justify-content: center;
@@ -1124,6 +1276,12 @@ body.fuorigiri-active .cockpit-bg-layer {
 
 .pop-backdrop.open {
   display: flex;
+  animation: fadeInPop 0.22s ease-out;
+}
+
+@keyframes fadeInPop {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .pop-card {
@@ -1132,9 +1290,10 @@ body.fuorigiri-active .cockpit-bg-layer {
   max-height: 88vh;
   overflow-y: auto;
   background: #0b101b;
-  border: 1px solid var(--line);
+  border: 1px solid rgba(0, 240, 255, 0.28);
   border-radius: 20px;
   padding: 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
 }
 
 .pop-head {
@@ -1187,7 +1346,7 @@ body.fuorigiri-active .cockpit-bg-layer {
   white-space: pre-line;
 }
 
-/* Contagiri in basso */
+/* CONTAGIRI ELITE IN BASSO */
 .tach-dock {
   position: fixed;
   left: 0;
@@ -1200,31 +1359,41 @@ body.fuorigiri-active .cockpit-bg-layer {
   pointer-events: none;
   padding-top: 10px;
   padding-bottom: max(8px, env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, rgba(3, 5, 9, 0) 0%, rgba(3, 5, 9, 0.94) 34%, rgba(3, 5, 9, 0.99) 100%);
+  background: linear-gradient(180deg, rgba(2, 4, 8, 0) 0%, rgba(2, 4, 8, 0.94) 34%, rgba(2, 4, 8, 0.99) 100%);
 }
 
 .shift-lights-bar {
   display: flex;
   gap: 5px;
   margin-bottom: 5px;
-  padding: 4px 10px;
+  padding: 5px 11px;
   border-radius: 999px;
-  background: rgba(7, 11, 20, 0.97);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.78);
+  background: rgba(6, 10, 18, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.85);
 }
 
 .shift-led {
   width: 10px;
   height: 5px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.12);
+  transition: background 0.08s ease, box-shadow 0.08s ease, transform 0.08s ease;
 }
 
-.shift-led.on-green { background: var(--spia-green); box-shadow: 0 0 6px var(--spia-green); }
-.shift-led.on-yellow { background: var(--spia-yellow); box-shadow: 0 0 6px var(--spia-yellow); }
-.shift-led.on-orange { background: var(--gp-orange); box-shadow: 0 0 6px var(--gp-orange); }
-.shift-led.on-red { background: var(--gp-red); box-shadow: 0 0 6px var(--gp-red); }
+.shift-led.on-green { background: var(--spia-green); box-shadow: 0 0 8px var(--spia-green); }
+.shift-led.on-yellow { background: var(--spia-yellow); box-shadow: 0 0 8px var(--spia-yellow); }
+.shift-led.on-orange { background: var(--gp-orange); box-shadow: 0 0 8px var(--gp-orange); }
+.shift-led.on-red { background: var(--gp-red); box-shadow: 0 0 10px var(--gp-red); }
+
+.shift-lights-bar.limiter-strobe .shift-led.on-red {
+  animation: limiterStrobe 0.14s infinite alternate;
+}
+
+@keyframes limiterStrobe {
+  from { opacity: 1; transform: scaleY(1.25); }
+  to { opacity: 0.35; transform: scaleY(0.9); }
+}
 
 .semi-tach-wrap {
   position: relative;
@@ -1233,9 +1402,15 @@ body.fuorigiri-active .cockpit-bg-layer {
   height: 176px;
   pointer-events: auto;
   border-radius: 180px 180px 18px 18px;
-  background: rgba(6, 10, 18, 0.97);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 -6px 28px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  background: radial-gradient(circle at 50% 100%, rgba(16, 26, 46, 0.98), rgba(5, 8, 15, 0.99));
+  backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(0, 240, 255, 0.25);
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+body.fuorigiri-active .semi-tach-wrap {
+  border-top-color: rgba(255, 30, 30, 0.65);
+  box-shadow: 0 -8px 36px rgba(255, 0, 43, 0.32), inset 0 1px 0 rgba(255, 80, 80, 0.25);
 }
 
 .semi-svg {
@@ -1246,28 +1421,28 @@ body.fuorigiri-active .cockpit-bg-layer {
 
 .slice-seg {
   cursor: pointer;
-  transition: opacity 0.2s ease;
 }
 
 .slice-seg path {
-  fill: rgba(14, 21, 36, 0.96);
+  fill: rgba(13, 20, 35, 0.96);
   stroke: rgba(255, 255, 255, 0.18);
   stroke-width: 1.1;
+  transition: fill 0.22s ease, stroke 0.22s ease;
 }
 
 .slice-seg.redzone path {
-  fill: rgba(54, 10, 16, 0.96);
-  stroke: rgba(255, 30, 30, 0.45);
+  fill: rgba(58, 10, 16, 0.96);
+  stroke: rgba(255, 30, 30, 0.5);
 }
 
 .slice-seg.active path {
-  fill: rgba(0, 240, 255, 0.18);
+  fill: rgba(0, 240, 255, 0.22);
   stroke: var(--gp-cyan);
-  stroke-width: 1.4;
+  stroke-width: 1.5;
 }
 
 .slice-seg.redzone.active path {
-  fill: rgba(255, 30, 30, 0.3);
+  fill: rgba(255, 30, 30, 0.36);
   stroke: #ff3b3b;
 }
 
@@ -1284,7 +1459,7 @@ body.fuorigiri-active .cockpit-bg-layer {
 }
 
 #rpmGlowArc.rpm-flash {
-  filter: drop-shadow(0 0 8px var(--gp-red));
+  filter: drop-shadow(0 0 10px var(--gp-red));
 }
 
 .semi-logo-hub {
@@ -1306,6 +1481,7 @@ body.fuorigiri-active .cockpit-bg-layer {
   overflow: hidden;
   border: 2px solid var(--gp-cyan);
   background: #070b13;
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.35);
 }
 
 .semi-logo-circle img {
@@ -1316,7 +1492,7 @@ body.fuorigiri-active .cockpit-bg-layer {
 }
 
 .semi-hud-pill {
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
   background: rgba(5, 8, 15, 0.97);
   border: 1px solid var(--gp-cyan);
@@ -1324,13 +1500,19 @@ body.fuorigiri-active .cockpit-bg-layer {
   font-weight: 900;
   color: var(--gp-cyan);
   white-space: nowrap;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, color 0.2s ease;
 }
 
 .semi-hud-pill.gear-punch {
-  transform: scale(1.06);
+  transform: scale(1.1);
 }
 
-/* Barra fissa in basso per Admin iOS */
+body.fuorigiri-active .semi-hud-pill {
+  border-color: #ff3b3b;
+  color: #ff6b6b;
+  box-shadow: 0 0 12px rgba(255, 0, 43, 0.45);
+}
+
 .admin-ios-dock {
   position: fixed;
   left: 0;
