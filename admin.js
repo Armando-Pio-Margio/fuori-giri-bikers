@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FUORI GIRI BIKERS — ADMIN PORTAL ENGINE (v15.0 - WORKER API)
+   FUORI GIRI BIKERS — MASTER ADMIN PORTAL ENGINE (v16.0 - WORKER API)
    ========================================================================== */
 
 const ADMIN_STORAGE_KEY = "fgb_cloud_live_v14";
@@ -43,6 +43,10 @@ function mergeWithBase(saved) {
     appConfig: {
       ...base.appConfig,
       ...(saved.appConfig || {}),
+      sezioniVisibili: {
+        ...base.appConfig.sezioniVisibili,
+        ...((saved.appConfig && saved.appConfig.sezioniVisibili) || {})
+      },
       clubShowcase: {
         ...base.appConfig.clubShowcase,
         ...((saved.appConfig && saved.appConfig.clubShowcase) || {})
@@ -127,7 +131,7 @@ async function saveAdminState(showAlertOnFail = true) {
 
 async function pushStateToCloudManual() {
   const ok = await saveAdminState(true);
-  if (ok) alert("Stato sincronizzato sul cloud Cloudflare per tutti i piloti!");
+  if (ok) alert("Tutto lo stato è stato sincronizzato sul cloud Cloudflare!");
 }
 
 function showDashboardUI() {
@@ -137,6 +141,26 @@ function showDashboardUI() {
   if (loginSec) loginSec.style.display = "none";
   if (dashSec) dashSec.style.display = "block";
   if (outBtn) outBtn.style.display = "inline-block";
+}
+
+function openAdminPage(pageId, btnEl) {
+  document.querySelectorAll(".adm-panel-page").forEach((p) => {
+    p.classList.toggle("active", p.id === "admPage-" + pageId);
+  });
+  document.querySelectorAll(".adm-tab-btn").forEach((b) => b.classList.remove("active"));
+  if (btnEl) btnEl.classList.add("active");
+}
+
+function readImageFile(inputEl, callback) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) {
+    callback("");
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = (e) => callback(e.target.result || "");
+  reader.onerror = () => callback("");
+  reader.readAsDataURL(file);
 }
 
 async function doAdminLogin() {
@@ -184,14 +208,54 @@ function adminLogout() {
   location.reload();
 }
 
-function renderPitBoardAdmin() {
+/* ==========================================================================
+   PAGINA 1: HOME, PIT BOARD, CONTATTI, KPI & VISIBILITÀ SEZIONI
+   ========================================================================== */
+
+function renderHomeAndAppAdmin() {
   const pb = ADMIN_STATE.pitBoard || { attivo: false, titolo: "", messaggio: "" };
-  const chk = document.getElementById("pitActiveChk");
-  const tit = document.getElementById("pitTitleInput");
-  const msg = document.getElementById("pitMsgInput");
-  if (chk) chk.checked = Boolean(pb.attivo);
-  if (tit) tit.value = pb.titolo || "";
-  if (msg) msg.value = pb.messaggio || "";
+  document.getElementById("pitActiveChk").checked = Boolean(pb.attivo);
+  document.getElementById("pitTitleInput").value = pb.titolo || "";
+  document.getElementById("pitMsgInput").value = pb.messaggio || "";
+
+  const cfg = ADMIN_STATE.appConfig;
+  const sc = cfg.clubShowcase;
+  document.getElementById("cfgHeroKicker").value = cfg.heroKicker || "";
+  document.getElementById("cfgHeroTitle").value = cfg.heroTitlePrefix || "";
+  document.getElementById("cfgHeroSub").value = cfg.heroSubtitle || "";
+  document.getElementById("cfgRitrovoBase").value = cfg.ritrovoBase || "";
+  document.getElementById("cfgWaNum").value = ADMIN_STATE.whatsappNumero || "";
+  document.getElementById("cfgIgUrl").value = ADMIN_STATE.instagramUrl || "";
+
+  document.getElementById("cfgKpiAnni").value = sc.kpiAnni || "";
+  document.getElementById("cfgKpiAnniSub").value = sc.kpiAnniSub || "";
+  document.getElementById("cfgKpiUscite").value = sc.kpiUsciteTotali || "";
+  document.getElementById("cfgKpiUsciteSub").value = sc.kpiUsciteSub || "";
+  document.getElementById("cfgScBadge").value = sc.badge || "";
+  document.getElementById("cfgScTitolo").value = sc.titolo || "";
+  document.getElementById("cfgScDesc").value = sc.descrizione || "";
+  document.getElementById("cfgScPunti").value = (sc.puntiForza || []).join("\n");
+
+  document.getElementById("cfgMercatinoAttivo").checked = cfg.mercatinoAttivo !== false;
+
+  const vis = cfg.sezioniVisibili || {};
+  const visMount = document.getElementById("sezioniVisibiliMount");
+  if (visMount) {
+    const defs = [
+      ["home", "1 · Home / Pit Lane"],
+      ["regolamento", "2 · Squadra & Regolamento"],
+      ["cruscotto", "3 · Passaporto & Il Mio Box"],
+      ["sponsor", "4 · Partner, Mercatino & Store"],
+      ["eventi", "5 · Sondaggi & Roadbook"],
+      ["fuorigiri", "6+ · Modalità FUORIGIRI 6+"]
+    ];
+    visMount.innerHTML = defs.map(([k, lbl]) => `
+      <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; padding:4px 0; cursor:pointer;">
+        <input type="checkbox" id="visSec-${k}" ${vis[k] !== false ? "checked" : ""} />
+        <span>${esc(lbl)}</span>
+      </label>
+    `).join("");
+  }
 }
 
 async function savePitBoard() {
@@ -201,8 +265,49 @@ async function savePitBoard() {
     messaggio: document.getElementById("pitMsgInput").value.trim()
   };
   const ok = await saveAdminState(true);
-  if (ok) alert("Pit Board aggiornata e salvata sul cloud!");
+  if (ok) alert("Pit Board salvata sul cloud!");
 }
+
+async function saveHomeAndConfig() {
+  const cfg = ADMIN_STATE.appConfig;
+  cfg.heroKicker = document.getElementById("cfgHeroKicker").value.trim();
+  cfg.heroTitlePrefix = document.getElementById("cfgHeroTitle").value.trim();
+  cfg.heroSubtitle = document.getElementById("cfgHeroSub").value.trim();
+  cfg.ritrovoBase = document.getElementById("cfgRitrovoBase").value.trim();
+  ADMIN_STATE.whatsappNumero = document.getElementById("cfgWaNum").value.replace(/\D/g, "");
+  ADMIN_STATE.instagramUrl = document.getElementById("cfgIgUrl").value.trim();
+
+  cfg.clubShowcase.kpiAnni = document.getElementById("cfgKpiAnni").value.trim();
+  cfg.clubShowcase.kpiAnniSub = document.getElementById("cfgKpiAnniSub").value.trim();
+  cfg.clubShowcase.kpiUsciteTotali = document.getElementById("cfgKpiUscite").value.trim();
+  cfg.clubShowcase.kpiUsciteSub = document.getElementById("cfgKpiUsciteSub").value.trim();
+  cfg.clubShowcase.badge = document.getElementById("cfgScBadge").value.trim();
+  cfg.clubShowcase.titolo = document.getElementById("cfgScTitolo").value.trim();
+  cfg.clubShowcase.descrizione = document.getElementById("cfgScDesc").value.trim();
+  cfg.clubShowcase.puntiForza = document.getElementById("cfgScPunti").value
+    .split("\n")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const ok = await saveAdminState(true);
+  if (ok) alert("Testi Home, KPI e Vetrina salvati sul cloud per membri e ospiti!");
+}
+
+async function saveVisibilitySettings() {
+  const cfg = ADMIN_STATE.appConfig;
+  cfg.mercatinoAttivo = Boolean(document.getElementById("cfgMercatinoAttivo").checked);
+  cfg.sezioniVisibili = cfg.sezioniVisibili || {};
+  ["home", "regolamento", "cruscotto", "sponsor", "eventi", "fuorigiri"].forEach((k) => {
+    const el = document.getElementById("visSec-" + k);
+    if (el) cfg.sezioniVisibili[k] = Boolean(el.checked);
+  });
+  const ok = await saveAdminState(true);
+  if (ok) alert("Visibilità sezioni aggiornata!");
+}
+
+/* ==========================================================================
+   PAGINA 2: MEMBRI, RICHIESTE & MODIFICA COMPLETA PILOTI
+   ========================================================================== */
 
 function renderMembersAdmin() {
   const pendList = ADMIN_STATE.pendingMembers || [];
@@ -211,24 +316,20 @@ function renderMembersAdmin() {
 
   const pendMount = document.getElementById("pendingMembersMount");
   if (pendMount) {
-    if (!pendList.length) {
-      pendMount.innerHTML = `<div style="font-size:0.78rem; color:var(--muted);">Nessuna richiesta in attesa.</div>`;
-    } else {
-      pendMount.innerHTML = pendList.map((req, idx) => `
-        <div class="adm-sub-card">
-          <div class="row-between">
-            <div>
-              <strong>${esc(req.nome)}</strong> <span style="font-size:0.74rem; color:var(--muted);">(@${esc(req.username)})</span>
-              <div style="font-size:0.72rem; color:var(--muted);">Richiesta del ${esc(req.date || "")}</div>
-            </div>
-            <div style="display:flex; gap:6px;">
-              <button class="adm-btn-sm adm-btn-ok" onclick="approveMemberReq(${idx})">Approva</button>
-              <button class="adm-btn-sm adm-btn-del" onclick="rejectMemberReq(${idx})">Rifiuta</button>
-            </div>
+    pendMount.innerHTML = pendList.length ? pendList.map((req, idx) => `
+      <div class="adm-sub-card">
+        <div class="row-between">
+          <div>
+            <strong>${esc(req.nome)}</strong> <span style="font-size:0.74rem; color:var(--muted);">(@${esc(req.username)})</span>
+            <div style="font-size:0.72rem; color:var(--muted);">Richiesta del ${esc(req.date || "")}</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="adm-btn-sm adm-btn-ok" onclick="approveMemberReq(${idx})">Approva</button>
+            <button class="adm-btn-sm adm-btn-del" onclick="rejectMemberReq(${idx})">Rifiuta</button>
           </div>
         </div>
-      `).join("");
-    }
+      </div>
+    `).join("") : `<div style="font-size:0.78rem; color:var(--muted);">Nessuna richiesta in attesa.</div>`;
   }
 
   const entries = Object.entries(ADMIN_STATE.membri || {});
@@ -244,18 +345,86 @@ function renderMembersAdmin() {
           <div class="row-between">
             <div>
               <strong>${esc(m.nome)}</strong> <span style="font-size:0.74rem; color:var(--muted);">(@${esc(uname)} · ${esc(m.numeroTessera || "")})</span>
-              <div style="font-size:0.74rem; color:var(--gp-cyan);">${esc(m.moto || "Moto non specificata")}</div>
+              <div style="font-size:0.74rem; color:var(--gp-cyan);">${esc(m.moto || "Moto non inserita")} ${m.motoAnno ? `(${esc(m.motoAnno)})` : ""}</div>
+              <div style="font-size:0.7rem; color:var(--muted);">Medaglie: ${(m.medaglie || []).join(", ") || "Nessuna"}</div>
             </div>
             <span class="pill-tag ${isGreen ? "green" : "gold"}">${isGreen ? "FUORIGIRI 6+" : "Rider Maglia"}</span>
           </div>
-          <div style="display:flex; gap:8px; margin-top:8px;">
-            <button class="adm-btn-sm adm-btn-ok" onclick="toggleMemberLevelAdmin('${esc(uname)}')">Cambia Grado (Maglia / 6+)</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+            <button class="adm-btn-sm" onclick="fillMemberFormForEdit('${esc(uname)}')">Modifica Scheda</button>
+            <button class="adm-btn-sm adm-btn-ok" onclick="toggleMemberLevelAdmin('${esc(uname)}')">Cambia Grado</button>
             <button class="adm-btn-sm adm-btn-del" onclick="removeMemberAdmin('${esc(uname)}')">Rimuovi</button>
           </div>
         </div>
       `;
     }).join("");
   }
+}
+
+function fillMemberFormForEdit(uname) {
+  const m = ADMIN_STATE.membri[uname];
+  if (!m) return;
+  document.getElementById("mNome").value = m.nome || "";
+  document.getElementById("mUsername").value = uname;
+  document.getElementById("mPassword").value = "";
+  document.getElementById("mTessera").value = m.numeroTessera || "";
+  document.getElementById("mSpyLevel").value = m.spyLevel || "yellow";
+  document.getElementById("mMoto").value = m.moto || "";
+  document.getElementById("mMotoAnno").value = m.motoAnno || "";
+  document.getElementById("mMotoScarico").value = m.motoScarico || "";
+  document.getElementById("mMotoGomme").value = m.motoGomme || "";
+  document.getElementById("mMotoMod").value = m.motoMod || "";
+  document.getElementById("mBio").value = m.bio || "";
+  document.getElementById("mMedaglie").value = (m.medaglie || []).join(", ");
+  document.getElementById("mNome").scrollIntoView({ behavior: "smooth" });
+}
+
+async function saveMemberFullAdmin() {
+  const nome = document.getElementById("mNome").value.trim();
+  const username = document.getElementById("mUsername").value.trim().toLowerCase();
+  const password = document.getElementById("mPassword").value.trim();
+  const tessera = document.getElementById("mTessera").value.trim();
+  const spyLevel = document.getElementById("mSpyLevel").value;
+  const moto = document.getElementById("mMoto").value.trim();
+  const motoAnno = document.getElementById("mMotoAnno").value.trim();
+  const motoScarico = document.getElementById("mMotoScarico").value.trim();
+  const motoGomme = document.getElementById("mMotoGomme").value.trim();
+  const motoMod = document.getElementById("mMotoMod").value.trim();
+  const bio = document.getElementById("mBio").value.trim();
+  const medaglie = document.getElementById("mMedaglie").value.split(",").map((s) => s.trim()).filter(Boolean);
+
+  if (!nome || !username) {
+    alert("Inserisci almeno Nome e Username.");
+    return;
+  }
+
+  const existing = ADMIN_STATE.membri[username] || {};
+  readImageFile(document.getElementById("mFotoFile"), async (fotoDataUrl) => {
+    ADMIN_STATE.membri[username] = {
+      ...existing,
+      nome,
+      nickname: existing.nickname || nome.split(" ")[0],
+      password: password || existing.password || "fgb2026",
+      numeroTessera: tessera || existing.numeroTessera || ("FGB-" + String(Math.floor(100 + Math.random() * 899))),
+      scadenzaPassaporto: existing.scadenzaPassaporto || "2028-12-31",
+      spyLevel,
+      moto,
+      motoAnno,
+      motoScarico,
+      motoGomme,
+      motoMod,
+      bio,
+      medaglie: medaglie.length ? medaglie : (existing.medaglie || []),
+      fotoMagliaUrl: fotoDataUrl || existing.fotoMagliaUrl || ""
+    };
+    const ok = await saveAdminState(true);
+    renderMembersAdmin();
+    ["mNome", "mUsername", "mPassword", "mTessera", "mMoto", "mMotoAnno", "mMotoScarico", "mMotoGomme", "mMotoMod", "mBio", "mMedaglie"].forEach((id) => {
+      document.getElementById(id).value = "";
+    });
+    document.getElementById("mFotoFile").value = "";
+    if (ok) alert(`Scheda membro @${username} salvata sul cloud!`);
+  });
 }
 
 async function approveMemberReq(idx) {
@@ -304,61 +473,26 @@ async function removeMemberAdmin(uname) {
   renderMembersAdmin();
 }
 
-function renderSponsorsAdmin() {
-  const mount = document.getElementById("sponsorsListAdminMount");
-  if (!mount) return;
-  const list = ADMIN_STATE.sponsor || [];
-  mount.innerHTML = list.map((sp, idx) => `
-    <div class="adm-sub-card">
-      <div class="row-between">
-        <div>
-          <strong>${esc(sp.nome)}</strong> <span style="font-size:0.74rem; color:var(--gp-cyan);">(${esc(sp.categoria)})</span>
-          <div style="font-size:0.74rem; color:var(--muted);">Maglia: ${esc(sp.scontoGiallo)} · 6+: ${esc(sp.scontoVerde)}</div>
+/* ==========================================================================
+   PAGINA 3: PARTNER, MERCATINO & STORE MERCHANDISING
+   ========================================================================== */
+
+function renderPartnerMercatinoStoreAdmin() {
+  const spMount = document.getElementById("sponsorsListAdminMount");
+  if (spMount) {
+    spMount.innerHTML = (ADMIN_STATE.sponsor || []).map((sp, idx) => `
+      <div class="adm-sub-card">
+        <div class="row-between">
+          <div>
+            <strong>${esc(sp.nome)}</strong> <span style="font-size:0.74rem; color:var(--gp-cyan);">(${esc(sp.categoria)})</span>
+            <div style="font-size:0.72rem; color:var(--muted);">Maglia: ${esc(sp.scontoGiallo)} · 6+: ${esc(sp.scontoVerde)}</div>
+          </div>
+          <button class="adm-btn-sm adm-btn-del" onclick="deleteSponsorAdmin(${idx})">Elimina</button>
         </div>
-        <button class="adm-btn-sm adm-btn-del" onclick="deleteSponsorAdmin(${idx})">Elimina</button>
       </div>
-    </div>
-  `).join("");
-}
-
-async function addSponsorAdmin() {
-  const nome = document.getElementById("newSpNome").value.trim();
-  const categoria = document.getElementById("newSpCat").value.trim() || "Partner Ufficiale";
-  const descrizione = document.getElementById("newSpDesc").value.trim() || "Convenzione attiva per i soci F.G.B.";
-  const scontoGiallo = document.getElementById("newSpGiallo").value.trim() || "Sconto dedicato Rider Maglia";
-  const scontoVerde = document.getElementById("newSpVerde").value.trim() || "Sconto massimo Status FUORIGIRI 6+";
-  const link = document.getElementById("newSpLink").value.trim();
-
-  if (!nome) {
-    alert("Inserisci almeno il nome del Partner.");
-    return;
+    `).join("");
   }
 
-  ADMIN_STATE.sponsor.push({
-    nome,
-    categoria,
-    descrizione,
-    scontoGiallo,
-    scontoVerde,
-    link,
-    logoUrl: "",
-    fotoUrl: ""
-  });
-  await saveAdminState(true);
-  renderSponsorsAdmin();
-  ["newSpNome", "newSpCat", "newSpDesc", "newSpGiallo", "newSpVerde", "newSpLink"].forEach((id) => {
-    document.getElementById(id).value = "";
-  });
-  alert("Sponsor aggiunto e salvato sul cloud!");
-}
-
-async function deleteSponsorAdmin(idx) {
-  ADMIN_STATE.sponsor.splice(idx, 1);
-  await saveAdminState(true);
-  renderSponsorsAdmin();
-}
-
-function renderMercatinoAdmin() {
   const pend = ADMIN_STATE.mercatinoPending || [];
   const badge = document.getElementById("mktPendingBadge");
   if (badge) badge.textContent = `${pend.length} in attesa`;
@@ -409,6 +543,55 @@ function renderMercatinoAdmin() {
       </div>
     `).join("") : `<div style="font-size:0.78rem; color:var(--muted);">Nessuna interazione registrata finora.</div>`;
   }
+
+  const merchMount = document.getElementById("merchAdminMount");
+  if (merchMount) {
+    merchMount.innerHTML = (ADMIN_STATE.merchandising || []).map((it, idx) => `
+      <div class="adm-sub-card">
+        <div class="row-between">
+          <div>
+            <strong>${esc(it.nome)}</strong> · <span style="color:#ffd000; font-weight:800;">${esc(it.prezzo)}</span>
+            <div style="font-size:0.72rem; color:var(--muted);">Taglie: ${(it.taglie || []).join(", ")}</div>
+          </div>
+          <button class="adm-btn-sm adm-btn-del" onclick="deleteMerchAdmin(${idx})">Elimina</button>
+        </div>
+      </div>
+    `).join("");
+  }
+}
+
+async function addSponsorAdmin() {
+  const nome = document.getElementById("newSpNome").value.trim();
+  const categoria = document.getElementById("newSpCat").value.trim() || "Partner Ufficiale";
+  const descrizione = document.getElementById("newSpDesc").value.trim() || "Convenzione attiva per i soci F.G.B.";
+  const scontoGiallo = document.getElementById("newSpGiallo").value.trim() || "Sconto dedicato Rider Maglia";
+  const scontoVerde = document.getElementById("newSpVerde").value.trim() || "Sconto massimo Status FUORIGIRI 6+";
+  const link = document.getElementById("newSpLink").value.trim();
+
+  if (!nome) {
+    alert("Inserisci almeno il nome del Partner.");
+    return;
+  }
+
+  readImageFile(document.getElementById("newSpLogoFile"), (logoUrl) => {
+    readImageFile(document.getElementById("newSpFotoFile"), async (fotoUrl) => {
+      ADMIN_STATE.sponsor.push({ nome, categoria, descrizione, scontoGiallo, scontoVerde, link, logoUrl, fotoUrl });
+      await saveAdminState(true);
+      renderPartnerMercatinoStoreAdmin();
+      ["newSpNome", "newSpCat", "newSpDesc", "newSpGiallo", "newSpVerde", "newSpLink"].forEach((id) => {
+        document.getElementById(id).value = "";
+      });
+      document.getElementById("newSpLogoFile").value = "";
+      document.getElementById("newSpFotoFile").value = "";
+      alert("Partner aggiunto sul cloud!");
+    });
+  });
+}
+
+async function deleteSponsorAdmin(idx) {
+  ADMIN_STATE.sponsor.splice(idx, 1);
+  await saveAdminState(true);
+  renderPartnerMercatinoStoreAdmin();
 }
 
 async function approveMktAdmin(idx) {
@@ -418,80 +601,136 @@ async function approveMktAdmin(idx) {
   ADMIN_STATE.mercatinoApprovati.unshift(item);
   ADMIN_STATE.mercatinoPending.splice(idx, 1);
   await saveAdminState(true);
-  renderMercatinoAdmin();
+  renderPartnerMercatinoStoreAdmin();
 }
 
 async function rejectMktAdmin(idx) {
   ADMIN_STATE.mercatinoPending.splice(idx, 1);
   await saveAdminState(true);
-  renderMercatinoAdmin();
+  renderPartnerMercatinoStoreAdmin();
 }
 
 async function deleteMktApprovedAdmin(idx) {
   ADMIN_STATE.mercatinoApprovati.splice(idx, 1);
   await saveAdminState(true);
-  renderMercatinoAdmin();
+  renderPartnerMercatinoStoreAdmin();
 }
 
-function renderPhotosAdmin() {
-  const list = ADMIN_STATE.pendingPhotos || [];
-  const badge = document.getElementById("pendingPhotosBadge");
-  if (badge) badge.textContent = String(list.length);
+async function addMerchAdmin() {
+  const nome = document.getElementById("newMerchNome").value.trim();
+  const prezzo = document.getElementById("newMerchPrezzo").value.trim();
+  const descrizione = document.getElementById("newMerchDesc").value.trim();
+  const taglie = document.getElementById("newMerchTaglie").value.split(",").map((t) => t.trim()).filter(Boolean);
+  if (!nome || !prezzo) {
+    alert("Inserisci Nome e Prezzo dell'articolo.");
+    return;
+  }
+  ADMIN_STATE.merchandising.push({
+    nome,
+    prezzo,
+    descrizione: descrizione || "Merchandising Ufficiale Fuori Giri Bikers",
+    taglie: taglie.length ? taglie : ["S", "M", "L", "XL"]
+  });
+  await saveAdminState(true);
+  renderPartnerMercatinoStoreAdmin();
+  ["newMerchNome", "newMerchPrezzo", "newMerchDesc", "newMerchTaglie"].forEach((id) => {
+    document.getElementById(id).value = "";
+  });
+}
 
-  const mount = document.getElementById("pendingPhotosMount");
-  if (!mount) return;
-  mount.innerHTML = list.length ? list.map((p, idx) => `
-    <div class="adm-sub-card">
-      <div class="row-between">
-        <div>
-          <strong>${esc(p.titolo)}</strong> <span style="font-size:0.74rem; color:var(--muted);">di ${esc(p.autore || "Rider")}</span>
-        </div>
-        <div style="display:flex; gap:6px;">
-          <button class="adm-btn-sm adm-btn-ok" onclick="approvePhotoAdmin(${idx})">Approva</button>
-          <button class="adm-btn-sm adm-btn-del" onclick="rejectPhotoAdmin(${idx})">Scarta</button>
+async function deleteMerchAdmin(idx) {
+  ADMIN_STATE.merchandising.splice(idx, 1);
+  await saveAdminState(true);
+  renderPartnerMercatinoStoreAdmin();
+}
+
+/* ==========================================================================
+   PAGINA 4: PROGRAMMA SETTIMANALE, SONDAGGI, ROADBOOK & ALBO D'ORO
+   ========================================================================== */
+
+function renderEventsAndPollsAdmin() {
+  const wCfg = ADMIN_STATE.eventiSettimanaliConfig;
+  document.getElementById("wkSettimana").value = wCfg.settimana || "";
+  document.getElementById("wkVenTitolo").value = wCfg.venerdi.titolo || "";
+  document.getElementById("wkVenOra").value = wCfg.venerdi.orario || "";
+  document.getElementById("wkSabTitolo").value = wCfg.sabato.titolo || "";
+  document.getElementById("wkSabOra").value = wCfg.sabato.orario || "";
+  document.getElementById("wkDomOra").value = wCfg.domenicaDefaultOra || "";
+
+  const pollsMount = document.getElementById("pollsAdminMount");
+  if (pollsMount) {
+    const votes = ADMIN_STATE.votiDomenica || {};
+    pollsMount.innerHTML = (ADMIN_STATE.meteDomenicaDefault || []).map((m, idx) => `
+      <div class="adm-sub-card">
+        <div class="row-between">
+          <div>
+            <strong>${esc(m.nome)}</strong> <span class="pill-tag num">${votes[m.id] || 0} voti</span>
+            <div style="font-size:0.72rem; color:var(--muted);">${esc(m.ritrovo)}</div>
+          </div>
+          <button class="adm-btn-sm adm-btn-del" onclick="deletePollMetaAdmin(${idx})">Rimuovi</button>
         </div>
       </div>
-    </div>
-  `).join("") : `<div style="font-size:0.78rem; color:var(--muted);">Nessuna foto in attesa.</div>`;
-}
+    `).join("");
+  }
 
-async function approvePhotoAdmin(idx) {
-  const ph = (ADMIN_STATE.pendingPhotos || [])[idx];
-  if (!ph) return;
-  ADMIN_STATE.galleryMomenti.unshift(ph);
-  ADMIN_STATE.pendingPhotos.splice(idx, 1);
-  await saveAdminState(true);
-  renderPhotosAdmin();
-}
-
-async function rejectPhotoAdmin(idx) {
-  ADMIN_STATE.pendingPhotos.splice(idx, 1);
-  await saveAdminState(true);
-  renderPhotosAdmin();
-}
-
-function renderPollsAdmin() {
-  const mount = document.getElementById("pollsAdminMount");
-  if (!mount) return;
-  const votes = ADMIN_STATE.votiDomenica || {};
-  const mete = ADMIN_STATE.meteDomenicaDefault || [];
-  mount.innerHTML = mete.map((m, idx) => `
-    <div class="adm-sub-card">
-      <div class="row-between">
-        <div>
-          <strong>${esc(m.nome)}</strong> <span class="pill-tag num">${votes[m.id] || 0} voti</span>
-          <div style="font-size:0.72rem; color:var(--muted);">${esc(m.ritrovo)}</div>
+  const futMount = document.getElementById("futureEventsAdminMount");
+  if (futMount) {
+    futMount.innerHTML = (ADMIN_STATE.eventiFuturi || []).map((ev, idx) => `
+      <div class="adm-sub-card">
+        <div class="row-between">
+          <div>
+            <strong>${esc(ev.titolo)}</strong> <span style="font-size:0.72rem; color:var(--gp-cyan);">(${esc(ev.data)} · ${esc(ev.luogo)})</span>
+          </div>
+          <button class="adm-btn-sm adm-btn-del" onclick="deleteFutureEventAdmin(${idx})">Elimina</button>
         </div>
-        <button class="adm-btn-sm adm-btn-del" onclick="deletePollMetaAdmin(${idx})">Rimuovi</button>
       </div>
-    </div>
-  `).join("");
+    `).join("");
+  }
+
+  const pastMount = document.getElementById("pastEventsAdminMount");
+  if (pastMount) {
+    pastMount.innerHTML = (ADMIN_STATE.eventiPassati || []).map((ev, idx) => `
+      <div class="adm-sub-card">
+        <div class="row-between">
+          <div>
+            <strong>${esc(ev.titolo)}</strong> <span style="font-size:0.72rem; color:var(--muted);">(${esc(ev.data)})</span>
+          </div>
+          <button class="adm-btn-sm adm-btn-del" onclick="deletePastEventAdmin(${idx})">Elimina</button>
+        </div>
+      </div>
+    `).join("");
+  }
+}
+
+async function saveWeeklyProgramAdmin() {
+  const wCfg = ADMIN_STATE.eventiSettimanaliConfig;
+  wCfg.settimana = document.getElementById("wkSettimana").value.trim();
+  wCfg.venerdi.titolo = document.getElementById("wkVenTitolo").value.trim();
+  wCfg.venerdi.orario = document.getElementById("wkVenOra").value.trim();
+  wCfg.sabato.titolo = document.getElementById("wkSabTitolo").value.trim();
+  wCfg.sabato.orario = document.getElementById("wkSabOra").value.trim();
+  wCfg.domenicaDefaultOra = document.getElementById("wkDomOra").value.trim();
+  const ok = await saveAdminState(true);
+  if (ok) alert("Programma settimanale salvato!");
+}
+
+async function resetWeeklyVotesAndRsvp() {
+  if (!confirm("Azzerare tutti i voti del sondaggio e le presenze della settimana?")) return;
+  ADMIN_STATE.votiPerUtente = {};
+  ADMIN_STATE.presenzeSettimana = { venerdi: {}, sabato: {}, domenica: {} };
+  const resetVotes = {};
+  (ADMIN_STATE.meteDomenicaDefault || []).forEach((m) => { resetVotes[m.id] = 0; });
+  ADMIN_STATE.votiDomenica = resetVotes;
+  await saveAdminState(true);
+  renderEventsAndPollsAdmin();
+  alert("Voti e presenze azzerati per la nuova settimana!");
 }
 
 async function addSundayPollMeta() {
   const nome = document.getElementById("newPollName").value.trim();
   const ritrovo = document.getElementById("newPollRitrovo").value.trim() || "Puntello da definire";
   const dettagli = document.getElementById("newPollDettagli").value.trim() || "Uscita domenicale F.G.B.";
+  const maps = document.getElementById("newPollMaps").value.trim();
   if (!nome) {
     alert("Inserisci il nome della meta.");
     return;
@@ -502,21 +741,306 @@ async function addSundayPollMeta() {
     nome,
     ritrovo,
     dettagli,
-    mapsUrl: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(nome),
+    mapsUrl: maps || ("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(nome)),
     attivaSondaggio: true
   });
   ADMIN_STATE.votiDomenica[id] = 0;
   await saveAdminState(true);
-  renderPollsAdmin();
-  ["newPollName", "newPollRitrovo", "newPollDettagli"].forEach((id) => {
-    document.getElementById(id).value = "";
+  renderEventsAndPollsAdmin();
+  ["newPollName", "newPollRitrovo", "newPollDettagli", "newPollMaps"].forEach((x) => {
+    document.getElementById(x).value = "";
   });
 }
 
 async function deletePollMetaAdmin(idx) {
   ADMIN_STATE.meteDomenicaDefault.splice(idx, 1);
   await saveAdminState(true);
-  renderPollsAdmin();
+  renderEventsAndPollsAdmin();
+}
+
+async function addFutureEventAdmin() {
+  const titolo = document.getElementById("evTitolo").value.trim();
+  const data = document.getElementById("evData").value.trim();
+  const luogo = document.getElementById("evLuogo").value.trim();
+  const descrizione = document.getElementById("evDesc").value.trim();
+  if (!titolo) return;
+  ADMIN_STATE.eventiFuturi.push({ titolo, data, luogo, descrizione });
+  await saveAdminState(true);
+  renderEventsAndPollsAdmin();
+  ["evTitolo", "evData", "evLuogo", "evDesc"].forEach((x) => {
+    document.getElementById(x).value = "";
+  });
+}
+
+async function deleteFutureEventAdmin(idx) {
+  ADMIN_STATE.eventiFuturi.splice(idx, 1);
+  await saveAdminState(true);
+  renderEventsAndPollsAdmin();
+}
+
+async function addPastEventAdmin() {
+  const titolo = document.getElementById("pastTitolo").value.trim();
+  const data = document.getElementById("pastData").value.trim();
+  const luogo = document.getElementById("pastLuogo").value.trim();
+  const descrizione = document.getElementById("pastDesc").value.trim();
+  const racconto = document.getElementById("pastRacconto").value.trim();
+  if (!titolo) return;
+
+  readImageFile(document.getElementById("pastFotoFile"), async (fotoUrl) => {
+    ADMIN_STATE.eventiPassati.unshift({ titolo, data, luogo, descrizione, racconto, fotoUrl });
+    await saveAdminState(true);
+    renderEventsAndPollsAdmin();
+    ["pastTitolo", "pastData", "pastLuogo", "pastDesc", "pastRacconto"].forEach((id) => {
+      document.getElementById(id).value = "";
+    });
+    document.getElementById("pastFotoFile").value = "";
+  });
+}
+
+async function deletePastEventAdmin(idx) {
+  ADMIN_STATE.eventiPassati.splice(idx, 1);
+  await saveAdminState(true);
+  renderEventsAndPollsAdmin();
+}
+
+/* ==========================================================================
+   PAGINA 5: NEWS, FOTOGRAFI, GALLERY & CHAT LIVE
+   ========================================================================== */
+
+function renderMediaAndChatAdmin() {
+  const newsMount = document.getElementById("newsAdminMount");
+  if (newsMount) {
+    newsMount.innerHTML = (ADMIN_STATE.notizieMotorsport || []).map((n, idx) => `
+      <div class="adm-sub-card">
+        <div class="row-between">
+          <div>
+            <strong>${esc(n.titolo)}</strong> <span style="font-size:0.72rem; color:var(--muted);">(${esc(n.fonteNome || n.categoria || "")})</span>
+          </div>
+          <button class="adm-btn-sm adm-btn-del" onclick="deleteNewsAdmin(${idx})">Elimina</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  const phMount = document.getElementById("photographersAdminMount");
+  if (phMount) {
+    phMount.innerHTML = (ADMIN_STATE.fotografiVerificati || []).map((f, idx) => `
+      <div class="adm-sub-card">
+        <div class="row-between">
+          <div>
+            <strong>${esc(f.nome)}</strong> <span style="font-size:0.72rem; color:var(--gp-cyan);">(${esc(f.spot)} · ${esc(f.orario)})</span>
+          </div>
+          <button class="adm-btn-sm adm-btn-del" onclick="deletePhotographerAdmin(${idx})">Elimina</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  const pendPh = ADMIN_STATE.pendingPhotos || [];
+  const badge = document.getElementById("pendingPhotosBadge");
+  if (badge) badge.textContent = String(pendPh.length);
+
+  const pendPhMount = document.getElementById("pendingPhotosMount");
+  if (pendPhMount) {
+    pendPhMount.innerHTML = pendPh.length ? pendPh.map((p, idx) => `
+      <div class="adm-sub-card">
+        <div class="row-between">
+          <div>
+            <strong>${esc(p.titolo)}</strong> <span style="font-size:0.74rem; color:var(--muted);">di ${esc(p.autore || "Rider")}</span>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="adm-btn-sm adm-btn-ok" onclick="approvePhotoAdmin(${idx})">Approva</button>
+            <button class="adm-btn-sm adm-btn-del" onclick="rejectPhotoAdmin(${idx})">Scarta</button>
+          </div>
+        </div>
+      </div>
+    `).join("") : `<div style="font-size:0.78rem; color:var(--muted);">Nessuna foto in attesa.</div>`;
+  }
+
+  const appGalMount = document.getElementById("approvedGalleryAdminMount");
+  if (appGalMount) {
+    appGalMount.innerHTML = (ADMIN_STATE.galleryMomenti || []).map((p, idx) => `
+      <div class="adm-sub-card">
+        <div class="row-between">
+          <div><strong>${esc(p.titolo)}</strong> <span style="font-size:0.72rem; color:var(--muted);">(${esc(p.autore || "")})</span></div>
+          <button class="adm-btn-sm adm-btn-del" onclick="deleteGalleryAdmin(${idx})">Elimina</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  const chatMount = document.getElementById("adminChatLogMount");
+  if (chatMount) {
+    const msgs = ADMIN_STATE.chatMessages || [];
+    chatMount.innerHTML = msgs.length ? msgs.map((m) => `
+      <div class="adm-sub-card">
+        <strong>${esc(m.sender)}</strong> <span style="font-size:0.7rem; color:var(--muted);">(${esc(m.time || "")})</span>: ${esc(m.text)}
+      </div>
+    `).join("") : `<div style="font-size:0.78rem; color:var(--muted);">Nessun messaggio nella bacheca live.</div>`;
+  }
+}
+
+async function addNewsAdmin() {
+  const titolo = document.getElementById("newsTitolo").value.trim();
+  const categoria = document.getElementById("newsCat").value.trim() || "MotoGP";
+  const fonteNome = document.getElementById("newsFonte").value.trim() || "Paddock F.G.B.";
+  const urlEsterno = document.getElementById("newsUrl").value.trim();
+  const riassunto = document.getElementById("newsRiassunto").value.trim();
+  const contenuto = document.getElementById("newsContenuto").value.trim();
+  if (!titolo) return;
+
+  ADMIN_STATE.notizieMotorsport.unshift({
+    titolo,
+    categoria,
+    fonteNome,
+    urlEsterno,
+    riassunto: riassunto || contenuto.slice(0, 140),
+    contenuto: contenuto || riassunto,
+    data: new Date().toLocaleDateString("it-IT")
+  });
+  await saveAdminState(true);
+  renderMediaAndChatAdmin();
+  ["newsTitolo", "newsCat", "newsFonte", "newsUrl", "newsRiassunto", "newsContenuto"].forEach((id) => {
+    document.getElementById(id).value = "";
+  });
+}
+
+async function deleteNewsAdmin(idx) {
+  ADMIN_STATE.notizieMotorsport.splice(idx, 1);
+  await saveAdminState(true);
+  renderMediaAndChatAdmin();
+}
+
+async function addPhotographerAdmin() {
+  const nome = document.getElementById("phNome").value.trim();
+  const spot = document.getElementById("phSpot").value.trim();
+  const orario = document.getElementById("phOrario").value.trim();
+  const instagram = document.getElementById("phIg").value.trim();
+  if (!nome) return;
+  ADMIN_STATE.fotografiVerificati.push({ nome, spot, orario, instagram });
+  await saveAdminState(true);
+  renderMediaAndChatAdmin();
+  ["phNome", "phSpot", "phOrario", "phIg"].forEach((id) => {
+    document.getElementById(id).value = "";
+  });
+}
+
+async function deletePhotographerAdmin(idx) {
+  ADMIN_STATE.fotografiVerificati.splice(idx, 1);
+  await saveAdminState(true);
+  renderMediaAndChatAdmin();
+}
+
+async function approvePhotoAdmin(idx) {
+  const ph = (ADMIN_STATE.pendingPhotos || [])[idx];
+  if (!ph) return;
+  ADMIN_STATE.galleryMomenti.unshift(ph);
+  ADMIN_STATE.pendingPhotos.splice(idx, 1);
+  await saveAdminState(true);
+  renderMediaAndChatAdmin();
+}
+
+async function rejectPhotoAdmin(idx) {
+  ADMIN_STATE.pendingPhotos.splice(idx, 1);
+  await saveAdminState(true);
+  renderMediaAndChatAdmin();
+}
+
+async function deleteGalleryAdmin(idx) {
+  ADMIN_STATE.galleryMomenti.splice(idx, 1);
+  await saveAdminState(true);
+  renderMediaAndChatAdmin();
+}
+
+async function sendStaffChatAdmin() {
+  const inp = document.getElementById("adminStaffMsgInput");
+  const text = (inp.value || "").trim();
+  if (!text) return;
+  ADMIN_STATE.chatMessages.push({
+    sender: "Direzione Gara F.G.B.",
+    isStaff: true,
+    text,
+    time: new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })
+  });
+  inp.value = "";
+  await saveAdminState(true);
+  renderMediaAndChatAdmin();
+}
+
+async function clearChatAdmin() {
+  if (!confirm("Svuotare tutti i messaggi della bacheca live?")) return;
+  ADMIN_STATE.chatMessages = [];
+  await saveAdminState(true);
+  renderMediaAndChatAdmin();
+}
+
+/* ==========================================================================
+   PAGINA 6: REGOLAMENTO, SEGNALI DI GRUPPO & RIPRISTINO
+   ========================================================================== */
+
+function renderRegoleAndSegnaliAdmin() {
+  const regMount = document.getElementById("regolamentoAdminMount");
+  if (regMount) {
+    regMount.innerHTML = (ADMIN_STATE.regolamento || []).map((r, idx) => `
+      <div class="adm-sub-card">
+        <div class="row-between">
+          <div>
+            <strong>${esc(r.titolo)}</strong>
+            <div style="font-size:0.72rem; color:var(--muted);">${(r.punti || []).length} regole</div>
+          </div>
+          <button class="adm-btn-sm adm-btn-del" onclick="deleteRegolamentoAdmin(${idx})">Elimina</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  const sigMount = document.getElementById("segnaliAdminMount");
+  if (sigMount) {
+    sigMount.innerHTML = (ADMIN_STATE.segnaliGruppo || []).map((s, idx) => `
+      <div class="adm-sub-card">
+        <div class="row-between">
+          <div>
+            <strong>${esc(s.segnale)}</strong> — <span style="font-size:0.74rem; color:var(--gp-cyan);">${esc(s.significato)}</span>
+          </div>
+          <button class="adm-btn-sm adm-btn-del" onclick="deleteSegnaleAdmin(${idx})">Elimina</button>
+        </div>
+      </div>
+    `).join("");
+  }
+}
+
+async function addRegolamentoAdmin() {
+  const titolo = document.getElementById("regTitolo").value.trim();
+  const punti = document.getElementById("regPunti").value.split("\n").map((s) => s.trim()).filter(Boolean);
+  if (!titolo || !punti.length) return;
+  ADMIN_STATE.regolamento.push({ titolo, punti });
+  await saveAdminState(true);
+  renderRegoleAndSegnaliAdmin();
+  document.getElementById("regTitolo").value = "";
+  document.getElementById("regPunti").value = "";
+}
+
+async function deleteRegolamentoAdmin(idx) {
+  ADMIN_STATE.regolamento.splice(idx, 1);
+  await saveAdminState(true);
+  renderRegoleAndSegnaliAdmin();
+}
+
+async function addSegnaleAdmin() {
+  const segnale = document.getElementById("sigGesto").value.trim();
+  const significato = document.getElementById("sigSignificato").value.trim();
+  if (!segnale || !significato) return;
+  ADMIN_STATE.segnaliGruppo.push({ segnale, significato });
+  await saveAdminState(true);
+  renderRegoleAndSegnaliAdmin();
+  document.getElementById("sigGesto").value = "";
+  document.getElementById("sigSignificato").value = "";
+}
+
+async function deleteSegnaleAdmin(idx) {
+  ADMIN_STATE.segnaliGruppo.splice(idx, 1);
+  await saveAdminState(true);
+  renderRegoleAndSegnaliAdmin();
 }
 
 async function resetAllState() {
@@ -528,12 +1052,12 @@ async function resetAllState() {
 }
 
 function renderAdminAll() {
-  renderPitBoardAdmin();
+  renderHomeAndAppAdmin();
   renderMembersAdmin();
-  renderSponsorsAdmin();
-  renderMercatinoAdmin();
-  renderPhotosAdmin();
-  renderPollsAdmin();
+  renderPartnerMercatinoStoreAdmin();
+  renderEventsAndPollsAdmin();
+  renderMediaAndChatAdmin();
+  renderRegoleAndSegnaliAdmin();
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
