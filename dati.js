@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FUORI GIRI BIKERS — CENTRAL DATA REPOSITORY (v14.0 - WORKER API)
+   FUORI GIRI BIKERS — CENTRAL DATA REPOSITORY (v16.1 - WORKER API)
    ========================================================================== */
 
 window.FGB_API_CONFIG = {
@@ -7,14 +7,15 @@ window.FGB_API_CONFIG = {
 };
 
 const FGB_DATA = {
-  whatsappNumero: "393514780338",
-  instagramUrl: "https://www.instagram.com/fuori.giri.bikers/",
+  whatsappNumero: "393336614845",
+  whatsappGroupUrl: "https://chat.whatsapp.com/BSJu4Nxtct177UZXEaVQyP?s=cl&p=i&iam=2",
+  instagramUrl: "https://www.instagram.com/fuori.giri.bikers?bqrl=dHFsdXptNDBocmpt&utm_source=qr",
 
   appConfig: {
     heroKicker: "Fuori Giri Bikers · Digital Cockpit",
     heroTitlePrefix: "Benvenuto nell'app,",
     heroSubtitle: "Passaporto digitale, uscite del weekend, sondaggi, partner convenzionati e mercatino del gruppo.",
-    ritrovoBase: "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 08:45",
+    ritrovoBase: "",
     mercatinoAttivo: true,
     sezioniVisibili: {
       home: true,
@@ -25,16 +26,16 @@ const FGB_DATA = {
       fuorigiri: true
     },
     clubShowcase: {
-      badge: "Community & Strada",
+      badge: "Community & Strada · Dal 01/08/2024",
       titolo: "Cos'è Fuori Giri Bikers",
-      descrizione: "Un gruppo nato dalla passione autentica per le due ruote, i tornanti del weekend, il rispetto reciproco in marcia e la voglia di condividere ogni curva insieme.",
+      descrizione: "Nati il 1° agosto 2024 dalla passione autentica per le due ruote, i tornanti del weekend, il rispetto reciproco in marcia e la voglia di condividere ogni curva insieme.",
       puntiForza: [
-        "Uscite organizzate con puntelli chiari, andature ordinate e spirito di gruppo.",
-        "Convenzioni reali con officine, ricambi, gommisti e realtà locali dedicate ai rider.",
+        "Uscite organizzate con andature ordinate, sicurezza in strada e vero spirito di gruppo.",
+        "Convenzioni reali con officine, ricambi, selleria, grafiche e realtà dedicate ai rider.",
         "Passaporto digitale, sondaggi condivisi e mercatino controllato per la community."
       ],
-      kpiAnni: "2024+",
-      kpiAnniSub: "Attività Continua",
+      kpiAnni: "01/08/24",
+      kpiAnniSub: "Fondazione Club",
       kpiUsciteTotali: "45+",
       kpiUsciteSub: "Tour & Raduni"
     }
@@ -43,14 +44,14 @@ const FGB_DATA = {
   pitBoard: {
     attivo: false,
     titolo: "AVVISO DIREZIONE GARA",
-    messaggio: "Puntello confermato e controllo gomme prima della partenza."
+    messaggio: "Controllo gomme, pressioni e pieno fatto prima della partenza."
   },
 
   eventiSettimanaliConfig: {
     settimana: "Settimana Corrente",
-    venerdi: { titolo: "Venerdì Ritrovo Sera", orario: "Ore 21:30 · Puntello serale e chiacchiere" },
-    sabato: { titolo: "Sabato Pomeriggio / Giro", orario: "Ore 15:30 · Ritrovo e giro corto" },
-    domenicaDefaultOra: "Domenica Ore 08:45 · Partenza Tour Principale"
+    venerdi: { titolo: "Venerdì Ritrovo Sera", orario: "Serata di ritrovo e chiacchiere tra rider" },
+    sabato: { titolo: "Sabato Pomeriggio / Giro", orario: "Uscita pomeridiana e caffè in compagnia" },
+    domenicaDefaultOra: "Domenica Mattina · Tour Principale del Weekend"
   },
 
   presenzeSettimana: {
@@ -71,7 +72,7 @@ const FGB_DATA = {
       motoScarico: "SC-Project GP M2",
       motoGomme: "Metzeler Sportec M5 Interact",
       motoMod: "Airbox Z800 + Sprint Filter, tubi in treccia Allegri, pompa radiale RCB S1-FL 17mm",
-      bio: "Founder & Direzione Gara Fuori Giri Bikers · Carinaro / Aversa",
+      bio: "Founder & Direzione Gara Fuori Giri Bikers",
       medaglie: ["Founder F.G.B.", "Direzione Gara", "Top Rider 6+"],
       fotoMagliaUrl: ""
     }
@@ -83,7 +84,7 @@ const FGB_DATA = {
       categoria: "Selleria & Personalizzazioni Moto",
       scontoGiallo: "Sconto dedicato Rider Maglia F.G.B.",
       scontoVerde: "Tariffa massima riservata Status FUORIGIRI 6+",
-      descrizione: "Rifacimento selle, imbottiture, grip e personalizzazioni su misura per moto stradali e sportive.",
+      descrizione: "Rifacimento selle, imbottiture, rivestimenti antiscivolo e personalizzazioni su misura per ogni moto.",
       link: "",
       logoUrl: "",
       fotoUrl: ""
@@ -93,7 +94,37 @@ const FGB_DATA = {
       categoria: "Officina, Ricambi & Accessori",
       scontoGiallo: "Sconto dedicato Rider Maglia F.G.B.",
       scontoVerde: "Tariffa massima riservata Status FUORIGIRI 6+",
-      descrizione: "Manutenzione, ricambi, accessori e supporto tecnico per gli appassionati delle due ruote.",
+      descrizione: "Manutenzione, ricambi, accessori racing e supporto tecnico per gli appassionati delle due ruote.",
+      link: "",
+      logoUrl: "",
+      fotoUrl: ""
+    },
+    {
+      nome: "Corcione Racing",
+      categoria: "Preparazioni, Meccanica & Performance",
+      scontoGiallo: "Sconto dedicato Rider Maglia F.G.B.",
+      scontoVerde: "Tariffa massima riservata Status FUORIGIRI 6+",
+      descrizione: "Assistenza meccanica, messa a punto, tagliandi e componenti ad alte prestazioni.",
+      link: "",
+      logoUrl: "",
+      fotoUrl: ""
+    },
+    {
+      nome: "XNX Design",
+      categoria: "Grafiche Moto, Adesivi & Livree Custom",
+      scontoGiallo: "Sconto dedicato Rider Maglia F.G.B.",
+      scontoVerde: "Tariffa massima riservata Status FUORIGIRI 6+",
+      descrizione: "Progettazione grafica, kit adesivi personalizzati, livree racing e stampe su misura.",
+      link: "",
+      logoUrl: "",
+      fotoUrl: ""
+    },
+    {
+      nome: "Lucio's Garage",
+      categoria: "Garage, Manutenzione & Cura Moto",
+      scontoGiallo: "Sconto dedicato Rider Maglia F.G.B.",
+      scontoVerde: "Tariffa massima riservata Status FUORIGIRI 6+",
+      descrizione: "Interventi tecnici, manutenzione ordinaria e straordinaria e personalizzazioni per motociclisti.",
       link: "",
       logoUrl: "",
       fotoUrl: ""
@@ -104,42 +135,44 @@ const FGB_DATA = {
 
   merchandising: [
     {
-      nome: "T-Shirt Ufficiale Fuori Giri Bikers",
-      prezzo: "€20",
-      descrizione: "Maglia ufficiale del club per partecipare alle uscite e sbloccare il grado Rider Maglia.",
-      taglie: ["S", "M", "L", "XL"]
-    },
-    {
-      nome: "Felpa Squadra F.G.B.",
-      prezzo: "€35",
-      descrizione: "Felpa pesante con grafica Fuori Giri Bikers ideale per i ritrovi serali e le trasferte.",
-      taglie: ["S", "M", "L", "XL"]
+      nome: "Maglia Ufficiale Fuori Giri Bikers",
+      prezzo: "€16",
+      descrizione: "T-Shirt ufficiale del club Fuori Giri Bikers: indossala alle uscite e sblocca subito il grado Rider Maglia e gli sconti presso tutti i Partner.",
+      taglie: ["S", "M", "L", "XL", "XXL"]
     }
   ],
 
   meteDomenicaDefault: [
     {
-      id: "meta_matese",
-      nome: "Lago del Matese & Tornanti",
-      ritrovo: "Ore 08:45 · Carrefour 24h Aversa",
-      dettagli: "Tour misto collina/montagna con sosta panoramica e rientro pomeridiano.",
-      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Lago+del+Matese",
+      id: "meta_faito",
+      nome: "Monte Faito · Tornanti & Panorama",
+      ritrovo: "Orario e puntello comunicati nel gruppo membri",
+      dettagli: "Salita guidata tra curve e vista sul Golfo con sosta caffè in vetta.",
+      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Monte+Faito",
       attivaSondaggio: true
     },
     {
-      id: "meta_taburno",
-      nome: "Monte Taburno / Sant'Agata de' Goti",
-      ritrovo: "Ore 08:45 · McDonald's Carinaro",
-      dettagli: "Percorso guidato tra curve, borghi e pausa caffè in gruppo.",
-      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Monte+Taburno",
+      id: "meta_forcadacero",
+      nome: "Forca d'Acero · Tour Montagna",
+      ritrovo: "Orario e puntello comunicati nel gruppo membri",
+      dettagli: "Itinerario classico di montagna tra passi appenninici, curve ampie e sosta pranzo.",
+      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Forca+d%27Acero",
       attivaSondaggio: true
     },
     {
-      id: "meta_costiera",
-      nome: "Litorale & Lago Patria / Sperlonga",
-      ritrovo: "Ore 09:00 · Puntello Litorale",
-      dettagli: "Uscita più rilassata sul litorale con sosta fotografica e lungomare.",
-      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Lago+Patria",
+      id: "meta_terminio",
+      nome: "Monte Terminio & Altopiano",
+      ritrovo: "Orario e puntello comunicati nel gruppo membri",
+      dettagli: "Percorso misto tra boschi e tornanti irpini con pausa ristoro di gruppo.",
+      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Monte+Terminio",
+      attivaSondaggio: true
+    },
+    {
+      id: "meta_sperlonga",
+      nome: "Litorale & Sperlonga",
+      ritrovo: "Orario e puntello comunicati nel gruppo membri",
+      dettagli: "Giro scorrevole verso la costa laziale con sosta panoramica sul mare.",
+      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Sperlonga",
       attivaSondaggio: true
     }
   ],
@@ -151,18 +184,18 @@ const FGB_DATA = {
     {
       titolo: "Uscita Ufficiale Domenicale F.G.B.",
       data: "Prossima Domenica",
-      luogo: "Puntello Aversa / Carinaro",
-      descrizione: "Ritrovo puntuale con pieno fatto e gomme in ordine. La meta finale segue l'esito del sondaggio."
+      luogo: "Dettagli nel gruppo WhatsApp Membri",
+      descrizione: "Partenza puntuale con pieno fatto e gomme in ordine. La meta finale segue l'esito del sondaggio."
     }
   ],
 
   eventiPassati: [
     {
-      titolo: "Raduno & Motoraduno BKLF Academy",
-      data: "Giugno 2026",
+      titolo: "Motoraduno & Evento Multi-Club BKLF Academy",
+      data: "7 Giugno 2026",
       luogo: "BKLF Academy",
-      descrizione: "Giornata di motori, community, foto e confronto tra appassionati su due e quattro ruote.",
-      racconto: "Una giornata intensa e partecipata insieme a tanti rider e amici del gruppo, tra asfalto, foto ricordo e spirito di aggregazione.",
+      descrizione: "Giornata di motori, community, contest, stand partner e passione condivisa su due e quattro ruote.",
+      racconto: "Un raduno memorabile organizzato insieme a tanti club e appassionati: esposizioni, contest, musica e grande partecipazione della family Fuori Giri Bikers.",
       fotoUrl: ""
     }
   ],
@@ -195,7 +228,7 @@ const FGB_DATA = {
     {
       titolo: "2. Puntelli, Pieno & Organizzazione",
       punti: [
-        "Presentarsi ai puntelli con serbatoio pieno e moto in regola con revisione e assicurazione.",
+        "Presentarsi alla partenza con serbatoio pieno e moto in regola con revisione e assicurazione.",
         "Votare tempestivamente il sondaggio della domenica aiuta la Direzione Gara a definire orari e soste."
       ]
     },
@@ -203,7 +236,7 @@ const FGB_DATA = {
       titolo: "3. Gradi, Convenzioni & Spirito di Club",
       punti: [
         "Il rispetto reciproco viene prima di tutto: dentro e fuori dalla sella rappresenti Fuori Giri Bikers.",
-        "Le convenzioni con i partner sono riservate ai membri attivi secondo il proprio grado."
+        "La Maglia Ufficiale F.G.B. sblocca il grado Rider Maglia; la partecipazione attiva porta allo Status FUORIGIRI 6+."
       ]
     }
   ],
