@@ -8,11 +8,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Admin F.G.B." />
-  <link rel="apple-touch-icon" href="logo-fgb.png?v=8" />
-  <meta name="theme-color" content="#030509" />
-  <link rel="stylesheet" href="style.css?v=8" />
+  <link rel="apple-touch-icon" href="logo-fgb.png?v=13" />
+  <meta name="theme-color" content="#020408" />
+  <link rel="stylesheet" href="style.css?v=13" />
 </head>
-<body class="map-race">
+<body class="map-sport">
   <div class="cockpit-bg-layer" aria-hidden="true"></div>
 
   <header class="top-nav">
@@ -22,7 +22,7 @@
       </div>
       <div>
         <div class="brand-title">Direzione Gara F.G.B.</div>
-        <span class="brand-sub num">ADMIN CONTROL // V12.0</span>
+        <span class="brand-sub num">ADMIN CONTROL // V13.0</span>
       </div>
     </div>
     <div class="top-btns">
@@ -32,38 +32,23 @@
   </header>
 
   <main class="app-main" style="padding-bottom: 110px;">
-    <!-- ACCESSO DIREZIONE GARA -->
     <section id="adminLoginSection" class="race-card" style="max-width:440px; margin:20px auto;">
       <div class="row-between" style="margin-bottom:8px;">
         <div class="item-title">Accesso Direzione Gara</div>
         <span class="pill-tag red">Riservato Staff</span>
       </div>
-      <p class="item-desc">Inserisci la password amministratore per gestire membri, gradi FUORIGIRI 6+, sponsor, loghi, sondaggi e contenuti.</p>
+      <p class="item-desc">Inserisci la password amministratore per gestire membri, gradi FUORIGIRI 6+, sponsor, mercatino, sondaggi e contenuti.</p>
       <label class="field-lbl">Password Direzione Gara</label>
       <input id="adminPassInput" class="modern-input" type="password" placeholder="Password Admin" onkeydown="if(event.key==='Enter') doAdminLogin()" />
       <button class="btn-plasma" style="width:100%;" onclick="doAdminLogin()">Sblocca Pannello Admin</button>
     </section>
 
-    <!-- DASHBOARD ADMIN COMPLETA -->
     <div id="adminDashboardSection" style="display:none;">
-      
-      <!-- GUIDA RAPIDA IN 5 FASI (SETUP WIZARD) -->
-      <div class="race-card" id="adminWizardCard" style="border-color: var(--spia-yellow); background: linear-gradient(155deg, rgba(38, 30, 10, 0.96), rgba(9, 13, 22, 0.98));">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title" style="color:var(--spia-yellow);">Percorso Guidato Configurazione Club</div>
-          <span class="pill-tag gold num" id="wizardProgressBadge">0 / 5 Fasi</span>
-        </div>
-        <p class="item-desc" style="margin-bottom:8px;">Segui queste 5 fasi in ordine per mettere online l'app completa senza dimenticare nulla:</p>
-        <div class="vote-bar-track" style="margin-bottom:10px;"><div class="vote-bar-fill" id="wizardProgressBar" style="width:0%;"></div></div>
-        <div id="adminWizardStepsMount"></div>
-      </div>
-
-      <!-- CONTROLLO GENERALE & BACKUP -->
       <div class="race-card" style="border-color: var(--gp-cyan);">
         <div class="row-between">
           <div>
-            <div class="item-title" style="color:var(--gp-cyan);">Salvataggio &amp; Sicurezza Dati</div>
-            <div style="font-size:0.74rem; color:var(--muted);">Quando finisci una fase, salva un Backup JSON così non perdi mai nulla.</div>
+            <div class="item-title" style="color:var(--gp-cyan);">Cloud Sync &amp; Sicurezza Dati</div>
+            <div id="cloudStatusBadge" style="font-size:0.74rem; color:var(--muted);">Verifica connessione Cloud...</div>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="btn-plasma" style="padding:7px 10px; font-size:0.72rem;" onclick="exportBackupJson()">Salva Backup JSON</button>
@@ -72,18 +57,37 @@
         </div>
       </div>
 
-      <!-- FASE 1: GESTIONE MEMBRI, GRADI & MEDAGLIE -->
-      <div class="race-card" id="sec-adm-membri">
+      <div class="race-card" style="border-color: var(--spia-yellow);">
         <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">1. Piloti, Gradi (Maglia / FUORIGIRI 6+) &amp; Medaglie</div>
-          <span class="pill-tag green">Fase 1</span>
+          <div class="item-title" style="color:var(--spia-yellow);">Mercatino Bikers &amp; Analytics Contatti</div>
+          <span class="pill-tag gold">Moderazione + Dati</span>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; margin-bottom:10px; cursor:pointer;">
+          <input type="checkbox" id="admMercatinoActive" onchange="toggleMercatinoActive(this.checked)" />
+          <span>Sezione Mercatino ATTIVA e visibile nell'App</span>
+        </label>
+
+        <div style="font-size:0.78rem; font-weight:800; color:var(--gp-cyan); margin-bottom:4px;">Annunci in Attesa di Approvazione</div>
+        <div id="adminPendingMercatinoMount" style="margin-bottom:10px;"></div>
+
+        <div style="font-size:0.78rem; font-weight:800; color:var(--spia-green); margin-bottom:4px;">Annunci Pubblicati nel Mercatino</div>
+        <div id="adminApprovedMercatinoMount" style="margin-bottom:10px;"></div>
+
+        <div style="font-size:0.78rem; font-weight:800; color:var(--gp-orange); margin-bottom:4px;">Registro Interazioni (Chi ha contattato chi)</div>
+        <div id="adminMercatinoStatsMount"></div>
+      </div>
+
+      <div class="race-card">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div class="item-title">Piloti, Gradi (Maglia / FUORIGIRI 6+) &amp; Medaglie</div>
+          <span class="pill-tag green">Squadra</span>
         </div>
         <div id="adminPendingMembersMount" style="margin-bottom:8px;"></div>
         <div style="padding:10px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,0.02); margin-bottom:10px;">
           <div style="font-size:0.8rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">+ Registra Nuovo Membro Ufficiale</div>
           <div class="grid-rsvp-btns" style="margin-top:0;">
             <input id="newMemName" class="modern-input" type="text" placeholder="Nome e Cognome" />
-            <input id="newMemUser" class="modern-input" type="text" placeholder="Username (es. luca.fgb)" />
+            <input id="newMemUser" class="modern-input" type="text" placeholder="Username (es. marco.fgb)" />
             <input id="newMemPass" class="modern-input" type="text" placeholder="Password" />
             <input id="newMemMoto" class="modern-input" type="text" placeholder="Moto (es. Yamaha R7)" />
           </div>
@@ -96,11 +100,10 @@
         <div id="adminMembersListMount"></div>
       </div>
 
-      <!-- FASE 2: GESTIONE PARTNER & SPONSOR -->
-      <div class="race-card" id="sec-adm-sponsor">
+      <div class="race-card">
         <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">2. Partner &amp; Sponsor (Loghi + Vantaggi)</div>
-          <span class="pill-tag green">Fase 2</span>
+          <div class="item-title">Partner &amp; Sponsor (Loghi + Vantaggi)</div>
+          <span class="pill-tag">Convenzioni</span>
         </div>
         <div style="padding:10px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,0.02); margin-bottom:10px;">
           <div style="font-size:0.8rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">+ Aggiungi Partner / Sponsor</div>
@@ -119,10 +122,9 @@
         <div id="adminSponsorsListMount"></div>
       </div>
 
-      <!-- FASE 3: SONDAGGIO METE DOMENICA -->
-      <div class="race-card" id="sec-adm-mete">
+      <div class="race-card">
         <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">3. Mete Domenica &amp; Sondaggio Settimanale</div>
+          <div class="item-title">Mete Domenica &amp; Sondaggio Settimanale</div>
           <button class="pill-social" onclick="resetWeeklyVotesAndRsvp()">Azzera Voti Settimana</button>
         </div>
         <div class="grid-rsvp-btns" style="margin-top:0;">
@@ -135,11 +137,10 @@
         <div id="adminMeteListMount"></div>
       </div>
 
-      <!-- FASE 4: ALBO USCITE PASSATE & GALLERY -->
-      <div class="race-card" id="sec-adm-albo">
+      <div class="race-card">
         <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">4. Albo Uscite Passate &amp; Scatti Gallery</div>
-          <span class="pill-tag gold">Fase 4</span>
+          <div class="item-title">Albo Uscite Passate &amp; Scatti Gallery</div>
+          <span class="pill-tag gold">Storico &amp; Moderazione</span>
         </div>
         <div id="adminPendingPhotosMount" style="margin-bottom:10px;"></div>
         <div style="font-size:0.78rem; font-weight:800; color:var(--gp-cyan); margin-bottom:6px;">+ Pubblica nell'Albo Uscite &amp; Raduni Passati</div>
@@ -154,11 +155,10 @@
         <div id="adminPastEventsMount"></div>
       </div>
 
-      <!-- FASE 5: PIT BOARD LIVE, NEWS & TEAM RADIO -->
-      <div class="race-card" id="sec-adm-live">
+      <div class="race-card">
         <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">5. Pit Board Live, News &amp; Team Radio</div>
-          <span class="pill-tag red">Fase 5</span>
+          <div class="item-title">Pit Board Live, News &amp; Team Radio</div>
+          <span class="pill-tag red">Broadcast</span>
         </div>
         <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; margin-bottom:8px; cursor:pointer;">
           <input type="checkbox" id="admPitActive" />
@@ -192,7 +192,7 @@
     <a href="index.html" class="btn-plasma" style="padding:7px 12px; font-size:0.74rem;">Torna all'App</a>
   </div>
 
-  <script src="dati.js?v=8"></script>
-  <script src="admin.js?v=8"></script>
+  <script src="dati.js?v=13"></script>
+  <script src="admin.js?v=13"></script>
 </body>
 </html>
