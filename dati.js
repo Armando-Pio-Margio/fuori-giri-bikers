@@ -1,15 +1,32 @@
 const FGB_DATA = {
   appConfig: {
-    heroKicker: "Fuori Giri Bikers · Digital Cockpit",
-    heroTitlePrefix: "Benvenuto nell'app,",
-    heroSubtitle: "Passaporto digitale, uscite del weekend, sondaggi, partner convenzionati e telemetria di squadra in un unico cockpit.",
+    heroKicker: "FUORI GIRI BIKERS · OFFICIAL DIGITAL COCKPIT",
+    heroTitlePrefix: "Benvenuto nel mondo",
+    heroSubtitle: "Passione su due ruote, sicurezza di gruppo, raduni multi-club e telemetria digitale nata nell'Agro Aversano.",
     ritrovoBase: "McDonald's Carinaro / Carrefour 24h Aversa",
+    clubShowcase: {
+      badge: "IL PROGETTO F.G.B.",
+      titolo: "Non un semplice gruppo moto, ma una community strutturata",
+      descrizione: "Nata nell'Agro Aversano e attiva in tutta la Campania e oltre, Fuori Giri Bikers unisce motociclisti di ogni cilindrata sotto valori chiari: spirito di squadra, sicurezza su strada, organizzazione impeccabile e valorizzazione dei partner del territorio.",
+      puntiForza: [
+        "Organizzazione raduni ufficiali multi-club con area expo, contest, ospitalità e media coverage.",
+        "Sistema esclusivo Rider Maglia & Status FUORIGIRI 6+ con tracciamento scontrini per premiare i partner.",
+        "Uscite settimanali pianificate con puntelli, meteo dedicato, radar fotografi e regole condivise."
+      ],
+      kpiAnni: "Dal 2023",
+      kpiAnniSub: "Storia & Identità",
+      kpiUsciteTotali: "45+",
+      kpiUsciteSub: "Uscite & Raduni",
+      kpiTerritorio: "Campania",
+      kpiTerritorioSub: "Agro Aversano & Tour"
+    },
     sezioniVisibili: {
       home: true,
       regolamento: true,
       cruscotto: true,
       sponsor: true,
-      eventi: true
+      eventi: true,
+      fuorigiri: true
     }
   },
   whatsappNumero: "393514772936",
@@ -36,21 +53,24 @@ const FGB_DATA = {
       id: "monte_faito",
       nome: "Monte Faito",
       ritrovo: "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 09:00",
-      dettagli: "Curvoni e panorama sul Golfo di Napoli",
+      dettagli: "Curvoni e panorama sul Golfo di Napoli · ~140 km A/R",
+      mapsUrl: "https://www.google.com/maps/dir/?api=1&origin=Carinaro+CE&destination=Monte+Faito",
       attivaSondaggio: true
     },
     {
       id: "matese",
       nome: "Matese / Lago del Matese",
       ritrovo: "McDonald's di Carinaro / Carrefour 24h di Aversa · Ore 08:30",
-      dettagli: "Percorso montano con ritmo turistico-sportivo",
+      dettagli: "Percorso montano con ritmo turistico-sportivo · ~165 km A/R",
+      mapsUrl: "https://www.google.com/maps/dir/?api=1&origin=Carinaro+CE&destination=Lago+del+Matese",
       attivaSondaggio: true
     },
     {
       id: "litorale",
       nome: "Litorale Domizio / Lago Patria",
       ritrovo: "Carrefour 24h di Aversa · Ore 09:30",
-      dettagli: "Giro agile e sosta caffè",
+      dettagli: "Giro agile costiero e sosta caffè · ~65 km A/R",
+      mapsUrl: "https://www.google.com/maps/dir/?api=1&origin=Aversa+CE&destination=Lago+Patria",
       attivaSondaggio: true
     }
   ],
@@ -64,20 +84,26 @@ const FGB_DATA = {
       ]
     },
     {
-      titolo: "2. Sistema Spie & Convenzioni Partner",
+      titolo: "2. Gradi Club & Convenzioni Partner",
       punti: [
-        "Spia Gialla (Maglia): sbloccata indossando la T-Shirt ufficiale Fuori Giri Bikers.",
-        "Spia Verde (100%): riservata ai membri attivi nelle uscite e nella vita del club.",
-        "Per usufruire degli sconti partner è necessario inviare lo scontrino allo Staff tramite l'app."
+        "Rider Maglia: sbloccato indossando la T-Shirt ufficiale Fuori Giri Bikers con accesso agli sconti base partner.",
+        "Status FUORIGIRI 6+: grado massimo riservato ai membri attivi nelle uscite e nella vita del club.",
+        "Per usufruire delle convenzioni partner è necessario inviare lo scontrino allo Staff tramite l'app."
       ]
     },
     {
-      titolo: "3. Puntelli & Organizzazione Uscite",
+      titolo: "3. Puntelli & Obblighi dei Membri",
       punti: [
         "Arrivare al puntello già riforniti di carburante e con pressione gomme controllata.",
-        "Confermare sempre la propria presenza nella sezione Sondaggi & Uscite entro il sabato sera."
+        "I membri attivi hanno il compito di votare i sondaggi settimanali e confermare la propria presenza."
       ]
     }
+  ],
+  segnaliGruppo: [
+    { segnale: "Braccio sinistro teso in basso + dito indice verso l'asfalto", significato: "Buca, brecciolino, olio o ostacolo sulla carreggiata" },
+    { segnale: "Mano sinistra aperta che oscilla su e giù", significato: "Rallentare subito · Traffico o pericolo più avanti" },
+    { segnale: "Dito indice che indica il serbatoio", significato: "Sosta rifornimento carburante al prossimo distributore" },
+    { segnale: "Mano chiusa a pugno / palmo aperto verso l'alto", significato: "Stop / Accostare in sicurezza" }
   ],
   membri: {
     "armando.fgb": {
@@ -93,34 +119,67 @@ const FGB_DATA = {
       spyLevel: "green",
       numeroTessera: "FGB-001",
       scadenzaPassaporto: "2027-12-31",
-      medaglie: ["Fondatore F.G.B.", "Direzione Gara", "Sviluppatore Cockpit"]
+      medaglie: ["Fondatore F.G.B.", "Direzione Gara", "Status FUORIGIRI 6+"]
     }
   },
   sponsor: [
     {
       nome: "CS Selleria",
       categoria: "Selleria & Personalizzazioni Moto",
-      descrizione: "Rivestimenti selle personalizzati, imbottiture comfort e dettagli artigianali per ogni moto.",
+      logoUrl: "",
+      fotoUrl: "",
+      descrizione: "Rivestimenti selle personalizzati, imbottiture comfort e dettagli artigianali su misura per ogni moto.",
       scontoGiallo: "Sconto dedicato ai possessori di Maglia F.G.B.",
-      scontoVerde: "Tariffa agevolata 100% membri attivi F.G.B.",
+      scontoVerde: "Tariffa agevolata massima Status FUORIGIRI 6+",
       link: "https://www.instagram.com/fuori.giri.bikers/"
     },
     {
       nome: "Adrenalin Bike",
       categoria: "Ricambi, Accessori & Officina",
+      logoUrl: "",
+      fotoUrl: "",
       descrizione: "Ricambi racing, tagliandi, pneumatici e consulenza tecnica per moto stradali e sportive.",
-      scontoGiallo: "Agevolazione Spia Gialla su accessori e tagliandi",
-      scontoVerde: "Agevolazione massima Spia Verde riservata al club",
+      scontoGiallo: "Agevolazione Rider Maglia su accessori e tagliandi",
+      scontoVerde: "Agevolazione massima Status FUORIGIRI 6+ riservata al club",
       link: "https://www.instagram.com/fuori.giri.bikers/"
+    }
+  ],
+  merchandising: [
+    {
+      id: "tshirt_fgb_2026",
+      nome: "T-Shirt Ufficiale Fuori Giri Bikers",
+      prezzo: "€16,00",
+      descrizione: "Maglia ufficiale F.G.B. nero profondo con grafiche club fronte, retro e maniche. Sblocca subito il grado Rider Maglia presso tutti i partner convenzionati.",
+      taglie: ["S", "M", "L", "XL"]
     }
   ],
   notizieMotorsport: [
     {
-      titolo: "Stagione F.G.B. 2026: Digital Cockpit Attivo",
-      categoria: "Club News",
-      data: "Dicembre 2026",
-      riassunto: "Attivo il nuovo sistema Passaporto Digitale, Radar Fotografi e Sondaggi Domenicali in tempo reale.",
-      contenuto: "Benvenuti nella nuova piattaforma digitale di Fuori Giri Bikers. Da oggi potete votare le mete della domenica, aggiornare i dati della vostra moto nella sezione Il Mio Box, inviare scatti per la gallery e verificare in tempo reale il vostro livello Spia per le convenzioni partner."
+      titolo: "MotoGP Official · Calendario, Classifiche & Ultime dal Paddock",
+      categoria: "MotoGP Live",
+      data: "Aggiornato",
+      fonteNome: "MotoGP.com",
+      urlEsterno: "https://www.motogp.com/it/news",
+      riassunto: "Tutte le notizie ufficiali, i test, i cambi di livrea e gli aggiornamenti dai box della classe regina.",
+      contenuto: "Segui in tempo reale il mondiale MotoGP direttamente dal portale ufficiale Dorna: interviste ai piloti, tempi dei test, analisi tecniche e calendario completo dei Gran Premi."
+    },
+    {
+      titolo: "WorldSBK · Superbike & Supersport: News, Gare e Risultati",
+      categoria: "WorldSBK",
+      data: "Aggiornato",
+      fonteNome: "WorldSBK.com",
+      urlEsterno: "https://www.worldsbk.com/it/notizie",
+      riassunto: "Le derivate di serie più veloci al mondo: aggiornamenti sui team ufficiali, regolamenti e weekend di gara.",
+      contenuto: "Approfondimenti, risultati di Gara 1, Superpole Race e Gara 2 dal campionato mondiale Superbike."
+    },
+    {
+      titolo: "CIVS & Velocità in Salita · Il Motorsport su Strada in Italia",
+      categoria: "CIVS Italia",
+      data: "Stagione 2026",
+      fonteNome: "CIVS / FMI",
+      urlEsterno: "https://www.velocitainsalita.it/",
+      riassunto: "Cronoscalate motociclistiche italiane, calendari ufficiali, classifiche di categoria e protagonisti delle salite.",
+      contenuto: "Tutto il fascino del Campionato Italiano Velocità in Salita: gare storiche, preparazioni tecniche e classifiche aggiornate."
     }
   ],
   fotografiVerificati: [
