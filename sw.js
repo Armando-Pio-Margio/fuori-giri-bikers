@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fgb-cockpit-v46-0-20261209';
+const CACHE_NAME = 'fgb-cockpit-v24-0-20261209';
 const ASSETS = [
   './',
   './index.html',
@@ -9,8 +9,7 @@ const ASSETS = [
   './admin.js',
   './manifest.json',
   './manifest-admin.json',
-  './logo-fgb.png',
-  './cockpit-bg.svg'
+  './logo-fgb.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -28,40 +27,30 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  if (request.method !== 'GET') return;
-
-  const url = new URL(request.url);
-
-  if (
-    url.hostname.includes('workers.dev') ||
-    request.mode === 'navigate' ||
-    url.pathname.endsWith('.html')
-  ) {
+  const url = new URL(event.request.url);
+  if (url.origin !== location.origin || event.request.method !== 'GET') {
+    event.respondWith(fetch(event.request));
+    return;
+  }
+  if (event.request.mode === 'navigate' || url.pathname.endsWith('.html')) {
     event.respondWith(
-      fetch(request)
+      fetch(event.request)
         .then((res) => {
           const clone = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(request, clone)).catch(() => {});
+          caches.open(CACHE_NAME).then((c) => c.put(event.request, clone));
           return res;
         })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match('./index.html')))
+        .catch(() => caches.match(event.request))
     );
     return;
   }
-
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const networkFetch = fetch(request)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(request, clone)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => cached);
-
+    caches.match(event.request).then((cached) => {
+      const networkFetch = fetch(event.request).then((res) => {
+        const clone = res.clone();
+        caches.open(CACHE_NAME).then((c) => c.put(event.request, clone));
+        return res;
+      }).catch(() => cached);
       return cached || networkFetch;
     })
   );
