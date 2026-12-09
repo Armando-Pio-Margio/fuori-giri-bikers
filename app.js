@@ -3,12 +3,12 @@
 // ============================================================================
 
 const GEARS = [
-  { gear: 1, label: 'CLUB & EVENTI', rpm: 2400, leds: 2, dashOffset: 850 },
-  { gear: 2, label: 'SONDAGGI & RADAR', rpm: 4800, leds: 3, dashOffset: 680 },
-  { gear: 3, label: 'MERCATINO', rpm: 7200, leds: 5, dashOffset: 510 },
-  { gear: 4, label: 'PARTNER & SCONTI', rpm: 9500, leds: 6, dashOffset: 340 },
-  { gear: 5, label: 'IL MIO BOX', rpm: 11800, leds: 7, dashOffset: 170 },
-  { gear: 6, label: 'MOTOGP NEWS', rpm: 13900, leds: 8, dashOffset: 0 }
+  { gear: 1, label: 'CLUB & EVENTI', shortLabel: 'CLUB', rpm: 2400, leds: 2, dashOffset: 850 },
+  { gear: 2, label: 'SONDAGGI & RADAR', shortLabel: 'RADAR', rpm: 4800, leds: 3, dashOffset: 680 },
+  { gear: 3, label: 'MERCATINO', shortLabel: 'MARKET', rpm: 7200, leds: 5, dashOffset: 510 },
+  { gear: 4, label: 'PARTNER & SCONTI', shortLabel: 'PARTNER', rpm: 9500, leds: 6, dashOffset: 340 },
+  { gear: 5, label: 'IL MIO BOX', shortLabel: 'MIO BOX', rpm: 11800, leds: 7, dashOffset: 170 },
+  { gear: 6, label: 'MOTOGP NEWS', shortLabel: 'NEWS', rpm: 13900, leds: 8, dashOffset: 0 }
 ];
 
 // ============================================================================
@@ -17,7 +17,6 @@ const GEARS = [
 const SecurityEngine = {
   failedAttempts: 0,
   lockUntil: 0,
-  adminSessionTimer: null,
 
   generateSalt(bytes = 16) {
     const arr = new Uint8Array(bytes);
@@ -73,7 +72,7 @@ const SecurityEngine = {
           fullName: 'Armando',
           bike: 'Kawasaki Z800e • SC-Project GP M2',
           role: 'Founder / Admin',
-          status: 'approved', // 'pending' | 'approved' | 'suspended'
+          status: 'approved',
           salt: saltFounder,
           passwordHash: hashFounder,
           createdAt: new Date().toISOString()
@@ -109,7 +108,7 @@ const DEFAULT_CMS = {
     { val: '4', lbl: 'Partner Ufficiali' }
   ],
   checklist: [
-    { id: 'chk-logo', title: 'Carica i 2 file logo nella cartella assets/', desc: 'Inserisci logo.png (FGB) e vr46.png (Edizione VR46) in assets/.', tab: 'tab-general', done: false },
+    { id: 'chk-logo', title: 'Carica i tuoi file logo nella cartella assets/', desc: 'Inserisci logo.png (FGB) e vr46.png (Edizione VR46) in assets/.', tab: 'tab-general', done: false },
     { id: 'chk-admin-pass', title: 'Imposta la tua Password Master Admin definitiva', desc: 'Cambia la password iniziale nella scheda Sicurezza & Backup.', tab: 'tab-security', done: false },
     { id: 'chk-home', title: 'Verifica testi Home, Prossima Uscita e link Instagram', desc: 'Controlla descrizione, KPI e appuntamento domenicale.', tab: 'tab-general', done: false },
     { id: 'chk-polls', title: 'Imposta il Sondaggio Uscita & Fotografi della settimana', desc: 'Aggiungi o aggiorna le mete domenicali e i fotografi sui passi.', tab: 'tab-polls', done: false },
@@ -155,8 +154,34 @@ const state = {
 };
 
 // ============================================================================
-// 3. THEME & LOGO SWITCHER (FGB OFFICIAL vs VR46 EDITION)
+// 3. SMART LOGO LOADER (TROVA AUTOMATICAMENTE LOGO IN ROOT O IN assets/)
 // ============================================================================
+function loadSmartLogo(themeName) {
+  const logoImg = document.getElementById('header-brand-img');
+  const fallbackWrap = document.getElementById('header-brand-fallback');
+  const fallbackTxt = document.getElementById('header-fallback-text');
+
+  fallbackWrap.style.display = 'none';
+  logoImg.style.display = 'block';
+
+  const candidates = themeName === 'vr46'
+    ? ['assets/vr46.png', 'assets/vr46.jpg', 'assets/vr46.jpeg', 'assets/vr46.webp', 'vr46.png', 'vr46.jpg', 'vr46.jpeg', 'vr46.webp']
+    : ['assets/logo.png', 'assets/logo.jpg', 'assets/logo.jpeg', 'assets/logo.webp', 'assets/fgb.png', 'logo.png', 'logo.jpg', 'fgb.png'];
+
+  let idx = 0;
+  logoImg.onerror = () => {
+    idx++;
+    if (idx < candidates.length) {
+      logoImg.src = candidates[idx];
+    } else {
+      logoImg.style.display = 'none';
+      fallbackWrap.style.display = 'grid';
+      fallbackTxt.textContent = themeName === 'vr46' ? 'VR46' : 'FGB';
+    }
+  };
+  logoImg.src = candidates[0];
+}
+
 function applyTheme(themeName) {
   state.theme = themeName;
   localStorage.setItem('fgb_theme', themeName);
@@ -166,21 +191,12 @@ function applyTheme(themeName) {
     btn.classList.toggle('active', btn.dataset.themeSet === themeName);
   });
 
-  const logoImg = document.getElementById('header-brand-img');
-  const fallbackWrap = document.getElementById('header-brand-fallback');
-  const fallbackTxt = document.getElementById('header-fallback-text');
-
-  logoImg.style.display = 'block';
-  fallbackWrap.style.display = 'none';
+  loadSmartLogo(themeName);
 
   if (themeName === 'vr46') {
-    logoImg.src = 'assets/vr46.png';
-    fallbackTxt.textContent = 'VR46';
     document.getElementById('hero-telemetry-tag').textContent = 'VR46 TRIBUTE EDITION • MARCIA 01';
     document.getElementById('badge-3d-label').textContent = 'VR46 3D TELEMETRY';
   } else {
-    logoImg.src = 'assets/logo.png';
-    fallbackTxt.textContent = 'FGB';
     document.getElementById('hero-telemetry-tag').textContent = 'TELEMETRIA UFFICIALE • MARCIA 01';
     document.getElementById('badge-3d-label').textContent = '3D TELEMETRY CORE';
   }
@@ -263,50 +279,116 @@ function init3DScenes() {
 }
 
 // ============================================================================
-// 5. COMPACT BOTTOM TACHOMETER
+// 5. DIGITAL COCKPIT TACHOMETER — SOLO SPICCHI INTERATTIVI E NUMERO MARCIA
 // ============================================================================
 function buildCompactTachometer() {
   const group = document.getElementById('gear-segments-group');
   if (!group) return;
   group.innerHTML = '';
 
-  const cx = 380, cy = 138, rArc = 290, rText = 252;
-  const startAngleDeg = -172, endAngleDeg = -8;
-  const step = (endAngleDeg - startAngleDeg) / GEARS.length;
-  const activeColor = state.theme === 'vr46' ? 'rgba(217,249,0,0.9)' : 'rgba(255,42,50,0.9)';
+  const cx = 380;
+  const cy = 204;
+  const rInner = 82;
+  const rOuter = 292;
+  const rGearNum = 135;
+  const rLabel = 228;
+
+  const startAngleDeg = -176;
+  const endAngleDeg = -4;
+  const totalSpan = endAngleDeg - startAngleDeg;
+  const step = totalSpan / GEARS.length;
+  const gapDeg = 1.6;
+
+  const isVR46 = state.theme === 'vr46';
+  const activeFill = isVR46 ? 'rgba(217, 249, 0, 0.24)' : 'rgba(255, 42, 50, 0.26)';
+  const activeStroke = isVR46 ? '#d9f900' : '#ff2a32';
+  const idleFill = 'rgba(255, 255, 255, 0.055)';
+  const idleStroke = 'rgba(255, 255, 255, 0.16)';
 
   GEARS.forEach((g, idx) => {
-    const a1 = (startAngleDeg + idx * step + 1.5) * (Math.PI / 180);
-    const a2 = (startAngleDeg + (idx + 1) * step - 1.5) * (Math.PI / 180);
-    const aMid = (a1 + a2) / 2;
+    const isActive = g.gear === state.activeGear;
+    const deg1 = startAngleDeg + idx * step + gapDeg / 2;
+    const deg2 = startAngleDeg + (idx + 1) * step - gapDeg / 2;
+    const degMid = (deg1 + deg2) / 2;
 
-    const x1 = cx + rArc * Math.cos(a1), y1 = cy + rArc * Math.sin(a1);
-    const x2 = cx + rArc * Math.cos(a2), y2 = cy + rArc * Math.sin(a2);
-    const tx = cx + rText * Math.cos(aMid), ty = cy + rText * Math.sin(aMid);
-    const rotDeg = (aMid * 180) / Math.PI + 90;
+    const a1 = (deg1 * Math.PI) / 180;
+    const a2 = (deg2 * Math.PI) / 180;
+    const aMid = (degMid * Math.PI) / 180;
+
+    // Punti arco esterno e interno per creare lo spicchio completo
+    const ox1 = cx + rOuter * Math.cos(a1);
+    const oy1 = cy + rOuter * Math.sin(a1);
+    const ox2 = cx + rOuter * Math.cos(a2);
+    const oy2 = cy + rOuter * Math.sin(a2);
+
+    const ix2 = cx + rInner * Math.cos(a2);
+    const iy2 = cy + rInner * Math.sin(a2);
+    const ix1 = cx + rInner * Math.cos(a1);
+    const iy1 = cy + rInner * Math.sin(a1);
+
+    const dSlice = [
+      `M ${ox1.toFixed(2)} ${oy1.toFixed(2)}`,
+      `A ${rOuter} ${rOuter} 0 0 1 ${ox2.toFixed(2)} ${oy2.toFixed(2)}`,
+      `L ${ix2.toFixed(2)} ${iy2.toFixed(2)}`,
+      `A ${rInner} ${rInner} 0 0 0 ${ix1.toFixed(2)} ${iy1.toFixed(2)}`,
+      'Z'
+    ].join(' ');
 
     const gEl = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    gEl.setAttribute('class', `gear-sector ${g.gear === state.activeGear ? 'active' : ''}`);
+    gEl.setAttribute('class', `gear-sector ${isActive ? 'active' : ''}`);
+    gEl.setAttribute('role', 'button');
+    gEl.setAttribute('tabindex', '0');
+    gEl.setAttribute('aria-label', `Marcia ${g.gear}: ${g.label}`);
 
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${rArc} ${rArc} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`);
-    path.setAttribute('fill', 'none');
-    path.setAttribute('stroke', g.gear === state.activeGear ? activeColor : 'rgba(255,255,255,0.14)');
-    path.setAttribute('stroke-width', '14');
-    path.setAttribute('stroke-linecap', 'round');
+    // Spicchio cliccabile ben visibile
+    const slicePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    slicePath.setAttribute('d', dSlice);
+    slicePath.setAttribute('fill', isActive ? activeFill : idleFill);
+    slicePath.setAttribute('stroke', isActive ? activeStroke : idleStroke);
+    slicePath.setAttribute('stroke-width', isActive ? '2.2' : '1.2');
+    slicePath.setAttribute('class', 'sector-wedge');
 
-    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    text.setAttribute('x', tx.toFixed(1));
-    text.setAttribute('y', ty.toFixed(1));
-    text.setAttribute('text-anchor', 'middle');
-    text.setAttribute('dominant-baseline', 'middle');
-    text.setAttribute('transform', `rotate(${rotDeg.toFixed(1)}, ${tx.toFixed(1)}, ${ty.toFixed(1)})`);
-    text.setAttribute('class', 'sector-label');
-    text.textContent = `${g.gear}• ${g.label}`;
+    // Numero della marcia adattato nello spazio interno dello spicchio
+    const gx = cx + rGearNum * Math.cos(aMid);
+    const gy = cy + rGearNum * Math.sin(aMid);
+    const rotDeg = degMid + 90;
 
-    gEl.appendChild(path);
-    gEl.appendChild(text);
+    const gearNumText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    gearNumText.setAttribute('x', gx.toFixed(1));
+    gearNumText.setAttribute('y', gy.toFixed(1));
+    gearNumText.setAttribute('text-anchor', 'middle');
+    gearNumText.setAttribute('dominant-baseline', 'middle');
+    gearNumText.setAttribute('transform', `rotate(${rotDeg.toFixed(1)}, ${gx.toFixed(1)}, ${gy.toFixed(1)})`);
+    gearNumText.setAttribute('class', 'sector-gear-num');
+    gearNumText.setAttribute('fill', isActive ? activeStroke : '#f8fafc');
+    gearNumText.textContent = String(g.gear);
+
+    // Etichetta sezione nella parte esterna dello spicchio
+    const lx = cx + rLabel * Math.cos(aMid);
+    const ly = cy + rLabel * Math.sin(aMid);
+
+    const labelText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    labelText.setAttribute('x', lx.toFixed(1));
+    labelText.setAttribute('y', ly.toFixed(1));
+    labelText.setAttribute('text-anchor', 'middle');
+    labelText.setAttribute('dominant-baseline', 'middle');
+    labelText.setAttribute('transform', `rotate(${rotDeg.toFixed(1)}, ${lx.toFixed(1)}, ${ly.toFixed(1)})`);
+    labelText.setAttribute('class', 'sector-label');
+    labelText.setAttribute('fill', isActive ? '#ffffff' : '#cbd5e1');
+    labelText.textContent = g.shortLabel;
+
+    gEl.appendChild(slicePath);
+    gEl.appendChild(gearNumText);
+    gEl.appendChild(labelText);
+
     gEl.addEventListener('click', () => switchGear(g.gear));
+    gEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        switchGear(g.gear);
+      }
+    });
+
     group.appendChild(gEl);
   });
 }
@@ -316,7 +398,6 @@ function switchGear(gearNum) {
   const cfg = GEARS.find(g => g.gear === state.activeGear) || GEARS[0];
 
   document.querySelectorAll('.gear-page').forEach(p => p.classList.toggle('active', Number(p.dataset.gear) === state.activeGear));
-  document.querySelectorAll('.gear-pill').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.gear) === state.activeGear));
 
   buildCompactTachometer();
   document.getElementById('hud-gear-number').textContent = String(state.activeGear);
@@ -451,22 +532,36 @@ function renderPartners() {
   const isApprovedUser = Boolean(state.currentUser);
   document.getElementById('user-tier-display').textContent = isApprovedUser
     ? `Socio Approvato: ${state.currentUser.fullName} (${state.currentUser.cardId})`
-    : 'Stato: Ospite (Accedi per sbloccare sconti soci)';
+    : 'Stato: Ospite (Accedi per sbloccare gli sconti)';
+
+  const lockedOverlay = !isApprovedUser
+    ? `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,12,18,0.55);backdrop-filter:blur(1.5px);pointer-events:none;z-index:2;">
+         <span style="font-size:32px;font-weight:900;color:rgba(239,68,68,0.88);line-height:1;text-shadow:0 2px 10px rgba(0,0,0,0.95);">&#10005;</span>
+       </div>`
+    : '';
 
   document.getElementById('partners-container').innerHTML = cmsData.partners.map(pt => `
     <article class="item-card">
       <span class="event-date">${pt.category}</span>
       <h4>${pt.name}</h4>
       <p>Sede: ${pt.location}</p>
-      <div style="background:rgba(255,255,255,0.04);padding:10px;border-radius:10px;margin-bottom:8px;">
-        <small style="display:block;color:var(--text-secondary);font-size:11px;">Vantaggio Base:</small>
-        <strong style="font-size:13px;">${pt.baseDiscount}</strong>
-      </div>
-      <div style="background:${isApprovedUser ? 'rgba(16,185,129,0.12)' : 'rgba(255,255,255,0.02)'};border:1px solid ${isApprovedUser ? 'rgba(16,185,129,0.35)' : 'transparent'};padding:10px;border-radius:10px;">
-        <small style="display:block;color:${isApprovedUser ? '#10b981' : 'var(--text-secondary)'};font-size:11px;">
-          ${isApprovedUser ? 'SBLOCCATO • Vantaggio Socio Approvato:' : 'Riservato ai Membri Approvati:'}
+
+      <!-- VANTAGGIO BASE -->
+      <div style="position:relative;overflow:hidden;background:${isApprovedUser ? 'rgba(255,255,255,0.05)' : 'rgba(148,163,184,0.04)'};border:1px solid ${isApprovedUser ? 'rgba(255,255,255,0.12)' : 'rgba(148,163,184,0.12)'};padding:10px;border-radius:10px;margin-bottom:8px;${!isApprovedUser ? 'filter:grayscale(1);opacity:0.48;pointer-events:none;user-select:none;' : ''}">
+        ${lockedOverlay}
+        <small style="display:block;color:var(--text-secondary);font-size:11px;">
+          ${isApprovedUser ? 'SBLOCCATO • Vantaggio Base:' : 'Bloccato (Accedi per sbloccare) • Vantaggio Base:'}
         </small>
-        <strong style="font-size:13px;color:${isApprovedUser ? '#fff' : 'var(--text-secondary)'};">${pt.proDiscount}</strong>
+        <strong style="font-size:13px;color:${isApprovedUser ? '#fff' : '#64748b'};">${pt.baseDiscount}</strong>
+      </div>
+
+      <!-- VANTAGGIO SOCIO APPROVATO -->
+      <div style="position:relative;overflow:hidden;background:${isApprovedUser ? 'rgba(16,185,129,0.12)' : 'rgba(148,163,184,0.04)'};border:1px solid ${isApprovedUser ? 'rgba(16,185,129,0.35)' : 'rgba(148,163,184,0.12)'};padding:10px;border-radius:10px;${!isApprovedUser ? 'filter:grayscale(1);opacity:0.48;pointer-events:none;user-select:none;' : ''}">
+        ${lockedOverlay}
+        <small style="display:block;color:${isApprovedUser ? '#10b981' : 'var(--text-secondary)'};font-size:11px;">
+          ${isApprovedUser ? 'SBLOCCATO • Vantaggio Socio Approvato:' : 'Bloccato • Riservato ai Membri Approvati:'}
+        </small>
+        <strong style="font-size:13px;color:${isApprovedUser ? '#fff' : '#64748b'};">${pt.proDiscount}</strong>
       </div>
     </article>
   `).join('');
@@ -532,7 +627,6 @@ function syncAllUI() {
 // 7. ADMIN PORTAL RENDERER & FULL MANAGEMENT ACTIONS
 // ============================================================================
 function renderAdminPortal() {
-  // 1. Checklist Guidata
   const doneCount = cmsData.checklist.filter(c => c.done).length;
   document.getElementById('checklist-progress-badge').textContent = `${doneCount} / ${cmsData.checklist.length} Completati`;
 
@@ -549,7 +643,6 @@ function renderAdminPortal() {
     </div>
   `).join('');
 
-  // 2. Membri (In attesa vs Approvati)
   const vault = JSON.parse(localStorage.getItem('fgb_users_vault')) || [];
   const pendingUsers = vault.filter(u => u.status === 'pending');
   const activeUsers = vault.filter(u => u.status !== 'pending');
@@ -585,7 +678,6 @@ function renderAdminPortal() {
     </div>
   `).join('');
 
-  // 3. Popola form Testi & Home
   document.getElementById('adm-club-name').value = cmsData.clubName;
   document.getElementById('adm-club-sub').value = cmsData.clubSub;
   document.getElementById('adm-hero-desc').value = cmsData.heroDesc;
@@ -597,7 +689,6 @@ function renderAdminPortal() {
     document.getElementById(`adm-kpi${idx + 1}-l`).value = k.lbl;
   });
 
-  // 4. Eventi list
   document.getElementById('admin-events-list').innerHTML = cmsData.events.map((ev, idx) => `
     <div class="admin-list-row">
       <div>
@@ -608,7 +699,6 @@ function renderAdminPortal() {
     </div>
   `).join('');
 
-  // 5. Polls list
   document.getElementById('admin-polls-list').innerHTML = cmsData.polls.map((p, idx) => `
     <div class="admin-list-row">
       <div>
@@ -619,7 +709,6 @@ function renderAdminPortal() {
     </div>
   `).join('');
 
-  // 6. Pending listings + Partners + News
   const pendingListings = cmsData.listings.filter(l => !l.approved);
   document.getElementById('admin-pending-listings').innerHTML = pendingListings.length === 0
     ? '<p style="font-size:12px;color:var(--text-secondary);">Nessun annuncio in attesa.</p>'
@@ -740,12 +829,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   buildCompactTachometer();
   syncAllUI();
 
-  // Gear navigation
-  document.querySelectorAll('.gear-pill').forEach(btn => btn.addEventListener('click', () => switchGear(btn.dataset.gear)));
   document.getElementById('btn-rider-profile').addEventListener('click', () => switchGear(5));
   document.getElementById('btn-open-auth').addEventListener('click', () => switchGear(5));
 
-  // Theme buttons (FGB vs VR46)
   document.querySelectorAll('.theme-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       applyTheme(btn.dataset.themeSet);
@@ -753,10 +839,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   });
 
-  // WhatsApp info
   document.getElementById('btn-whatsapp-hub').addEventListener('click', () => alert(cmsData.waMsg));
 
-  // RIDER LOGIN (CHECKS APPROVED STATUS + SHA-256 PASSWORD)
   document.getElementById('form-rider-login').addEventListener('submit', async (e) => {
     e.preventDefault();
     const fb = document.getElementById('rider-login-feedback');
@@ -807,7 +891,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     syncAllUI();
   });
 
-  // RIDER SELF-REGISTRATION (CREATES PENDING ACCOUNT FOR ADMIN APPROVAL)
   document.getElementById('form-rider-register').addEventListener('submit', async (e) => {
     e.preventDefault();
     const fb = document.getElementById('rider-reg-feedback');
@@ -848,7 +931,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (state.adminUnlocked) renderAdminPortal();
   });
 
-  // RIDER SELF PROFILE & PASSWORD UPDATE
   document.getElementById('profile-update-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!state.currentUser) return;
@@ -876,14 +958,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  // LOGOUT
   document.getElementById('btn-logout').addEventListener('click', () => {
     state.currentUser = null;
     sessionStorage.removeItem('fgb_active_session');
     syncAllUI();
   });
 
-  // ADMIN LOGIN & TABS
   document.getElementById('btn-open-admin-auth').addEventListener('click', () => {
     if (state.adminUnlocked) return;
     document.getElementById('admin-auth-error').style.display = 'none';
@@ -923,7 +1003,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     btn.addEventListener('click', () => openAdminTab(btn.dataset.atab));
   });
 
-  // ADMIN CMS FORMS
   document.getElementById('admin-form-general').addEventListener('submit', (e) => {
     e.preventDefault();
     cmsData.clubName = document.getElementById('adm-club-name').value.trim();
@@ -1015,7 +1094,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     alert('Nuova Password Admin crittografata salvata!');
   });
 
-  // BACKUP EXPORT / IMPORT
   document.getElementById('btn-export-backup').addEventListener('click', () => {
     const payload = {
       cmsData,
@@ -1046,7 +1124,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     reader.readAsText(file);
   });
 
-  // MARKETPLACE NEW LISTING
   document.getElementById('btn-new-listing').addEventListener('click', () => {
     if (!state.currentUser) {
       alert('Solo i Rider con account approvato possono pubblicare annunci. Accedi nella Marcia 5.');

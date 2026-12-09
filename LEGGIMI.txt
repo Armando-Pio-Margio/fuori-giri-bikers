@@ -1,13 +1,11 @@
-RACING COCKPIT // VR46 EDITION
-===============================
+FUORI GIRI BIKERS — PACCHETTO DEFINITIVO
+=======================================
 
-Come inserire la tua immagine del 46:
-1. Estrai tutti i file di questo archivio nella stessa cartella.
-2. Prendi la tua immagine del 46 (preferibilmente con sfondo trasparente), rinominala esattamente:
-   vr46.png
-3. Mettila dentro questa stessa cartella accanto a index.html, style.css e script.js.
-4. Apri index.html nel browser e seleziona la mappa VR46 in alto a destra!
-
-Easter Egg inclusi in modalità VR46:
-- Porta i giri motore intorno ai 4.600 RPM scorrendo la pagina.
-- Oppure clicca 4 volte rapidamente sul numero di marcia grande al centro del contagiri.
+Contenuto dello ZIP:
+1. index.html -> Struttura completa dell'app (solo spicchi interattivi nel contagiri, niente pulsanti duplicati)
+2. app.js     -> Logica completa: spicchi marce con numeri interni, sconti partner tutti bloccati con X ai non loggati, ricerca automatica loghi e Portale Admin
+3. style.css  -> Stile completo cockpit, tema FGB Race e VR46 Edition
+4. assets/    -> Cartella per i tuoi loghi:
+                 - inserisci qui il logo FGB nominandolo: logo.png (oppure logo.jpg / fgb.png)
+                 - inserisci qui il logo VR46 nominandolo: vr46.png (oppure vr46.jpg)
+                 Nota: anche se li metti nella cartella principale accanto a index.html, l'app li rileva comunque in automatico.
