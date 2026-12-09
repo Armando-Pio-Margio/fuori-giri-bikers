@@ -1,9 +1,9 @@
 {
-  "name": "Direzione Gara · Fuori Giri Bikers v46.0",
+  "name": "Direzione Gara \u00b7 Fuori Giri Bikers v46.0",
   "short_name": "FGB Admin",
-  "version": "46.0",
-  "description": "Pannello Direzione Gara Fuori Giri Bikers · v46.0",
+  "description": "Pannello Direzione Gara Fuori Giri Bikers v46.0 \u00b7 Gestione completa app membri, vantaggi per livello e pubblicazione Cloud.",
   "start_url": "./admin.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#050609",
   "theme_color": "#ff7a00",
