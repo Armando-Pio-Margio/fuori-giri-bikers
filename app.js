@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FUORI GIRI BIKERS — DIGITAL COCKPIT APPLICATION ENGINE (v23.0 - WORKER API)
+   FUORI GIRI BIKERS — DIGITAL COCKPIT APPLICATION ENGINE (v23.1 - WORKER API)
    ========================================================================== */
 
 const STORAGE_KEYS = {
@@ -178,7 +178,6 @@ function closeLightbox() {
   if (m) m.classList.remove("open");
 }
 
-/* ---------------- MENU RAPIDO FLOTTANTE (+) ---------------- */
 function toggleQuickFab() {
   const hub = document.getElementById("quickFabHub");
   const backdrop = document.getElementById("quickFabBackdrop");
@@ -314,7 +313,6 @@ function copyTesseraCode(code, el) {
   }
 }
 
-/* ---------------- CONTAGIRI & FISICA ---------------- */
 function polarToCartesian(cx, cy, r, angleDeg) {
   const rad = (angleDeg * Math.PI) / 180;
   return {
@@ -936,8 +934,8 @@ function renderHomeShowcase() {
             <div style="font-size:0.88rem; font-weight:900; color:#fff; margin-top:6px;">${esc(n.titolo)}</div>
             <p class="item-desc" style="margin:4px 0 8px;">${esc(n.riassunto)}</p>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              ${n.urlEsterno ? `<a href="${esc(n.urlEsterno)}" target="_blank" rel="noopener" class="btn-plasma" style="padding:6px 11px; font-size:0.72rem;">Visita Fonte Ufficiale ↗</a>` : ""}
-              <button class="btn-outline-glass" style="padding:6px 11px; font-size:0.72rem;" onclick="openNewsModal(${idx})">Leggi Approfondimento</button>
+              <button class="btn-plasma" style="padding:6px 11px; font-size:0.72rem;" onclick="openNewsModal(${idx})">Leggi Articolo Completo</button>
+              ${n.urlEsterno ? `<a href="${esc(n.urlEsterno)}" target="_blank" rel="noopener" class="btn-outline-glass" style="padding:6px 11px; font-size:0.72rem;">Fonte Ufficiale ↗</a>` : ""}
             </div>
           </div>
         `).join("")}
@@ -952,16 +950,17 @@ function renderHomeShowcase() {
       photoRadar.innerHTML = "";
     } else {
       photoRadar.innerHTML = `
-        <div class="race-card">
+        <div class="race-card" style="border-color: rgba(0, 230, 118, 0.35);">
           <div class="row-between" style="margin-bottom:6px;">
-            <div class="item-title">Radar Fotografi Verificati</div>
-            <span class="pill-tag">Curve &amp; Spot</span>
+            <div class="item-title">Radar Fotografi Weekend</div>
+            <span class="pill-tag green">Integrato nel Sondaggio</span>
           </div>
+          <p class="item-desc" style="margin-bottom:6px;">Gli spot attivi qui sotto aggiornano automaticamente il Sondaggio Domenica.</p>
           ${list.map((f) => `
             <div class="row-between" style="padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.07);">
               <div>
                 <div style="font-size:0.84rem; font-weight:800; color:#fff;">${esc(f.nome)}</div>
-                <div style="font-size:0.72rem; color:var(--gp-cyan);">${esc(f.spot)} · ${esc(f.orario)}</div>
+                <div style="font-size:0.72rem; color:var(--spia-green); font-weight:700;">Spot: ${esc(f.spot)} · ${esc(f.orario)}</div>
               </div>
               ${f.instagram ? `<a href="${esc(f.instagram)}" target="_blank" rel="noopener" class="pill-social">Instagram ↗</a>` : ""}
             </div>
@@ -974,16 +973,24 @@ function renderHomeShowcase() {
   const alboMount = document.getElementById("alboOroMount");
   if (alboMount) {
     const past = APP_STATE.eventiPassati || [];
-    alboMount.innerHTML = past.map((ev, idx) => `
-      <div onclick="openPastEventModal(${idx})" style="cursor:pointer; padding:10px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,0.03); margin-top:8px;">
-        <div class="row-between">
-          <div style="font-size:0.88rem; font-weight:900; color:#fff;">${esc(ev.titolo)}</div>
-          <span class="pill-tag gold">${esc(ev.data)}</span>
+    alboMount.innerHTML = past.map((ev, idx) => {
+      const extraPhotosCount = Array.isArray(ev.galleriaFoto) ? ev.galleriaFoto.length : 0;
+      const totalPhotos = (ev.fotoUrl ? 1 : 0) + extraPhotosCount;
+      return `
+        <div onclick="openPastEventModal(${idx})" style="cursor:pointer; padding:12px; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,0.03); margin-top:8px;">
+          ${ev.fotoUrl ? `<img src="${esc(ev.fotoUrl)}" alt="${esc(ev.titolo)}" class="partner-hero-img" style="margin-bottom:8px;" />` : ""}
+          <div class="row-between">
+            <div style="font-size:0.9rem; font-weight:900; color:#fff;">${esc(ev.titolo)}</div>
+            <span class="pill-tag gold">${esc(ev.data)}</span>
+          </div>
+          <div class="row-between" style="margin-top:3px;">
+            <span style="font-size:0.74rem; color:var(--gp-cyan);">${esc(ev.luogo)}</span>
+            <span style="font-size:0.7rem; color:var(--spia-green); font-weight:800;">Apri Racconto &amp; Foto (${totalPhotos}) ↗</span>
+          </div>
+          <p class="item-desc" style="margin:6px 0 0;">${esc(ev.descrizione)}</p>
         </div>
-        <div style="font-size:0.74rem; color:var(--gp-cyan); margin-top:2px;">${esc(ev.luogo)}</div>
-        <p class="item-desc" style="margin:4px 0 0;">${esc(ev.descrizione)}</p>
-      </div>
-    `).join("");
+      `;
+    }).join("");
   }
 
   const galMount = document.getElementById("homeGalleryMount");
@@ -1009,10 +1016,10 @@ function openNewsModal(idx) {
   const n = (APP_STATE.notizieMotorsport || [])[idx];
   if (!n) return;
   document.getElementById("newsPopTitle").textContent = n.titolo;
-  document.getElementById("newsPopMeta").textContent = `${n.categoria || "Motorsport"} · ${n.fonteNome || ""}`;
+  document.getElementById("newsPopMeta").textContent = `${n.categoria || "Motorsport"} · ${n.fonteNome || ""} ${n.data ? `(${n.data})` : ""}`;
   document.getElementById("newsPopBody").innerHTML = `
-    <div class="news-article-block-text">${esc(n.contenuto || n.riassunto)}</div>
-    ${n.urlEsterno ? `<a href="${esc(n.urlEsterno)}" target="_blank" rel="noopener" class="btn-plasma" style="width:100%;">Apri Sito Ufficiale ${esc(n.fonteNome || "")} ↗</a>` : ""}
+    <div class="news-article-block-text" style="white-space:pre-line; line-height:1.55;">${esc(n.contenuto || n.riassunto)}</div>
+    ${n.urlEsterno ? `<a href="${esc(n.urlEsterno)}" target="_blank" rel="noopener" class="btn-plasma" style="width:100%; margin-top:10px;">Apri Fonte Ufficiale ${esc(n.fonteNome || "")} ↗</a>` : ""}
   `;
   openPop("newsPop");
 }
@@ -1022,11 +1029,26 @@ function openPastEventModal(idx) {
   if (!ev) return;
   document.getElementById("newsPopTitle").textContent = ev.titolo;
   document.getElementById("newsPopMeta").textContent = `${ev.data} · ${ev.luogo}`;
-  let html = "";
-  if (ev.fotoUrl) {
-    html += `<div class="news-article-block-photo"><img src="${esc(ev.fotoUrl)}" alt="${esc(ev.titolo)}" onclick="openLightbox('${esc(ev.fotoUrl)}', '${esc(ev.titolo)}')" /></div>`;
+
+  const allPhotos = [];
+  if (ev.fotoUrl) allPhotos.push(ev.fotoUrl);
+  if (Array.isArray(ev.galleriaFoto)) {
+    ev.galleriaFoto.forEach((src) => {
+      if (src && !allPhotos.includes(src)) allPhotos.push(src);
+    });
   }
-  html += `<div class="news-article-block-text">${esc(ev.racconto || ev.descrizione)}</div>`;
+
+  let html = `<div class="news-article-block-text" style="white-space:pre-line; line-height:1.55; margin-bottom:12px;">${esc(ev.racconto || ev.descrizione)}</div>`;
+
+  if (allPhotos.length) {
+    html += `<div style="font-size:0.74rem; font-weight:800; color:var(--gp-cyan); text-transform:uppercase; margin-bottom:8px;">Gallery Evento (${allPhotos.length} foto — tocca per ingrandire)</div>`;
+    html += `<div class="gallery-grid" style="margin-bottom:8px;">` + allPhotos.map((src, i) => `
+      <div class="gallery-card">
+        <img src="${esc(src)}" alt="${esc(ev.titolo)} #${i + 1}" onclick="openLightbox('${esc(src)}', '${esc(ev.titolo)} — Foto ${i + 1}')" />
+      </div>
+    `).join("") + `</div>`;
+  }
+
   document.getElementById("newsPopBody").innerHTML = html;
   openPop("newsPop");
 }
@@ -1108,8 +1130,53 @@ function contactMercatinoSeller(itemId) {
   window.open(`https://wa.me/${waNum}?text=${msg}`, "_blank", "noopener");
 }
 
+/* ---------------- INTEGRAZIONE AUTOMATICA FOTOGRAFI <-> SONDAGGIO DOMENICA ---------------- */
+function getCombinedSundayMete() {
+  const baseMete = (APP_STATE.meteDomenicaDefault || [])
+    .filter((m) => m.attivaSondaggio !== false)
+    .map((m) => ({ ...m, photographers: [], isAutoSpot: false }));
+
+  const photographers = APP_STATE.fotografiVerificati || [];
+  const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  photographers.forEach((ph, idx) => {
+    const spotRaw = (ph.spot || "").trim();
+    if (!spotRaw) return;
+    const spotNorm = norm(spotRaw);
+
+    const matched = baseMete.find((m) => {
+      const mNorm = norm(m.nome);
+      return mNorm.includes(spotNorm) || spotNorm.includes(mNorm);
+    });
+
+    if (matched) {
+      matched.photographers.push(ph);
+    } else {
+      const slug = spotNorm || ("spot" + idx);
+      const autoId = "meta_photo_" + slug;
+      const existingAuto = baseMete.find((m) => m.id === autoId);
+      if (existingAuto) {
+        existingAuto.photographers.push(ph);
+      } else {
+        baseMete.push({
+          id: autoId,
+          nome: spotRaw,
+          ritrovo: (APP_STATE.eventiSettimanaliConfig && APP_STATE.eventiSettimanaliConfig.domenicaDefaultOra) || "Ore 09:00 · Carrefour / Rossotono (Aversa)",
+          dettagli: `Spot fotografo attivo questo weekend (${ph.orario || "mattina"}).`,
+          mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spotRaw)}`,
+          attivaSondaggio: true,
+          photographers: [ph],
+          isAutoSpot: true
+        });
+      }
+    }
+  });
+
+  return baseMete;
+}
+
 function renderWeeklyPollsAndRsvp() {
-  const mete = (APP_STATE.meteDomenicaDefault || []).filter((m) => m.attivaSondaggio !== false);
+  const mete = getCombinedSundayMete();
   const votesMap = APP_STATE.votiDomenica || {};
   const userChoice = CURRENT_SESSION.logged ? APP_STATE.votiPerUtente[CURRENT_SESSION.username] : null;
 
@@ -1124,20 +1191,31 @@ function renderWeeklyPollsAndRsvp() {
       </div>
       <p class="item-desc">
         ${CURRENT_SESSION.logged
-          ? "Compito Pilota: seleziona la tua preferenza per l'uscita domenicale."
+          ? "Compito Pilota: seleziona la tua preferenza per l'uscita domenicale (puntello ore 09:00 Carrefour / Rossotono Aversa)."
           : "Accesso Ospite: puoi seguire i risultati in diretta. Il voto è riservato ai membri F.G.B."}
       </p>
       ${mete.map((meta) => {
         const count = Number(votesMap[meta.id] || 0);
         const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
         const isVoted = userChoice === meta.id;
+        const hasPhoto = meta.photographers && meta.photographers.length > 0;
+        const photoLabel = hasPhoto
+          ? meta.photographers.map((p) => `${p.nome} (${p.orario || "live"})`).join(" · ")
+          : "";
+
         return `
-          <div class="vote-option-row ${isVoted ? "voted" : ""}">
+          <div class="vote-option-row ${isVoted ? "voted" : ""}" style="${hasPhoto ? "border-color: rgba(0, 230, 118, 0.45);" : ""}">
             <div class="row-between">
               <strong style="font-size:0.86rem; color:#fff;">${esc(meta.nome)}</strong>
               <span class="num" style="font-size:0.74rem; color:var(--gp-cyan); font-weight:800;">${count} voti (${pct}%)</span>
             </div>
-            <div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">${esc(meta.ritrovo)}</div>
+            ${hasPhoto ? `
+              <div style="margin-top:4px; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                <span class="pill-tag green">${meta.isAutoSpot ? "SPOT FOTOGRAFO WEEKEND" : "FOTOGRAFO IN CURVA"}</span>
+                <span style="font-size:0.7rem; color:var(--spia-green); font-weight:700;">${esc(photoLabel)}</span>
+              </div>
+            ` : ""}
+            <div style="font-size:0.72rem; color:var(--muted); margin-top:3px;">${esc(meta.ritrovo)}</div>
             <div style="font-size:0.72rem; color:var(--text); margin-top:2px;">${esc(meta.dettagli)}</div>
             <div class="vote-bar-track"><div class="vote-bar-fill" style="width:${pct}%;"></div></div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
@@ -1794,10 +1872,10 @@ function orderMerchItem(idx) {
 }
 
 const WEATHER_ZONES = {
-  aversa: { label: "Aversa", query: "Aversa", meteoUrl: "https://www.ilmeteo.it/meteo/Aversa" },
+  aversa: { label: "Aversa", query: "Carrefour+Aversa", meteoUrl: "https://www.ilmeteo.it/meteo/Aversa" },
   lagopatria: { label: "Lago Patria", query: "Lago+Patria", meteoUrl: "https://www.ilmeteo.it/meteo/Giugliano+in+Campania" },
   licola: { label: "Licola", query: "Licola", meteoUrl: "https://www.ilmeteo.it/meteo/Pozzuoli" },
-  meta: { label: "Meta Domenica", query: "Lago+del+Matese", meteoUrl: "https://www.ilmeteo.it/meteo/Piedimonte+Matese" }
+  meta: { label: "Meta Domenica", query: "Bocca+della+Selva+Matese", meteoUrl: "https://www.ilmeteo.it/meteo/Piedimonte+Matese" }
 };
 
 function selectWeatherZone(zoneKey) {
@@ -1817,7 +1895,7 @@ function renderWeatherAndEvents() {
   if (hourly) {
     hourly.innerHTML = `
       <div class="hourly-strip">
-        <div class="hour-chip"><div style="font-size:0.66rem; color:var(--muted);">08:45</div><div class="num" style="font-weight:900;">Puntello</div><div style="font-size:0.65rem; color:var(--gp-cyan);">Partenza</div></div>
+        <div class="hour-chip"><div style="font-size:0.66rem; color:var(--muted);">09:00</div><div class="num" style="font-weight:900;">Puntello</div><div style="font-size:0.65rem; color:var(--gp-cyan);">Carrefour</div></div>
         <div class="hour-chip"><div style="font-size:0.66rem; color:var(--muted);">11:00</div><div class="num" style="font-weight:900;">Tour</div><div style="font-size:0.65rem; color:var(--spia-green);">Asfalto OK</div></div>
         <div class="hour-chip"><div style="font-size:0.66rem; color:var(--muted);">13:00</div><div class="num" style="font-weight:900;">Sosta</div><div style="font-size:0.65rem; color:var(--spia-yellow);">Pausa</div></div>
         <div class="hour-chip"><div style="font-size:0.66rem; color:var(--muted);">16:30</div><div class="num" style="font-weight:900;">Rientro</div><div style="font-size:0.65rem; color:var(--gp-cyan);">Base</div></div>
