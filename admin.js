@@ -711,3 +711,35 @@ function renderAdminAll() {
     </div>
   `).join("");
 }
+
+/* ---------------- SESSIONE & AVVIO ADMIN ---------------- */
+async function restoreAdminSessionIfSaved() {
+  const savedSecret = sessionStorage.getItem("fgb_admin_secret");
+  const base = getWorkerUrl();
+  if (!savedSecret || !base) return;
+
+  try {
+    const stateRes = await fetch(base + "/admin-state?t=" + Date.now(), {
+      headers: { "X-Admin-Secret": savedSecret },
+      cache: "no-store"
+    });
+    if (!stateRes.ok) {
+      sessionStorage.removeItem("fgb_admin_secret");
+      return;
+    }
+    const remote = await stateRes.json();
+    ADMIN_SECRET = savedSecret;
+    ADMIN_STATE = mergeAdminState(remote);
+
+    document.getElementById("adminLoginCard").style.display = "none";
+    document.getElementById("adminWorkspace").style.display = "block";
+    document.getElementById("adminSaveBar").style.display = "flex";
+    document.getElementById("adminLogoutBtn").style.display = "inline-block";
+
+    renderAdminAll();
+  } catch (e) {}
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  restoreAdminSessionIfSaved();
+});
