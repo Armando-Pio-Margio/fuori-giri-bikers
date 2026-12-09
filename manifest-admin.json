@@ -1,6 +1,7 @@
 {
   "name": "Direzione Gara · F.G.B.",
   "short_name": "FGB Admin",
+  "description": "Pannello di controllo Direzione Gara Fuori Giri Bikers.",
   "start_url": "./admin.html",
   "scope": "./",
   "display": "standalone",
@@ -10,6 +11,12 @@
     {
       "src": "logo-fgb.png",
       "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "logo-fgb.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     }
