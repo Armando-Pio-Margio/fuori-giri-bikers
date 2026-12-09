@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FUORI GIRI BIKERS — DIGITAL COCKPIT APPLICATION ENGINE (v17.0 - WORKER API)
+   FUORI GIRI BIKERS — DIGITAL COCKPIT APPLICATION ENGINE (v21.0 - WORKER API)
    ========================================================================== */
 
 const STORAGE_KEYS = {
@@ -27,11 +27,11 @@ const NEEDLE_PHYSICS = {
 };
 
 const TACH_SLICES = [
-  { id: "home", num: "1", label: "HOME", gearName: "N · HOME", angleDeg: -154, redzone: false },
-  { id: "regolamento", num: "2", label: "SQUADRA", gearName: "1ª · SQUADRA", angleDeg: -124, redzone: false },
-  { id: "cruscotto", num: "3", label: "BOX", gearName: "2ª · IL MIO BOX", angleDeg: -96, redzone: false },
-  { id: "sponsor", num: "4", label: "PARTNER", gearName: "3ª · PARTNER", angleDeg: -68, redzone: false },
-  { id: "eventi", num: "5", label: "POLLS", gearName: "4ª · SONDAGGI", angleDeg: -40, redzone: false },
+  { id: "home", num: "1", label: "HOME", gearName: "1ª · HOME", angleDeg: -154, redzone: false },
+  { id: "regolamento", num: "2", label: "SQUADRA", gearName: "2ª · SQUADRA", angleDeg: -124, redzone: false },
+  { id: "cruscotto", num: "3", label: "BOX", gearName: "3ª · IL MIO BOX", angleDeg: -96, redzone: false },
+  { id: "sponsor", num: "4", label: "PARTNER", gearName: "4ª · PARTNER", angleDeg: -68, redzone: false },
+  { id: "eventi", num: "5", label: "SONDAGGI", gearName: "5ª · SONDAGGI", angleDeg: -40, redzone: false },
   { id: "fuorigiri", num: "6+", label: "FUORIGIRI", gearName: "6+ · FUORIGIRI", angleDeg: -12, redzone: true }
 ];
 
