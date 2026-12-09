@@ -1,13 +1,14 @@
-const CACHE_NAME = "fgb-cockpit-v10-1-20261208";
+const CACHE_NAME = "fgb-cockpit-v23-1-20261209";
 const ASSETS = [
   "./",
   "./index.html",
   "./admin.html",
   "./style.css",
   "./dati.js",
-  "./firebase-config.js",
-  "./firebase-sync.js",
-  "./hud-fx.js",
+  "./app.js",
+  "./admin.js",
+  "./manifest.json",
+  "./manifest-admin.json",
   "./logo-fgb.png"
 ];
 
