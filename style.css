@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FUORI GIRI BIKERS — DIGITAL COCKPIT STYLESHEET (v17.0)
+   FUORI GIRI BIKERS — DIGITAL COCKPIT STYLESHEET (v21.0)
    ========================================================================== */
 
 :root {
@@ -1133,17 +1133,18 @@ body.fuorigiri-active .app-main {
 
 .qfab-hub {
   position: fixed;
-  right: 16px;
+  right: 20px;
   bottom: calc(146px + env(safe-area-inset-bottom));
-  z-index: 68;
+  z-index: 75;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  pointer-events: none;
+  pointer-events: auto;
 }
 
 .qfab-trigger {
   position: relative;
+  z-index: 76;
   width: 54px;
   height: 54px;
   border-radius: 50%;
@@ -1539,7 +1540,7 @@ body.fuorigiri-active .app-main {
 
 .slice-label {
   fill: #cbd5e1;
-  font-size: 7.4px;
+  font-size: 6.7px;
   font-weight: 800;
   pointer-events: none;
 }
