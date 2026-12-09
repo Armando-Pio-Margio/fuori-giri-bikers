@@ -1,16 +1,15 @@
 /* ============================================================================
-   FUORI GIRI BIKERS · DIREZIONE GARA ADMIN ENGINE (v23.1-20261209)
-   Gestione completa weekend, sondaggi, presenze, rider, richieste tessera,
-   eventi passati multi-foto, fotografi verificati, partner, store,
-   moderazione mercatino/gallery, Pit Board e sincronizzazione cloud Worker.
+   FUORI GIRI BIKERS · DIREZIONE GARA ADMIN ENGINE v46.0
+   Gestione completa app membri, checklist intelligente setup, livelli e
+   vantaggi personalizzati per sponsor, backup JSON e sync Cloudflare KV.
    ============================================================================ */
 
 (() => {
   'use strict';
 
   const STORAGE_KEYS = {
-    STATE: 'fgb_cockpit_state_v23_1',
-    ADMIN_TOKEN: 'fgb_admin_secret_v23_1'
+    STATE: 'fgb_cockpit_state_v46_0',
+    ADMIN_TOKEN: 'fgb_admin_secret_v46_0'
   };
 
   let adminState = cloneData(window.FGB_DATA || {});
@@ -42,7 +41,7 @@
     container.appendChild(el);
     setTimeout(() => {
       el.style.opacity = '0';
-      el.style.transform = 'translateY(8px)';
+      el.style.transform = 'translateY(-6px)';
       setTimeout(() => el.remove(), 220);
     }, 3000);
   }
@@ -88,12 +87,12 @@
     try {
       localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(adminState));
     } catch {
-      // Ignora errori quota storage
+      // Quota storage
     }
   }
 
   /* ==========================================================================
-     AUTENTICAZIONE DIREZIONE GARA & SYNC CLOUD WORKER
+     AUTENTICAZIONE & CLOUD WORKER
      ========================================================================== */
   async function verifyAndUnlockAdmin(secret, silent = false) {
     const apiBase = adminState.apiBase || window.FGB_DATA?.apiBase;
@@ -109,12 +108,12 @@
           },
           body: JSON.stringify({ key: secret })
         });
-        if (!res.ok && res.status === 401) {
-          if (!silent) showToast('PIN Direzione Gara errato.');
+        if (res.status === 401) {
+          if (!silent) showToast('Password Direzione Gara errata.');
           return false;
         }
       } catch {
-        // Se offline o Worker momentaneamente non raggiungibile, consenti lavoro locale
+        // Offline fallback
       }
     }
 
@@ -130,7 +129,7 @@
   async function reloadFromCloud(silent = false) {
     const apiBase = adminState.apiBase || window.FGB_DATA?.apiBase;
     if (!apiBase) {
-      updateAdminSyncPill(false, 'Solo Locale');
+      updateAdminSyncPill(false, 'Locale');
       renderAdminAll();
       return;
     }
@@ -146,17 +145,18 @@
         saveLocalState();
       }
       updateAdminSyncPill(true, 'Cloud Sincronizzato');
-      if (!silent) showToast('Dati ricaricati dal Cloud!');
+      if (!silent) showToast('Stato ricaricato dal Cloud!');
     } catch {
-      updateAdminSyncPill(false, 'Offline / Cache Locale');
-      if (!silent) showToast('Impossibile contattare il server, caricati dati locali.');
+      updateAdminSyncPill(false, 'Cache Locale');
+      if (!silent) showToast('Offline: caricati dati salvati sul dispositivo.');
     }
     renderAdminAll();
   }
 
   async function publishStateToCloud() {
-    collectTopLevelForms();
+    collectStaticForms();
     saveLocalState();
+    renderSmartSetupChecklist();
 
     const apiBase = adminState.apiBase || window.FGB_DATA?.apiBase;
     if (!apiBase) {
@@ -176,150 +176,398 @@
       });
 
       if (res.status === 401) {
-        updateAdminSyncPill(false, 'PIN Non Valido');
-        showToast('Errore 401: PIN amministratore rifiutato dal Worker.');
+        updateAdminSyncPill(false, 'Password Errata (401)');
+        showToast('Errore 401: chiave admin rifiutata dal Worker.');
         return;
       }
       if (!res.ok) throw new Error('HTTP ' + res.status);
 
-      updateAdminSyncPill(true, 'Pubblicato Live ✓');
-      showToast('Tutte le modifiche sono online per tutto il gruppo!');
+      updateAdminSyncPill(true, 'Online v46.0 ✓');
+      showToast('Pubblicato Live per tutti i membri!');
     } catch {
-      updateAdminSyncPill(false, 'Errore Rete (Salvato Locale)');
-      showToast('Salvato sul dispositivo, ma errore di rete verso il Cloud.');
+      updateAdminSyncPill(false, 'Errore Rete');
+      showToast('Salvato sul dispositivo, errore invio al Cloud.');
     }
   }
 
-  function collectTopLevelForms() {
-    if (!adminState.settimana) adminState.settimana = {};
-    adminState.settimana.etichetta = document.getElementById('admWeekLabel')?.value.trim() || '';
-    adminState.settimana.puntelloPrincipale = document.getElementById('admWeekPuntello')?.value.trim() || '';
-    adminState.settimana.noteSettimana = document.getElementById('admWeekNotes')?.value.trim() || '';
+  function collectStaticForms() {
+    if (!adminState.club) adminState.club = {};
+    adminState.club.annoNascita = document.getElementById('admClubYear')?.value.trim() || '2024';
+    adminState.club.usciteCreate = Number(document.getElementById('admClubRides')?.value || 0);
+    adminState.club.kmGruppo = document.getElementById('admClubKm')?.value.trim() || '4.600+';
+    adminState.club.whatsappNumber = document.getElementById('admClubWa')?.value.trim() || '393518114084';
+    adminState.club.sponsorEmail = document.getElementById('admClubEmail')?.value.trim() || '';
 
     if (!adminState.pitBoard) adminState.pitBoard = {};
     adminState.pitBoard.active = document.getElementById('admPitActive')?.value === 'true';
     adminState.pitBoard.badge = document.getElementById('admPitBadge')?.value.trim() || 'DIREZIONE GARA · LIVE';
     adminState.pitBoard.title = document.getElementById('admPitTitle')?.value.trim() || '';
     adminState.pitBoard.message = document.getElementById('admPitMessage')?.value.trim() || '';
+
+    if (!adminState.settimana) adminState.settimana = {};
+    adminState.settimana.etichetta = document.getElementById('admWeekLabel')?.value.trim() || '';
+    adminState.settimana.puntelloPrincipale = document.getElementById('admWeekPuntello')?.value.trim() || '';
+    adminState.settimana.noteSettimana = document.getElementById('admWeekNotes')?.value.trim() || '';
   }
 
   /* ==========================================================================
-     RENDERING COMPLETO PANNELLO ADMIN
+     CHECKLIST INTELLIGENTE SETUP INIZIALE (SCOMPARE QUANDO TUTTO È PRONTO)
      ========================================================================== */
-  function renderAdminAll() {
-    renderWeekAdmin();
-    renderMembersAdmin();
-    renderEventsAndPhotographersAdmin();
-    renderPartnersAndStoreAdmin();
-    renderModerationAdmin();
-    renderNewsAndPitAdmin();
-  }
+  function renderSmartSetupChecklist() {
+    const card = document.getElementById('smartSetupChecklistCard');
+    const itemsBox = document.getElementById('smartChecklistItems');
+    const countBadge = document.getElementById('smartChecklistCount');
+    if (!card || !itemsBox || !countBadge) return;
 
-  function renderWeekAdmin() {
-    const sett = adminState.settimana || {};
-    const lbl = document.getElementById('admWeekLabel');
-    const punt = document.getElementById('admWeekPuntello');
-    const notes = document.getElementById('admWeekNotes');
-    if (lbl) lbl.value = sett.etichetta || '';
-    if (punt) punt.value = sett.puntelloPrincipale || '';
-    if (notes) notes.value = sett.noteSettimana || '';
+    const tasks = [];
 
-    const mete = sett.mete || [];
-    const list = document.getElementById('admMeteList');
-    if (!list) return;
+    // 1. Verifica che i partner reali abbiano i vantaggi dettagliati personalizzati (non solo il testo segnaposto)
+    const partnersNeedingDetails = (adminState.partner || []).filter((p) => {
+      const vals = Object.values(p.vantaggiLivelli || {}).join(' ');
+      return !vals || vals.includes('Mostra tessera digitale');
+    });
+    if (partnersNeedingDetails.length > 0) {
+      tasks.push({
+        label: `Personalizza i vantaggi esatti per ${partnersNeedingDetails.map((p) => p.nome).join(', ')}`,
+        tab: 'tab-levels'
+      });
+    }
 
-    list.innerHTML = mete
+    // 2. Verifica richieste account o annunci mercatino in attesa
+    const pendingReqs = (adminState.richiesteAccount || []).length;
+    if (pendingReqs > 0) {
+      tasks.push({
+        label: `Approva o gestisci ${pendingReqs} richieste di nuova tessera Rider`,
+        tab: 'tab-members'
+      });
+    }
+
+    const pendingAds = (adminState.mercatino || []).filter((a) => a.approvato === false).length;
+    if (pendingAds > 0) {
+      tasks.push({
+        label: `Modera ${pendingAds} annunci nel Mercatino Bikers`,
+        tab: 'tab-moderation'
+      });
+    }
+
+    // 3. Verifica che almeno un evento dell'Albo d'Oro abbia foto reali caricate
+    const eventsOnlyLogo = (adminState.eventiPassati || []).filter(
+      (e) => !Array.isArray(e.galleriaFoto) || e.galleriaFoto.every((src) => src === 'logo-fgb.png')
+    );
+    if (eventsOnlyLogo.length > 0) {
+      tasks.push({
+        label: `Carica le foto reali nella galleria Albo d’Oro (${eventsOnlyLogo[0].titolo})`,
+        tab: 'tab-events'
+      });
+    }
+
+    // 4. Verifica mete nel sondaggio
+    if ((adminState.settimana?.mete || []).length < 2) {
+      tasks.push({
+        label: 'Inserisci almeno 2 mete votabili nel sondaggio della domenica',
+        tab: 'tab-week'
+      });
+    }
+
+    if (tasks.length === 0) {
+      card.style.display = 'none';
+      return;
+    }
+
+    card.style.display = 'block';
+    countBadge.textContent = `${tasks.length} da perfezionare`;
+    itemsBox.innerHTML = tasks
       .map(
-        (m, idx) => `
-        <div class="card" style="margin-bottom:12px;background:#080b10;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
-            <strong style="color:var(--cyan);">Meta #${idx + 1} · ${Array.isArray(m.voti) ? m.voti.length : 0} voti</strong>
-            <button type="button" class="btn btn-danger btn-sm" data-del-meta="${idx}">Elimina Meta</button>
-          </div>
-          <div class="form-grid">
-            <div class="form-group">
-              <label class="form-label">Nome Itinerario</label>
-              <input type="text" class="input" data-meta-field="nome" data-idx="${idx}" value="${escapeHtml(m.nome)}" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Distanza A/R</label>
-              <input type="text" class="input" data-meta-field="distanza" data-idx="${idx}" value="${escapeHtml(m.distanza)}" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Difficoltà / Ritmo</label>
-              <input type="text" class="input" data-meta-field="difficolta" data-idx="${idx}" value="${escapeHtml(m.difficolta)}" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Spot Fotografo Collegato</label>
-              <input type="text" class="input" data-meta-field="spotCollegato" data-idx="${idx}" value="${escapeHtml(m.spotCollegato || '')}" placeholder="Es. Tornanti Monte Taburno" />
-            </div>
-            <div class="form-group full">
-              <label class="form-label">Descrizione Tappe</label>
-              <input type="text" class="input" data-meta-field="descrizione" data-idx="${idx}" value="${escapeHtml(m.descrizione)}" />
-            </div>
-            <div class="form-group full">
-              <label class="form-label">Link Google Maps</label>
-              <input type="url" class="input" data-meta-field="mapsUrl" data-idx="${idx}" value="${escapeHtml(m.mapsUrl || '')}" />
-            </div>
-          </div>
+        (t) => `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(5,6,9,0.65);padding:9px 12px;border-radius:10px;">
+          <span style="font-size:0.84rem;">• ${escapeHtml(t.label)}</span>
+          <button type="button" class="btn btn-gold btn-sm" data-jump-tab="${escapeHtml(t.tab)}">Configura</button>
         </div>
       `
       )
       .join('');
   }
 
+  /* ==========================================================================
+     RENDERING SEZIONI ADMIN
+     ========================================================================== */
+  function renderAdminAll() {
+    renderSmartSetupChecklist();
+    renderClubAndPitAdmin();
+    renderWeekAndPhotographersAdmin();
+    renderLevelsAndPartnersAdmin();
+    renderMembersAdmin();
+    renderEventsAndNewsAdmin();
+    renderModerationAdmin();
+  }
+
+  function renderClubAndPitAdmin() {
+    const club = adminState.club || {};
+    document.getElementById('admClubYear').value = club.annoNascita || '2024';
+    document.getElementById('admClubRides').value = Number(club.usciteCreate || 0);
+    document.getElementById('admClubKm').value = club.kmGruppo || '';
+    document.getElementById('admClubWa').value = club.whatsappNumber || '';
+    document.getElementById('admClubEmail').value = club.sponsorEmail || '';
+
+    const pit = adminState.pitBoard || {};
+    document.getElementById('admPitActive').value = pit.active === false ? 'false' : 'true';
+    document.getElementById('admPitBadge').value = pit.badge || '';
+    document.getElementById('admPitTitle').value = pit.title || '';
+    document.getElementById('admPitMessage').value = pit.message || '';
+  }
+
+  function renderWeekAndPhotographersAdmin() {
+    const sett = adminState.settimana || {};
+    document.getElementById('admWeekLabel').value = sett.etichetta || '';
+    document.getElementById('admWeekPuntello').value = sett.puntelloPrincipale || '';
+    document.getElementById('admWeekNotes').value = sett.noteSettimana || '';
+
+    const meteList = document.getElementById('admMeteList');
+    if (meteList) {
+      meteList.innerHTML = (sett.mete || [])
+        .map(
+          (m, idx) => `
+          <div class="card" style="margin-bottom:10px;background:#080b10;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+              <strong>Meta #${idx + 1} (${Array.isArray(m.voti) ? m.voti.length : 0} voti)</strong>
+              <button type="button" class="btn btn-danger btn-sm" data-del-meta="${idx}">Elimina</button>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Nome Passo / Meta</label>
+                <input type="text" class="input" data-meta-field="nome" data-idx="${idx}" value="${escapeHtml(m.nome)}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Distanza A/R</label>
+                <input type="text" class="input" data-meta-field="distanza" data-idx="${idx}" value="${escapeHtml(m.distanza || '')}" />
+              </div>
+              <div class="form-group full">
+                <label class="form-label">Descrizione</label>
+                <input type="text" class="input" data-meta-field="descrizione" data-idx="${idx}" value="${escapeHtml(m.descrizione || '')}" />
+              </div>
+              <div class="form-group full">
+                <label class="form-label">Link Google Maps</label>
+                <input type="url" class="input" data-meta-field="mapsUrl" data-idx="${idx}" value="${escapeHtml(m.mapsUrl || '')}" />
+              </div>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    const phList = document.getElementById('admPhotographersList');
+    if (phList) {
+      phList.innerHTML = (adminState.fotografiVerificati || [])
+        .map(
+          (ph, idx) => `
+          <div class="card" style="margin-bottom:10px;background:#080b10;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+              <strong>${escapeHtml(ph.nome)}</strong>
+              <button type="button" class="btn btn-danger btn-sm" data-del-ph="${idx}">Rimuovi</button>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Nome / Pagina Fotografo</label>
+                <input type="text" class="input" data-ph-field="nome" data-idx="${idx}" value="${escapeHtml(ph.nome)}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Passo / Curva (collegato automaticamente al sondaggio)</label>
+                <input type="text" class="input" data-ph-field="spot" data-idx="${idx}" value="${escapeHtml(ph.spot)}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Orario Presenza</label>
+                <input type="text" class="input" data-ph-field="orario" data-idx="${idx}" value="${escapeHtml(ph.orario)}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Instagram</label>
+                <input type="text" class="input" data-ph-field="instagram" data-idx="${idx}" value="${escapeHtml(ph.instagram || '')}" />
+              </div>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+  }
+
+  function renderLevelsAndPartnersAdmin() {
+    const levels = adminState.livelli || [];
+    const lvlList = document.getElementById('admLevelsList');
+    if (lvlList) {
+      lvlList.innerHTML = levels
+        .map(
+          (lvl, idx) => `
+          <div class="card" style="margin-bottom:10px;background:#080b10;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+              <strong>Livello: ${escapeHtml(lvl.nome)} (ID: ${escapeHtml(lvl.id)})</strong>
+              ${
+                ['ospite', 'vip', 'fuorigiri'].includes(lvl.id)
+                  ? '<span class="badge badge-cyan">Livello Base</span>'
+                  : `<button type="button" class="btn btn-danger btn-sm" data-del-level="${idx}">Elimina</button>`
+              }
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Nome Visualizzato</label>
+                <input type="text" class="input" data-lvl-field="nome" data-idx="${idx}" value="${escapeHtml(lvl.nome)}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Tema Colore</label>
+                <select class="select" data-lvl-field="colore" data-idx="${idx}">
+                  <option value="cyan" ${lvl.colore === 'cyan' ? 'selected' : ''}>Ciano (Ospite)</option>
+                  <option value="yellow" ${lvl.colore === 'yellow' ? 'selected' : ''}>Giallo (VIP)</option>
+                  <option value="red-gold" ${lvl.colore === 'red-gold' ? 'selected' : ''}>Rosso &amp; Oro (FUORIGIRI)</option>
+                </select>
+              </div>
+              <div class="form-group full">
+                <label class="form-label">Descrizione</label>
+                <input type="text" class="input" data-lvl-field="descrizione" data-idx="${idx}" value="${escapeHtml(lvl.descrizione || '')}" />
+              </div>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    const activeLevels = levels.filter((l) => l.id !== 'ospite');
+    const pList = document.getElementById('admPartnersList');
+    if (pList) {
+      pList.innerHTML = (adminState.partner || [])
+        .map((p, idx) => {
+          if (!p.vantaggiLivelli) p.vantaggiLivelli = {};
+          const levelInputs = activeLevels
+            .map(
+              (lvl) => `
+              <div class="form-group full">
+                <label class="form-label">Vantaggio per Livello "${escapeHtml(lvl.nome)}" (lascia vuoto se non previsto da questo sponsor)</label>
+                <input type="text" class="input" data-partner-lvl="${escapeHtml(lvl.id)}" data-idx="${idx}" value="${escapeHtml(p.vantaggiLivelli[lvl.id] || '')}" placeholder="Es. Sconto 15% su lavorazioni / Nessuno..." />
+              </div>
+            `
+            )
+            .join('');
+
+          return `
+            <div class="card" style="margin-bottom:12px;background:#080b10;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                <strong>${escapeHtml(p.nome)}</strong>
+                <button type="button" class="btn btn-danger btn-sm" data-del-partner="${idx}">Rimuovi Partner</button>
+              </div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label">Nome Partner</label>
+                  <input type="text" class="input" data-partner-field="nome" data-idx="${idx}" value="${escapeHtml(p.nome)}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Categoria</label>
+                  <input type="text" class="input" data-partner-field="categoria" data-idx="${idx}" value="${escapeHtml(p.categoria)}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Zona</label>
+                  <input type="text" class="input" data-partner-field="zona" data-idx="${idx}" value="${escapeHtml(p.zona || '')}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">WhatsApp Partner</label>
+                  <input type="text" class="input" data-partner-field="whatsapp" data-idx="${idx}" value="${escapeHtml(p.whatsapp || '')}" />
+                </div>
+                <div class="form-group full">
+                  <label class="form-label">Descrizione Attività</label>
+                  <input type="text" class="input" data-partner-field="descrizione" data-idx="${idx}" value="${escapeHtml(p.descrizione || '')}" />
+                </div>
+                ${levelInputs}
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    const sList = document.getElementById('admStoreList');
+    if (sList) {
+      sList.innerHTML = (adminState.store || [])
+        .map(
+          (item, idx) => `
+          <div class="card" style="margin-bottom:10px;background:#080b10;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+              <strong>${escapeHtml(item.nome)}</strong>
+              <button type="button" class="btn btn-danger btn-sm" data-del-store="${idx}">Rimuovi</button>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Articolo</label>
+                <input type="text" class="input" data-store-field="nome" data-idx="${idx}" value="${escapeHtml(item.nome)}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Prezzo / Disponibilità</label>
+                <input type="text" class="input" data-store-field="prezzo" data-idx="${idx}" value="${escapeHtml(item.prezzo)}" />
+              </div>
+              <div class="form-group full">
+                <label class="form-label">Descrizione</label>
+                <input type="text" class="input" data-store-field="descrizione" data-idx="${idx}" value="${escapeHtml(item.descrizione || '')}" />
+              </div>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+  }
+
   function renderMembersAdmin() {
     const reqs = adminState.richiesteAccount || [];
     const reqList = document.getElementById('admRequestsList');
     if (reqList) {
-      if (!reqs.length) {
-        reqList.innerHTML = '<p class="card-text">Nessuna richiesta in attesa di approvazione.</p>';
-      } else {
-        reqList.innerHTML = reqs
-          .map(
-            (r, idx) => `
-            <div class="card" style="margin-bottom:10px;background:#080b10;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-              <div>
-                <strong>${escapeHtml(r.nome)}</strong> · <span style="color:var(--cyan);">${escapeHtml(r.moto)}</span>
-                <div class="card-meta" style="margin:2px 0 0;">Tel: ${escapeHtml(r.telefono || '—')} · Note: ${escapeHtml(r.note || '—')}</div>
+      reqList.innerHTML = !reqs.length
+        ? '<p class="card-text">Nessuna richiesta in attesa.</p>'
+        : reqs
+            .map(
+              (r, idx) => `
+              <div class="card" style="margin-bottom:10px;background:#080b10;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <div>
+                  <strong>${escapeHtml(r.nome)}</strong> · <span style="color:var(--gold);">${escapeHtml(r.moto)}</span>
+                  <div class="card-meta" style="margin:2px 0 0;">Tel: ${escapeHtml(r.telefono || '—')} · Note: ${escapeHtml(r.note || '—')}</div>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button type="button" class="btn btn-gold btn-sm" data-approve-req="${idx}">Approva &amp; Crea Tessera</button>
+                  <button type="button" class="btn btn-danger btn-sm" data-reject-req="${idx}">Rifiuta</button>
+                </div>
               </div>
-              <div style="display:flex;gap:8px;">
-                <button type="button" class="btn btn-primary btn-sm" data-approve-req="${idx}">Approva &amp; Crea Tessera</button>
-                <button type="button" class="btn btn-danger btn-sm" data-reject-req="${idx}">Rifiuta</button>
-              </div>
-            </div>
-          `
-          )
-          .join('');
-      }
+            `
+            )
+            .join('');
     }
 
-    const members = adminState.membri || [];
+    const levels = (adminState.livelli || []).filter((l) => l.id !== 'ospite');
     const mList = document.getElementById('admMembersList');
     if (!mList) return;
 
-    mList.innerHTML = members
+    mList.innerHTML = (adminState.membri || [])
       .map(
         (m, idx) => `
         <div class="card" style="margin-bottom:12px;background:#080b10;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
             <strong>${escapeHtml(m.nome)} (${escapeHtml(m.tessera || 'FGB')})</strong>
             <button type="button" class="btn btn-danger btn-sm" data-del-member="${idx}">Rimuovi</button>
           </div>
           <div class="form-grid">
             <div class="form-group">
-              <label class="form-label">Nome / Soprannome</label>
+              <label class="form-label">Nome / Nickname</label>
               <input type="text" class="input" data-member-field="nome" data-idx="${idx}" value="${escapeHtml(m.nome)}" />
             </div>
             <div class="form-group">
-              <label class="form-label">Numero Tessera</label>
+              <label class="form-label">Codice Tessera</label>
               <input type="text" class="input" data-member-field="tessera" data-idx="${idx}" value="${escapeHtml(m.tessera || '')}" />
             </div>
             <div class="form-group">
-              <label class="form-label">Grado Club</label>
+              <label class="form-label">Livello Club</label>
               <select class="select" data-member-field="grado" data-idx="${idx}">
-                <option value="maglia" ${m.grado !== 'fuorigiri' ? 'selected' : ''}>Rider Maglia</option>
-                <option value="fuorigiri" ${m.grado === 'fuorigiri' ? 'selected' : ''}>6+ FUORIGIRI</option>
+                ${levels
+                  .map(
+                    (l) =>
+                      `<option value="${escapeHtml(l.id)}" ${m.grado === l.id ? 'selected' : ''}>${escapeHtml(l.nome)}</option>`
+                  )
+                  .join('')}
               </select>
             </div>
             <div class="form-group">
@@ -345,18 +593,17 @@
       .join('');
   }
 
-  function renderEventsAndPhotographersAdmin() {
-    const events = adminState.eventiPassati || [];
+  function renderEventsAndNewsAdmin() {
     const evList = document.getElementById('admEventsList');
     if (evList) {
-      evList.innerHTML = events
+      evList.innerHTML = (adminState.eventiPassati || [])
         .map((ev, idx) => {
           const photos = Array.isArray(ev.galleriaFoto) ? ev.galleriaFoto : [];
           return `
             <div class="card" style="margin-bottom:12px;background:#080b10;">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
                 <strong>${escapeHtml(ev.titolo)} (${photos.length} foto)</strong>
-                <button type="button" class="btn btn-danger btn-sm" data-del-event="${idx}">Elimina Evento</button>
+                <button type="button" class="btn btn-danger btn-sm" data-del-event="${idx}">Elimina</button>
               </div>
               <div class="form-grid">
                 <div class="form-group">
@@ -372,15 +619,15 @@
                   <input type="text" class="input" data-event-field="luogo" data-idx="${idx}" value="${escapeHtml(ev.luogo || '')}" />
                 </div>
                 <div class="form-group">
-                  <label class="form-label">Partecipanti</label>
+                  <label class="form-label">Badge / Partecipanti</label>
                   <input type="text" class="input" data-event-field="partecipanti" data-idx="${idx}" value="${escapeHtml(ev.partecipanti || '')}" />
                 </div>
                 <div class="form-group full">
-                  <label class="form-label">Riassunto Breve</label>
+                  <label class="form-label">Riassunto Home</label>
                   <input type="text" class="input" data-event-field="riassunto" data-idx="${idx}" value="${escapeHtml(ev.riassunto || '')}" />
                 </div>
                 <div class="form-group full">
-                  <label class="form-label">Racconto Completo</label>
+                  <label class="form-label">Racconto Completo nel Modale</label>
                   <textarea class="textarea" data-event-field="racconto" data-idx="${idx}">${escapeHtml(ev.racconto || '')}</textarea>
                 </div>
                 <div class="form-group full">
@@ -395,7 +642,7 @@
                          .map(
                            (src, pIdx) => `
                            <div style="position:relative;">
-                             <img src="${escapeHtml(src)}" alt="Foto" style="width:68px;height:68px;object-fit:cover;border-radius:8px;border:1px solid var(--border-strong);" />
+                             <img src="${escapeHtml(src)}" alt="Foto" style="width:68px;height:68px;object-fit:cover;border-radius:8px;" />
                              <button type="button" class="btn btn-danger btn-sm" style="padding:2px 6px;position:absolute;top:2px;right:2px;" data-del-event-photo="${idx}:${pIdx}">×</button>
                            </div>
                          `
@@ -410,186 +657,9 @@
         .join('');
     }
 
-    const phs = adminState.fotografiVerificati || [];
-    const phList = document.getElementById('admPhotographersList');
-    if (phList) {
-      phList.innerHTML = phs
-        .map(
-          (ph, idx) => `
-          <div class="card" style="margin-bottom:10px;background:#080b10;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-              <strong>${escapeHtml(ph.nome)}</strong>
-              <button type="button" class="btn btn-danger btn-sm" data-del-photo="${idx}">Rimuovi</button>
-            </div>
-            <div class="form-grid">
-              <div class="form-group">
-                <label class="form-label">Nome Fotografo</label>
-                <input type="text" class="input" data-ph-field="nome" data-idx="${idx}" value="${escapeHtml(ph.nome)}" />
-              </div>
-              <div class="form-group">
-                <label class="form-label">Spot / Curva</label>
-                <input type="text" class="input" data-ph-field="spot" data-idx="${idx}" value="${escapeHtml(ph.spot)}" />
-              </div>
-              <div class="form-group">
-                <label class="form-label">Orario Presenza</label>
-                <input type="text" class="input" data-ph-field="orario" data-idx="${idx}" value="${escapeHtml(ph.orario)}" />
-              </div>
-              <div class="form-group">
-                <label class="form-label">Instagram</label>
-                <input type="text" class="input" data-ph-field="instagram" data-idx="${idx}" value="${escapeHtml(ph.instagram || '')}" />
-              </div>
-            </div>
-          </div>
-        `
-        )
-        .join('');
-    }
-  }
-
-  function renderPartnersAndStoreAdmin() {
-    const partners = adminState.partner || [];
-    const pList = document.getElementById('admPartnersList');
-    if (pList) {
-      pList.innerHTML = partners
-        .map(
-          (p, idx) => `
-          <div class="card" style="margin-bottom:12px;background:#080b10;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-              <strong>${escapeHtml(p.nome)}</strong>
-              <button type="button" class="btn btn-danger btn-sm" data-del-partner="${idx}">Rimuovi Partner</button>
-            </div>
-            <div class="form-grid">
-              <div class="form-group">
-                <label class="form-label">Nome Attività</label>
-                <input type="text" class="input" data-partner-field="nome" data-idx="${idx}" value="${escapeHtml(p.nome)}" />
-              </div>
-              <div class="form-group">
-                <label class="form-label">Categoria</label>
-                <input type="text" class="input" data-partner-field="categoria" data-idx="${idx}" value="${escapeHtml(p.categoria)}" />
-              </div>
-              <div class="form-group">
-                <label class="form-label">Sconto Rider Maglia</label>
-                <input type="text" class="input" data-partner-field="scontoMaglia" data-idx="${idx}" value="${escapeHtml(p.scontoMaglia || '')}" />
-              </div>
-              <div class="form-group">
-                <label class="form-label">Sconto 6+ FUORIGIRI</label>
-                <input type="text" class="input" data-partner-field="scontoFuorigiri" data-idx="${idx}" value="${escapeHtml(p.scontoFuorigiri || '')}" />
-              </div>
-              <div class="form-group full">
-                <label class="form-label">Descrizione</label>
-                <input type="text" class="input" data-partner-field="descrizione" data-idx="${idx}" value="${escapeHtml(p.descrizione || '')}" />
-              </div>
-            </div>
-          </div>
-        `
-        )
-        .join('');
-    }
-
-    const store = adminState.store || [];
-    const sList = document.getElementById('admStoreList');
-    if (sList) {
-      sList.innerHTML = store
-        .map(
-          (item, idx) => `
-          <div class="card" style="margin-bottom:10px;background:#080b10;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-              <strong>${escapeHtml(item.nome)}</strong>
-              <button type="button" class="btn btn-danger btn-sm" data-del-store="${idx}">Rimuovi</button>
-            </div>
-            <div class="form-grid">
-              <div class="form-group">
-                <label class="form-label">Nome Articolo</label>
-                <input type="text" class="input" data-store-field="nome" data-idx="${idx}" value="${escapeHtml(item.nome)}" />
-              </div>
-              <div class="form-group">
-                <label class="form-label">Prezzo</label>
-                <input type="text" class="input" data-store-field="prezzo" data-idx="${idx}" value="${escapeHtml(item.prezzo)}" />
-              </div>
-              <div class="form-group full">
-                <label class="form-label">Descrizione</label>
-                <input type="text" class="input" data-store-field="descrizione" data-idx="${idx}" value="${escapeHtml(item.descrizione || '')}" />
-              </div>
-            </div>
-          </div>
-        `
-        )
-        .join('');
-    }
-  }
-
-  function renderModerationAdmin() {
-    const ads = adminState.mercatino || [];
-    const mktList = document.getElementById('admMercatinoList');
-    if (mktList) {
-      mktList.innerHTML = ads
-        .map(
-          (ad, idx) => `
-          <div class="card" style="margin-bottom:10px;background:#080b10;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-            <div>
-              <span class="badge ${ad.approvato !== false ? 'badge-green' : 'badge-yellow'}">${ad.approvato !== false ? 'PUBBLICATO' : 'IN ATTESA'}</span>
-              <strong style="margin-left:6px;">${escapeHtml(ad.titolo)}</strong> (${escapeHtml(ad.prezzo)})
-              <div class="card-meta" style="margin:2px 0 0;">Di ${escapeHtml(ad.venditore)} · ${escapeHtml(ad.categoria)}</div>
-            </div>
-            <div style="display:flex;gap:8px;">
-              ${
-                ad.approvato === false
-                  ? `<button type="button" class="btn btn-primary btn-sm" data-approve-ad="${idx}">Approva</button>`
-                  : ''
-              }
-              <button type="button" class="btn btn-danger btn-sm" data-del-ad="${idx}">Elimina</button>
-            </div>
-          </div>
-        `
-        )
-        .join('');
-    }
-
-    const photos = adminState.gallery || [];
-    const galList = document.getElementById('admGalleryList');
-    if (galList) {
-      galList.innerHTML = photos
-        .map(
-          (g, idx) => `
-          <div class="card" style="margin-bottom:10px;background:#080b10;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-            <div style="display:flex;align-items:center;gap:10px;">
-              <img src="${escapeHtml(g.fotoUrl)}" alt="Foto" style="width:54px;height:54px;object-fit:cover;border-radius:8px;" />
-              <div>
-                <span class="badge ${g.approvato !== false ? 'badge-green' : 'badge-yellow'}">${g.approvato !== false ? 'APPROVATA' : 'DA APPROVARE'}</span>
-                <strong style="margin-left:6px;">${escapeHtml(g.didascalia)}</strong>
-                <div class="card-meta" style="margin:2px 0 0;">Autore: ${escapeHtml(g.autore)}</div>
-              </div>
-            </div>
-            <div style="display:flex;gap:8px;">
-              ${
-                g.approvato === false
-                  ? `<button type="button" class="btn btn-primary btn-sm" data-approve-gal="${idx}">Approva</button>`
-                  : ''
-              }
-              <button type="button" class="btn btn-danger btn-sm" data-del-gal="${idx}">Elimina</button>
-            </div>
-          </div>
-        `
-        )
-        .join('');
-    }
-  }
-
-  function renderNewsAndPitAdmin() {
-    const pit = adminState.pitBoard || {};
-    const pitAct = document.getElementById('admPitActive');
-    const pitBadge = document.getElementById('admPitBadge');
-    const pitTitle = document.getElementById('admPitTitle');
-    const pitMsg = document.getElementById('admPitMessage');
-    if (pitAct) pitAct.value = pit.active === false ? 'false' : 'true';
-    if (pitBadge) pitBadge.value = pit.badge || 'DIREZIONE GARA · LIVE';
-    if (pitTitle) pitTitle.value = pit.title || '';
-    if (pitMsg) pitMsg.value = pit.message || '';
-
-    const news = adminState.paddockNews || [];
-    const nList = document.getElementById('admNewsList');
-    if (nList) {
-      nList.innerHTML = news
+    const newsList = document.getElementById('admNewsList');
+    if (newsList) {
+      newsList.innerHTML = (adminState.paddockNews || [])
         .map(
           (n, idx) => `
           <div class="card" style="margin-bottom:10px;background:#080b10;">
@@ -603,17 +673,76 @@
                 <input type="text" class="input" data-news-field="categoria" data-idx="${idx}" value="${escapeHtml(n.categoria)}" />
               </div>
               <div class="form-group">
-                <label class="form-label">Data</label>
-                <input type="text" class="input" data-news-field="data" data-idx="${idx}" value="${escapeHtml(n.data)}" />
+                <label class="form-label">Nome Fonte (es. MotoGP.com)</label>
+                <input type="text" class="input" data-news-field="fonteNome" data-idx="${idx}" value="${escapeHtml(n.fonteNome || '')}" />
               </div>
               <div class="form-group full">
-                <label class="form-label">Titolo</label>
+                <label class="form-label">Titolo Notizia</label>
                 <input type="text" class="input" data-news-field="titolo" data-idx="${idx}" value="${escapeHtml(n.titolo)}" />
               </div>
               <div class="form-group full">
-                <label class="form-label">Riassunto</label>
-                <textarea class="textarea" data-news-field="riassunto" data-idx="${idx}">${escapeHtml(n.riassunto)}</textarea>
+                <label class="form-label">Riassunto Card</label>
+                <input type="text" class="input" data-news-field="riassunto" data-idx="${idx}" value="${escapeHtml(n.riassunto)}" />
               </div>
+              <div class="form-group full">
+                <label class="form-label">Articolo Completo (Pop-up)</label>
+                <textarea class="textarea" data-news-field="contenutoCompleto" data-idx="${idx}">${escapeHtml(n.contenutoCompleto || '')}</textarea>
+              </div>
+              <div class="form-group full">
+                <label class="form-label">Link Fonte Ufficiale</label>
+                <input type="url" class="input" data-news-field="fonteUrl" data-idx="${idx}" value="${escapeHtml(n.fonteUrl || '')}" />
+              </div>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+  }
+
+  function renderModerationAdmin() {
+    const mktList = document.getElementById('admMercatinoList');
+    if (mktList) {
+      const ads = adminState.mercatino || [];
+      mktList.innerHTML = !ads.length
+        ? '<p class="card-text">Nessun annuncio nel mercatino.</p>'
+        : ads
+            .map(
+              (ad, idx) => `
+              <div class="card" style="margin-bottom:10px;background:#080b10;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <div>
+                  <span class="badge ${ad.approvato !== false ? 'badge-green' : 'badge-yellow'}">${ad.approvato !== false ? 'APPROVATO' : 'IN ATTESA'}</span>
+                  <strong style="margin-left:6px;">${escapeHtml(ad.titolo)}</strong> (${escapeHtml(ad.prezzo)})
+                  <div class="card-meta" style="margin:2px 0 0;">Venditore: ${escapeHtml(ad.venditore)} · ${escapeHtml(ad.categoria)}</div>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  ${ad.approvato === false ? `<button type="button" class="btn btn-primary btn-sm" data-approve-ad="${idx}">Approva</button>` : ''}
+                  <button type="button" class="btn btn-danger btn-sm" data-del-ad="${idx}">Elimina</button>
+                </div>
+              </div>
+            `
+            )
+            .join('');
+    }
+
+    const galList = document.getElementById('admGalleryList');
+    if (galList) {
+      const photos = adminState.gallery || [];
+      galList.innerHTML = photos
+        .map(
+          (g, idx) => `
+          <div class="card" style="margin-bottom:10px;background:#080b10;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <img src="${escapeHtml(g.fotoUrl)}" alt="Foto" style="width:54px;height:54px;object-fit:cover;border-radius:8px;" />
+              <div>
+                <span class="badge ${g.approvato !== false ? 'badge-green' : 'badge-yellow'}">${g.approvato !== false ? 'APPROVATA' : 'IN ATTESA'}</span>
+                <strong style="margin-left:6px;">${escapeHtml(g.didascalia)}</strong>
+                <div class="card-meta" style="margin:2px 0 0;">Di ${escapeHtml(g.autore)}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              ${g.approvato === false ? `<button type="button" class="btn btn-primary btn-sm" data-approve-gal="${idx}">Approva</button>` : ''}
+              <button type="button" class="btn btn-danger btn-sm" data-del-gal="${idx}">Elimina</button>
             </div>
           </div>
         `
@@ -643,15 +772,18 @@
     });
   }
 
+  function switchAdminTab(tabId) {
+    document.querySelectorAll('.admin-tab').forEach((t) => t.classList.toggle('active', t.dataset.adminTab === tabId));
+    document.querySelectorAll('.admin-panel').forEach((p) => p.classList.toggle('active', p.id === tabId));
+  }
+
   /* ==========================================================================
-     BINDING EVENTI PANNELLO ADMIN
+     EVENTI ADMIN
      ========================================================================== */
   function bindAdminEvents() {
-    // Login form
     document.getElementById('adminLoginForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const secret = document.getElementById('adminSecretInput').value.trim();
-      await verifyAndUnlockAdmin(secret, false);
+      await verifyAndUnlockAdmin(document.getElementById('adminSecretInput').value.trim(), false);
     });
 
     document.getElementById('adminLogoutBtn')?.addEventListener('click', () => {
@@ -662,165 +794,263 @@
       document.getElementById('adminLogoutBtn').style.display = 'none';
     });
 
-    // Navigazione Tab Admin
     document.querySelectorAll('.admin-tab').forEach((tab) => {
-      tab.addEventListener('click', () => {
-        document.querySelectorAll('.admin-tab').forEach((t) => t.classList.remove('active'));
-        document.querySelectorAll('.admin-panel').forEach((p) => p.classList.remove('active'));
-        tab.classList.add('active');
-        document.getElementById(tab.dataset.adminTab)?.classList.add('active');
-      });
+      tab.addEventListener('click', () => switchAdminTab(tab.dataset.adminTab));
     });
 
-    // Aggiornamento campi dinamici in memoria
-    document.addEventListener('input', (e) => {
-      const t = e.target;
-      const idx = Number(t.dataset.idx);
-      if (t.dataset.metaField) {
-        adminState.settimana.mete[idx][t.dataset.metaField] = t.value;
-      } else if (t.dataset.memberField) {
-        adminState.membri[idx][t.dataset.memberField] =
-          t.dataset.memberField === 'uscite' ? Number(t.value || 0) : t.value;
-      } else if (t.dataset.eventField) {
-        adminState.eventiPassati[idx][t.dataset.eventField] = t.value;
-      } else if (t.dataset.phField) {
-        adminState.fotografiVerificati[idx][t.dataset.phField] = t.value;
-      } else if (t.dataset.partnerField) {
-        adminState.partner[idx][t.dataset.partnerField] = t.value;
-      } else if (t.dataset.storeField) {
-        adminState.store[idx][t.dataset.storeField] = t.value;
-      } else if (t.dataset.newsField) {
-        adminState.paddockNews[idx][t.dataset.newsField] = t.value;
+    document.addEventListener('click', (e) => {
+      const jumpBtn = e.target.closest('[data-jump-tab]');
+      if (jumpBtn) {
+        switchAdminTab(jumpBtn.dataset.jumpTab);
+        return;
+      }
+
+      if (e.target.closest('[data-del-meta]')) {
+        const idx = Number(e.target.closest('[data-del-meta]').dataset.delMeta);
+        adminState.settimana.mete.splice(idx, 1);
+        renderWeekAndPhotographersAdmin();
+        return;
+      }
+
+      if (e.target.closest('[data-del-ph]')) {
+        const idx = Number(e.target.closest('[data-del-ph]').dataset.delPh);
+        adminState.fotografiVerificati.splice(idx, 1);
+        renderWeekAndPhotographersAdmin();
+        return;
+      }
+
+      if (e.target.closest('[data-del-level]')) {
+        const idx = Number(e.target.closest('[data-del-level]').dataset.delLevel);
+        adminState.livelli.splice(idx, 1);
+        renderLevelsAndPartnersAdmin();
+        renderMembersAdmin();
+        return;
+      }
+
+      if (e.target.closest('[data-del-partner]')) {
+        const idx = Number(e.target.closest('[data-del-partner]').dataset.delPartner);
+        adminState.partner.splice(idx, 1);
+        renderLevelsAndPartnersAdmin();
+        return;
+      }
+
+      if (e.target.closest('[data-del-store]')) {
+        const idx = Number(e.target.closest('[data-del-store]').dataset.delStore);
+        adminState.store.splice(idx, 1);
+        renderLevelsAndPartnersAdmin();
+        return;
+      }
+
+      if (e.target.closest('[data-approve-req]')) {
+        const idx = Number(e.target.closest('[data-approve-req]').dataset.approveReq);
+        const req = adminState.richiesteAccount.splice(idx, 1)[0];
+        if (req) {
+          const nextNum = String((adminState.membri || []).length + 1).padStart(3, '0');
+          adminState.membri.push({
+            id: 'mbr-' + Date.now(),
+            nome: req.nome,
+            tessera: 'FGB-' + nextNum,
+            ruolo: 'Rider Ufficiale',
+            grado: 'vip',
+            moto: req.moto,
+            telefono: req.telefono || '',
+            setup: req.note || 'Configurazione Stradale',
+            uscite: 1,
+            medaglie: ['Rider VIP'],
+            fotoUrl: 'logo-fgb.png',
+            approvato: true
+          });
+          renderMembersAdmin();
+          renderSmartSetupChecklist();
+          showToast(`Tessera creata per ${req.nome}!`);
+        }
+        return;
+      }
+
+      if (e.target.closest('[data-reject-req]')) {
+        const idx = Number(e.target.closest('[data-reject-req]').dataset.rejectReq);
+        adminState.richiesteAccount.splice(idx, 1);
+        renderMembersAdmin();
+        renderSmartSetupChecklist();
+        return;
+      }
+
+      if (e.target.closest('[data-del-member]')) {
+        const idx = Number(e.target.closest('[data-del-member]').dataset.delMember);
+        adminState.membri.splice(idx, 1);
+        renderMembersAdmin();
+        return;
+      }
+
+      if (e.target.closest('[data-del-event]')) {
+        const idx = Number(e.target.closest('[data-del-event]').dataset.delEvent);
+        adminState.eventiPassati.splice(idx, 1);
+        renderEventsAndNewsAdmin();
+        return;
+      }
+
+      if (e.target.closest('[data-del-event-photo]')) {
+        const [eIdx, pIdx] = e.target.closest('[data-del-event-photo]').dataset.delEventPhoto.split(':').map(Number);
+        adminState.eventiPassati[eIdx].galleriaFoto.splice(pIdx, 1);
+        renderEventsAndNewsAdmin();
+        return;
+      }
+
+      if (e.target.closest('[data-del-news]')) {
+        const idx = Number(e.target.closest('[data-del-news]').dataset.delNews);
+        adminState.paddockNews.splice(idx, 1);
+        renderEventsAndNewsAdmin();
+        return;
+      }
+
+      if (e.target.closest('[data-approve-ad]')) {
+        const idx = Number(e.target.closest('[data-approve-ad]').dataset.approveAd);
+        adminState.mercatino[idx].approvato = true;
+        renderModerationAdmin();
+        renderSmartSetupChecklist();
+        return;
+      }
+
+      if (e.target.closest('[data-del-ad]')) {
+        const idx = Number(e.target.closest('[data-del-ad]').dataset.delAd);
+        adminState.mercatino.splice(idx, 1);
+        renderModerationAdmin();
+        renderSmartSetupChecklist();
+        return;
+      }
+
+      if (e.target.closest('[data-approve-gal]')) {
+        const idx = Number(e.target.closest('[data-approve-gal]').dataset.approveGal);
+        adminState.gallery[idx].approvato = true;
+        renderModerationAdmin();
+        return;
+      }
+
+      if (e.target.closest('[data-del-gal]')) {
+        const idx = Number(e.target.closest('[data-del-gal]').dataset.delGal);
+        adminState.gallery.splice(idx, 1);
+        renderModerationAdmin();
+        return;
       }
     });
 
-    // Upload multiplo foto su singolo evento passato
+    // Sincronizzazione in tempo reale campi dinamici
+    document.addEventListener('input', (e) => {
+      const t = e.target;
+      const idx = Number(t.dataset.idx);
+
+      if (t.dataset.metaField) adminState.settimana.mete[idx][t.dataset.metaField] = t.value;
+      if (t.dataset.phField) adminState.fotografiVerificati[idx][t.dataset.phField] = t.value;
+      if (t.dataset.lvlField) adminState.livelli[idx][t.dataset.lvlField] = t.value;
+      if (t.dataset.partnerField) adminState.partner[idx][t.dataset.partnerField] = t.value;
+      if (t.dataset.partnerLvl) {
+        if (!adminState.partner[idx].vantaggiLivelli) adminState.partner[idx].vantaggiLivelli = {};
+        if (t.value.trim()) adminState.partner[idx].vantaggiLivelli[t.dataset.partnerLvl] = t.value;
+        else delete adminState.partner[idx].vantaggiLivelli[t.dataset.partnerLvl];
+      }
+      if (t.dataset.storeField) adminState.store[idx][t.dataset.storeField] = t.value;
+      if (t.dataset.memberField) {
+        adminState.membri[idx][t.dataset.memberField] =
+          t.dataset.memberField === 'uscite' ? Number(t.value || 0) : t.value;
+      }
+      if (t.dataset.eventField) adminState.eventiPassati[idx][t.dataset.eventField] = t.value;
+      if (t.dataset.newsField) adminState.paddockNews[idx][t.dataset.newsField] = t.value;
+    });
+
+    // Upload multi-foto evento
     document.addEventListener('change', async (e) => {
       if (e.target.dataset.eventUpload !== undefined) {
         const idx = Number(e.target.dataset.eventUpload);
         const files = Array.from(e.target.files || []);
-        if (!files.length) return;
-        const ev = adminState.eventiPassati[idx];
-        if (!Array.isArray(ev.galleriaFoto)) ev.galleriaFoto = [];
+        if (!Array.isArray(adminState.eventiPassati[idx].galleriaFoto)) {
+          adminState.eventiPassati[idx].galleriaFoto = [];
+        }
         for (const f of files) {
-          const dataUrl = await readCompressedImage(f, 960);
-          ev.galleriaFoto.push(dataUrl);
+          const url = await readCompressedImage(f, 960);
+          adminState.eventiPassati[idx].galleriaFoto.push(url);
         }
-        ev.fotoUrl = ev.galleriaFoto[0] || 'logo-fgb.png';
-        renderEventsAndPhotographersAdmin();
-        showToast(`${files.length} foto aggiunte all'evento! Ricorda di pubblicare.`);
-      }
-    });
-
-    // Delegazione click azioni
-    document.addEventListener('click', (e) => {
-      const el = e.target;
-
-      if (el.dataset.delMeta !== undefined) {
-        adminState.settimana.mete.splice(Number(el.dataset.delMeta), 1);
-        renderWeekAdmin();
-      } else if (el.dataset.approveReq !== undefined) {
-        const idx = Number(el.dataset.approveReq);
-        const req = adminState.richiesteAccount[idx];
-        if (req) {
-          const nextNum = String((adminState.membri?.length || 0) + 1).padStart(3, '0');
-          adminState.membri.push({
-            id: 'mbr-' + Date.now(),
-            nome: req.nome,
-            tessera: `FGB-${nextNum}`,
-            ruolo: 'Rider Ufficiale',
-            grado: 'maglia',
-            moto: req.moto,
-            telefono: req.telefono || '',
-            setup: req.note || 'Configurazione stradale',
-            uscite: 1,
-            medaglie: ['Nuovo Ingresso'],
-            fotoUrl: 'logo-fgb.png',
-            approvato: true
-          });
-          adminState.richiesteAccount.splice(idx, 1);
-          renderMembersAdmin();
-          showToast(`Tessera creata per ${req.nome}!`);
-        }
-      } else if (el.dataset.rejectReq !== undefined) {
-        adminState.richiesteAccount.splice(Number(el.dataset.rejectReq), 1);
-        renderMembersAdmin();
-      } else if (el.dataset.delMember !== undefined) {
-        adminState.membri.splice(Number(el.dataset.delMember), 1);
-        renderMembersAdmin();
-      } else if (el.dataset.delEvent !== undefined) {
-        adminState.eventiPassati.splice(Number(el.dataset.delEvent), 1);
-        renderEventsAndPhotographersAdmin();
-      } else if (el.dataset.delEventPhoto !== undefined) {
-        const [evIdx, pIdx] = el.dataset.delEventPhoto.split(':').map(Number);
-        adminState.eventiPassati[evIdx].galleriaFoto.splice(pIdx, 1);
-        renderEventsAndPhotographersAdmin();
-      } else if (el.dataset.delPhoto !== undefined) {
-        adminState.fotografiVerificati.splice(Number(el.dataset.delPhoto), 1);
-        renderEventsAndPhotographersAdmin();
-      } else if (el.dataset.delPartner !== undefined) {
-        adminState.partner.splice(Number(el.dataset.delPartner), 1);
-        renderPartnersAndStoreAdmin();
-      } else if (el.dataset.delStore !== undefined) {
-        adminState.store.splice(Number(el.dataset.delStore), 1);
-        renderPartnersAndStoreAdmin();
-      } else if (el.dataset.approveAd !== undefined) {
-        adminState.mercatino[Number(el.dataset.approveAd)].approvato = true;
-        renderModerationAdmin();
-      } else if (el.dataset.delAd !== undefined) {
-        adminState.mercatino.splice(Number(el.dataset.delAd), 1);
-        renderModerationAdmin();
-      } else if (el.dataset.approveGal !== undefined) {
-        adminState.gallery[Number(el.dataset.approveGal)].approvato = true;
-        renderModerationAdmin();
-      } else if (el.dataset.delGal !== undefined) {
-        adminState.gallery.splice(Number(el.dataset.delGal), 1);
-        renderModerationAdmin();
-      } else if (el.dataset.delNews !== undefined) {
-        adminState.paddockNews.splice(Number(el.dataset.delNews), 1);
-        renderNewsAndPitAdmin();
+        renderEventsAndNewsAdmin();
+        renderSmartSetupChecklist();
+        showToast(`${files.length} foto aggiunte all'evento!`);
       }
     });
 
     // Pulsanti aggiunta elementi
     document.getElementById('admAddMetaBtn')?.addEventListener('click', () => {
-      if (!Array.isArray(adminState.settimana.mete)) adminState.settimana.mete = [];
       adminState.settimana.mete.push({
         id: 'meta-' + Date.now(),
-        nome: 'Nuova Meta Domenicale',
+        nome: 'Nuova Meta Domenica',
         distanza: '150 km A/R',
         difficolta: 'Media',
-        descrizione: 'Descrizione percorso e sosta caffè.',
+        descrizione: 'Itinerario panoramico in gruppo.',
         mapsUrl: 'https://www.google.com/maps',
-        spotCollegato: '',
         voti: []
       });
-      renderWeekAdmin();
+      renderWeekAndPhotographersAdmin();
     });
 
-    document.getElementById('admResetPollVotesBtn')?.addEventListener('click', () => {
-      (adminState.settimana.mete || []).forEach((m) => (m.voti = []));
-      renderWeekAdmin();
-      showToast('Voti del sondaggio azzerati.');
+    document.getElementById('admAddPhotographerBtn')?.addEventListener('click', () => {
+      adminState.fotografiVerificati.push({
+        id: 'foto-' + Date.now(),
+        nome: 'Fotografo Passo',
+        spot: 'Monte Terminio',
+        orario: 'Domenica 10:30 – 12:30',
+        instagram: '@fuori.giri.bikers',
+        note: 'Collegato al sondaggio domenicale.'
+      });
+      renderWeekAndPhotographersAdmin();
     });
 
-    document.getElementById('admResetPresencesBtn')?.addEventListener('click', () => {
-      adminState.settimana.presenze = { venerdi: [], sabato: [], domenica: [] };
-      showToast('Presenze del weekend azzerate.');
+    document.getElementById('admAddLevelBtn')?.addEventListener('click', () => {
+      const id = 'lvl-' + Date.now().toString(36);
+      adminState.livelli.push({
+        id,
+        nome: 'Nuovo Livello Club',
+        colore: 'yellow',
+        descrizione: 'Livello personalizzato dalla Direzione Gara.'
+      });
+      renderLevelsAndPartnersAdmin();
+      renderMembersAdmin();
+    });
+
+    document.getElementById('admAddPartnerBtn')?.addEventListener('click', () => {
+      adminState.partner.push({
+        id: 'partner-' + Date.now(),
+        nome: 'Nuovo Sponsor FGB',
+        categoria: 'Accessori & Servizi Moto',
+        zona: 'Campania',
+        descrizione: 'Convenzione ufficiale Fuori Giri Bikers.',
+        logoUrl: 'logo-fgb.png',
+        whatsapp: adminState.club?.whatsappNumber || '393518114084',
+        vantaggiLivelli: {}
+      });
+      renderLevelsAndPartnersAdmin();
+    });
+
+    document.getElementById('admAddStoreBtn')?.addEventListener('click', () => {
+      adminState.store.push({
+        id: 'store-' + Date.now(),
+        nome: 'Nuovo Articolo FGB',
+        prezzo: 'Su prenotazione',
+        descrizione: 'Merchandising ufficiale Fuori Giri Bikers.',
+        taglie: ['S', 'M', 'L', 'XL'],
+        fotoUrl: 'logo-fgb.png'
+      });
+      renderLevelsAndPartnersAdmin();
     });
 
     document.getElementById('admAddMemberBtn')?.addEventListener('click', () => {
-      const nextNum = String((adminState.membri?.length || 0) + 1).padStart(3, '0');
+      const nextNum = String((adminState.membri || []).length + 1).padStart(3, '0');
       adminState.membri.push({
         id: 'mbr-' + Date.now(),
         nome: 'Nuovo Rider',
-        tessera: `FGB-${nextNum}`,
+        tessera: 'FGB-' + nextNum,
         ruolo: 'Rider Ufficiale',
-        grado: 'maglia',
-        moto: 'Moto da definire',
-        setup: 'Setup stradale',
+        grado: 'vip',
+        moto: 'Moto',
+        setup: 'Configurazione Stradale',
         uscite: 1,
-        medaglie: ['Rider FGB'],
+        medaglie: ['Rider VIP'],
         fotoUrl: 'logo-fgb.png',
         approvato: true
       });
@@ -830,86 +1060,90 @@
     document.getElementById('admAddEventBtn')?.addEventListener('click', () => {
       adminState.eventiPassati.unshift({
         id: 'ev-' + Date.now(),
-        titolo: 'Nuovo Raduno / Uscita Ufficiale',
+        titolo: 'Nuovo Raduno / Uscita Ufficiale FGB',
         data: '2026',
         luogo: 'Campania',
-        partecipanti: '30+ Moto',
-        riassunto: 'Breve riepilogo uscita.',
-        racconto: 'Racconto completo della giornata.',
+        partecipanti: 'Gruppo Ufficiale',
+        riassunto: 'Resoconto uscita ufficiale Fuori Giri Bikers.',
+        racconto: 'Racconto completo dell’evento.',
         fotoUrl: 'logo-fgb.png',
         galleriaFoto: ['logo-fgb.png']
       });
-      renderEventsAndPhotographersAdmin();
-    });
-
-    document.getElementById('admAddPhotographerBtn')?.addEventListener('click', () => {
-      adminState.fotografiVerificati.push({
-        id: 'foto-' + Date.now(),
-        nome: 'Nuovo Fotografo',
-        spot: 'Tornante Panoramico',
-        orario: 'Domenica 10:00 – 12:30',
-        instagram: '@fotografo',
-        note: ''
-      });
-      renderEventsAndPhotographersAdmin();
-    });
-
-    document.getElementById('admAddPartnerBtn')?.addEventListener('click', () => {
-      adminState.partner.push({
-        id: 'partner-' + Date.now(),
-        nome: 'Nuovo Partner Convenzionato',
-        categoria: 'Officina / Accessori',
-        zona: 'Agro Aversano',
-        descrizione: 'Descrizione convenzione riservata ai tesserati FGB.',
-        scontoMaglia: '10%',
-        scontoFuorigiri: '15%',
-        logoUrl: 'logo-fgb.png',
-        whatsapp: '393518114084'
-      });
-      renderPartnersAndStoreAdmin();
-    });
-
-    document.getElementById('admAddStoreBtn')?.addEventListener('click', () => {
-      adminState.store.push({
-        id: 'store-' + Date.now(),
-        nome: 'Nuovo Articolo FGB',
-        prezzo: '15 €',
-        descrizione: 'Articolo ufficiale Fuori Giri Bikers.',
-        taglie: ['S', 'M', 'L', 'XL'],
-        fotoUrl: 'logo-fgb.png'
-      });
-      renderPartnersAndStoreAdmin();
+      renderEventsAndNewsAdmin();
     });
 
     document.getElementById('admAddNewsBtn')?.addEventListener('click', () => {
       adminState.paddockNews.unshift({
         id: 'news-' + Date.now(),
-        categoria: 'CLUB · COMUNICATO',
-        data: 'Dicembre 2026',
-        titolo: 'Nuovo comunicato Fuori Giri Bikers',
-        riassunto: 'Testo della notizia.',
-        fonteUrl: ''
+        categoria: 'MOTOGP · PADDOCK',
+        data: 'Oggi · Top News',
+        titolo: 'Nuovo Aggiornamento Motorsport',
+        riassunto: 'Sintesi rapida della notizia.',
+        contenutoCompleto: 'Testo completo dell’articolo.',
+        fonteNome: 'MotoGP.com',
+        fonteUrl: 'https://www.motogp.com/it'
       });
-      renderNewsAndPitAdmin();
+      renderEventsAndNewsAdmin();
+    });
+
+    // Azzeramenti rapidi
+    document.getElementById('admResetPollVotesBtn')?.addEventListener('click', () => {
+      (adminState.settimana?.mete || []).forEach((m) => (m.voti = []));
+      renderWeekAndPhotographersAdmin();
+      showToast('Voti del sondaggio azzerati.');
+    });
+
+    document.getElementById('admResetPresencesBtn')?.addEventListener('click', () => {
+      adminState.settimana.presenze = { venerdi: [], sabato: [], domenica: [] };
+      showToast('Presenze del weekend azzerate.');
     });
 
     document.getElementById('admClearChatBtn')?.addEventListener('click', () => {
       adminState.bachecaChat = [];
-      showToast('Bacheca chat svuotata (ricorda di pubblicare).');
+      showToast('Bacheca chat svuotata.');
     });
 
-    // Barra fissa salvataggio / ricarica
-    document.getElementById('admReloadBtn')?.addEventListener('click', () => reloadFromCloud(false));
+    // Backup JSON Export / Import
+    document.getElementById('admExportJsonBtn')?.addEventListener('click', () => {
+      collectStaticForms();
+      const blob = new Blob([JSON.stringify(adminState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fgb-backup-v46-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('admImportJsonInput')?.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          adminState = mergeState(cloneData(window.FGB_DATA || {}), parsed);
+          saveLocalState();
+          renderAdminAll();
+          showToast('Backup JSON caricato! Clicca "Pubblica Tutto Live" per inviarlo online.');
+        } catch {
+          showToast('File JSON non valido.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Salva e Pubblica Live
     document.getElementById('admPublishAllBtn')?.addEventListener('click', publishStateToCloud);
+    document.getElementById('admReloadBtn')?.addEventListener('click', () => reloadFromCloud(false));
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
     loadLocalState();
     bindAdminEvents();
-
-    const savedToken = sessionStorage.getItem(STORAGE_KEYS.ADMIN_TOKEN);
-    if (savedToken) {
-      await verifyAndUnlockAdmin(savedToken, true);
+    const savedSecret = sessionStorage.getItem(STORAGE_KEYS.ADMIN_TOKEN);
+    if (savedSecret) {
+      await verifyAndUnlockAdmin(savedSecret, true);
     }
   });
 })();

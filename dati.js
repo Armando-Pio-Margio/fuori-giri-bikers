@@ -1,231 +1,287 @@
-/* ============================================================================
-   FUORI GIRI BIKERS · DATI INIZIALI E CONFIGURAZIONE CLOUD (v23.1-20261209)
-   Espone window.FGB_DATA per l'intero cockpit e il pannello Direzione Gara
-   ============================================================================ */
-
 window.FGB_DATA = {
-  version: '23.1-20261209',
-  apiBase: 'https://fgb-cockpit-api.armandopiomargio2006arm.workers.dev',
+  version: '46.0',
+  edition: 'VR46 Telemetry Edition',
+  apiBase: 'https://fgb-cockpit-api.armandomargio06.workers.dev',
   club: {
-    name: 'Fuori Giri Bikers',
-    shortName: 'FGB',
-    foundedYear: 2024,
-    territory: 'Agro Aversano · Campania',
-    whatsappNumber: '393518114084',
-    whatsappGroupUrl: 'https://chat.whatsapp.com/I89xI1dN8C73z300dD4cG0?mode=gi_t',
-    instagramUrl: 'https://www.instagram.com/fuori.giri.bikers?igsh=dW90dzU4YmlzbGts',
+    nome: 'FUORI GIRI BIKERS',
+    sigla: 'FGB',
+    annoNascita: '2024',
+    usciteCreate: 28,
+    kmGruppo: '4.600+',
+    zona: 'Agro Aversano · Campania',
+    instagram: 'https://www.instagram.com/fuori.giri.bikers?igsh=dW90dzU4YmlzbGts',
     instagramHandle: '@fuori.giri.bikers',
+    whatsappGroup: 'https://chat.whatsapp.com/I89xI1dN8C73z300dD4cG0?mode=gi_t',
+    whatsappNumber: '393518114084',
+    sponsorEmail: 'fuorigiribikers@gmail.com',
     logoUrl: 'logo-fgb.png'
   },
-
+  livelli: [
+    {
+      id: 'ospite',
+      nome: 'Ospite',
+      colore: 'cyan',
+      hex: '#00f0ff',
+      descrizione: 'Accesso libero per scoprire uscite, albo d’oro, partner e mercatino FGB.'
+    },
+    {
+      id: 'vip',
+      nome: 'VIP',
+      colore: 'yellow',
+      hex: '#ffd000',
+      descrizione: 'Rider ufficiale del club con accesso ai sondaggi, presenze weekend e convenzioni VIP.'
+    },
+    {
+      id: 'fuorigiri',
+      nome: 'FUORIGIRI',
+      colore: 'red-gold',
+      hex: '#ff2a2a',
+      descrizione: 'Livello Elite del club: livrea Rosso/Oro, vantaggi massimi dai partner e corsia prioritaria.'
+    }
+  ],
   pitBoard: {
     active: true,
-    badge: 'DIREZIONE GARA · LIVE',
-    title: 'Apertura stagione & sondaggio domenica attivo',
-    message: 'Vota la meta di domenica e conferma la presenza per il weekend. Puntello principale Bar Carrefour Aversa con pieno già fatto.'
+    badge: 'DIREZIONE GARA · v46.0 LIVE',
+    title: 'Telemetry Cockpit VR46 Attivo · Vota la meta di domenica!',
+    message: 'Accedi con il tuo profilo Rider o entra come Ospite con il tuo nickname. Controlla il Radar Fotografi sui passi e mostra il Passaporto digitale nei negozi partner.'
   },
-
   settimana: {
-    etichetta: 'Weekend 11 – 13 Dicembre 2026',
-    puntelloPrincipale: 'Aversa · Parcheggio Bar Carrefour (Ore 08:30)',
-    noteSettimana: 'Briefing 10 minuti prima della partenza. Casco allacciato, pressione gomme controllata e serbatoio pieno.',
+    etichetta: 'Weekend Ufficiale · Domenica in Piega',
+    puntelloPrincipale: 'Aversa · Punto di Ritrovo Ufficiale (ore 08:45)',
+    noteSettimana: 'Pieno fatto prima di arrivare al puntello, pressione gomme controllata e briefing 10 minuti prima della partenza.',
     mete: [
       {
+        id: 'meta-terminio',
+        nome: 'Monte Terminio & Altopiano del Laceno',
+        distanza: '165 km A/R',
+        difficolta: 'Media · Curve Miste',
+        descrizione: 'Salita guidata verso il Terminio, sosta caffè in quota e rientro panoramico.',
+        mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Monte+Terminio+Avellino',
+        spotCollegato: 'Monte Terminio',
+        voti: ['Armando', 'Lorenzo']
+      },
+      {
         id: 'meta-taburno',
-        nome: 'Monte Taburno & Camposauro',
-        distanza: '145 km A/R',
-        difficolta: 'Media · Curve guidate',
-        descrizione: 'Salita panoramica verso Bocca della Selva / Camposauro con sosta caffè in quota e rientro tranquillo.',
+        nome: 'Tornanti Monte Taburno & Camposauro',
+        distanza: '130 km A/R',
+        difficolta: 'Media · Tornanti Tecnici',
+        descrizione: 'Salita tecnica molto amata dai piegatori con panorama su tutta la valle.',
         mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Monte+Taburno+Benevento',
-        spotCollegato: 'Tornanti Monte Taburno',
-        voti: []
+        spotCollegato: 'Monte Taburno',
+        voti: ['Salvatore']
       },
       {
-        id: 'meta-sperlonga',
-        nome: 'Costiera Sperlonga & Itri',
-        distanza: '190 km A/R',
-        difficolta: 'Media · Vista mare',
-        descrizione: 'Litoranea Domiziana fino a Gaeta, salita verso Itri e sosta panoramica sul belvedere di Sperlonga.',
-        mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Sperlonga+Belvedere',
-        spotCollegato: 'Curva Belvedere Itri',
-        voti: []
-      },
-      {
-        id: 'meta-matese',
-        nome: 'Passo del Matese & Bocca della Selva',
-        distanza: '175 km A/R',
-        difficolta: 'Sport · Tornanti tecnici',
-        descrizione: 'Percorso di montagna puro con asfalto tecnico, sosta baita al valico e rientro verso Piedimonte.',
-        mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Passo+del+Matese',
-        spotCollegato: 'Valico Matese',
-        voti: []
+        id: 'meta-forca',
+        nome: 'Forca d’Acero & Parco Nazionale d’Abruzzo',
+        distanza: '235 km A/R',
+        difficolta: 'Avanzata · Passo Alpino',
+        descrizione: 'Uno dei passi più iconici tra Lazio e Abruzzo con asfalto perfetto e curve ampie.',
+        mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Forca+d+Acero',
+        spotCollegato: 'Forca d’Acero',
+        voti: ['Michela']
       }
     ],
     presenze: {
       venerdi: ['Armando', 'Lorenzo'],
-      sabato: ['Armando', 'Salvatore', 'Michela'],
-      domenica: ['Armando', 'Lorenzo', 'Salvatore', 'Vincenzo']
+      sabato: ['Armando', 'Salvatore'],
+      domenica: ['Armando', 'Lorenzo', 'Salvatore', 'Michela']
     },
     proposteGiri: [
       {
-        id: 'prop-terminio',
-        autore: 'Salvatore',
-        titolo: 'Monte Terminio & Lago Laceno',
-        descrizione: 'Partenza ore 08:30 da Aversa, tappa caffè a Montella e panino al Laceno.',
-        voti: ['Armando', 'Salvatore'],
-        createdAt: '2026-12-08T18:30:00Z'
+        id: 'prop-matese',
+        autore: 'Armando',
+        titolo: 'Passo del Matese & Lago Matese',
+        descrizione: 'Salita da Piedimonte Matese, giro del lago e sosta panino in quota.',
+        voti: ['Armando', 'Lorenzo', 'Salvatore']
+      },
+      {
+        id: 'prop-sperlonga',
+        autore: 'Lorenzo',
+        titolo: 'Litoranea Sperlonga & Salita di Itri',
+        descrizione: 'Tratto panoramico vista mare con salita guidata verso Itri.',
+        voti: ['Lorenzo', 'Michela']
       }
     ]
   },
-
   fotografiVerificati: [
     {
-      id: 'foto-spot-1',
-      nome: 'Marco Ph Motorsport',
-      spot: 'Tornanti Monte Taburno',
-      orario: 'Domenica 09:45 – 12:30',
-      instagram: '@marcoph.motorsport',
-      note: 'Scatti in piega al secondo tornante dopo il bivio.'
-    },
-    {
-      id: 'foto-spot-2',
-      nome: 'Luca Curve Click',
-      spot: 'Curva Belvedere Itri',
-      orario: 'Domenica 10:15 – 13:00',
-      instagram: '@lucacurveclick',
-      note: 'Postazione esterna con teleobiettivo prima del belvedere.'
+      id: 'foto-terminio',
+      nome: 'Spot Fotografi Passo',
+      spot: 'Monte Terminio · Curva Panoramica',
+      orario: 'Domenica 10:00 – 12:30',
+      instagram: '@fuori.giri.bikers',
+      note: 'Segnalazione automatica collegata al sondaggio della domenica.'
     }
   ],
-
   puntelliMeteo: [
     {
-      id: 'puntello-aversa',
-      zona: 'Aversa (Puntello Partenza)',
-      indirizzo: 'Viale della Libertà / Area Carrefour, Aversa',
-      temp: '14°C',
-      condizioni: 'Sereno · Vento debole',
-      meteoUrl: 'https://www.3bmeteo.com/meteo/aversa',
-      mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Carrefour+Aversa'
+      zona: 'Puntello 1 · Aversa',
+      indirizzo: 'Area Ritrovo Aversa (CE)',
+      temp: '14°C · Sereno',
+      condizioni: 'Asfalto asciutto, partenza puntuale gruppo Agro Aversano.',
+      mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Aversa+CE',
+      meteoUrl: 'https://www.3bmeteo.com/meteo/aversa'
     },
     {
-      id: 'puntello-lagopatria',
-      zona: 'Lago Patria (Aggancio Costa)',
-      indirizzo: 'Rotonda Lago Patria / Domiziana',
-      temp: '15°C',
-      condizioni: 'Soleggiato',
-      meteoUrl: 'https://www.3bmeteo.com/meteo/giugliano+in+campania',
-      mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Lago+Patria+Giugliano'
+      zona: 'Puntello 2 · Lago Patria / Licola',
+      indirizzo: 'Raccordo Domitiana / Lago Patria',
+      temp: '15°C · Poco nuvoloso',
+      condizioni: 'Aggancio rider zona costiera prima del trasferimento verso i passi.',
+      mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Lago+Patria+Giugliano',
+      meteoUrl: 'https://www.3bmeteo.com/meteo/giugliano+in+campania'
     },
     {
-      id: 'puntello-licola',
-      zona: 'Licola (Ritrovo Serale)',
-      indirizzo: 'Uscita Tangenziale Licola',
-      temp: '15°C',
-      condizioni: 'Poco nuvoloso',
-      meteoUrl: 'https://www.3bmeteo.com/meteo/pozzuoli',
-      mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Licola+Pozzuoli'
+      zona: 'Check Passo · Monte Terminio',
+      indirizzo: 'Quota 1.250 m (AV)',
+      temp: '9°C · Vento debole',
+      condizioni: 'Consigliato sottotuta antivento per la sosta in quota.',
+      mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Monte+Terminio',
+      meteoUrl: 'https://www.3bmeteo.com/meteo/monte+terminio'
     }
   ],
-
-  eventiPassati: [
-    {
-      id: 'ev-bklf-2026',
-      titolo: 'Raduno & Meet · BKLF Academy',
-      data: '7 Giugno 2026',
-      luogo: 'BKLF Academy · Agro Aversano',
-      partecipanti: '85+ Moto & Auto',
-      riassunto: 'Grande raduno ufficiale Fuori Giri Bikers con esposizione moto, contest scarichi ed estetica, area partner e musica.',
-      racconto: 'Una giornata memorabile firmata Fuori Giri Bikers presso BKLF Academy: oltre 85 mezzi tra naked, sportive, motard e auto preparate. Spazio riservato ai nostri sponsor ufficiali Adrenalin Bike, Lucio\'s Garage e CS Selleria, contest premiati e spirito di gruppo puro dal mattino fino al tramonto.',
-      fotoUrl: 'logo-fgb.png',
-      galleriaFoto: ['logo-fgb.png']
-    },
-    {
-      id: 'ev-forca-acero',
-      titolo: 'Spedizione Passo Forca d\'Acero',
-      data: '18 Ottobre 2026',
-      luogo: 'Parco Nazionale d\'Abruzzo · Forca d\'Acero',
-      partecipanti: '22 Moto',
-      riassunto: 'Trasferta autunnale tra Campania, Lazio e Abruzzo con passo compatto e pranzo al rifugio.',
-      racconto: 'Partenza all\'alba dall\'Agro Aversano, risalita verso Cassino e conquista dei tornanti di Forca d\'Acero tra i colori autunnali. Zero intoppi, formazione ordinata con staffette e sosta fotografica al valico.',
-      fotoUrl: 'logo-fgb.png',
-      galleriaFoto: ['logo-fgb.png']
-    }
-  ],
-
   paddockNews: [
     {
       id: 'news-motogp-1',
-      categoria: 'MOTOGP · PADDOCK',
-      data: 'Dicembre 2026',
-      titolo: 'Verso il Mondiale 2027: rivoluzione tecnica e nuove sfide tra Ducati, Aprilia e Yamaha',
-      riassunto: 'Analisi delle novità aerodinamiche, test invernali e sviluppi dei team ufficiali in vista del cambio regolamentare.',
-      contenuto: 'I reparti corse MotoGP lavorano senza sosta sui prototipi della nuova era regolamentare: riduzione dell\'aerodinamica estrema, affinamento dell\'elettronica e gestione gomme ancora più centrale. Aprilia e Ducati puntano sulla continuità velocistica, mentre Yamaha accelera lo sviluppo motoristico per tornare stabilmente sul podio.',
+      categoria: 'MOTOGP · TEST & PADDOCK',
+      data: 'Oggi · Top News',
+      titolo: 'MotoGP: analisi aerodinamica e passi gara nei test invernali verso la stagione 2027',
+      riassunto: 'Le squadre ufficiali Ducati, Aprilia e Yamaha concentrano il lavoro sull’erogazione e sul bilanciamento in staccata.',
+      contenutoCompleto: 'Nei test ufficiali del Motomondiale i reparti corse stanno deliberando le ultime evoluzioni di ciclistica ed elettronica. Ducati e Aprilia lavorano sulla trazione in uscita dalle curve lente, mentre Yamaha testa nuovi pacchetti aerodinamici per massimizzare la velocità di punta sui rettilinei più lunghi del calendario.',
+      fonteNome: 'MotoGP.com Official',
       fonteUrl: 'https://www.motogp.com/it'
     },
     {
-      id: 'news-club-2',
-      categoria: 'CLUB · COMUNICATO',
-      data: 'Dicembre 2026',
-      titolo: 'Nuove maglie ufficiali FGB & convenzioni attive per tutti i tesserati',
-      riassunto: 'Disponibili le prenotazioni per il merchandising ufficiale del club e attivi gli sconti dedicati presso i partner.',
-      contenuto: 'Sono aperte le prenotazioni per le nuove t-shirt ufficiali Fuori Giri Bikers realizzate con il supporto dei nostri partner. Ricordiamo che mostrando la tessera digitale dal Digital Cockpit presso le officine e i negozi convenzionati hai diritto agli sconti riservati ai Rider Maglia e ai membri FUORIGIRI 6+.',
-      fonteUrl: 'https://www.instagram.com/fuori.giri.bikers?igsh=dW90dzU4YmlzbGts'
+      id: 'news-wsbk-2',
+      categoria: 'SUPERBIKE · WSBK',
+      data: 'Oggi · Top News',
+      titolo: 'WorldSBK: confronto diretto sulle mescole Pirelli e sviluppo elettronica derivata di serie',
+      riassunto: 'I team Superbike affinano il setup sulle piste europee con particolare attenzione alla costanza sulla distanza di gara.',
+      contenutoCompleto: 'Il mondiale delle derivate di serie entra nel vivo della preparazione: i tecnici lavorano sulla gestione del freno motore e sull’usura della gomma posteriore negli ultimi giri, fornendo indicazioni preziose anche per gli pneumatici sportivi stradali utilizzati tutti i giorni sui passi.',
+      fonteNome: 'WorldSBK.com',
+      fonteUrl: 'https://www.worldsbk.com/it'
+    },
+    {
+      id: 'news-civ-3',
+      categoria: 'CIV & TROFEI PISTA',
+      data: 'Oggi · Top News',
+      titolo: 'CIV & Campionati Italiani: novità regolamentari per Sportbike, Supersport e trofei amatoriali',
+      riassunto: 'Cresce l’interesse attorno alle categorie bicilindriche e 600/1000 nei circuiti italiani dal Mugello a Misano.',
+      contenutoCompleto: 'Il Campionato Italiano Velocità e i trofei nazionali confermano griglie ricche e grande equilibrio tecnico, confermandosi il punto di riferimento per chi passa dalle uscite sui passi alle prime giornate di prove libere e gare in pista.',
+      fonteNome: 'CIV.tv Official',
+      fonteUrl: 'https://www.civ.tv/'
     }
   ],
-
+  eventiPassati: [
+    {
+      id: 'ev-bklf-2026',
+      titolo: 'Raduno Ufficiale Fuori Giri Bikers @ BKLF Academy',
+      data: '7 Giugno 2026',
+      luogo: 'BKLF Academy · Agro Aversano',
+      partecipanti: 'Evento Ufficiale Club',
+      riassunto: 'Grande raduno moto e auto organizzato da Fuori Giri Bikers presso BKLF Academy con esposizione mezzi, contest, sponsor e area club.',
+      racconto: 'Il 7 Giugno 2026 Fuori Giri Bikers ha riunito appassionati, rider e partner ufficiali presso BKLF Academy. Una giornata intera dedicata alla passione per i motori con schieramento moto per categorie, premiazioni, area foto e presenza degli sponsor ufficiali del gruppo.',
+      fotoUrl: 'logo-fgb.png',
+      galleriaFoto: ['logo-fgb.png']
+    }
+  ],
   partner: [
     {
-      id: 'partner-adrenalin',
-      nome: 'Adrenalin Bike',
-      categoria: 'Officina · Ricambi & Preparazioni',
-      zona: 'Agro Aversano',
-      descrizione: 'Manutenzione ordinaria e straordinaria, tagliandi, assetti, freni, gomme e ricambi racing/stradali.',
-      scontoMaglia: '10% su manodopera e ricambi',
-      scontoFuorigiri: '15% + check pre-uscita gratuito',
-      logoUrl: 'logo-fgb.png',
-      coverUrl: 'logo-fgb.png',
-      whatsapp: '393518114084',
-      instagram: '@adrenalin_bike'
-    },
-    {
-      id: 'partner-csselleria',
+      id: 'partner-cs-selleria',
       nome: 'CS Selleria',
-      categoria: 'Tappezzeria Moto · Selle Personalizzate',
+      categoria: 'Selleria Moto & Personalizzazioni',
       zona: 'Campania',
-      descrizione: 'Rivestimenti selle antiscivolo, inserti in gel/memory, cuciture colorate e loghi ricamati su misura.',
-      scontoMaglia: '10% su lavorazione sella',
-      scontoFuorigiri: '15% + personalizzazione cuciture inclusa',
+      descrizione: 'Rivestimenti selle moto personalizzati, imbottiture comfort, loghi ricamati e lavorazioni artigianali.',
       logoUrl: 'logo-fgb.png',
-      coverUrl: 'logo-fgb.png',
       whatsapp: '393518114084',
-      instagram: '@csselleria'
+      instagram: '@fuori.giri.bikers',
+      vantaggiLivelli: {
+        vip: 'Convenzione VIP attiva · Mostra tessera digitale in sede',
+        fuorigiri: 'Trattamento Prioritario FUORIGIRI · Mostra tessera digitale in sede'
+      }
     },
     {
-      id: 'partner-lucios',
-      nome: 'Lucio\'s Garage',
-      categoria: 'Detailing · Grafiche & Custom',
+      id: 'partner-adrenalin-bike',
+      nome: 'Adrenalin Bike',
+      categoria: 'Officina, Ricambi & Accessori Moto',
       zona: 'Campania',
-      descrizione: 'Cura estetica, wrapping, dettagli custom e assistenza appassionati due ruote.',
-      scontoMaglia: '10% su trattamenti e grafiche',
-      scontoFuorigiri: '15% su pacchetto completo moto',
+      descrizione: 'Assistenza meccanica, tagliandi, pneumatici, ricambi sportivi e preparazione moto stradali e pista.',
       logoUrl: 'logo-fgb.png',
-      coverUrl: 'logo-fgb.png',
       whatsapp: '393518114084',
-      instagram: '@lucios_garage'
+      instagram: '@fuori.giri.bikers',
+      vantaggiLivelli: {
+        vip: 'Convenzione VIP attiva · Mostra tessera digitale in officina',
+        fuorigiri: 'Vantaggio Massimale FUORIGIRI · Mostra tessera digitale in officina'
+      }
+    },
+    {
+      id: 'partner-corcione-racing',
+      nome: 'Corcione Racing Garage',
+      categoria: 'Preparazioni Racing & Setup',
+      zona: 'Campania',
+      descrizione: 'Setup ciclistica, manutenzione ad alte prestazioni e assistenza tecnica dedicata ai biker del club.',
+      logoUrl: 'logo-fgb.png',
+      whatsapp: '393518114084',
+      instagram: '@fuori.giri.bikers',
+      vantaggiLivelli: {
+        vip: 'Convenzione VIP attiva · Mostra tessera digitale',
+        fuorigiri: 'Vantaggio Massimale FUORIGIRI · Mostra tessera digitale'
+      }
+    },
+    {
+      id: 'partner-xnx-design',
+      nome: 'XNX Design',
+      categoria: 'Grafiche Moto, Wrapping & Livree',
+      zona: 'Campania',
+      descrizione: 'Progettazione grafiche su misura, wrapping moto e caschi, adesivi racing e personalizzazioni estetiche.',
+      logoUrl: 'logo-fgb.png',
+      whatsapp: '393518114084',
+      instagram: '@fuori.giri.bikers',
+      vantaggiLivelli: {
+        vip: 'Convenzione VIP attiva · Mostra tessera digitale',
+        fuorigiri: 'Vantaggio Massimale FUORIGIRI · Mostra tessera digitale'
+      }
     }
   ],
-
+  store: [
+    {
+      id: 'store-maglia-ufficiale',
+      nome: 'Maglia Ufficiale Fuori Giri Bikers',
+      prezzo: 'Su prenotazione',
+      descrizione: 'T-shirt ufficiale del club realizzata con grafica FGB e loghi sponsor sul retro.',
+      taglie: ['S', 'M', 'L', 'XL', 'XXL'],
+      fotoUrl: 'logo-fgb.png'
+    },
+    {
+      id: 'store-kit-adesivi',
+      nome: 'Kit Adesivi Ufficiali FGB (Forcellone & Cupolino)',
+      prezzo: 'Disponibile ai raduni',
+      descrizione: 'Coppia adesivi prespaziati ad alta resistenza per cupolino, forcellone e casco.',
+      taglie: ['Standard'],
+      fotoUrl: 'logo-fgb.png'
+    }
+  ],
+  mercatino: [],
+  gallery: [
+    {
+      id: 'gal-fgb-1',
+      autore: 'Fuori Giri Bikers',
+      didascalia: 'Emblema Ufficiale Fuori Giri Bikers · Digital Cockpit v46.0',
+      fotoUrl: 'logo-fgb.png',
+      approvato: true
+    }
+  ],
   membri: [
     {
       id: 'mbr-armando',
       nome: 'Armando',
       tessera: 'FGB-001',
-      ruolo: 'Founder · Road Captain',
+      ruolo: 'Admin & Organizzatore',
       grado: 'fuorigiri',
       moto: 'Kawasaki Z800e (2013)',
-      setup: 'SC-Project GP M2 · Pompa radiale RCB 17mm · Tubi treccia Allegri · Sprint Filter',
-      uscite: 34,
-      medaglie: ['Founder', 'Road Captain', 'Meccanico Box'],
+      telefono: '393518114084',
+      setup: 'SC-Project GP M2, cassa filtro Z800 full-power, Sprint Filter, pompa radiale RCB 17mm, tubi in treccia Allegri',
+      uscite: 28,
+      medaglie: ['Founder FGB', '6+ FUORIGIRI', 'Admin Cockpit'],
       fotoUrl: 'logo-fgb.png',
       approvato: true
     },
@@ -233,162 +289,86 @@ window.FGB_DATA = {
       id: 'mbr-lorenzo',
       nome: 'Lorenzo',
       tessera: 'FGB-002',
-      ruolo: 'Co-Organizer · Staffetta',
+      ruolo: 'Co-Organizzatore',
       grado: 'fuorigiri',
-      moto: 'Naked Sport',
-      setup: 'Assetto stradale · Gomme sport-touring',
-      uscite: 29,
-      medaglie: ['Co-Founder', 'Staffetta'],
+      moto: 'Moto Gruppo FGB',
+      telefono: '',
+      setup: 'Staff & Organizzazione Uscite',
+      uscite: 24,
+      medaglie: ['Staff FGB', '6+ FUORIGIRI'],
       fotoUrl: 'logo-fgb.png',
       approvato: true
     },
     {
       id: 'mbr-salvatore',
       nome: 'Salvatore',
-      tessera: 'FGB-007',
+      tessera: 'FGB-003',
       ruolo: 'Rider Ufficiale',
-      grado: 'maglia',
+      grado: 'vip',
       moto: 'Aprilia RS 457',
-      setup: 'Scarico Dominator · Setup sport',
-      uscite: 16,
-      medaglie: ['Sempre Presente'],
+      telefono: '',
+      setup: 'Scarico Dominator',
+      uscite: 12,
+      medaglie: ['Rider VIP'],
       fotoUrl: 'logo-fgb.png',
       approvato: true
     },
     {
       id: 'mbr-michela',
       nome: 'Michela',
-      tessera: 'FGB-012',
+      tessera: 'FGB-004',
       ruolo: 'Rider Ufficiale',
-      grado: 'maglia',
+      grado: 'vip',
       moto: 'QJ Motor SRK 125 S',
-      setup: 'Configurazione stradale',
-      uscite: 11,
-      medaglie: ['125 Squad'],
+      telefono: '',
+      setup: 'Configurazione Stradale',
+      uscite: 10,
+      medaglie: ['Rider VIP'],
       fotoUrl: 'logo-fgb.png',
       approvato: true
     }
   ],
-
   richiesteAccount: [],
-
-  mercatino: [
-    {
-      id: 'mkt-1',
-      titolo: 'Terminale scarico sport omologato + DB killer',
-      categoria: 'Scarichi & Motore',
-      prezzo: '240 €',
-      condizioni: 'Ottime condizioni · Pochi km',
-      descrizione: 'Completo di fascetta, molle, raccordo e certificato di omologazione.',
-      venditore: 'Armando',
-      whatsapp: '393518114084',
-      fotoUrl: 'logo-fgb.png',
-      approvato: true,
-      contattiCount: 2,
-      createdAt: '2026-12-05T10:00:00Z'
-    },
-    {
-      id: 'mkt-2',
-      titolo: 'Tuta divisibile pelle 2 pezzi tg. 48/50',
-      categoria: 'Abbigliamento & Caschi',
-      prezzo: '320 €',
-      condizioni: 'Usata pochissimo · Saponette integre',
-      descrizione: 'Pelle bovina traforata con protezioni spalle, gomiti e ginocchia.',
-      venditore: 'Lorenzo',
-      whatsapp: '393518114084',
-      fotoUrl: 'logo-fgb.png',
-      approvato: true,
-      contattiCount: 1,
-      createdAt: '2026-12-06T15:20:00Z'
-    }
-  ],
-
-  store: [
-    {
-      id: 'store-tshirt-2026',
-      nome: 'T-Shirt Ufficiale Fuori Giri Bikers · Edizione 2026',
-      prezzo: '20 €',
-      descrizione: 'Cotone pesante 190g nero profondo con stampa fronte/retro FGB e loghi sponsor ufficiali.',
-      taglie: ['S', 'M', 'L', 'XL', 'XXL'],
-      fotoUrl: 'logo-fgb.png'
-    },
-    {
-      id: 'store-portachiavi',
-      nome: 'Keytag Tessuto Ricamato "FUORI GIRI 6+"',
-      prezzo: '8 €',
-      descrizione: 'Portachiavi morbido anti-graffio per piastra di sterzo con ricamo ad alta densità.',
-      taglie: ['Unica'],
-      fotoUrl: 'logo-fgb.png'
-    }
-  ],
-
-  gallery: [
-    {
-      id: 'gal-1',
-      autore: 'Armando',
-      didascalia: 'Z800e pronta al puntello domenicale',
-      fotoUrl: 'logo-fgb.png',
-      approvato: true,
-      createdAt: '2026-12-04T09:15:00Z'
-    },
-    {
-      id: 'gal-2',
-      autore: 'Lorenzo',
-      didascalia: 'Gruppo compatto prima della salita',
-      fotoUrl: 'logo-fgb.png',
-      approvato: true,
-      createdAt: '2026-12-06T11:40:00Z'
-    }
-  ],
-
   bachecaChat: [
     {
-      id: 'msg-1',
-      autore: 'Armando',
+      id: 'msg-welcome-46',
+      autore: 'Direzione Gara FGB',
       grado: 'fuorigiri',
-      testo: 'Benvenuti nel Digital Cockpit v23.1! Votate la meta per domenica nei sondaggi.',
-      orario: '09:00'
-    },
-    {
-      id: 'msg-2',
-      autore: 'Lorenzo',
-      grado: 'fuorigiri',
-      testo: 'Presente domenica mattina al Carrefour con il pieno già fatto!',
-      orario: '09:14'
+      testo: 'Benvenuti nella versione 46.0 del Digital Cockpit! Seleziona il tuo profilo o entra con il tuo nickname.',
+      orario: 'LIVE'
     }
   ],
-
   regolamento: [
     {
-      titolo: '1. Puntello, Pieno e Briefing',
+      titolo: '1. Puntualità & Serbatoio Pieno',
       punti: [
-        'Arrivare al puntello con almeno 10 minuti di anticipo e con il serbatoio già pieno.',
-        'Partecipare al briefing pre-partenza dove vengono comunicati percorso, soste e staffette.',
-        'Abbigliamento tecnico obbligatorio: casco omologato allacciato, guanti, giacca con protezioni e scarpe chiuse.'
+        'Arrivare al puntello con almeno 10 minuti di anticipo per il briefing.',
+        'Presentarsi già con il pieno di benzina per evitare soste non programmate nei primi km.',
+        'Controllare pressione gomme, livello olio e tensione catena prima di partire.'
       ]
     },
     {
-      titolo: '2. Formazione e Sicurezza in Marcia',
+      titolo: '2. Formazione & Sicurezza Stradale',
       punti: [
-        'Non si sorpassa la testa del gruppo (Road Captain) e non si lascia mai indietro la chiusura.',
-        'Mantenere distanza di sicurezza sfalsata (a scacchiera) nei tratti rettilinei e traiettoria pulita in curva.',
-        'Ognuno guida al proprio ritmo: zero gare su strada pubblica, zero manovre pericolose nel gruppo.'
+        'Mantenere formazione sfalsata nei tratti rettilinei e traiettoria pulita in curva.',
+        'Vietati sorpassi pericolosi tra membri dello stesso gruppo in ingresso curva.',
+        'La testa del gruppo attende sempre la coda agli incroci principali.'
       ]
     },
     {
-      titolo: '3. Gradi del Club: Rider Maglia & FUORIGIRI 6+',
+      titolo: '3. Livelli Club & Convenzioni',
       punti: [
-        'Ospite: accesso libero a bacheca, calendario, partner e lettura sondaggi.',
-        'Rider Maglia: membro tesserato ufficiale con diritto di voto nei sondaggi, conferma presenze, mercatino e sconti base.',
-        'Status FUORIGIRI 6+: livello veterano attivo con sconti maggiorati presso i partner, priorità eventi e badge dedicato.'
+        'Ospite: accesso libero alle info pubbliche, sondaggi e bacheca.',
+        'VIP (Giallo): membro attivo con diritto di voto nei sondaggi e convenzioni VIP.',
+        'FUORIGIRI (Rosso/Oro): grado massimo per chi partecipa con costanza alle uscite ufficiali.'
       ]
     }
   ],
-
   segnaliGruppo: [
-    { codice: 'BRACCIO SINISTRO IN ALTO', significato: 'Attenzione / Rallentare o fermarsi a breve' },
-    { codice: 'PIEDE SINISTRO FUORI PEDANA', significato: 'Ostacolo, buca, brecciolino o sporco sull\'asfalto' },
-    { codice: 'MANO APERTA VERSO IL BASSO', significato: 'Ridurre subito l\'andatura (centro abitato / controllo)' },
-    { codice: 'INDICE VERSO IL SERBATOIO', significato: 'Necessità di sosta rifornimento carburante' }
+    { codice: 'Braccio sinistro in alto', significato: 'Attenzione / Rallentare immediatamente per pericolo o ostacolo.' },
+    { codice: 'Gamba destra fuori dalla pedana', significato: 'Segnalazione ghiaia, buca, olio o asfalto rovinato sul lato destro.' },
+    { codice: 'Piede sinistro fuori dalla pedana', significato: 'Ostacolo o insidia sull’asfalto sul lato sinistro.' },
+    { codice: 'Indice alzato sopra il casco', significato: 'Formazione in fila indiana (strada stretta o traffico).' },
+    { codice: 'Mano aperta che indica il serbatoio', significato: 'Richiesta sosta rifornimento carburante al prossimo distributore.' }
   ]
 };
