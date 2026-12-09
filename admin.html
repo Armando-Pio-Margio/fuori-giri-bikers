@@ -2,241 +2,241 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Direzione Gara · Admin Fuori Giri Bikers</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#050609" />
-  <link rel="icon" type="image/png" href="logo-fgb.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Pannello Direzione Gara Fuori Giri Bikers · Gestione sondaggi, rider, eventi, partner, mercatino e gallery." />
+  <title>Direzione Gara · Fuori Giri Bikers</title>
   <link rel="manifest" href="manifest-admin.json" />
+  <link rel="icon" type="image/png" href="logo-fgb.png" />
+  <link rel="apple-touch-icon" href="logo-fgb.png" />
   <link rel="stylesheet" href="style.css?v=23.1" />
-  <style>
-    .admin-shell {
-      max-width: 820px;
-      margin: 0 auto;
-      padding: 24px 14px 110px;
-    }
-    .admin-section {
-      margin-bottom: 16px;
-    }
-    .admin-grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 8px;
-    }
-    .admin-item-box {
-      padding: 12px;
-      border-radius: 14px;
-      border: 1px solid rgba(255,255,255,0.1);
-      background: rgba(255,255,255,0.03);
-      margin-top: 10px;
-    }
-    .admin-sticky-save {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 90;
-      background: rgba(8, 10, 16, 0.96);
-      border-top: 1px solid rgba(0, 240, 255, 0.35);
-      padding: 10px 14px;
-      display: flex;
-      justify-content: center;
-      backdrop-filter: blur(12px);
-    }
-    .admin-sticky-save-inner {
-      width: 100%;
-      max-width: 820px;
-      display: flex;
-      gap: 8px;
-      justify-content: center;
-    }
-    .thumb-strip {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-top: 8px;
-    }
-    .thumb-card {
-      position: relative;
-      width: 68px;
-      height: 52px;
-      border-radius: 8px;
-      overflow: hidden;
-      border: 1px solid rgba(255,255,255,0.18);
-    }
-    .thumb-card img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    .thumb-del {
-      position: absolute;
-      top: 2px;
-      right: 2px;
-      background: rgba(255, 30, 30, 0.92);
-      color: #fff;
-      border: none;
-      border-radius: 4px;
-      font-size: 0.65rem;
-      font-weight: 900;
-      padding: 1px 5px;
-      cursor: pointer;
-    }
-  </style>
 </head>
-<body class="map-sport">
-  <header class="topbar">
-    <div class="brand-lockup" onclick="window.location.href='index.html'">
-      <img src="logo-fgb.png" alt="Logo F.G.B." class="brand-logo" onerror="this.style.display='none';" />
-      <div>
-        <div class="brand-title">DIREZIONE GARA · ADMIN</div>
-        <div class="brand-sub">PANNELLO CONTROLLO F.G.B.</div>
+<body data-map="sport">
+  <div class="admin-shell">
+    <!-- HEADER DIREZIONE GARA -->
+    <header class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-color:var(--orange);">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <img src="logo-fgb.png" alt="Logo FGB" class="brand-logo" />
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <strong style="font-size:1.08rem;">DIREZIONE GARA · FGB</strong>
+            <span class="badge badge-orange">ADMIN v23.1</span>
+          </div>
+          <div class="card-meta" style="margin:0;">Pannello di controllo cloud e moderazione Fuori Giri Bikers</div>
+        </div>
       </div>
-    </div>
 
-    <div class="top-actions">
-      <a href="index.html" class="pill-social">← Torna all'App</a>
-      <button id="adminLogoutBtn" class="pill-exit" style="display:none;" onclick="adminLogout()">Esci</button>
-    </div>
-  </header>
-
-  <main class="admin-shell">
-    <section id="adminLoginCard" class="race-card" style="max-width:440px; margin:20px auto;">
-      <div class="row-between" style="margin-bottom:8px;">
-        <div class="item-title">Accesso Direzione Gara</div>
-        <span class="pill-tag red">Staff Only</span>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div id="adminSyncPill" class="sync-pill">
+          <span class="sync-dot"></span>
+          <span id="adminSyncText">Pronto</span>
+        </div>
+        <a href="index.html" class="btn btn-secondary btn-sm">Apri Cockpit Pubblico</a>
+        <button type="button" class="btn btn-danger btn-sm" id="adminLogoutBtn" style="display:none;">Esci Admin</button>
       </div>
-      <p class="item-desc">Inserisci la password amministratore configurata sul Worker Cloudflare.</p>
-      <label class="field-lbl">Password Admin</label>
-      <input id="adminPassInput" class="modern-input" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter') adminLogin()" />
-      <button class="btn-plasma" style="width:100%;" onclick="adminLogin()">Sblocca Pannello Admin</button>
+    </header>
+
+    <!-- SCHERMATA DI ACCESSO DIREZIONE GARA -->
+    <section id="adminLoginGate" class="card" style="max-width:460px;margin:32px auto;">
+      <h1 style="font-size:1.25rem;font-weight:900;margin-bottom:6px;">Accesso Riservato Direzione Gara</h1>
+      <p class="card-text" style="margin-bottom:16px;">
+        Inserisci il PIN / Password amministratore configurato sul Cloudflare Worker per modificare e pubblicare in tempo reale su tutti i dispositivi.
+      </p>
+      <form id="adminLoginForm">
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label" for="adminSecretInput">PIN / Password Direzione Gara</label>
+          <input type="password" id="adminSecretInput" class="input" placeholder="Inserisci codice segreto..." required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Sblocca Pannello</button>
+      </form>
     </section>
 
-    <div id="adminWorkspace" style="display:none;">
-      <section class="race-card admin-section" style="border-color: rgba(0, 240, 255, 0.4);">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title" style="color:var(--gp-cyan);">Backup &amp; Ripristino Dati Club</div>
-          <span class="pill-tag">Sicurezza KV</span>
-        </div>
-        <p class="item-desc">Scarica una copia JSON completa di membri, sponsor, eventi, foto e voti oppure ripristinala in caso di necessità.</p>
-        <div class="admin-grid-2">
-          <button class="btn-outline-glass" onclick="downloadAdminBackupJson()">Scarica Backup JSON</button>
-          <label class="btn-outline-glass" style="text-align:center; cursor:pointer; display:flex; align-items:center; justify-content:center;">
-            Carica Backup JSON
-            <input type="file" accept=".json,application/json" style="display:none;" onchange="restoreAdminBackupJson(this)" />
-          </label>
-        </div>
-      </section>
+    <!-- AREA OPERATIVA SBLOCCATA -->
+    <main id="adminWorkspace" style="display:none;">
+      <nav class="admin-tabs" role="tablist">
+        <button type="button" class="admin-tab active" data-admin-tab="tab-week">1. Weekend &amp; Sondaggi</button>
+        <button type="button" class="admin-tab" data-admin-tab="tab-members">2. Rider &amp; Richieste</button>
+        <button type="button" class="admin-tab" data-admin-tab="tab-events">3. Eventi &amp; Fotografi</button>
+        <button type="button" class="admin-tab" data-admin-tab="tab-partners">4. Partner &amp; Store</button>
+        <button type="button" class="admin-tab" data-admin-tab="tab-moderation">5. Moderazione Mercatino &amp; Foto</button>
+        <button type="button" class="admin-tab" data-admin-tab="tab-news">6. Pit Board &amp; News</button>
+      </nav>
 
-      <section class="race-card admin-section">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Avviso Live Direzione Gara (Pit Board)</div>
-          <label style="display:flex; align-items:center; gap:6px; font-size:0.78rem; color:#fff; cursor:pointer;">
-            <input id="admPitActive" type="checkbox" onchange="updatePitBoardFromInputs()" />
-            <span>Mostra in cima all'App</span>
-          </label>
-        </div>
-        <div class="admin-grid-2">
-          <div>
-            <label class="field-lbl">Titolo Avviso</label>
-            <input id="admPitTitle" class="modern-input" type="text" oninput="updatePitBoardFromInputs()" />
+      <!-- ====================================================================
+           TAB 1: WEEKEND, SONDAGGI METE & PRESENZE
+           ==================================================================== -->
+      <section id="tab-week" class="admin-panel active">
+        <div class="card" style="margin-bottom:16px;">
+          <h2 class="card-title">Impostazioni Uscita Weekend</h2>
+          <div class="form-grid" style="margin-top:10px;">
+            <div class="form-group">
+              <label class="form-label" for="admWeekLabel">Etichetta Weekend</label>
+              <input type="text" id="admWeekLabel" class="input" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="admWeekPuntello">Puntello Principale</label>
+              <input type="text" id="admWeekPuntello" class="input" />
+            </div>
+            <div class="form-group full">
+              <label class="form-label" for="admWeekNotes">Note Briefing Settimana</label>
+              <textarea id="admWeekNotes" class="textarea"></textarea>
+            </div>
           </div>
-          <div>
-            <label class="field-lbl">Messaggio</label>
-            <input id="admPitMsg" class="modern-input" type="text" oninput="updatePitBoardFromInputs()" />
-          </div>
-        </div>
-      </section>
-
-      <section class="race-card admin-section" style="border-color: rgba(0, 230, 118, 0.4);">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title" style="color:var(--spia-green);">Radar Fotografi Verificati</div>
-          <button class="btn-plasma" style="padding:6px 12px; font-size:0.74rem;" onclick="addPhotographer()">+ Aggiungi Fotografo</button>
-        </div>
-        <p class="item-desc">Lo spot inserito qui viene collegato in automatico al <strong>Sondaggio Meta Domenica</strong>.</p>
-        <div id="admPhotographersList"></div>
-      </section>
-
-      <section class="race-card admin-section">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Sondaggio Meta Domenica &amp; Settimana</div>
-          <div style="display:flex; gap:6px;">
-            <button class="btn-outline-glass" style="padding:6px 10px; font-size:0.72rem;" onclick="resetWeeklyVotesAndRsvp()">Azzera Voti &amp; Presenze</button>
-            <button class="btn-plasma" style="padding:6px 10px; font-size:0.72rem;" onclick="addSundayMeta()">+ Nuova Meta</button>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-danger btn-sm" id="admResetPollVotesBtn">Azzera Tutti i Voti Sondaggio</button>
+            <button type="button" class="btn btn-danger btn-sm" id="admResetPresencesBtn">Azzera Presenze Weekend</button>
           </div>
         </div>
-        <div class="admin-grid-2">
-          <div>
-            <label class="field-lbl">Titolo Settimana</label>
-            <input id="admWeekLabel" class="modern-input" type="text" onchange="ADMIN_STATE.eventiSettimanaliConfig.settimana = this.value" />
+
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+            <h3 class="card-title" style="margin:0;">Mete in Sondaggio</h3>
+            <button type="button" class="btn btn-primary btn-sm" id="admAddMetaBtn">+ Aggiungi Meta</button>
           </div>
-          <div>
-            <label class="field-lbl">Orario &amp; Puntello Domenica</label>
-            <input id="admDomOra" class="modern-input" type="text" onchange="ADMIN_STATE.eventiSettimanaliConfig.domenicaDefaultOra = this.value" />
+          <div id="admMeteList"></div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           TAB 2: RIDER TESSERATI & RICHIESTE ACCOUNT
+           ==================================================================== -->
+      <section id="tab-members" class="admin-panel">
+        <div class="card" style="margin-bottom:16px;">
+          <h2 class="card-title">Richieste Nuova Tessera in Attesa</h2>
+          <div id="admRequestsList" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+            <h3 class="card-title" style="margin:0;">Elenco Rider Ufficiali</h3>
+            <button type="button" class="btn btn-primary btn-sm" id="admAddMemberBtn">+ Nuovo Rider</button>
+          </div>
+          <div id="admMembersList"></div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           TAB 3: EVENTI PASSATI MULTI-FOTO & FOTOGRAFI
+           ==================================================================== -->
+      <section id="tab-events" class="admin-panel">
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+            <h2 class="card-title" style="margin:0;">Eventi &amp; Raduni Passati (Multi-Foto)</h2>
+            <button type="button" class="btn btn-primary btn-sm" id="admAddEventBtn">+ Aggiungi Evento</button>
+          </div>
+          <div id="admEventsList"></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+            <h3 class="card-title" style="margin:0;">Fotografi Verificati &amp; Spot</h3>
+            <button type="button" class="btn btn-primary btn-sm" id="admAddPhotographerBtn">+ Aggiungi Fotografo</button>
+          </div>
+          <div id="admPhotographersList"></div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           TAB 4: PARTNER CONVENZIONATI & STORE
+           ==================================================================== -->
+      <section id="tab-partners" class="admin-panel">
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+            <h2 class="card-title" style="margin:0;">Partner &amp; Officine Convenzionate</h2>
+            <button type="button" class="btn btn-primary btn-sm" id="admAddPartnerBtn">+ Aggiungi Partner</button>
+          </div>
+          <div id="admPartnersList"></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+            <h3 class="card-title" style="margin:0;">Articoli Store FGB</h3>
+            <button type="button" class="btn btn-primary btn-sm" id="admAddStoreBtn">+ Aggiungi Articolo Store</button>
+          </div>
+          <div id="admStoreList"></div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           TAB 5: MODERAZIONE MERCATINO & GALLERY
+           ==================================================================== -->
+      <section id="tab-moderation" class="admin-panel">
+        <div class="card" style="margin-bottom:16px;">
+          <h2 class="card-title">Annunci Mercatino Bikers</h2>
+          <div id="admMercatinoList" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Scatti Gallery Community</h2>
+          <div id="admGalleryList" style="margin-top:10px;"></div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           TAB 6: PIT BOARD, NEWS PADDOCK & CHAT
+           ==================================================================== -->
+      <section id="tab-news" class="admin-panel">
+        <div class="card" style="margin-bottom:16px;">
+          <h2 class="card-title">Pit Board Direzione Gara (Banner Home)</h2>
+          <div class="form-grid" style="margin-top:10px;">
+            <div class="form-group">
+              <label class="form-label" for="admPitActive">Stato Banner</label>
+              <select id="admPitActive" class="select">
+                <option value="true">Attivo e Visibile</option>
+                <option value="false">Nascosto</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="admPitBadge">Etichetta Badge</label>
+              <input type="text" id="admPitBadge" class="input" />
+            </div>
+            <div class="form-group full">
+              <label class="form-label" for="admPitTitle">Titolo Avviso</label>
+              <input type="text" id="admPitTitle" class="input" />
+            </div>
+            <div class="form-group full">
+              <label class="form-label" for="admPitMessage">Testo Avviso</label>
+              <textarea id="admPitMessage" class="textarea"></textarea>
+            </div>
           </div>
         </div>
-        <div id="admMeteList"></div>
-      </section>
 
-      <section class="race-card admin-section">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Paddock News · Notizie Motorsport</div>
-          <button class="btn-plasma" style="padding:6px 12px; font-size:0.74rem;" onclick="addMotorsportNews()">+ Pubblica Notizia</button>
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+            <h3 class="card-title" style="margin:0;">Paddock News &amp; MotoGP</h3>
+            <button type="button" class="btn btn-primary btn-sm" id="admAddNewsBtn">+ Nuova News</button>
+          </div>
+          <div id="admNewsList"></div>
         </div>
-        <div id="admNewsList"></div>
-      </section>
 
-      <section class="race-card admin-section">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Albo Uscite &amp; Raduni (Eventi Passati)</div>
-          <button class="btn-plasma" style="padding:6px 12px; font-size:0.74rem;" onclick="addPastEvent()">+ Nuovo Evento Passato</button>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div>
+              <h3 class="card-title" style="margin:0;">Bacheca Chat Live</h3>
+              <p class="card-text">Pulisci i messaggi vecchi dalla bacheca pubblica</p>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" id="admClearChatBtn">Svuota Chat Live</button>
+          </div>
         </div>
-        <p class="item-desc">Puoi aggiungere più foto su ogni evento per creare la gallery cliccabile nell'app.</p>
-        <div id="admPastEventsList"></div>
       </section>
 
-      <section class="race-card admin-section">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Partner &amp; Sponsor Ufficiali</div>
-          <button class="btn-plasma" style="padding:6px 12px; font-size:0.74rem;" onclick="addSponsor()">+ Aggiungi Partner</button>
+      <!-- BARRA FISSA PUBBLICAZIONE CLOUD -->
+      <div class="admin-save-bar">
+        <div>
+          <strong style="color:var(--orange);">Salvataggio Cloud Direzione Gara</strong>
+          <div style="font-size:0.76rem;color:var(--text-secondary);">Pubblica subito tutte le modifiche su tutti i dispositivi</div>
         </div>
-        <div id="admSponsorsList"></div>
-      </section>
-
-      <section class="race-card admin-section">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Squadra Piloti &amp; Gradi (Maglia / FUORIGIRI 6+)</div>
-          <button class="btn-plasma" style="padding:6px 12px; font-size:0.74rem;" onclick="addNewMember()">+ Nuovo Membro</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="admReloadBtn">Ricarica dal Cloud</button>
+          <button type="button" class="btn btn-primary" id="admPublishAllBtn">Pubblica Modifiche Live</button>
         </div>
-        <div id="admPendingMembersList"></div>
-        <div id="admMembersList"></div>
-      </section>
-
-      <section class="race-card admin-section">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Mercatino Bikers · Moderazione Annunci</div>
-          <span class="pill-tag">Controllo Staff</span>
-        </div>
-        <div id="admMercatinoPendingList"></div>
-        <div id="admMercatinoApprovedList"></div>
-      </section>
-
-      <section class="race-card admin-section">
-        <div class="row-between" style="margin-bottom:6px;">
-          <div class="item-title">Gallery Momenti · Approvazione Scatti</div>
-          <span class="pill-tag">Foto Rider</span>
-        </div>
-        <div id="admPendingPhotosList"></div>
-        <div id="admApprovedPhotosList"></div>
-      </section>
-    </div>
-  </main>
-
-  <div id="adminSaveBar" class="admin-sticky-save" style="display:none;">
-    <div class="admin-sticky-save-inner">
-      <button class="btn-plasma" style="flex:1; max-width:340px;" onclick="saveAllToCloud()">Salva Tutto su Cloud ✓</button>
-      <a href="index.html" class="btn-outline-glass">Apri App</a>
-    </div>
+      </div>
+    </main>
   </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
   <script src="dati.js?v=23.1"></script>
   <script src="admin.js?v=23.1"></script>
