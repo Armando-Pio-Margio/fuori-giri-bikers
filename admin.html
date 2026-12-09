@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Direzione Gara F.G.B. — Master Admin Cockpit</title>
   <meta name="theme-color" content="#020408" />
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="style.css?v=22" />
   <style>
     .adm-card {
       background: rgba(12, 17, 29, 0.94);
@@ -76,6 +76,63 @@
     @media (max-width: 520px) {
       .adm-grid-2 { grid-template-columns: 1fr; }
     }
+
+    /* SETUP GUIDATO PROVVISORIO */
+    .wizard-box {
+      background: linear-gradient(155deg, rgba(14, 24, 42, 0.96), rgba(8, 12, 22, 0.98));
+      border: 1.5px solid rgba(0, 240, 255, 0.45);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+      border-radius: 20px;
+      padding: 15px;
+      margin-bottom: 14px;
+    }
+    .wizard-progress-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+      margin: 8px 0 12px;
+    }
+    .wizard-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #00f0ff, #00e676);
+      transition: width 0.3s ease;
+    }
+    .wizard-step-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.03);
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .wizard-step-row.done {
+      border-color: rgba(0, 230, 118, 0.38);
+      background: rgba(0, 230, 118, 0.06);
+    }
+    .wizard-step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 0.72rem;
+      font-weight: 900;
+      background: rgba(0, 240, 255, 0.16);
+      color: var(--gp-cyan);
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      flex-shrink: 0;
+    }
+    .wizard-step-row.done .wizard-step-num {
+      background: rgba(0, 230, 118, 0.22);
+      color: #69f0ae;
+      border-color: rgba(0, 230, 118, 0.5);
+    }
   </style>
 </head>
 <body class="map-sport">
@@ -88,7 +145,7 @@
       </div>
       <div>
         <div class="brand-title">Direzione Gara F.G.B.</div>
-        <span class="brand-sub">MASTER ADMIN // V16.0</span>
+        <span class="brand-sub">MASTER ADMIN // V22.0</span>
       </div>
     </div>
     <div class="top-btns">
@@ -119,14 +176,17 @@
         </div>
       </div>
 
+      <!-- SEZIONE PROVVISORIA: SETUP GUIDATO PASSO PASSO -->
+      <div id="setupWizardMount"></div>
+
       <!-- NAVIGAZIONE PAGINE ADMIN -->
       <nav class="adm-tabs">
-        <button class="adm-tab-btn active" onclick="openAdminPage('homeapp', this)">1. Home &amp; App</button>
-        <button class="adm-tab-btn" onclick="openAdminPage('membri', this)">2. Membri &amp; Gradi</button>
-        <button class="adm-tab-btn" onclick="openAdminPage('partner', this)">3. Partner, Mercatino &amp; Store</button>
-        <button class="adm-tab-btn" onclick="openAdminPage('eventi', this)">4. Eventi &amp; Sondaggi</button>
-        <button class="adm-tab-btn" onclick="openAdminPage('media', this)">5. News, Media &amp; Chat</button>
-        <button class="adm-tab-btn" onclick="openAdminPage('regole', this)">6. Regole &amp; Sistema</button>
+        <button id="tabBtn-homeapp" class="adm-tab-btn active" onclick="openAdminPage('homeapp', this)">1. Home &amp; App</button>
+        <button id="tabBtn-membri" class="adm-tab-btn" onclick="openAdminPage('membri', this)">2. Membri &amp; Gradi</button>
+        <button id="tabBtn-partner" class="adm-tab-btn" onclick="openAdminPage('partner', this)">3. Partner, Mercatino &amp; Store</button>
+        <button id="tabBtn-eventi" class="adm-tab-btn" onclick="openAdminPage('eventi', this)">4. Eventi &amp; Sondaggi</button>
+        <button id="tabBtn-media" class="adm-tab-btn" onclick="openAdminPage('media', this)">5. News, Media &amp; Chat</button>
+        <button id="tabBtn-regole" class="adm-tab-btn" onclick="openAdminPage('regole', this)">6. Regole &amp; Sistema</button>
       </nav>
 
       <!-- PAGINA 1: HOME, PIT BOARD, CONTATTI, KPI, VISIBILITÀ SEZIONI -->
@@ -145,7 +205,7 @@
           <button class="btn-plasma" style="width:100%;" onclick="savePitBoard()">Salva Pit Board</button>
         </div>
 
-        <div class="adm-card">
+        <div id="cardHomeConfig" class="adm-card">
           <div class="item-title" style="color:var(--gp-cyan); margin-bottom:6px;">Testi Home, Vetrina Club &amp; Contatti Ufficiali</div>
           <label class="field-lbl">Kicker sopra titolo</label>
           <input id="cfgHeroKicker" class="modern-input" type="text" />
@@ -194,7 +254,7 @@
           <button class="btn-plasma" style="width:100%;" onclick="saveHomeAndConfig()">Salva Testi Home &amp; Vetrina</button>
         </div>
 
-        <div class="adm-card">
+        <div id="cardVisibility" class="adm-card">
           <div class="item-title" style="margin-bottom:6px;">Visibilità Sezioni per Membri e Ospiti</div>
           <p class="item-desc">Attiva o disattiva singole sezioni dell'app e il Mercatino in tempo reale.</p>
           <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; margin-bottom:8px; cursor:pointer;">
@@ -216,7 +276,7 @@
           <div id="pendingMembersMount"></div>
         </div>
 
-        <div class="adm-card">
+        <div id="cardMemberEditor" class="adm-card">
           <div class="item-title" style="color:var(--gp-cyan); margin-bottom:6px;">Aggiungi o Modifica Scheda Membro</div>
           <p class="item-desc">Inserisci lo username di un membro esistente per aggiornarlo, oppure creane uno nuovo da zero.</p>
           <div class="adm-grid-2">
@@ -252,7 +312,7 @@
 
       <!-- PAGINA 3: PARTNER, MERCATINO & STORE -->
       <div id="admPage-partner" class="adm-panel-page">
-        <div class="adm-card">
+        <div id="cardPartnerEditor" class="adm-card">
           <div class="row-between" style="margin-bottom:6px;">
             <div class="item-title">Partner &amp; Sponsor Convenzionati</div>
             <span class="pill-tag green">Convenzioni</span>
@@ -279,7 +339,7 @@
           <button class="btn-plasma" style="width:100%;" onclick="addSponsorAdmin()">+ Aggiungi Partner</button>
         </div>
 
-        <div class="adm-card">
+        <div id="cardMercatinoAdmin" class="adm-card">
           <div class="row-between" style="margin-bottom:6px;">
             <div class="item-title">Mercatino Bikers · Approvazioni &amp; Annunci</div>
             <span id="mktPendingBadge" class="pill-tag gold">0 in attesa</span>
@@ -291,7 +351,7 @@
           <div id="mktInteractionsMount"></div>
         </div>
 
-        <div class="adm-card">
+        <div id="cardMerchAdmin" class="adm-card">
           <div class="item-title" style="margin-bottom:6px;">Store &amp; Merchandising Ufficiale</div>
           <div id="merchAdminMount"></div>
           <hr style="border:0; border-top:1px solid var(--line); margin:12px 0;" />
@@ -308,7 +368,7 @@
 
       <!-- PAGINA 4: EVENTI SETTIMANALI, SONDAGGI, ROADBOOK & ALBO D'ORO -->
       <div id="admPage-eventi" class="adm-panel-page">
-        <div class="adm-card">
+        <div id="cardWeeklyAdmin" class="adm-card">
           <div class="item-title" style="color:var(--gp-cyan); margin-bottom:6px;">Programma Settimanale (Ven / Sab / Dom)</div>
           <input id="wkSettimana" class="modern-input" type="text" placeholder="Etichetta Settimana" />
           <div class="adm-grid-2">
@@ -324,10 +384,10 @@
           </div>
         </div>
 
-        <div class="adm-card">
+        <div id="cardPollsAdmin" class="adm-card">
           <div class="row-between" style="margin-bottom:6px;">
             <div class="item-title">Sondaggio Mete Domenica</div>
-            <span class="pill-tag">Polls</span>
+            <span class="pill-tag">Sondaggi</span>
           </div>
           <div id="pollsAdminMount"></div>
           <input id="newPollName" class="modern-input" type="text" placeholder="Nome nuova meta (es. Monte Faito)" style="margin-top:8px;" />
@@ -337,7 +397,7 @@
           <button class="btn-outline-glass" style="width:100%;" onclick="addSundayPollMeta()">+ Aggiungi Meta al Sondaggio</button>
         </div>
 
-        <div class="adm-card">
+        <div id="cardFutureEventsAdmin" class="adm-card">
           <div class="item-title" style="margin-bottom:6px;">Prossimi Eventi &amp; Roadbook</div>
           <div id="futureEventsAdminMount"></div>
           <input id="evTitolo" class="modern-input" type="text" placeholder="Titolo Evento" style="margin-top:8px;" />
@@ -349,7 +409,7 @@
           <button class="btn-outline-glass" style="width:100%;" onclick="addFutureEventAdmin()">+ Aggiungi Evento Futuro</button>
         </div>
 
-        <div class="adm-card">
+        <div id="cardPastEventsAdmin" class="adm-card">
           <div class="item-title" style="margin-bottom:6px;">Albo d'Oro · Eventi Passati</div>
           <div id="pastEventsAdminMount"></div>
           <input id="pastTitolo" class="modern-input" type="text" placeholder="Titolo Evento Passato" style="margin-top:8px;" />
@@ -366,7 +426,7 @@
 
       <!-- PAGINA 5: NEWS, FOTOGRAFI, GALLERY & CHAT -->
       <div id="admPage-media" class="adm-panel-page">
-        <div class="adm-card">
+        <div id="cardNewsAdmin" class="adm-card">
           <div class="item-title" style="margin-bottom:6px;">Paddock News · Motorsport</div>
           <div id="newsAdminMount"></div>
           <input id="newsTitolo" class="modern-input" type="text" placeholder="Titolo Notizia" style="margin-top:8px;" />
@@ -380,7 +440,7 @@
           <button class="btn-outline-glass" style="width:100%;" onclick="addNewsAdmin()">+ Pubblica Notizia</button>
         </div>
 
-        <div class="adm-card">
+        <div id="cardPhotographersAdmin" class="adm-card">
           <div class="item-title" style="margin-bottom:6px;">Radar Fotografi Verificati</div>
           <div id="photographersAdminMount"></div>
           <div class="adm-grid-2" style="margin-top:8px;">
@@ -392,7 +452,7 @@
           <button class="btn-outline-glass" style="width:100%;" onclick="addPhotographerAdmin()">+ Aggiungi Fotografo</button>
         </div>
 
-        <div class="adm-card">
+        <div id="cardGalleryAdmin" class="adm-card">
           <div class="row-between" style="margin-bottom:6px;">
             <div class="item-title">Gallery Ufficiale &amp; Scatti in Attesa</div>
             <span id="pendingPhotosBadge" class="pill-tag">0</span>
@@ -417,7 +477,7 @@
 
       <!-- PAGINA 6: REGOLAMENTO, SEGNALI & RESET SISTEMA -->
       <div id="admPage-regole" class="adm-panel-page">
-        <div class="adm-card">
+        <div id="cardRegoleAdmin" class="adm-card">
           <div class="item-title" style="margin-bottom:6px;">Regolamento Ufficiale del Gruppo</div>
           <div id="regolamentoAdminMount"></div>
           <input id="regTitolo" class="modern-input" type="text" placeholder="Titolo Sezione Regolamento" style="margin-top:8px;" />
@@ -425,7 +485,7 @@
           <button class="btn-outline-glass" style="width:100%;" onclick="addRegolamentoAdmin()">+ Aggiungi Sezione Regolamento</button>
         </div>
 
-        <div class="adm-card">
+        <div id="cardSegnaliAdmin" class="adm-card">
           <div class="item-title" style="margin-bottom:6px;">Segnali di Gruppo in Marcia</div>
           <div id="segnaliAdminMount"></div>
           <div class="adm-grid-2" style="margin-top:8px;">
@@ -433,6 +493,12 @@
             <input id="sigSignificato" class="modern-input" type="text" placeholder="Significato in marcia" />
           </div>
           <button class="btn-outline-glass" style="width:100%;" onclick="addSegnaleAdmin()">+ Aggiungi Segnale</button>
+        </div>
+
+        <div class="adm-card" style="border-color: rgba(0, 240, 255, 0.35);">
+          <div class="item-title" style="color:var(--gp-cyan);">Setup Guidato Lancio App</div>
+          <p class="item-desc">Riapri in qualsiasi momento la checklist guidata passo passo se devi ricontrollare i contenuti dell'app.</p>
+          <button class="btn-outline-glass" style="width:100%;" onclick="reopenSetupWizard()">Mostra Setup Guidato in Cima</button>
         </div>
 
         <div class="adm-card" style="border-color: rgba(255, 30, 30, 0.35);">
@@ -446,10 +512,10 @@
 
   <div class="admin-ios-dock">
     <a href="index.html" class="btn-outline-glass" style="padding:8px 14px; font-size:0.78rem;">← Torna all'App</a>
-    <span style="font-size:0.72rem; font-weight:800; color:var(--gp-cyan);">MASTER ADMIN V16.0</span>
+    <span style="font-size:0.72rem; font-weight:800; color:var(--gp-cyan);">MASTER ADMIN V22.0</span>
   </div>
 
-  <script src="dati.js?v=16"></script>
-  <script src="admin.js?v=16"></script>
+  <script src="dati.js?v=22"></script>
+  <script src="admin.js?v=22"></script>
 </body>
 </html>
