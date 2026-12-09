@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FUORI GIRI BIKERS — CENTRAL DATA REPOSITORY (v16.1 - WORKER API)
+   FUORI GIRI BIKERS — CENTRAL DATA REPOSITORY (v23.0 - WORKER API)
    ========================================================================== */
 
 window.FGB_API_CONFIG = {
