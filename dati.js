@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FUORI GIRI BIKERS — CENTRAL DATA REPOSITORY (v23.0 - WORKER API)
+   FUORI GIRI BIKERS — CENTRAL DATA REPOSITORY (v23.1 - WORKER API)
    ========================================================================== */
 
 window.FGB_API_CONFIG = {
@@ -15,7 +15,7 @@ const FGB_DATA = {
     heroKicker: "Fuori Giri Bikers · Digital Cockpit",
     heroTitlePrefix: "Benvenuto nell'app,",
     heroSubtitle: "Passaporto digitale, uscite del weekend, sondaggi, partner convenzionati e mercatino del gruppo.",
-    ritrovoBase: "",
+    ritrovoBase: "Carrefour / Rossotono (Aversa)",
     mercatinoAttivo: true,
     sezioniVisibili: {
       home: true,
@@ -31,7 +31,7 @@ const FGB_DATA = {
       descrizione: "Nati il 1° agosto 2024 dalla passione autentica per le due ruote, i tornanti del weekend, il rispetto reciproco in marcia e la voglia di condividere ogni curva insieme.",
       puntiForza: [
         "Uscite organizzate con andature ordinate, sicurezza in strada e vero spirito di gruppo.",
-        "Convenzioni reali con officine, ricambi, selleria, grafiche e realtà dedicate ai rider.",
+        "Convenzioni reali con officine, ricambi, selleria, grafiche, abbigliamento e detailing.",
         "Passaporto digitale, sondaggi condivisi e mercatino controllato per la community."
       ],
       kpiAnni: "01/08/24",
@@ -51,7 +51,7 @@ const FGB_DATA = {
     settimana: "Settimana Corrente",
     venerdi: { titolo: "Venerdì Ritrovo Sera", orario: "Serata di ritrovo e chiacchiere tra rider" },
     sabato: { titolo: "Sabato Pomeriggio / Giro", orario: "Uscita pomeridiana e caffè in compagnia" },
-    domenicaDefaultOra: "Domenica Mattina · Tour Principale del Weekend"
+    domenicaDefaultOra: "Ore 09:00 · Puntello Carrefour / Rossotono (Aversa)"
   },
 
   presenzeSettimana: {
@@ -82,8 +82,8 @@ const FGB_DATA = {
     {
       nome: "CS Selleria",
       categoria: "Selleria & Personalizzazioni Moto",
-      scontoGiallo: "Sconto dedicato Rider Maglia F.G.B.",
-      scontoVerde: "Tariffa massima riservata Status FUORIGIRI 6+",
+      scontoGiallo: "5% di sconto su rivestimenti, imbottiture e lavorazioni sella",
+      scontoVerde: "10% di sconto su rivestimenti, imbottiture e lavorazioni sella",
       descrizione: "Rifacimento selle, imbottiture, rivestimenti antiscivolo e personalizzazioni su misura per ogni moto.",
       link: "",
       logoUrl: "",
@@ -92,8 +92,8 @@ const FGB_DATA = {
     {
       nome: "Adrenalin Bike",
       categoria: "Officina, Ricambi & Accessori",
-      scontoGiallo: "Sconto dedicato Rider Maglia F.G.B.",
-      scontoVerde: "Tariffa massima riservata Status FUORIGIRI 6+",
+      scontoGiallo: "2,5% di sconto extra (cumulabile con gli sconti già presenti sul sito)",
+      scontoVerde: "5% di sconto extra (cumulabile con gli sconti già presenti sul sito)",
       descrizione: "Manutenzione, ricambi, accessori racing e supporto tecnico per gli appassionati delle due ruote.",
       link: "",
       logoUrl: "",
@@ -101,10 +101,10 @@ const FGB_DATA = {
     },
     {
       nome: "Corcione Racing",
-      categoria: "Preparazioni, Meccanica & Performance",
-      scontoGiallo: "Sconto dedicato Rider Maglia F.G.B.",
-      scontoVerde: "Tariffa massima riservata Status FUORIGIRI 6+",
-      descrizione: "Assistenza meccanica, messa a punto, tagliandi e componenti ad alte prestazioni.",
+      categoria: "Caschi, Tute & Abbigliamento Tecnico",
+      scontoGiallo: "17,5% di sconto su caschi, tute e abbigliamento tecnico",
+      scontoVerde: "35% di sconto su caschi, tute e abbigliamento tecnico",
+      descrizione: "Punto di riferimento per caschi integrali e modulari, tute in pelle intere e divisibili, guanti, stivali e abbigliamento tecnico protettivo.",
       link: "",
       logoUrl: "",
       fotoUrl: ""
@@ -112,19 +112,19 @@ const FGB_DATA = {
     {
       nome: "XNX Design",
       categoria: "Grafiche Moto, Adesivi & Livree Custom",
-      scontoGiallo: "Sconto dedicato Rider Maglia F.G.B.",
-      scontoVerde: "Tariffa massima riservata Status FUORIGIRI 6+",
-      descrizione: "Progettazione grafica, kit adesivi personalizzati, livree racing e stampe su misura.",
+      scontoGiallo: "2,5% di sconto su kit adesivi, grafiche e livree custom",
+      scontoVerde: "5% di sconto su kit adesivi, grafiche e livree custom",
+      descrizione: "Progettazione grafica su misura, kit adesivi personalizzati, livree racing e stampe ad alta resistenza per ogni moto.",
       link: "",
       logoUrl: "",
       fotoUrl: ""
     },
     {
       nome: "Lucio's Garage",
-      categoria: "Garage, Manutenzione & Cura Moto",
-      scontoGiallo: "Sconto dedicato Rider Maglia F.G.B.",
-      scontoVerde: "Tariffa massima riservata Status FUORIGIRI 6+",
-      descrizione: "Interventi tecnici, manutenzione ordinaria e straordinaria e personalizzazioni per motociclisti.",
+      categoria: "Moto Detailing & Cura Estetica",
+      scontoGiallo: "-5 € di sconto su ogni trattamento di detailing",
+      scontoVerde: "-10 € di sconto su ogni trattamento di detailing",
+      descrizione: "Trattamenti di detailing professionale, decontaminazione, lucidatura, protezione delle superfici e cura estetica completa della moto.",
       link: "",
       logoUrl: "",
       fotoUrl: ""
@@ -144,35 +144,75 @@ const FGB_DATA = {
 
   meteDomenicaDefault: [
     {
+      id: "meta_boccadellaselva",
+      nome: "Bocca della Selva (Matese)",
+      ritrovo: "Ore 09:00 · Carrefour / Rossotono (Aversa)",
+      dettagli: "Salita guidata sul massiccio del Matese tra tornanti di montagna e sosta in quota.",
+      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Bocca+della+Selva+Matese",
+      attivaSondaggio: true
+    },
+    {
+      id: "meta_buonalbergo",
+      nome: "Buonalbergo",
+      ritrovo: "Ore 09:00 · Carrefour / Rossotono (Aversa)",
+      dettagli: "Tour nell'entroterra sannita tra curve scorrevoli, colline e sosta panoramica di gruppo.",
+      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Buonalbergo+BN",
+      attivaSondaggio: true
+    },
+    {
+      id: "meta_montesarchio",
+      nome: "Castello di Montesarchio",
+      ritrovo: "Ore 09:00 · Carrefour / Rossotono (Aversa)",
+      dettagli: "Percorso verso la Valle Caudina con arrivo al Castello e sosta caffè/foto.",
+      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Castello+di+Montesarchio",
+      attivaSondaggio: true
+    },
+    {
+      id: "meta_montediprocida",
+      nome: "Monte di Procida",
+      ritrovo: "Ore 09:00 · Carrefour / Rossotono (Aversa)",
+      dettagli: "Giro verso i Campi Flegrei con sosta panoramica sulle isole e caffè sul belvedere.",
+      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Monte+di+Procida",
+      attivaSondaggio: true
+    },
+    {
       id: "meta_faito",
-      nome: "Monte Faito · Tornanti & Panorama",
-      ritrovo: "Orario e puntello comunicati nel gruppo membri",
-      dettagli: "Salita guidata tra curve e vista sul Golfo con sosta caffè in vetta.",
+      nome: "Monte Faito",
+      ritrovo: "Ore 09:00 · Carrefour / Rossotono (Aversa)",
+      dettagli: "Salita tecnica tra tornanti immersi nel verde e vista sul Golfo di Napoli.",
       mapsUrl: "https://www.google.com/maps/search/?api=1&query=Monte+Faito",
       attivaSondaggio: true
     },
     {
-      id: "meta_forcadacero",
-      nome: "Forca d'Acero · Tour Montagna",
-      ritrovo: "Orario e puntello comunicati nel gruppo membri",
-      dettagli: "Itinerario classico di montagna tra passi appenninici, curve ampie e sosta pranzo.",
-      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Forca+d%27Acero",
+      id: "meta_itrisperlonga",
+      nome: "Itri – Sperlonga",
+      ritrovo: "Ore 09:00 · Carrefour / Rossotono (Aversa)",
+      dettagli: "Tratto guidato verso Itri (attenzione al tratto con semaforo) e sosta panoramica a Sperlonga.",
+      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Itri+Sperlonga",
       attivaSondaggio: true
     },
     {
-      id: "meta_terminio",
-      nome: "Monte Terminio & Altopiano",
-      ritrovo: "Orario e puntello comunicati nel gruppo membri",
-      dettagli: "Percorso misto tra boschi e tornanti irpini con pausa ristoro di gruppo.",
-      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Monte+Terminio",
+      id: "meta_costiera",
+      nome: "Costiera Amalfitana",
+      ritrovo: "Ore 09:00 · Carrefour / Rossotono (Aversa)",
+      dettagli: "Tour costiero tra curve a picco sul mare, panorami mozzafiato e andatura ordinata.",
+      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Costiera+Amalfitana",
       attivaSondaggio: true
     },
     {
-      id: "meta_sperlonga",
-      nome: "Litorale & Sperlonga",
-      ritrovo: "Orario e puntello comunicati nel gruppo membri",
-      dettagli: "Giro scorrevole verso la costa laziale con sosta panoramica sul mare.",
-      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Sperlonga",
+      id: "meta_sentinella",
+      nome: "Passo della Sentinella",
+      ritrovo: "Ore 09:00 · Carrefour / Rossotono (Aversa)",
+      dettagli: "Percorso guidato con salita al Passo della Sentinella, sosta in vetta e pausa ristoro.",
+      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Passo+della+Sentinella",
+      attivaSondaggio: true
+    },
+    {
+      id: "meta_vesuvio",
+      nome: "Vesuvio",
+      ritrovo: "Ore 09:00 · Carrefour / Rossotono (Aversa)",
+      dettagli: "Tornanti in salita sul Vesuvio con sosta panoramica sul Golfo e rientro insieme.",
+      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Parco+Nazionale+del+Vesuvio",
       attivaSondaggio: true
     }
   ],
@@ -184,7 +224,7 @@ const FGB_DATA = {
     {
       titolo: "Uscita Ufficiale Domenicale F.G.B.",
       data: "Prossima Domenica",
-      luogo: "Dettagli nel gruppo WhatsApp Membri",
+      luogo: "Ore 09:00 · Carrefour / Rossotono (Aversa)",
       descrizione: "Partenza puntuale con pieno fatto e gomme in ordine. La meta finale segue l'esito del sondaggio."
     }
   ],
@@ -195,24 +235,63 @@ const FGB_DATA = {
       data: "7 Giugno 2026",
       luogo: "BKLF Academy",
       descrizione: "Giornata di motori, community, contest, stand partner e passione condivisa su due e quattro ruote.",
-      racconto: "Un raduno memorabile organizzato insieme a tanti club e appassionati: esposizioni, contest, musica e grande partecipazione della family Fuori Giri Bikers.",
-      fotoUrl: ""
+      racconto: "Un raduno memorabile organizzato insieme a tanti club e appassionati: esposizioni moto e auto, contest sound ed estetica, stand ufficiali dei partner F.G.B., musica e grande partecipazione della family Fuori Giri Bikers.",
+      fotoUrl: "",
+      galleriaFoto: []
     }
   ],
 
   notizieMotorsport: [
     {
-      titolo: "Paddock Live · Aggiornamenti MotoGP & SBK",
-      categoria: "Motorsport",
+      titolo: "WorldSBK Test Valencia: Miller, Binder e Oliveira al debutto",
+      categoria: "WorldSBK",
+      fonteNome: "WorldSBK.com",
+      urlEsterno: "https://www.worldsbk.com/it",
+      riassunto: "Ultima due giorni di test invernali a Valencia con i volti nuovi provenienti dalla MotoGP pronti a preparare la stagione 2027.",
+      contenuto: "Sul circuito Ricardo Tormo di Valencia riflettori puntati sull'esordio assoluto nelle derivate di serie di Jack Miller sulla Yamaha R1, Brad Binder e Miguel Oliveira sulle BMW M 1000 RR e Xavi Vierge sulla Ducati Panigale V4 R del team Barni, in vista delle novità tecniche regolamentari del 2027.",
+      data: "Dicembre 2026"
+    },
+    {
+      titolo: "MotoGP 2027: inizia la nuova era 850cc con gomme Pirelli",
+      categoria: "MotoGP",
+      fonteNome: "MotoGP.com",
+      urlEsterno: "https://www.motogp.com/it",
+      riassunto: "Dopo il titolo e il ritiro di Marc Márquez a Valencia, i costruttori lavorano sui prototipi 850cc e sui nuovi equilibri di mercato.",
+      contenuto: "Il paddock della classe regina apre ufficialmente il ciclo tecnico dei motori da 850cc e dei nuovi pneumatici Pirelli. Dopo l'annuncio del ritiro di Marc Márquez da campione del mondo a Valencia, le case costruttrici stanno definendo gli ultimi tasselli sulle line-up piloti e sul nuovo format del weekend previsto dal 2027.",
+      data: "Dicembre 2026"
+    },
+    {
+      titolo: "Calendario e format MotoGP 2027: partenza gara alle 15:00",
+      categoria: "Regolamento",
       fonteNome: "Paddock F.G.B.",
-      urlEsterno: "https://www.motogp.com",
-      riassunto: "Tutte le novità dai weekend di gara, classifiche e approfondimenti tecnici dal mondo delle due ruote.",
-      contenuto: "Segui qui le principali notizie e i link ufficiali del motorsport per restare aggiornato su piste, piloti e regolamenti.",
-      data: "2026"
+      urlEsterno: "https://www.motogp.com/it",
+      riassunto: "Accordo tra team e organizzatori per posticipare lo start domenicale di un'ora e rinnovare le qualifiche Sprint.",
+      contenuto: "Dalle riunioni tra organizzatrice e associazione dei team emergono importanti novità per il pubblico: la gara principale della domenica avanzerà alle ore 15:00 europee e il venerdì pomeriggio introdurrà una sessione dedicata alle qualifiche della Sprint Race.",
+      data: "Dicembre 2026"
     }
   ],
 
-  fotografiVerificati: [],
+  fotografiVerificati: [
+    {
+      nome: "Curva & Scatta Campania",
+      spot: "Monte Faito",
+      orario: "Dom 10:00 – 13:30",
+      instagram: "https://www.instagram.com/"
+    },
+    {
+      nome: "Tornanti in Piega Photo",
+      spot: "Costiera Amalfitana",
+      orario: "Dom 09:30 – 13:00",
+      instagram: "https://www.instagram.com/"
+    },
+    {
+      nome: "Bikers Photo Campania",
+      spot: "Passo della Sentinella",
+      orario: "Dom 10:15 – 13:30",
+      instagram: "https://www.instagram.com/"
+    }
+  ],
+
   galleryMomenti: [],
   proposteGiri: [],
 
@@ -228,7 +307,7 @@ const FGB_DATA = {
     {
       titolo: "2. Puntelli, Pieno & Organizzazione",
       punti: [
-        "Presentarsi alla partenza con serbatoio pieno e moto in regola con revisione e assicurazione.",
+        "Presentarsi alla partenza (Carrefour / Rossotono Aversa) con serbatoio pieno e moto in regola con revisione e assicurazione.",
         "Votare tempestivamente il sondaggio della domenica aiuta la Direzione Gara a definire orari e soste."
       ]
     },
