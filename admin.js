@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FUORI GIRI BIKERS — MASTER ADMIN PORTAL ENGINE (v22.0 - WORKER API + SETUP WIZARD)
+   FUORI GIRI BIKERS — MASTER ADMIN PORTAL ENGINE (v23.0 - FULL CRUD + WIZARD)
    ========================================================================== */
 
 const ADMIN_STORAGE_KEY = "fgb_cloud_live_v14";
@@ -8,6 +8,18 @@ const ADMIN_SESSION_KEY_STORAGE = "fgb_admin_key";
 let ADMIN_STATE = null;
 let ADMIN_SESSION_KEY = sessionStorage.getItem(ADMIN_SESSION_KEY_STORAGE) || "";
 let WIZARD_COLLAPSED = false;
+
+let EDIT_IDX = {
+  sponsor: -1,
+  merch: -1,
+  poll: -1,
+  futureEvent: -1,
+  pastEvent: -1,
+  news: -1,
+  photographer: -1,
+  regolamento: -1,
+  segnale: -1
+};
 
 function esc(str) {
   return String(str == null ? "" : str)
@@ -527,7 +539,7 @@ async function saveVisibilitySettings() {
 }
 
 /* ==========================================================================
-   PAGINA 2: MEMBRI, RICHIESTE & MODIFICA COMPLETA PILOTI
+   PAGINA 2: MEMBRI, RICHIESTE & MODIFICA COMPLETA PILOTI + PASSWORD
    ========================================================================== */
 
 function renderMembersAdmin() {
@@ -541,7 +553,7 @@ function renderMembersAdmin() {
       <div class="adm-sub-card">
         <div class="row-between">
           <div>
-            <strong>${esc(req.nome)}</strong> <span style="font-size:0.74rem; color:var(--muted);">(@${esc(req.username)})</span>
+            <strong>${esc(req.nome)}</strong> <span style="font-size:0.74rem; color:var(--muted);">(@${esc(req.username)} · Pass: ${esc(req.password || "")})</span>
             <div style="font-size:0.72rem; color:var(--muted);">Richiesta del ${esc(req.date || "")}</div>
           </div>
           <div style="display:flex; gap:6px;">
@@ -566,13 +578,14 @@ function renderMembersAdmin() {
           <div class="row-between">
             <div>
               <strong>${esc(m.nome)}</strong> <span style="font-size:0.74rem; color:var(--muted);">(@${esc(uname)} · ${esc(m.numeroTessera || "")})</span>
+              <div style="font-size:0.72rem; color:#ffd000; font-weight:800;">Password: <code>${esc(m.password || "fgb2026")}</code> · Scad: ${esc(m.scadenzaPassaporto || "2028-12-31")}</div>
               <div style="font-size:0.74rem; color:var(--gp-cyan);">${esc(m.moto || "Moto non inserita")} ${m.motoAnno ? `(${esc(m.motoAnno)})` : ""}</div>
               <div style="font-size:0.7rem; color:var(--muted);">Medaglie: ${(m.medaglie || []).join(", ") || "Nessuna"}</div>
             </div>
             <span class="pill-tag ${isGreen ? "green" : "gold"}">${isGreen ? "FUORIGIRI 6+" : "Rider Maglia"}</span>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
-            <button class="adm-btn-sm" onclick="fillMemberFormForEdit('${esc(uname)}')">Modifica Scheda</button>
+            <button class="adm-btn-sm adm-btn-edit" onclick="fillMemberFormForEdit('${esc(uname)}')">Modifica Scheda / Pass</button>
             <button class="adm-btn-sm adm-btn-ok" onclick="toggleMemberLevelAdmin('${esc(uname)}')">Cambia Grado</button>
             <button class="adm-btn-sm adm-btn-del" onclick="removeMemberAdmin('${esc(uname)}')">Rimuovi</button>
           </div>
@@ -582,13 +595,24 @@ function renderMembersAdmin() {
   }
 }
 
+function clearMemberForm() {
+  ["mNome", "mNickname", "mUsername", "mPassword", "mTessera", "mScadenza", "mMoto", "mMotoAnno", "mMotoScarico", "mMotoGomme", "mMotoMod", "mBio", "mMedaglie"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  document.getElementById("mSpyLevel").value = "yellow";
+  document.getElementById("mFotoFile").value = "";
+}
+
 function fillMemberFormForEdit(uname) {
   const m = ADMIN_STATE.membri[uname];
   if (!m) return;
   document.getElementById("mNome").value = m.nome || "";
+  document.getElementById("mNickname").value = m.nickname || "";
   document.getElementById("mUsername").value = uname;
-  document.getElementById("mPassword").value = "";
+  document.getElementById("mPassword").value = m.password || "";
   document.getElementById("mTessera").value = m.numeroTessera || "";
+  document.getElementById("mScadenza").value = m.scadenzaPassaporto || "2028-12-31";
   document.getElementById("mSpyLevel").value = m.spyLevel || "yellow";
   document.getElementById("mMoto").value = m.moto || "";
   document.getElementById("mMotoAnno").value = m.motoAnno || "";
@@ -597,14 +621,16 @@ function fillMemberFormForEdit(uname) {
   document.getElementById("mMotoMod").value = m.motoMod || "";
   document.getElementById("mBio").value = m.bio || "";
   document.getElementById("mMedaglie").value = (m.medaglie || []).join(", ");
-  document.getElementById("mNome").scrollIntoView({ behavior: "smooth" });
+  document.getElementById("cardMemberEditor").scrollIntoView({ behavior: "smooth" });
 }
 
 async function saveMemberFullAdmin() {
   const nome = document.getElementById("mNome").value.trim();
-  const username = document.getElementById("mUsername").value.trim().toLowerCase();
+  const nickname = document.getElementById("mNickname").value.trim();
+  const username = document.getElementById("mUsername").value.trim().toLowerCase().replace(/\s+/g, "");
   const password = document.getElementById("mPassword").value.trim();
   const tessera = document.getElementById("mTessera").value.trim();
+  const scadenza = document.getElementById("mScadenza").value.trim();
   const spyLevel = document.getElementById("mSpyLevel").value;
   const moto = document.getElementById("mMoto").value.trim();
   const motoAnno = document.getElementById("mMotoAnno").value.trim();
@@ -624,10 +650,10 @@ async function saveMemberFullAdmin() {
     ADMIN_STATE.membri[username] = {
       ...existing,
       nome,
-      nickname: existing.nickname || nome.split(" ")[0],
+      nickname: nickname || existing.nickname || nome.split(" ")[0],
       password: password || existing.password || "fgb2026",
       numeroTessera: tessera || existing.numeroTessera || ("FGB-" + String(Math.floor(100 + Math.random() * 899))),
-      scadenzaPassaporto: existing.scadenzaPassaporto || "2028-12-31",
+      scadenzaPassaporto: scadenza || existing.scadenzaPassaporto || "2028-12-31",
       spyLevel,
       moto,
       motoAnno,
@@ -641,10 +667,7 @@ async function saveMemberFullAdmin() {
     const ok = await saveAdminState(true);
     renderMembersAdmin();
     renderSetupWizard();
-    ["mNome", "mUsername", "mPassword", "mTessera", "mMoto", "mMotoAnno", "mMotoScarico", "mMotoGomme", "mMotoMod", "mBio", "mMedaglie"].forEach((id) => {
-      document.getElementById(id).value = "";
-    });
-    document.getElementById("mFotoFile").value = "";
+    clearMemberForm();
     if (ok) alert(`Scheda membro @${username} salvata sul cloud!`);
   });
 }
@@ -698,7 +721,7 @@ async function removeMemberAdmin(uname) {
 }
 
 /* ==========================================================================
-   PAGINA 3: PARTNER, MERCATINO & STORE MERCHANDISING
+   PAGINA 3: PARTNER, MERCATINO & STORE MERCHANDISING (CON MODIFICA COMPLETA)
    ========================================================================== */
 
 function renderPartnerMercatinoStoreAdmin() {
@@ -711,7 +734,10 @@ function renderPartnerMercatinoStoreAdmin() {
             <strong>${esc(sp.nome)}</strong> <span style="font-size:0.74rem; color:var(--gp-cyan);">(${esc(sp.categoria)})</span>
             <div style="font-size:0.72rem; color:var(--muted);">Maglia: ${esc(sp.scontoGiallo)} · 6+: ${esc(sp.scontoVerde)}</div>
           </div>
-          <button class="adm-btn-sm adm-btn-del" onclick="deleteSponsorAdmin(${idx})">Elimina</button>
+          <div style="display:flex; gap:6px;">
+            <button class="adm-btn-sm adm-btn-edit" onclick="editSponsorAdmin(${idx})">Modifica</button>
+            <button class="adm-btn-sm adm-btn-del" onclick="deleteSponsorAdmin(${idx})">Elimina</button>
+          </div>
         </div>
       </div>
     `).join("");
@@ -777,14 +803,45 @@ function renderPartnerMercatinoStoreAdmin() {
             <strong>${esc(it.nome)}</strong> · <span style="color:#ffd000; font-weight:800;">${esc(it.prezzo)}</span>
             <div style="font-size:0.72rem; color:var(--muted);">Taglie: ${(it.taglie || []).join(", ")}</div>
           </div>
-          <button class="adm-btn-sm adm-btn-del" onclick="deleteMerchAdmin(${idx})">Elimina</button>
+          <div style="display:flex; gap:6px;">
+            <button class="adm-btn-sm adm-btn-edit" onclick="editMerchAdmin(${idx})">Modifica</button>
+            <button class="adm-btn-sm adm-btn-del" onclick="deleteMerchAdmin(${idx})">Elimina</button>
+          </div>
         </div>
       </div>
     `).join("");
   }
 }
 
-async function addSponsorAdmin() {
+function editSponsorAdmin(idx) {
+  const sp = ADMIN_STATE.sponsor[idx];
+  if (!sp) return;
+  EDIT_IDX.sponsor = idx;
+  document.getElementById("newSpNome").value = sp.nome || "";
+  document.getElementById("newSpCat").value = sp.categoria || "";
+  document.getElementById("newSpDesc").value = sp.descrizione || "";
+  document.getElementById("newSpGiallo").value = sp.scontoGiallo || "";
+  document.getElementById("newSpVerde").value = sp.scontoVerde || "";
+  document.getElementById("newSpLink").value = sp.link || "";
+  document.getElementById("spFormTitle").textContent = "Modifica Partner: " + sp.nome;
+  document.getElementById("spSaveBtn").textContent = "Salva Modifiche Partner";
+  document.getElementById("spCancelEditBtn").style.display = "inline-block";
+  document.getElementById("newSpNome").scrollIntoView({ behavior: "smooth" });
+}
+
+function cancelEditSponsor() {
+  EDIT_IDX.sponsor = -1;
+  ["newSpNome", "newSpCat", "newSpDesc", "newSpGiallo", "newSpVerde", "newSpLink"].forEach((id) => {
+    document.getElementById(id).value = "";
+  });
+  document.getElementById("newSpLogoFile").value = "";
+  document.getElementById("newSpFotoFile").value = "";
+  document.getElementById("spFormTitle").textContent = "Aggiungi Nuovo Partner";
+  document.getElementById("spSaveBtn").textContent = "+ Aggiungi Partner";
+  document.getElementById("spCancelEditBtn").style.display = "none";
+}
+
+async function addOrUpdateSponsorAdmin() {
   const nome = document.getElementById("newSpNome").value.trim();
   const categoria = document.getElementById("newSpCat").value.trim() || "Partner Ufficiale";
   const descrizione = document.getElementById("newSpDesc").value.trim() || "Convenzione attiva per i soci F.G.B.";
@@ -799,21 +856,33 @@ async function addSponsorAdmin() {
 
   readImageFile(document.getElementById("newSpLogoFile"), (logoUrl) => {
     readImageFile(document.getElementById("newSpFotoFile"), async (fotoUrl) => {
-      ADMIN_STATE.sponsor.push({ nome, categoria, descrizione, scontoGiallo, scontoVerde, link, logoUrl, fotoUrl });
+      if (EDIT_IDX.sponsor >= 0 && ADMIN_STATE.sponsor[EDIT_IDX.sponsor]) {
+        const old = ADMIN_STATE.sponsor[EDIT_IDX.sponsor];
+        ADMIN_STATE.sponsor[EDIT_IDX.sponsor] = {
+          ...old,
+          nome,
+          categoria,
+          descrizione,
+          scontoGiallo,
+          scontoVerde,
+          link,
+          logoUrl: logoUrl || old.logoUrl || "",
+          fotoUrl: fotoUrl || old.fotoUrl || ""
+        };
+      } else {
+        ADMIN_STATE.sponsor.push({ nome, categoria, descrizione, scontoGiallo, scontoVerde, link, logoUrl, fotoUrl });
+      }
+      cancelEditSponsor();
       await saveAdminState(true);
       renderPartnerMercatinoStoreAdmin();
       renderSetupWizard();
-      ["newSpNome", "newSpCat", "newSpDesc", "newSpGiallo", "newSpVerde", "newSpLink"].forEach((id) => {
-        document.getElementById(id).value = "";
-      });
-      document.getElementById("newSpLogoFile").value = "";
-      document.getElementById("newSpFotoFile").value = "";
-      alert("Partner aggiunto sul cloud!");
+      alert("Partner salvato sul cloud!");
     });
   });
 }
 
 async function deleteSponsorAdmin(idx) {
+  if (EDIT_IDX.sponsor === idx) cancelEditSponsor();
   ADMIN_STATE.sponsor.splice(idx, 1);
   await saveAdminState(true);
   renderPartnerMercatinoStoreAdmin();
@@ -844,7 +913,31 @@ async function deleteMktApprovedAdmin(idx) {
   renderSetupWizard();
 }
 
-async function addMerchAdmin() {
+function editMerchAdmin(idx) {
+  const it = ADMIN_STATE.merchandising[idx];
+  if (!it) return;
+  EDIT_IDX.merch = idx;
+  document.getElementById("newMerchNome").value = it.nome || "";
+  document.getElementById("newMerchPrezzo").value = it.prezzo || "";
+  document.getElementById("newMerchDesc").value = it.descrizione || "";
+  document.getElementById("newMerchTaglie").value = (it.taglie || []).join(", ");
+  document.getElementById("merchFormTitle").textContent = "Modifica Articolo: " + it.nome;
+  document.getElementById("merchSaveBtn").textContent = "Salva Modifiche Articolo";
+  document.getElementById("merchCancelEditBtn").style.display = "inline-block";
+  document.getElementById("newMerchNome").scrollIntoView({ behavior: "smooth" });
+}
+
+function cancelEditMerch() {
+  EDIT_IDX.merch = -1;
+  ["newMerchNome", "newMerchPrezzo", "newMerchDesc", "newMerchTaglie"].forEach((id) => {
+    document.getElementById(id).value = "";
+  });
+  document.getElementById("merchFormTitle").textContent = "Aggiungi Articolo Store";
+  document.getElementById("merchSaveBtn").textContent = "+ Aggiungi Articolo Store";
+  document.getElementById("merchCancelEditBtn").style.display = "none";
+}
+
+async function addOrUpdateMerchAdmin() {
   const nome = document.getElementById("newMerchNome").value.trim();
   const prezzo = document.getElementById("newMerchPrezzo").value.trim();
   const descrizione = document.getElementById("newMerchDesc").value.trim();
@@ -853,21 +946,25 @@ async function addMerchAdmin() {
     alert("Inserisci Nome e Prezzo dell'articolo.");
     return;
   }
-  ADMIN_STATE.merchandising.push({
+  const obj = {
     nome,
     prezzo,
     descrizione: descrizione || "Merchandising Ufficiale Fuori Giri Bikers",
     taglie: taglie.length ? taglie : ["S", "M", "L", "XL"]
-  });
+  };
+  if (EDIT_IDX.merch >= 0 && ADMIN_STATE.merchandising[EDIT_IDX.merch]) {
+    ADMIN_STATE.merchandising[EDIT_IDX.merch] = obj;
+  } else {
+    ADMIN_STATE.merchandising.push(obj);
+  }
+  cancelEditMerch();
   await saveAdminState(true);
   renderPartnerMercatinoStoreAdmin();
   renderSetupWizard();
-  ["newMerchNome", "newMerchPrezzo", "newMerchDesc", "newMerchTaglie"].forEach((id) => {
-    document.getElementById(id).value = "";
-  });
 }
 
 async function deleteMerchAdmin(idx) {
+  if (EDIT_IDX.merch === idx) cancelEditMerch();
   ADMIN_STATE.merchandising.splice(idx, 1);
   await saveAdminState(true);
   renderPartnerMercatinoStoreAdmin();
@@ -897,7 +994,10 @@ function renderEventsAndPollsAdmin() {
             <strong>${esc(m.nome)}</strong> <span class="pill-tag num">${votes[m.id] || 0} voti</span>
             <div style="font-size:0.72rem; color:var(--muted);">${esc(m.ritrovo)}</div>
           </div>
-          <button class="adm-btn-sm adm-btn-del" onclick="deletePollMetaAdmin(${idx})">Rimuovi</button>
+          <div style="display:flex; gap:6px;">
+            <button class="adm-btn-sm adm-btn-edit" onclick="editPollMetaAdmin(${idx})">Modifica</button>
+            <button class="adm-btn-sm adm-btn-del" onclick="deletePollMetaAdmin(${idx})">Rimuovi</button>
+          </div>
         </div>
       </div>
     `).join("");
@@ -911,7 +1011,10 @@ function renderEventsAndPollsAdmin() {
           <div>
             <strong>${esc(ev.titolo)}</strong> <span style="font-size:0.72rem; color:var(--gp-cyan);">(${esc(ev.data)} · ${esc(ev.luogo)})</span>
           </div>
-          <button class="adm-btn-sm adm-btn-del" onclick="deleteFutureEventAdmin(${idx})">Elimina</button>
+          <div style="display:flex; gap:6px;">
+            <button class="adm-btn-sm adm-btn-edit" onclick="editFutureEventAdmin(${idx})">Modifica</button>
+            <button class="adm-btn-sm adm-btn-del" onclick="deleteFutureEventAdmin(${idx})">Elimina</button>
+          </div>
         </div>
       </div>
     `).join("");
@@ -925,7 +1028,10 @@ function renderEventsAndPollsAdmin() {
           <div>
             <strong>${esc(ev.titolo)}</strong> <span style="font-size:0.72rem; color:var(--muted);">(${esc(ev.data)})</span>
           </div>
-          <button class="adm-btn-sm adm-btn-del" onclick="deletePastEventAdmin(${idx})">Elimina</button>
+          <div style="display:flex; gap:6px;">
+            <button class="adm-btn-sm adm-btn-edit" onclick="editPastEventAdmin(${idx})">Modifica</button>
+            <button class="adm-btn-sm adm-btn-del" onclick="deletePastEventAdmin(${idx})">Elimina</button>
+          </div>
         </div>
       </div>
     `).join("");
@@ -957,7 +1063,31 @@ async function resetWeeklyVotesAndRsvp() {
   alert("Voti e presenze azzerati per la nuova settimana!");
 }
 
-async function addSundayPollMeta() {
+function editPollMetaAdmin(idx) {
+  const m = ADMIN_STATE.meteDomenicaDefault[idx];
+  if (!m) return;
+  EDIT_IDX.poll = idx;
+  document.getElementById("newPollName").value = m.nome || "";
+  document.getElementById("newPollRitrovo").value = m.ritrovo || "";
+  document.getElementById("newPollDettagli").value = m.dettagli || "";
+  document.getElementById("newPollMaps").value = m.mapsUrl || "";
+  document.getElementById("pollFormTitle").textContent = "Modifica Meta: " + m.nome;
+  document.getElementById("pollSaveBtn").textContent = "Salva Modifiche Meta";
+  document.getElementById("pollCancelEditBtn").style.display = "inline-block";
+  document.getElementById("newPollName").scrollIntoView({ behavior: "smooth" });
+}
+
+function cancelEditPoll() {
+  EDIT_IDX.poll = -1;
+  ["newPollName", "newPollRitrovo", "newPollDettagli", "newPollMaps"].forEach((x) => {
+    document.getElementById(x).value = "";
+  });
+  document.getElementById("pollFormTitle").textContent = "Nuova Meta Sondaggio";
+  document.getElementById("pollSaveBtn").textContent = "+ Aggiungi Meta al Sondaggio";
+  document.getElementById("pollCancelEditBtn").style.display = "none";
+}
+
+async function addOrUpdateSundayPollMeta() {
   const nome = document.getElementById("newPollName").value.trim();
   const ritrovo = document.getElementById("newPollRitrovo").value.trim() || "Puntello da definire";
   const dettagli = document.getElementById("newPollDettagli").value.trim() || "Uscita domenicale F.G.B.";
@@ -966,54 +1096,105 @@ async function addSundayPollMeta() {
     alert("Inserisci il nome della meta.");
     return;
   }
-  const id = "meta_" + Date.now();
-  ADMIN_STATE.meteDomenicaDefault.push({
-    id,
-    nome,
-    ritrovo,
-    dettagli,
-    mapsUrl: maps || ("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(nome)),
-    attivaSondaggio: true
-  });
-  ADMIN_STATE.votiDomenica[id] = 0;
+  const mapsUrl = maps || ("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(nome));
+  if (EDIT_IDX.poll >= 0 && ADMIN_STATE.meteDomenicaDefault[EDIT_IDX.poll]) {
+    const old = ADMIN_STATE.meteDomenicaDefault[EDIT_IDX.poll];
+    ADMIN_STATE.meteDomenicaDefault[EDIT_IDX.poll] = { ...old, nome, ritrovo, dettagli, mapsUrl };
+  } else {
+    const id = "meta_" + Date.now();
+    ADMIN_STATE.meteDomenicaDefault.push({ id, nome, ritrovo, dettagli, mapsUrl, attivaSondaggio: true });
+    ADMIN_STATE.votiDomenica[id] = 0;
+  }
+  cancelEditPoll();
   await saveAdminState(true);
   renderEventsAndPollsAdmin();
   renderSetupWizard();
-  ["newPollName", "newPollRitrovo", "newPollDettagli", "newPollMaps"].forEach((x) => {
-    document.getElementById(x).value = "";
-  });
 }
 
 async function deletePollMetaAdmin(idx) {
+  if (EDIT_IDX.poll === idx) cancelEditPoll();
   ADMIN_STATE.meteDomenicaDefault.splice(idx, 1);
   await saveAdminState(true);
   renderEventsAndPollsAdmin();
   renderSetupWizard();
 }
 
-async function addFutureEventAdmin() {
+function editFutureEventAdmin(idx) {
+  const ev = ADMIN_STATE.eventiFuturi[idx];
+  if (!ev) return;
+  EDIT_IDX.futureEvent = idx;
+  document.getElementById("evTitolo").value = ev.titolo || "";
+  document.getElementById("evData").value = ev.data || "";
+  document.getElementById("evLuogo").value = ev.luogo || "";
+  document.getElementById("evDesc").value = ev.descrizione || "";
+  document.getElementById("futFormTitle").textContent = "Modifica Evento: " + ev.titolo;
+  document.getElementById("futSaveBtn").textContent = "Salva Modifiche Evento";
+  document.getElementById("futCancelEditBtn").style.display = "inline-block";
+  document.getElementById("evTitolo").scrollIntoView({ behavior: "smooth" });
+}
+
+function cancelEditFutureEvent() {
+  EDIT_IDX.futureEvent = -1;
+  ["evTitolo", "evData", "evLuogo", "evDesc"].forEach((x) => {
+    document.getElementById(x).value = "";
+  });
+  document.getElementById("futFormTitle").textContent = "Nuovo Evento Futuro";
+  document.getElementById("futSaveBtn").textContent = "+ Aggiungi Evento Futuro";
+  document.getElementById("futCancelEditBtn").style.display = "none";
+}
+
+async function addOrUpdateFutureEventAdmin() {
   const titolo = document.getElementById("evTitolo").value.trim();
   const data = document.getElementById("evData").value.trim();
   const luogo = document.getElementById("evLuogo").value.trim();
   const descrizione = document.getElementById("evDesc").value.trim();
   if (!titolo) return;
-  ADMIN_STATE.eventiFuturi.push({ titolo, data, luogo, descrizione });
+  if (EDIT_IDX.futureEvent >= 0 && ADMIN_STATE.eventiFuturi[EDIT_IDX.futureEvent]) {
+    ADMIN_STATE.eventiFuturi[EDIT_IDX.futureEvent] = { titolo, data, luogo, descrizione };
+  } else {
+    ADMIN_STATE.eventiFuturi.push({ titolo, data, luogo, descrizione });
+  }
+  cancelEditFutureEvent();
   await saveAdminState(true);
   renderEventsAndPollsAdmin();
   renderSetupWizard();
-  ["evTitolo", "evData", "evLuogo", "evDesc"].forEach((x) => {
-    document.getElementById(x).value = "";
-  });
 }
 
 async function deleteFutureEventAdmin(idx) {
+  if (EDIT_IDX.futureEvent === idx) cancelEditFutureEvent();
   ADMIN_STATE.eventiFuturi.splice(idx, 1);
   await saveAdminState(true);
   renderEventsAndPollsAdmin();
   renderSetupWizard();
 }
 
-async function addPastEventAdmin() {
+function editPastEventAdmin(idx) {
+  const ev = ADMIN_STATE.eventiPassati[idx];
+  if (!ev) return;
+  EDIT_IDX.pastEvent = idx;
+  document.getElementById("pastTitolo").value = ev.titolo || "";
+  document.getElementById("pastData").value = ev.data || "";
+  document.getElementById("pastLuogo").value = ev.luogo || "";
+  document.getElementById("pastDesc").value = ev.descrizione || "";
+  document.getElementById("pastRacconto").value = ev.racconto || "";
+  document.getElementById("pastFormTitle").textContent = "Modifica Evento Passato: " + ev.titolo;
+  document.getElementById("pastSaveBtn").textContent = "Salva Modifiche Evento Passato";
+  document.getElementById("pastCancelEditBtn").style.display = "inline-block";
+  document.getElementById("pastTitolo").scrollIntoView({ behavior: "smooth" });
+}
+
+function cancelEditPastEvent() {
+  EDIT_IDX.pastEvent = -1;
+  ["pastTitolo", "pastData", "pastLuogo", "pastDesc", "pastRacconto"].forEach((id) => {
+    document.getElementById(id).value = "";
+  });
+  document.getElementById("pastFotoFile").value = "";
+  document.getElementById("pastFormTitle").textContent = "Nuovo Evento Passato";
+  document.getElementById("pastSaveBtn").textContent = "+ Aggiungi all'Albo d'Oro";
+  document.getElementById("pastCancelEditBtn").style.display = "none";
+}
+
+async function addOrUpdatePastEventAdmin() {
   const titolo = document.getElementById("pastTitolo").value.trim();
   const data = document.getElementById("pastData").value.trim();
   const luogo = document.getElementById("pastLuogo").value.trim();
@@ -1022,18 +1203,29 @@ async function addPastEventAdmin() {
   if (!titolo) return;
 
   readImageFile(document.getElementById("pastFotoFile"), async (fotoUrl) => {
-    ADMIN_STATE.eventiPassati.unshift({ titolo, data, luogo, descrizione, racconto, fotoUrl });
+    if (EDIT_IDX.pastEvent >= 0 && ADMIN_STATE.eventiPassati[EDIT_IDX.pastEvent]) {
+      const old = ADMIN_STATE.eventiPassati[EDIT_IDX.pastEvent];
+      ADMIN_STATE.eventiPassati[EDIT_IDX.pastEvent] = {
+        ...old,
+        titolo,
+        data,
+        luogo,
+        descrizione,
+        racconto,
+        fotoUrl: fotoUrl || old.fotoUrl || ""
+      };
+    } else {
+      ADMIN_STATE.eventiPassati.unshift({ titolo, data, luogo, descrizione, racconto, fotoUrl });
+    }
+    cancelEditPastEvent();
     await saveAdminState(true);
     renderEventsAndPollsAdmin();
     renderSetupWizard();
-    ["pastTitolo", "pastData", "pastLuogo", "pastDesc", "pastRacconto"].forEach((id) => {
-      document.getElementById(id).value = "";
-    });
-    document.getElementById("pastFotoFile").value = "";
   });
 }
 
 async function deletePastEventAdmin(idx) {
+  if (EDIT_IDX.pastEvent === idx) cancelEditPastEvent();
   ADMIN_STATE.eventiPassati.splice(idx, 1);
   await saveAdminState(true);
   renderEventsAndPollsAdmin();
@@ -1053,7 +1245,10 @@ function renderMediaAndChatAdmin() {
           <div>
             <strong>${esc(n.titolo)}</strong> <span style="font-size:0.72rem; color:var(--muted);">(${esc(n.fonteNome || n.categoria || "")})</span>
           </div>
-          <button class="adm-btn-sm adm-btn-del" onclick="deleteNewsAdmin(${idx})">Elimina</button>
+          <div style="display:flex; gap:6px;">
+            <button class="adm-btn-sm adm-btn-edit" onclick="editNewsAdmin(${idx})">Modifica</button>
+            <button class="adm-btn-sm adm-btn-del" onclick="deleteNewsAdmin(${idx})">Elimina</button>
+          </div>
         </div>
       </div>
     `).join("");
@@ -1067,7 +1262,10 @@ function renderMediaAndChatAdmin() {
           <div>
             <strong>${esc(f.nome)}</strong> <span style="font-size:0.72rem; color:var(--gp-cyan);">(${esc(f.spot)} · ${esc(f.orario)})</span>
           </div>
-          <button class="adm-btn-sm adm-btn-del" onclick="deletePhotographerAdmin(${idx})">Elimina</button>
+          <div style="display:flex; gap:6px;">
+            <button class="adm-btn-sm adm-btn-edit" onclick="editPhotographerAdmin(${idx})">Modifica</button>
+            <button class="adm-btn-sm adm-btn-del" onclick="deletePhotographerAdmin(${idx})">Elimina</button>
+          </div>
         </div>
       </div>
     `).join("");
@@ -1117,7 +1315,33 @@ function renderMediaAndChatAdmin() {
   }
 }
 
-async function addNewsAdmin() {
+function editNewsAdmin(idx) {
+  const n = ADMIN_STATE.notizieMotorsport[idx];
+  if (!n) return;
+  EDIT_IDX.news = idx;
+  document.getElementById("newsTitolo").value = n.titolo || "";
+  document.getElementById("newsCat").value = n.categoria || "";
+  document.getElementById("newsFonte").value = n.fonteNome || "";
+  document.getElementById("newsUrl").value = n.urlEsterno || "";
+  document.getElementById("newsRiassunto").value = n.riassunto || "";
+  document.getElementById("newsContenuto").value = n.contenuto || "";
+  document.getElementById("newsFormTitle").textContent = "Modifica Notizia: " + n.titolo;
+  document.getElementById("newsSaveBtn").textContent = "Salva Modifiche Notizia";
+  document.getElementById("newsCancelEditBtn").style.display = "inline-block";
+  document.getElementById("newsTitolo").scrollIntoView({ behavior: "smooth" });
+}
+
+function cancelEditNews() {
+  EDIT_IDX.news = -1;
+  ["newsTitolo", "newsCat", "newsFonte", "newsUrl", "newsRiassunto", "newsContenuto"].forEach((id) => {
+    document.getElementById(id).value = "";
+  });
+  document.getElementById("newsFormTitle").textContent = "Nuova Notizia";
+  document.getElementById("newsSaveBtn").textContent = "+ Pubblica Notizia";
+  document.getElementById("newsCancelEditBtn").style.display = "none";
+}
+
+async function addOrUpdateNewsAdmin() {
   const titolo = document.getElementById("newsTitolo").value.trim();
   const categoria = document.getElementById("newsCat").value.trim() || "MotoGP";
   const fonteNome = document.getElementById("newsFonte").value.trim() || "Paddock F.G.B.";
@@ -1126,7 +1350,7 @@ async function addNewsAdmin() {
   const contenuto = document.getElementById("newsContenuto").value.trim();
   if (!titolo) return;
 
-  ADMIN_STATE.notizieMotorsport.unshift({
+  const obj = {
     titolo,
     categoria,
     fonteNome,
@@ -1134,38 +1358,71 @@ async function addNewsAdmin() {
     riassunto: riassunto || contenuto.slice(0, 140),
     contenuto: contenuto || riassunto,
     data: new Date().toLocaleDateString("it-IT")
-  });
+  };
+
+  if (EDIT_IDX.news >= 0 && ADMIN_STATE.notizieMotorsport[EDIT_IDX.news]) {
+    obj.data = ADMIN_STATE.notizieMotorsport[EDIT_IDX.news].data || obj.data;
+    ADMIN_STATE.notizieMotorsport[EDIT_IDX.news] = obj;
+  } else {
+    ADMIN_STATE.notizieMotorsport.unshift(obj);
+  }
+  cancelEditNews();
   await saveAdminState(true);
   renderMediaAndChatAdmin();
   renderSetupWizard();
-  ["newsTitolo", "newsCat", "newsFonte", "newsUrl", "newsRiassunto", "newsContenuto"].forEach((id) => {
-    document.getElementById(id).value = "";
-  });
 }
 
 async function deleteNewsAdmin(idx) {
+  if (EDIT_IDX.news === idx) cancelEditNews();
   ADMIN_STATE.notizieMotorsport.splice(idx, 1);
   await saveAdminState(true);
   renderMediaAndChatAdmin();
   renderSetupWizard();
 }
 
-async function addPhotographerAdmin() {
+function editPhotographerAdmin(idx) {
+  const f = ADMIN_STATE.fotografiVerificati[idx];
+  if (!f) return;
+  EDIT_IDX.photographer = idx;
+  document.getElementById("phNome").value = f.nome || "";
+  document.getElementById("phSpot").value = f.spot || "";
+  document.getElementById("phOrario").value = f.orario || "";
+  document.getElementById("phIg").value = f.instagram || "";
+  document.getElementById("phFormTitle").textContent = "Modifica Fotografo: " + f.nome;
+  document.getElementById("phSaveBtn").textContent = "Salva Modifiche Fotografo";
+  document.getElementById("phCancelEditBtn").style.display = "inline-block";
+  document.getElementById("phNome").scrollIntoView({ behavior: "smooth" });
+}
+
+function cancelEditPhotographer() {
+  EDIT_IDX.photographer = -1;
+  ["phNome", "phSpot", "phOrario", "phIg"].forEach((id) => {
+    document.getElementById(id).value = "";
+  });
+  document.getElementById("phFormTitle").textContent = "Nuovo Fotografo";
+  document.getElementById("phSaveBtn").textContent = "+ Aggiungi Fotografo";
+  document.getElementById("phCancelEditBtn").style.display = "none";
+}
+
+async function addOrUpdatePhotographerAdmin() {
   const nome = document.getElementById("phNome").value.trim();
   const spot = document.getElementById("phSpot").value.trim();
   const orario = document.getElementById("phOrario").value.trim();
   const instagram = document.getElementById("phIg").value.trim();
   if (!nome) return;
-  ADMIN_STATE.fotografiVerificati.push({ nome, spot, orario, instagram });
+  if (EDIT_IDX.photographer >= 0 && ADMIN_STATE.fotografiVerificati[EDIT_IDX.photographer]) {
+    ADMIN_STATE.fotografiVerificati[EDIT_IDX.photographer] = { nome, spot, orario, instagram };
+  } else {
+    ADMIN_STATE.fotografiVerificati.push({ nome, spot, orario, instagram });
+  }
+  cancelEditPhotographer();
   await saveAdminState(true);
   renderMediaAndChatAdmin();
   renderSetupWizard();
-  ["phNome", "phSpot", "phOrario", "phIg"].forEach((id) => {
-    document.getElementById(id).value = "";
-  });
 }
 
 async function deletePhotographerAdmin(idx) {
+  if (EDIT_IDX.photographer === idx) cancelEditPhotographer();
   ADMIN_STATE.fotografiVerificati.splice(idx, 1);
   await saveAdminState(true);
   renderMediaAndChatAdmin();
@@ -1231,7 +1488,10 @@ function renderRegoleAndSegnaliAdmin() {
             <strong>${esc(r.titolo)}</strong>
             <div style="font-size:0.72rem; color:var(--muted);">${(r.punti || []).length} regole</div>
           </div>
-          <button class="adm-btn-sm adm-btn-del" onclick="deleteRegolamentoAdmin(${idx})">Elimina</button>
+          <div style="display:flex; gap:6px;">
+            <button class="adm-btn-sm adm-btn-edit" onclick="editRegolamentoAdmin(${idx})">Modifica</button>
+            <button class="adm-btn-sm adm-btn-del" onclick="deleteRegolamentoAdmin(${idx})">Elimina</button>
+          </div>
         </div>
       </div>
     `).join("");
@@ -1245,45 +1505,98 @@ function renderRegoleAndSegnaliAdmin() {
           <div>
             <strong>${esc(s.segnale)}</strong> — <span style="font-size:0.74rem; color:var(--gp-cyan);">${esc(s.significato)}</span>
           </div>
-          <button class="adm-btn-sm adm-btn-del" onclick="deleteSegnaleAdmin(${idx})">Elimina</button>
+          <div style="display:flex; gap:6px;">
+            <button class="adm-btn-sm adm-btn-edit" onclick="editSegnaleAdmin(${idx})">Modifica</button>
+            <button class="adm-btn-sm adm-btn-del" onclick="deleteSegnaleAdmin(${idx})">Elimina</button>
+          </div>
         </div>
       </div>
     `).join("");
   }
 }
 
-async function addRegolamentoAdmin() {
+function editRegolamentoAdmin(idx) {
+  const r = ADMIN_STATE.regolamento[idx];
+  if (!r) return;
+  EDIT_IDX.regolamento = idx;
+  document.getElementById("regTitolo").value = r.titolo || "";
+  document.getElementById("regPunti").value = (r.punti || []).join("\n");
+  document.getElementById("regFormTitle").textContent = "Modifica Sezione: " + r.titolo;
+  document.getElementById("regSaveBtn").textContent = "Salva Modifiche Regolamento";
+  document.getElementById("regCancelEditBtn").style.display = "inline-block";
+  document.getElementById("regTitolo").scrollIntoView({ behavior: "smooth" });
+}
+
+function cancelEditRegolamento() {
+  EDIT_IDX.regolamento = -1;
+  document.getElementById("regTitolo").value = "";
+  document.getElementById("regPunti").value = "";
+  document.getElementById("regFormTitle").textContent = "Nuova Sezione Regolamento";
+  document.getElementById("regSaveBtn").textContent = "+ Aggiungi Sezione Regolamento";
+  document.getElementById("regCancelEditBtn").style.display = "none";
+}
+
+async function addOrUpdateRegolamentoAdmin() {
   const titolo = document.getElementById("regTitolo").value.trim();
   const punti = document.getElementById("regPunti").value.split("\n").map((s) => s.trim()).filter(Boolean);
   if (!titolo || !punti.length) return;
-  ADMIN_STATE.regolamento.push({ titolo, punti });
+  if (EDIT_IDX.regolamento >= 0 && ADMIN_STATE.regolamento[EDIT_IDX.regolamento]) {
+    ADMIN_STATE.regolamento[EDIT_IDX.regolamento] = { titolo, punti };
+  } else {
+    ADMIN_STATE.regolamento.push({ titolo, punti });
+  }
+  cancelEditRegolamento();
   await saveAdminState(true);
   renderRegoleAndSegnaliAdmin();
   renderSetupWizard();
-  document.getElementById("regTitolo").value = "";
-  document.getElementById("regPunti").value = "";
 }
 
 async function deleteRegolamentoAdmin(idx) {
+  if (EDIT_IDX.regolamento === idx) cancelEditRegolamento();
   ADMIN_STATE.regolamento.splice(idx, 1);
   await saveAdminState(true);
   renderRegoleAndSegnaliAdmin();
   renderSetupWizard();
 }
 
-async function addSegnaleAdmin() {
+function editSegnaleAdmin(idx) {
+  const s = ADMIN_STATE.segnaliGruppo[idx];
+  if (!s) return;
+  EDIT_IDX.segnale = idx;
+  document.getElementById("sigGesto").value = s.segnale || "";
+  document.getElementById("sigSignificato").value = s.significato || "";
+  document.getElementById("sigFormTitle").textContent = "Modifica Segnale: " + s.segnale;
+  document.getElementById("sigSaveBtn").textContent = "Salva Modifiche Segnale";
+  document.getElementById("sigCancelEditBtn").style.display = "inline-block";
+  document.getElementById("sigGesto").scrollIntoView({ behavior: "smooth" });
+}
+
+function cancelEditSegnale() {
+  EDIT_IDX.segnale = -1;
+  document.getElementById("sigGesto").value = "";
+  document.getElementById("sigSignificato").value = "";
+  document.getElementById("sigFormTitle").textContent = "Nuovo Segnale";
+  document.getElementById("sigSaveBtn").textContent = "+ Aggiungi Segnale";
+  document.getElementById("sigCancelEditBtn").style.display = "none";
+}
+
+async function addOrUpdateSegnaleAdmin() {
   const segnale = document.getElementById("sigGesto").value.trim();
   const significato = document.getElementById("sigSignificato").value.trim();
   if (!segnale || !significato) return;
-  ADMIN_STATE.segnaliGruppo.push({ segnale, significato });
+  if (EDIT_IDX.segnale >= 0 && ADMIN_STATE.segnaliGruppo[EDIT_IDX.segnale]) {
+    ADMIN_STATE.segnaliGruppo[EDIT_IDX.segnale] = { segnale, significato };
+  } else {
+    ADMIN_STATE.segnaliGruppo.push({ segnale, significato });
+  }
+  cancelEditSegnale();
   await saveAdminState(true);
   renderRegoleAndSegnaliAdmin();
   renderSetupWizard();
-  document.getElementById("sigGesto").value = "";
-  document.getElementById("sigSignificato").value = "";
 }
 
 async function deleteSegnaleAdmin(idx) {
+  if (EDIT_IDX.segnale === idx) cancelEditSegnale();
   ADMIN_STATE.segnaliGruppo.splice(idx, 1);
   await saveAdminState(true);
   renderRegoleAndSegnaliAdmin();
