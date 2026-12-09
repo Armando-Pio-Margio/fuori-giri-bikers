@@ -1,457 +1,381 @@
-(() => {
-  const CFG = window.FGB_CONFIG;
-  const STORAGE_KEY = "fgb_cockpit_state_v25";
-  const ADMIN_KEY_STORAGE = "fgb_admin_key_v25";
+// Fuori Giri Bikers · Pannello Admin v25.0 + Checklist Intelligente
+const ADMIN_STORAGE_KEY = "fgb_cockpit_state_v25";
 
-  function loadState() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      if (!saved) return structuredClone(CFG.initialState);
-      return {
-        ...structuredClone(CFG.initialState),
-        ...saved,
-        clubStats: { ...structuredClone(CFG.initialState.clubStats), ...(saved.clubStats || {}) },
-        photographerAlert: { ...structuredClone(CFG.initialState.photographerAlert), ...(saved.photographerAlert || {}) },
-        sundayPoll: { ...structuredClone(CFG.initialState.sundayPoll), ...(saved.sundayPoll || {}) },
-        attendance: { ...structuredClone(CFG.initialState.attendance), ...(saved.attendance || {}) }
-      };
-    } catch {
-      return structuredClone(CFG.initialState);
+function getAdminState() {
+  try {
+    const raw = localStorage.getItem(ADMIN_STORAGE_KEY);
+    if (!raw) return JSON.parse(JSON.stringify(FGB_CONFIG.defaultState));
+    return Object.assign(JSON.parse(JSON.stringify(FGB_CONFIG.defaultState)), JSON.parse(raw));
+  } catch (e) {
+    return JSON.parse(JSON.stringify(FGB_CONFIG.defaultState));
+  }
+}
+
+function saveAdminState(st) {
+  localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(st));
+  renderAdminAll();
+}
+
+function showAdminMsg(text) {
+  const el = document.getElementById("adminToast");
+  if (!el) return;
+  el.textContent = text;
+  el.style.display = "block";
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = "none"; }, 2600);
+}
+
+// Checklist Intelligente: elenca cio che manca e scompare da sola quando tutto e compilato
+function computeMissingChecklist(st) {
+  const missing = [];
+  const stats = st.clubStats || {};
+  if (!stats.eventiRaduni || Number(stats.eventiRaduni) <= 0) {
+    missing.push("Numero reale Eventi & Raduni nel Club (attualmente 0)");
+  }
+  if (!stats.riderAttivi || Number(stats.riderAttivi) <= 0) {
+    missing.push("Numero reale Rider Attivi nel Club (attualmente 0)");
+  }
+  if (!stats.kmPercorsi || Number(stats.kmPercorsi) <= 0) {
+    missing.push("Totale Km Percorsi Insieme (attualmente 0)");
+  }
+
+  const bklf = (st.alboOro || []).find((e) => e.id === "bklf-2026-06-07");
+  if (!bklf || !bklf.foto || bklf.foto.length === 0) {
+    missing.push("Almeno una foto reale per il raduno BKLF Academy (7 Giugno 2026)");
+  }
+
+  (st.partner || []).forEach((p) => {
+    const plat = (p.vantaggi?.Platino || "").trim();
+    const fg = (p.vantaggi?.FUORIGIRI || "").trim();
+    if (!plat || !fg) {
+      missing.push(`Vantaggi Platino e/o FUORIGIRI per il partner "${p.nome}"`);
+    }
+  });
+
+  if (!st.membriRoster || st.membriRoster.length === 0) {
+    missing.push("Almeno un membro registrato nel roster ufficiale");
+  }
+
+  return missing;
+}
+
+function renderAdminAll() {
+  const st = getAdminState();
+
+  // 1. Checklist Intelligente (scompare automaticamente se vuota)
+  const missing = computeMissingChecklist(st);
+  const checklistCard = document.getElementById("smartChecklistCard");
+  const checklistUl = document.getElementById("smartChecklistItems");
+  if (checklistCard && checklistUl) {
+    if (missing.length === 0) {
+      checklistCard.style.display = "none";
+    } else {
+      checklistCard.style.display = "block";
+      checklistUl.innerHTML = missing.map((m) => `<li style="margin-bottom:6px; color:#ffd24c;">${m}</li>`).join("");
     }
   }
 
-  let state = loadState();
-  let adminKey = sessionStorage.getItem(ADMIN_KEY_STORAGE) || "";
+  // 2. Numeri Club
+  const cs = st.clubStats || {};
+  document.getElementById("admAnno").value = cs.annoFondazione ?? 2024;
+  document.getElementById("admEventi").value = cs.eventiRaduni ?? 0;
+  document.getElementById("admRider").value = cs.riderAttivi ?? 0;
+  document.getElementById("admPartnerCount").value = cs.partnerUfficiali ?? (st.partner || []).length;
+  document.getElementById("admKm").value = cs.kmPercorsi ?? 0;
 
-  function saveLocal() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    renderChecklist();
-    renderAllAdminLists();
-  }
-
-  async function publishToWorker() {
-    if (!adminKey) {
-      alert("Inserisci prima la chiave X-Admin-Key per sincronizzare con il Cloudflare Worker.");
-      return;
-    }
-    try {
-      const res = await fetch(`${CFG.contacts.apiBaseUrl}/state`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Admin-Key": adminKey
-        },
-        body: JSON.stringify({ data: state, updatedAt: new Date().toISOString() })
-      });
-      if (res.ok) {
-        alert("Stato salvato in locale e sincronizzato sul Cloudflare Worker.");
-      } else {
-        alert(`Worker ha risposto con stato ${res.status}. Stato salvato in locale.`);
-      }
-    } catch {
-      alert("Impossibile raggiungere il Worker al momento. Stato salvato in locale.");
-    }
-  }
-
-  // Checklist Intelligente: elenca cio' che manca e scompare da sola quando tutto e' completo
-  function getMissingItems() {
-    const missing = [];
-    const st = state.clubStats || {};
-    if (st.eventsCount === null || st.eventsCount === "") missing.push("Numeri Club: inserisci 'Eventi & Raduni'");
-    if (st.activeRiders === null || st.activeRiders === "") missing.push("Numeri Club: inserisci 'Rider Attivi'");
-    if (st.kmRiddenTogether === null || st.kmRiddenTogether === "") missing.push("Numeri Club: inserisci 'Km Percorsi Insieme'");
-
-    const bklf = (state.alboDoro || []).find((e) => (e.title || "").toLowerCase().includes("bklf"));
-    if (!bklf || !bklf.photos || !bklf.photos.length) {
-      missing.push("Albo d'Oro: carica almeno una foto per il raduno BKLF Academy (7 Giugno 2026)");
-    }
-
-    (state.partners || []).forEach((p) => {
-      if (!p.platinoBenefit || !p.fuorigiriBenefit) {
-        missing.push(`Partner '${p.name}': compila i vantaggi Platino e FUORIGIRI`);
-      }
-    });
-
-    if (!state.membersRoster || !state.membersRoster.length) {
-      missing.push("Roster Membri: aggiungi almeno un membro con livello (Platino o FUORIGIRI)");
-    }
-
-    return missing;
-  }
-
-  function renderChecklist() {
-    const card = document.getElementById("smartChecklistCard");
-    const ul = document.getElementById("smartChecklistItems");
-    const missing = getMissingItems();
-    if (!card || !ul) return;
-    if (!missing.length) {
-      card.style.display = "none";
-      return;
-    }
-    card.style.display = "block";
-    ul.innerHTML = missing.map((m) => `<li>${escapeHtml(m)}</li>`).join("");
-  }
-
-  function populateFormFields() {
-    const st = state.clubStats || {};
-    document.getElementById("statEventsInput").value = st.eventsCount ?? "";
-    document.getElementById("statRidersInput").value = st.activeRiders ?? "";
-    document.getElementById("statPartnersInput").value = st.officialPartners ?? 4;
-    document.getElementById("statKmInput").value = st.kmRiddenTogether ?? "";
-
-    // Albo d'Oro select
-    const alboSel = document.getElementById("alboSelect");
-    alboSel.innerHTML = (state.alboDoro || []).map((ev, i) => `<option value="${i}">${escapeHtml(ev.title)} (${escapeHtml(ev.date || "")})</option>`).join("");
-    loadAlboEditor(0);
-
-    // News select
-    const newsSel = document.getElementById("newsSlotSelect");
-    loadNewsEditor(Number(newsSel.value || 0));
-
-    // Partner select
-    const partSel = document.getElementById("partnerSelect");
-    partSel.innerHTML = (state.partners || []).map((p, i) => `<option value="${i}">${escapeHtml(p.name)}</option>`).join("");
-    loadPartnerEditor(0);
-
-    // Sondaggio
-    document.getElementById("pollQuestionInput").value = state.sundayPoll?.question || "";
-  }
-
-  function loadAlboEditor(idx) {
-    const ev = (state.alboDoro || [])[idx];
-    if (!ev) return;
-    document.getElementById("alboTitleInput").value = ev.title || "";
-    document.getElementById("alboDateInput").value = ev.date || "";
-    document.getElementById("alboStoryInput").value = ev.fullStory || ev.summary || "";
-  }
-
-  function loadNewsEditor(idx) {
-    const item = (state.newsTop3 || [])[idx];
-    if (!item) return;
-    document.getElementById("newsCatInput").value = item.category || "MOTOGP";
-    document.getElementById("newsTitleInput").value = item.title || "";
-    document.getElementById("newsSummaryInput").value = item.summary || "";
-    document.getElementById("newsBodyInput").value = item.body || "";
-  }
-
-  function loadPartnerEditor(idx) {
-    const p = (state.partners || [])[idx];
-    if (!p) return;
-    document.getElementById("partnerGuestBenefitInput").value = p.guestBenefit || "";
-    document.getElementById("partnerPlatinoBenefitInput").value = p.platinoBenefit || "";
-    document.getElementById("partnerFuorigiriBenefitInput").value = p.fuorigiriBenefit || "";
-  }
-
-  function renderAllAdminLists() {
-    // Membri
-    const mList = document.getElementById("adminMembersList");
-    mList.innerHTML = (state.membersRoster || []).map((m, i) => `
-      <div class="stat-box" style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
-        <div><strong>${escapeHtml(m.name)}</strong> — <span class="pill-badge">${escapeHtml(m.tier)}</span></div>
-        <button type="button" class="btn btn-danger" style="padding:5px 10px;" data-del-member="${i}">Rimuovi</button>
-      </div>
-    `).join("") || `<p class="muted-note">Nessun membro registrato.</p>`;
-
-    mList.querySelectorAll("[data-del-member]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.membersRoster.splice(Number(btn.dataset.delMember), 1);
-        saveLocal();
-      });
-    });
-
-    // Opzioni sondaggio
-    const pOpts = document.getElementById("adminPollOptionsList");
-    pOpts.innerHTML = (state.sundayPoll?.options || []).map((o, i) => `
-      <div class="stat-box" style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
-        <div><strong>${escapeHtml(o.label)}</strong> (${Number(o.votes) || 0} voti)</div>
-        <button type="button" class="btn btn-danger" style="padding:5px 10px;" data-del-poll="${i}">Elimina</button>
-      </div>
-    `).join("") || `<p class="muted-note">Nessuna opzione nel sondaggio.</p>`;
-
-    pOpts.querySelectorAll("[data-del-poll]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.sundayPoll.options.splice(Number(btn.dataset.delPoll), 1);
-        saveLocal();
-      });
-    });
-
-    // Fotografi
-    const phList = document.getElementById("adminPhotographersList");
-    phList.innerHTML = (state.photographers || []).map((p, i) => `
-      <div class="stat-box" style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
-        <div><strong>${escapeHtml(p.name)}</strong> · ${escapeHtml(p.spot)} (${escapeHtml(p.timeWindow || "")})</div>
-        <button type="button" class="btn btn-danger" style="padding:5px 10px;" data-del-photog="${i}">Rimuovi</button>
-      </div>
-    `).join("") || `<p class="muted-note">Nessun fotografo attivo.</p>`;
-
-    phList.querySelectorAll("[data-del-photog]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.photographers.splice(Number(btn.dataset.delPhotog), 1);
-        saveLocal();
-      });
-    });
-
-    // Store items
-    const stList = document.getElementById("adminStoreList");
-    stList.innerHTML = (state.storeItems || []).map((it, i) => `
-      <div class="stat-box" style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
-        <div><strong>${escapeHtml(it.name)}</strong> — ${escapeHtml(String(it.priceEur))}€</div>
-        ${i > 0 ? `<button type="button" class="btn btn-danger" style="padding:5px 10px;" data-del-store="${i}">Rimuovi</button>` : `<span class="pill-badge">Articolo Lancio</span>`}
+  // 3. Partner & Regole Sconti
+  const pBox = document.getElementById("admPartnersEditor");
+  if (pBox) {
+    pBox.innerHTML = (st.partner || []).map((p, i) => `
+      <div class="mini-card" style="margin-bottom:12px;">
+        <strong style="font-family:'Chakra Petch',sans-serif;">${p.nome}</strong>
+        <div class="form-grid" style="margin-top:8px;">
+          <div class="field">
+            <label>Vantaggio Ospite</label>
+            <input type="text" id="p-osp-${i}" value="${p.vantaggi?.Ospite || ""}" placeholder="Es. Ingresso / Info base" />
+          </div>
+          <div class="field">
+            <label>Vantaggio Platino</label>
+            <input type="text" id="p-plat-${i}" value="${p.vantaggi?.Platino || ""}" placeholder="Es. 10% di sconto" />
+          </div>
+          <div class="field">
+            <label>Vantaggio FUORIGIRI</label>
+            <input type="text" id="p-fg-${i}" value="${p.vantaggi?.FUORIGIRI || ""}" placeholder="Es. 20% o privilegio massimo" />
+          </div>
+        </div>
       </div>
     `).join("");
+  }
 
-    stList.querySelectorAll("[data-del-store]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.storeItems.splice(Number(btn.dataset.delStore), 1);
-        saveLocal();
-      });
-    });
-
-    // Mercatino moderazione
-    const mktWrap = document.getElementById("adminMarketModerationList");
-    const ads = state.marketListings || [];
-    mktWrap.innerHTML = ads.length ? ads.map((ad, i) => `
-      <div class="stat-box" style="margin-bottom:10px;">
-        <div class="section-head" style="margin-bottom:6px;">
-          <strong>${escapeHtml(ad.title)}</strong>
-          <span class="pill-badge">${escapeHtml(ad.status === "approved" ? "APPROVATO" : "IN ATTESA")}</span>
-        </div>
-        <p class="muted-note" style="margin:0 0 8px;">${escapeHtml(ad.description || "")} — ${escapeHtml(String(ad.price || ""))}€ (${escapeHtml(ad.sellerName || "")})</p>
-        ${ad.photoDataUrl ? `<img src="${ad.photoDataUrl}" style="max-width:180px; border-radius:8px; margin-bottom:8px; display:block;" />` : ""}
-        <div class="btn-row">
-          <button type="button" class="btn btn-success" data-approve-ad="${i}">Approva</button>
-          <button type="button" class="btn btn-danger" data-reject-ad="${i}">Rifiuta / Elimina</button>
+  // 4. Radar Fotografi + Collegamento Automatico Sondaggio
+  const phList = document.getElementById("admPhotographersList");
+  if (phList) {
+    phList.innerHTML = (st.fotografiRadar || []).map((f, idx) => `
+      <div class="mini-card" style="margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div>
+            <strong>${f.nome}</strong> · Meta: <strong>${f.meta}</strong> (${f.curva || "-"} · ${f.orario || "-"})
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="removePhotographer(${idx})">Rimuovi</button>
         </div>
       </div>
-    `).join("") : `<p class="muted-note">Nessun annuncio nel mercatino.</p>`;
-
-    mktWrap.querySelectorAll("[data-approve-ad]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.marketListings[Number(btn.dataset.approveAd)].status = "approved";
-        saveLocal();
-      });
-    });
-    mktWrap.querySelectorAll("[data-reject-ad]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.marketListings.splice(Number(btn.dataset.rejectAd), 1);
-        saveLocal();
-      });
-    });
+    `).join("");
   }
 
-  function fileToDataUrl(file) {
-    return new Promise((resolve) => {
-      const r = new FileReader();
-      r.onload = () => resolve(r.result);
-      r.onerror = () => resolve("");
-      r.readAsDataURL(file);
-    });
+  // 5. Membri & Livelli
+  const memList = document.getElementById("admMembersList");
+  if (memList) {
+    memList.innerHTML = (st.membriRoster || []).map((m, idx) => `
+      <div class="mini-card" style="margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <strong>${m.nome}</strong> (${m.nickname || "-"}) · Stato: <span class="chip">${m.stato}</span>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <select onchange="changeMemberLevel(${idx}, this.value)" style="width:auto;">
+              <option value="Ospite" ${m.livello === "Ospite" ? "selected" : ""}>Ospite</option>
+              <option value="Platino" ${m.livello === "Platino" ? "selected" : ""}>Platino</option>
+              <option value="FUORIGIRI" ${m.livello === "FUORIGIRI" ? "selected" : ""}>FUORIGIRI</option>
+            </select>
+            <button type="button" class="btn btn-primary btn-sm" onclick="approveMember(${idx})">Approva</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
   }
 
-  function escapeHtml(str) {
-    return String(str ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+  // 6. Mercatino in Attesa
+  const pendingEl = document.getElementById("admMercatinoPending");
+  if (pendingEl) {
+    const pend = st.mercatinoInAttesa || [];
+    pendingEl.innerHTML = pend.length
+      ? pend.map((ad, idx) => `
+          <div class="mini-card" style="margin-bottom:10px;">
+            <strong>${ad.titolo}</strong> (${ad.categoria} · ${ad.prezzo}€) — Venditore: ${ad.venditore}
+            <p style="font-size:0.84rem; color:var(--text-muted); margin:6px 0;">${ad.descrizione}</p>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="approveAd(${idx})">Approva Annuncio</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="rejectAd(${idx})">Rifiuta</button>
+            </div>
+          </div>
+        `).join("")
+      : `<p style="color:var(--text-muted); font-size:0.86rem;">Nessun annuncio in attesa di approvazione.</p>`;
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
-    const keyInput = document.getElementById("adminKeyInput");
-    keyInput.value = adminKey;
-    document.getElementById("saveAdminKeyBtn").addEventListener("click", () => {
-      adminKey = keyInput.value.trim();
-      sessionStorage.setItem(ADMIN_KEY_STORAGE, adminKey);
-      alert("Chiave X-Admin-Key salvata per la sessione.");
-    });
+  // 7. Store Articoli
+  const storeListEl = document.getElementById("admStoreList");
+  if (storeListEl) {
+    storeListEl.innerHTML = (st.storeArticoli || []).map((a, idx) => `
+      <div class="mini-card" style="margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>${a.nome} · ${a.prezzo}€</strong>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="deleteStoreItem(${idx})">Elimina</button>
+        </div>
+      </div>
+    `).join("");
+  }
+}
 
-    document.getElementById("btnSyncWorkerNow").addEventListener("click", publishToWorker);
+function saveClubStatsAdmin(e) {
+  e.preventDefault();
+  const st = getAdminState();
+  st.clubStats = {
+    annoFondazione: Number(document.getElementById("admAnno").value) || 2024,
+    eventiRaduni: Number(document.getElementById("admEventi").value) || 0,
+    riderAttivi: Number(document.getElementById("admRider").value) || 0,
+    partnerUfficiali: Number(document.getElementById("admPartnerCount").value) || st.partner.length,
+    kmPercorsi: Number(document.getElementById("admKm").value) || 0
+  };
+  saveAdminState(st);
+  showAdminMsg("Numeri del club aggiornati!");
+}
 
-    // Numeri club
-    document.getElementById("adminStatsForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const evVal = document.getElementById("statEventsInput").value;
-      const riVal = document.getElementById("statRidersInput").value;
-      const paVal = document.getElementById("statPartnersInput").value;
-      const kmVal = document.getElementById("statKmInput").value;
-      state.clubStats = {
-        foundedYear: 2024,
-        eventsCount: evVal === "" ? null : Number(evVal),
-        activeRiders: riVal === "" ? null : Number(riVal),
-        officialPartners: paVal === "" ? 4 : Number(paVal),
-        kmRiddenTogether: kmVal === "" ? null : Number(kmVal)
-      };
-      saveLocal();
-      alert("Numeri reali del club aggiornati.");
-    });
+function addBklfPhotosAdmin(e) {
+  e.preventDefault();
+  const files = document.getElementById("admBklfPhotos").files;
+  if (!files || !files.length) return;
+  const st = getAdminState();
+  const bklf = (st.alboOro || []).find((x) => x.id === "bklf-2026-06-07") || st.alboOro[0];
+  if (!bklf) return;
 
-    // Partner & sconti
-    document.getElementById("partnerSelect").addEventListener("change", (e) => loadPartnerEditor(Number(e.target.value)));
-    document.getElementById("adminPartnerForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const idx = Number(document.getElementById("partnerSelect").value || 0);
-      state.partners[idx].guestBenefit = document.getElementById("partnerGuestBenefitInput").value.trim();
-      state.partners[idx].platinoBenefit = document.getElementById("partnerPlatinoBenefitInput").value.trim();
-      state.partners[idx].fuorigiriBenefit = document.getElementById("partnerFuorigiriBenefitInput").value.trim();
-      saveLocal();
-      alert("Vantaggi partner salvati.");
-    });
-
-    // Membri & livelli
-    document.getElementById("adminMemberForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const name = document.getElementById("memberNameInput").value.trim();
-      const tier = document.getElementById("memberTierInput").value;
-      if (!name) return;
-      state.membersRoster = state.membersRoster || [];
-      state.membersRoster.push({ name, tier });
-      document.getElementById("memberNameInput").value = "";
-      saveLocal();
-    });
-
-    // Sondaggio domenica
-    document.getElementById("adminPollOptionForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      state.sundayPoll.question = document.getElementById("pollQuestionInput").value.trim() || "Sondaggio Uscita Domenicale";
-      const label = document.getElementById("pollOptionLabelInput").value.trim();
-      if (!label) return;
-      state.sundayPoll.options = state.sundayPoll.options || [];
-      state.sundayPoll.options.push({ label, votes: 0 });
-      document.getElementById("pollOptionLabelInput").value = "";
-      saveLocal();
-    });
-
-    // Radar Fotografi: se la meta non e' nel sondaggio, la aggiunge automaticamente + attiva avviso in Home
-    document.getElementById("adminPhotographerForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const name = document.getElementById("photogNameInput").value.trim();
-      const spot = document.getElementById("photogSpotInput").value.trim();
-      const curve = document.getElementById("photogCurveInput").value.trim();
-      const timeWindow = document.getElementById("photogTimeInput").value.trim();
-      if (!name || !spot) return;
-
-      state.photographers = state.photographers || [];
-      state.photographers.unshift({ id: "ph-" + Date.now(), name, spot, curve, timeWindow });
-
-      state.sundayPoll.options = state.sundayPoll.options || [];
-      const existsInPoll = state.sundayPoll.options.some(
-        (o) => (o.label || "").trim().toLowerCase() === spot.toLowerCase()
-      );
-      let addedToPoll = false;
-      if (!existsInPoll) {
-        state.sundayPoll.options.push({ label: spot, votes: 0 });
-        addedToPoll = true;
-      }
-
-      state.photographerAlert = {
-        active: true,
-        photographerName: name,
-        spotName: spot,
-        curveOrSpot: curve,
-        timeWindow,
-        addedToPoll,
-        updatedAt: new Date().toISOString()
-      };
-
-      e.target.reset();
-      saveLocal();
-      alert(addedToPoll ? "Fotografo salvato e meta aggiunta automaticamente al sondaggio domenicale." : "Fotografo salvato e collegato alla meta esistente.");
-    });
-
-    // Top 3 News
-    document.getElementById("newsSlotSelect").addEventListener("change", (e) => loadNewsEditor(Number(e.target.value)));
-    document.getElementById("adminNewsForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const idx = Number(document.getElementById("newsSlotSelect").value || 0);
-      state.newsTop3[idx] = {
-        ...state.newsTop3[idx],
-        category: document.getElementById("newsCatInput").value.trim() || "MOTORSPORT",
-        title: document.getElementById("newsTitleInput").value.trim(),
-        summary: document.getElementById("newsSummaryInput").value.trim(),
-        body: document.getElementById("newsBodyInput").value.trim(),
-        updatedAt: new Date().toISOString()
-      };
-      saveLocal();
-      alert("Notizia interna aggiornata.");
-    });
-
-    // Albo d'Oro + multi-foto
-    document.getElementById("alboSelect").addEventListener("change", (e) => loadAlboEditor(Number(e.target.value)));
-    document.getElementById("adminAlboForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const idx = Number(document.getElementById("alboSelect").value || 0);
-      const ev = state.alboDoro[idx];
-      ev.title = document.getElementById("alboTitleInput").value.trim();
-      ev.date = document.getElementById("alboDateInput").value.trim();
-      ev.fullStory = document.getElementById("alboStoryInput").value.trim();
-      ev.summary = ev.fullStory.slice(0, 140);
-
-      const filesInput = document.getElementById("alboPhotosInput");
-      if (filesInput && filesInput.files && filesInput.files.length) {
-        ev.photos = ev.photos || [];
-        for (const f of Array.from(filesInput.files)) {
-          const dataUrl = await fileToDataUrl(f);
-          if (dataUrl) ev.photos.push(dataUrl);
-        }
-        filesInput.value = "";
-      }
-      saveLocal();
-      alert("Evento Albo d'Oro e foto salvati.");
-    });
-
-    // Store ufficiale
-    document.getElementById("adminStoreForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const name = document.getElementById("storeItemNameInput").value.trim();
-      const priceEur = Number(document.getElementById("storeItemPriceInput").value || 0);
-      const description = document.getElementById("storeItemDescInput").value.trim();
-      const photoFile = document.getElementById("storeItemPhotoInput").files[0];
-      if (!name) return;
-
-      let image = "./maglia-fgb.png";
-      if (photoFile) {
-        image = await fileToDataUrl(photoFile);
-      }
-      state.storeItems.push({
-        id: "item-" + Date.now(),
-        name,
-        priceEur,
-        category: "Store Ufficiale",
-        sizes: ["S", "M", "L", "XL", "XXL"],
-        image,
-        description
-      });
-      e.target.reset();
-      saveLocal();
-    });
-
-    // Backup & Ripristino JSON
-    document.getElementById("btnExportJson").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "fgb-cockpit-backup-v25.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    document.getElementById("importJsonInput").addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      try {
-        const parsed = JSON.parse(await file.text());
-        state = { ...state, ...parsed };
-        saveLocal();
-        populateFormFields();
-        alert("Backup JSON ripristinato.");
-      } catch {
-        alert("File JSON non valido.");
-      }
-    });
-
-    populateFormFields();
-    renderChecklist();
-    renderAllAdminLists();
+  Array.from(files).forEach((file) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      bklf.foto = bklf.foto || [];
+      bklf.foto.push(ev.target.result);
+      saveAdminState(st);
+      showAdminMsg("Foto aggiunta all'Albo d'Oro BKLF Academy!");
+    };
+    reader.readAsDataURL(file);
   });
-})();
+}
+
+function savePartnersAdmin(e) {
+  e.preventDefault();
+  const st = getAdminState();
+  (st.partner || []).forEach((p, i) => {
+    p.vantaggi = {
+      Ospite: document.getElementById(`p-osp-${i}`)?.value.trim() || "",
+      Platino: document.getElementById(`p-plat-${i}`)?.value.trim() || "",
+      FUORIGIRI: document.getElementById(`p-fg-${i}`)?.value.trim() || ""
+    };
+  });
+  saveAdminState(st);
+  showAdminMsg("Regole sconti partner salvate!");
+}
+
+function addPhotographerAdmin(e) {
+  e.preventDefault();
+  const nome = document.getElementById("phNome").value.trim();
+  const meta = document.getElementById("phMeta").value.trim();
+  const curva = document.getElementById("phCurva").value.trim();
+  const orario = document.getElementById("phOrario").value.trim();
+  if (!nome || !meta) return;
+
+  const st = getAdminState();
+  st.fotografiRadar.push({ id: "ph-" + Date.now(), nome, meta, curva, orario, attivo: true });
+
+  // Se la meta non e ancora nel sondaggio, aggiungila automaticamente e attiva il banner con "Ho letto"
+  const exists = (st.sondaggio?.opzioni || []).some(
+    (o) => o.titolo.toLowerCase().includes(meta.toLowerCase()) || meta.toLowerCase().includes(o.titolo.toLowerCase())
+  );
+  if (!exists) {
+    st.sondaggio.opzioni.push({
+      id: "opt-" + Date.now(),
+      titolo: meta,
+      zona: curva || "Radar Fotografi",
+      voti: 0
+    });
+    st.sondaggio.notificaFotografoPasso = {
+      fotografo: nome,
+      meta,
+      curva,
+      orario,
+      letto: false
+    };
+  }
+
+  saveAdminState(st);
+  e.target.reset();
+  showAdminMsg("Fotografo aggiunto al Radar e sincronizzato col sondaggio!");
+}
+
+function removePhotographer(idx) {
+  const st = getAdminState();
+  st.fotografiRadar.splice(idx, 1);
+  saveAdminState(st);
+}
+
+function addMemberAdmin(e) {
+  e.preventDefault();
+  const nome = document.getElementById("memNome").value.trim();
+  const nickname = document.getElementById("memNick").value.trim();
+  const livello = document.getElementById("memLivello").value;
+  if (!nome) return;
+  const st = getAdminState();
+  st.membriRoster.push({
+    id: "m-" + Date.now(),
+    nome,
+    nickname,
+    livello,
+    stato: "approvato"
+  });
+  saveAdminState(st);
+  e.target.reset();
+  showAdminMsg("Membro aggiunto al roster!");
+}
+
+function changeMemberLevel(idx, newLvl) {
+  const st = getAdminState();
+  if (st.membriRoster[idx]) {
+    st.membriRoster[idx].livello = newLvl;
+    saveAdminState(st);
+    showAdminMsg("Livello membro aggiornato.");
+  }
+}
+
+function approveMember(idx) {
+  const st = getAdminState();
+  if (st.membriRoster[idx]) {
+    st.membriRoster[idx].stato = "approvato";
+    saveAdminState(st);
+    showAdminMsg("Membro approvato!");
+  }
+}
+
+function approveAd(idx) {
+  const st = getAdminState();
+  const ad = st.mercatinoInAttesa[idx];
+  if (!ad) return;
+  ad.stato = "approvato";
+  st.mercatinoAnnunci.unshift(ad);
+  st.mercatinoInAttesa.splice(idx, 1);
+  saveAdminState(st);
+  showAdminMsg("Annuncio approvato e pubblicato nel Mercatino!");
+}
+
+function rejectAd(idx) {
+  const st = getAdminState();
+  st.mercatinoInAttesa.splice(idx, 1);
+  saveAdminState(st);
+  showAdminMsg("Annuncio rimosso dalla coda di moderazione.");
+}
+
+function addStoreItemAdmin(e) {
+  e.preventDefault();
+  const nome = document.getElementById("stNome").value.trim();
+  const prezzo = Number(document.getElementById("stPrezzo").value) || 16;
+  const categoria = document.getElementById("stCat").value.trim() || "Abbigliamento Ufficiale";
+  const descrizione = document.getElementById("stDesc").value.trim();
+  if (!nome) return;
+
+  const st = getAdminState();
+  st.storeArticoli.push({
+    id: "item-" + Date.now(),
+    nome,
+    prezzo,
+    categoria,
+    taglie: ["S", "M", "L", "XL", "XXL"],
+    descrizione,
+    foto: ""
+  });
+  saveAdminState(st);
+  e.target.reset();
+  showAdminMsg("Articolo aggiunto allo Store Ufficiale!");
+}
+
+function deleteStoreItem(idx) {
+  const st = getAdminState();
+  st.storeArticoli.splice(idx, 1);
+  saveAdminState(st);
+}
+
+function exportBackupJson() {
+  const st = getAdminState();
+  const blob = new Blob([JSON.stringify(st, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "fgb-cockpit-v25-backup.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importBackupJson(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(data));
+      renderAdminAll();
+      showAdminMsg("Backup JSON ripristinato con successo!");
+    } catch (_) {
+      showAdminMsg("File JSON non valido.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+window.addEventListener("DOMContentLoaded", renderAdminAll);

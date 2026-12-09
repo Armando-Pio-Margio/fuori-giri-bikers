@@ -3,252 +3,207 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ff2a2a" />
   <title>FGB Cockpit · Pannello Admin (v25.0)</title>
   <link rel="manifest" href="./manifest-admin.json" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Orbitron:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./style.css" />
 </head>
-<body>
+<body data-map="RACE">
+  <div class="ambient-bg"></div>
+  <div id="adminToast" class="toast"></div>
+
   <header class="topbar">
     <div class="brand-cluster">
-      <div class="brand-logo-wrap">
-        <img data-root-logo="./logo.png" alt="Logo Fuori Giri Bikers" />
-        <span class="brand-logo-fallback" style="display:none;">FGB</span>
-      </div>
+      <div class="brand-mark">ADM</div>
       <div class="brand-titles">
-        <h1>Fuori Giri Bikers · Admin Console</h1>
-        <span class="sub-edition">v25.0 · Controllo Dati & Moderazione</span>
+        <div class="brand-title">Pannello Admin · Fuori Giri Bikers</div>
+        <div class="brand-sub">Controllo Club, Checklist Intelligente & Moderazione</div>
       </div>
     </div>
-    <div class="topbar-controls">
-      <a class="btn" href="./index.html">← Torna al Cockpit</a>
-      <button type="button" id="btnSyncWorkerNow" class="btn btn-primary">Sincronizza Worker</button>
-    </div>
+    <a class="btn btn-ghost btn-sm" href="./index.html">← Torna al Cockpit</a>
   </header>
 
-  <main class="main-stage" style="padding-bottom:48px;">
-    <!-- Autenticazione X-Admin-Key -->
-    <div class="glass-card glass-card-accent">
-      <h2 class="section-title" style="margin-bottom:6px;">Autenticazione Cloudflare Worker</h2>
-      <p class="muted-note" style="margin:0 0 8px;">Endpoint: <code>https://fgb-cockpit-api.armandopiomargio2006arm.workers.dev</code></p>
-      <label for="adminKeyInput">X-Admin-Key</label>
-      <div class="btn-row">
-        <input id="adminKeyInput" type="password" placeholder="Inserisci X-Admin-Key" style="max-width:340px; margin-top:0;" />
-        <button type="button" id="saveAdminKeyBtn" class="btn btn-primary">Salva Chiave</button>
-      </div>
-    </div>
+  <main class="cockpit-main" style="padding-bottom:70px;">
 
-    <!-- Checklist Intelligente di Configurazione -->
-    <div id="smartChecklistCard" class="glass-card" style="border-color:rgba(245,197,66,0.6);">
+    <!-- Checklist Intelligente di Configurazione (scompare da sola al completamento) -->
+    <section id="smartChecklistCard" class="glass-card" style="border-color:rgba(255,184,0,0.5);">
       <div class="section-head">
-        <h2 class="section-title" style="color:#f5c542;">Checklist Intelligente di Configurazione</h2>
-        <span class="pill-badge">Scompare da sola al completamento</span>
+        <h2 class="section-title">Checklist Intelligente di Configurazione</h2>
+        <span class="chip chip-warn">Parametri da Completare</span>
       </div>
-      <p class="muted-note" style="margin:0 0 8px;">Parametri non ancora compilati o in attesa di dato reale:</p>
-      <ul id="smartChecklistItems" style="margin:0; padding-left:20px; line-height:1.7;"></ul>
-    </div>
+      <p style="font-size:0.86rem; color:var(--text-muted); margin-top:0;">
+        Questa checklist elenca solo i parametri reali ancora mancanti e scompare automaticamente una volta completati tutti i campi.
+      </p>
+      <ul id="smartChecklistItems" style="padding-left:18px; margin:0;"></ul>
+    </section>
 
-    <!-- Numeri Reali del Club -->
-    <div class="glass-card">
-      <h3 class="section-title">Numeri Reali del Club</h3>
-      <form id="adminStatsForm">
-        <div class="grid-2">
-          <div>
-            <label for="statEventsInput">Eventi & Raduni</label>
-            <input id="statEventsInput" type="number" min="0" placeholder="Numero reale eventi" />
-          </div>
-          <div>
-            <label for="statRidersInput">Rider Attivi</label>
-            <input id="statRidersInput" type="number" min="0" placeholder="Numero reale rider" />
-          </div>
-          <div>
-            <label for="statPartnersInput">Partner Ufficiali</label>
-            <input id="statPartnersInput" type="number" min="0" placeholder="4" />
-          </div>
-          <div>
-            <label for="statKmInput">Km Percorsi Insieme</label>
-            <input id="statKmInput" type="number" min="0" placeholder="Km reali" />
-          </div>
+    <!-- Numeri Club & Foto BKLF Academy -->
+    <section class="glass-card">
+      <div class="section-head">
+        <h2 class="section-title">Numeri Reali del Club & Albo d'Oro</h2>
+        <span class="chip">Vetrina Club</span>
+      </div>
+      <form onsubmit="saveClubStatsAdmin(event)" class="form-grid" style="margin-bottom:16px;">
+        <div class="field">
+          <label for="admAnno">Anno Fondazione</label>
+          <input id="admAnno" type="number" />
         </div>
-        <div class="btn-row">
-          <button type="submit" class="btn btn-primary">Salva Numeri Club</button>
+        <div class="field">
+          <label for="admEventi">Eventi & Raduni</label>
+          <input id="admEventi" type="number" min="0" />
+        </div>
+        <div class="field">
+          <label for="admRider">Rider Attivi</label>
+          <input id="admRider" type="number" min="0" />
+        </div>
+        <div class="field">
+          <label for="admPartnerCount">Partner Ufficiali</label>
+          <input id="admPartnerCount" type="number" min="0" />
+        </div>
+        <div class="field">
+          <label for="admKm">Km Percorsi Insieme</label>
+          <input id="admKm" type="number" min="0" />
+        </div>
+        <div style="grid-column:1 / -1;">
+          <button type="submit" class="btn btn-primary btn-sm">Salva Numeri Club</button>
         </div>
       </form>
-    </div>
+
+      <form onsubmit="addBklfPhotosAdmin(event)" style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+        <div class="field" style="flex:1; min-width:220px;">
+          <label for="admBklfPhotos">Carica Foto Raduno BKLF Academy (7 Giugno 2026)</label>
+          <input id="admBklfPhotos" type="file" accept="image/*" multiple />
+        </div>
+        <button type="submit" class="btn btn-ghost btn-sm">Aggiungi Foto Galleria</button>
+      </form>
+    </section>
 
     <!-- Sponsor & Regole Sconti -->
-    <div class="glass-card">
-      <h3 class="section-title">Partner & Regole Vantaggi (Ospite / Platino / FUORIGIRI)</h3>
-      <form id="adminPartnerForm">
-        <label for="partnerSelect">Partner</label>
-        <select id="partnerSelect"></select>
-        <label for="partnerGuestBenefitInput">Vantaggio Ospite</label>
-        <input id="partnerGuestBenefitInput" type="text" placeholder="Vantaggio o convenzione Ospite" />
-        <label for="partnerPlatinoBenefitInput">Vantaggio Platino</label>
-        <input id="partnerPlatinoBenefitInput" type="text" placeholder="Sconto/vantaggio dedicato Platino" />
-        <label for="partnerFuorigiriBenefitInput">Vantaggio FUORIGIRI (Livello Massimo)</label>
-        <input id="partnerFuorigiriBenefitInput" type="text" placeholder="Sconto/vantaggio dedicato FUORIGIRI" />
-        <div class="btn-row">
-          <button type="submit" class="btn btn-primary">Salva Vantaggi Partner</button>
+    <section class="glass-card">
+      <div class="section-head">
+        <h2 class="section-title">Partner & Regole Vantaggi per Livello</h2>
+        <span class="chip">Ospite · Platino · FUORIGIRI</span>
+      </div>
+      <form onsubmit="savePartnersAdmin(event)">
+        <div id="admPartnersEditor"></div>
+        <button type="submit" class="btn btn-primary btn-sm">Salva Regole Partner</button>
+      </form>
+    </section>
+
+    <!-- Radar Fotografi -->
+    <section class="glass-card">
+      <div class="section-head">
+        <h2 class="section-title">Radar Fotografi sui Passi</h2>
+        <span class="chip chip-ok">Sync Sondaggio</span>
+      </div>
+      <form onsubmit="addPhotographerAdmin(event)" class="form-grid" style="margin-bottom:14px;">
+        <div class="field">
+          <label for="phNome">Nome Fotografo</label>
+          <input id="phNome" type="text" required placeholder="Nome o studio" />
+        </div>
+        <div class="field">
+          <label for="phMeta">Passo / Meta</label>
+          <input id="phMeta" type="text" required placeholder="Es. Passo del Matese" />
+        </div>
+        <div class="field">
+          <label for="phCurva">Curva / Spot</label>
+          <input id="phCurva" type="text" placeholder="Es. Tornante / Quota" />
+        </div>
+        <div class="field">
+          <label for="phOrario">Fascia Oraria</label>
+          <input id="phOrario" type="text" placeholder="Es. 09:00 - 13:00" />
+        </div>
+        <div style="grid-column:1 / -1;">
+          <button type="submit" class="btn btn-primary btn-sm">Aggiungi Fotografo</button>
         </div>
       </form>
-    </div>
+      <div id="admPhotographersList"></div>
+    </section>
 
     <!-- Membri & Livelli -->
-    <div class="glass-card">
-      <h3 class="section-title">Membri & Livelli Tessera</h3>
-      <form id="adminMemberForm">
-        <div class="grid-2">
-          <div>
-            <label for="memberNameInput">Nome o Nickname Rider</label>
-            <input id="memberNameInput" type="text" required placeholder="Nome rider" />
-          </div>
-          <div>
-            <label for="memberTierInput">Livello</label>
-            <select id="memberTierInput">
-              <option value="Ospite">Ospite</option>
-              <option value="Platino">Platino</option>
-              <option value="FUORIGIRI">FUORIGIRI</option>
-            </select>
-          </div>
+    <section class="glass-card">
+      <div class="section-head">
+        <h2 class="section-title">Roster Membri & Assegnazione Livelli</h2>
+        <span class="chip">Controllo Admin</span>
+      </div>
+      <form onsubmit="addMemberAdmin(event)" class="form-grid" style="margin-bottom:14px;">
+        <div class="field">
+          <label for="memNome">Nome Membro</label>
+          <input id="memNome" type="text" required placeholder="Nome e cognome" />
         </div>
-        <div class="btn-row">
-          <button type="submit" class="btn btn-primary">Aggiungi Membro</button>
+        <div class="field">
+          <label for="memNick">Nickname</label>
+          <input id="memNick" type="text" placeholder="Soprannome" />
         </div>
-      </form>
-      <div id="adminMembersList" style="margin-top:12px;"></div>
-    </div>
-
-    <!-- Sondaggio Domenica & Radar Fotografi -->
-    <div class="glass-card">
-      <h3 class="section-title">Sondaggio Domenica & Radar Fotografi</h3>
-      <label for="pollQuestionInput">Domanda Sondaggio Domenicale</label>
-      <input id="pollQuestionInput" type="text" />
-      <form id="adminPollOptionForm" style="margin-top:8px;">
-        <label for="pollOptionLabelInput">Nuova Meta / Passo nel Sondaggio</label>
-        <div class="btn-row" style="margin-top:4px;">
-          <input id="pollOptionLabelInput" type="text" placeholder="Es. Passo del Matese" style="max-width:340px; margin-top:0;" />
-          <button type="submit" class="btn btn-primary">Aggiungi Meta</button>
+        <div class="field">
+          <label for="memLivello">Livello</label>
+          <select id="memLivello">
+            <option value="Ospite">Ospite</option>
+            <option value="Platino">Platino</option>
+            <option value="FUORIGIRI">FUORIGIRI</option>
+          </select>
+        </div>
+        <div style="grid-column:1 / -1;">
+          <button type="submit" class="btn btn-primary btn-sm">Aggiungi Membro</button>
         </div>
       </form>
-      <div id="adminPollOptionsList" style="margin-top:12px;"></div>
+      <div id="admMembersList"></div>
+    </section>
 
-      <hr style="border:0; border-top:1px solid var(--border-glass); margin:16px 0;" />
-      <h4 style="margin:0 0 6px; font-family:var(--font-tech);">Segnala Fotografo su un Passo (Auto-aggiunge meta se mancante)</h4>
-      <form id="adminPhotographerForm">
-        <div class="grid-2">
-          <div>
-            <label for="photogNameInput">Nome Fotografo</label>
-            <input id="photogNameInput" type="text" required placeholder="Nome fotografo" />
-          </div>
-          <div>
-            <label for="photogSpotInput">Meta / Passo</label>
-            <input id="photogSpotInput" type="text" required placeholder="Nome passo o località" />
-          </div>
-          <div>
-            <label for="photogCurveInput">Curva / Spot</label>
-            <input id="photogCurveInput" type="text" placeholder="Es. Tornante / Spot" />
-          </div>
-          <div>
-            <label for="photogTimeInput">Fascia Oraria</label>
-            <input id="photogTimeInput" type="text" placeholder="Es. 09:30 - 12:30" />
-          </div>
+    <!-- Moderazione Mercatino & Store -->
+    <section class="glass-card">
+      <div class="section-head">
+        <h2 class="section-title">Moderazione Annunci Mercatino</h2>
+        <span class="chip">Approvazione Obbligatoria</span>
+      </div>
+      <div id="admMercatinoPending"></div>
+    </section>
+
+    <section class="glass-card">
+      <div class="section-head">
+        <h2 class="section-title">Gestione Store Ufficiale</h2>
+        <span class="chip">Catalogo Club</span>
+      </div>
+      <form onsubmit="addStoreItemAdmin(event)" class="form-grid" style="margin-bottom:14px;">
+        <div class="field">
+          <label for="stNome">Nome Articolo</label>
+          <input id="stNome" type="text" required placeholder="Es. Felpa FGB" />
         </div>
-        <div class="btn-row">
-          <button type="submit" class="btn btn-success">Salva Fotografo & Aggiorna Radar</button>
+        <div class="field">
+          <label for="stPrezzo">Prezzo (€)</label>
+          <input id="stPrezzo" type="number" min="1" required placeholder="16" />
+        </div>
+        <div class="field">
+          <label for="stCat">Categoria</label>
+          <input id="stCat" type="text" value="Abbigliamento Ufficiale" />
+        </div>
+        <div class="field" style="grid-column:1 / -1;">
+          <label for="stDesc">Descrizione</label>
+          <input id="stDesc" type="text" placeholder="Dettagli articolo" />
+        </div>
+        <div style="grid-column:1 / -1;">
+          <button type="submit" class="btn btn-primary btn-sm">Aggiungi allo Store</button>
         </div>
       </form>
-      <div id="adminPhotographersList" style="margin-top:12px;"></div>
-    </div>
-
-    <!-- Top 3 News Motorsport -->
-    <div class="glass-card">
-      <h3 class="section-title">Top 3 News Motorsport (Aggiornamento Mezza Giornata)</h3>
-      <form id="adminNewsForm">
-        <label for="newsSlotSelect">Slot Notizia (1–3)</label>
-        <select id="newsSlotSelect">
-          <option value="0">Notizia #1</option>
-          <option value="1">Notizia #2</option>
-          <option value="2">Notizia #3</option>
-        </select>
-        <label for="newsCatInput">Categoria (MotoGP / Test / WSBK / CIV)</label>
-        <input id="newsCatInput" type="text" />
-        <label for="newsTitleInput">Titolo</label>
-        <input id="newsTitleInput" type="text" required />
-        <label for="newsSummaryInput">Sintesi Card</label>
-        <input id="newsSummaryInput" type="text" />
-        <label for="newsBodyInput">Articolo Completo (Lettura Interna nel Cockpit)</label>
-        <textarea id="newsBodyInput" rows="4"></textarea>
-        <div class="btn-row">
-          <button type="submit" class="btn btn-primary">Salva Notizia</button>
-        </div>
-      </form>
-    </div>
-
-    <!-- Albo d'Oro con Multi-Foto -->
-    <div class="glass-card">
-      <h3 class="section-title">Albo d'Oro & Upload Multi-Foto</h3>
-      <form id="adminAlboForm">
-        <label for="alboSelect">Evento</label>
-        <select id="alboSelect"></select>
-        <label for="alboTitleInput">Titolo Evento</label>
-        <input id="alboTitleInput" type="text" required />
-        <label for="alboDateInput">Data</label>
-        <input id="alboDateInput" type="text" />
-        <label for="alboStoryInput">Racconto Completo</label>
-        <textarea id="alboStoryInput" rows="4"></textarea>
-        <label for="alboPhotosInput">Carica Foto (Selezione Multipla)</label>
-        <input id="alboPhotosInput" type="file" accept="image/*" multiple />
-        <div class="btn-row">
-          <button type="submit" class="btn btn-primary">Salva Evento & Foto</button>
-        </div>
-      </form>
-    </div>
-
-    <!-- Store Ufficiale -->
-    <div class="glass-card">
-      <h3 class="section-title">Store Ufficiale FGB</h3>
-      <form id="adminStoreForm">
-        <div class="grid-2">
-          <div>
-            <label for="storeItemNameInput">Nome Articolo</label>
-            <input id="storeItemNameInput" type="text" required placeholder="Nome articolo" />
-          </div>
-          <div>
-            <label for="storeItemPriceInput">Prezzo (€)</label>
-            <input id="storeItemPriceInput" type="number" min="0" step="1" required placeholder="16" />
-          </div>
-        </div>
-        <label for="storeItemDescInput">Descrizione</label>
-        <input id="storeItemDescInput" type="text" placeholder="Descrizione articolo" />
-        <label for="storeItemPhotoInput">Foto Articolo (opzionale)</label>
-        <input id="storeItemPhotoInput" type="file" accept="image/*" />
-        <div class="btn-row">
-          <button type="submit" class="btn btn-primary">Aggiungi Articolo allo Store</button>
-        </div>
-      </form>
-      <div id="adminStoreList" style="margin-top:12px;"></div>
-    </div>
-
-    <!-- Moderazione Mercatino Bikers -->
-    <div class="glass-card">
-      <h3 class="section-title">Moderazione Annunci Mercatino Bikers</h3>
-      <div id="adminMarketModerationList"></div>
-    </div>
+      <div id="admStoreList"></div>
+    </section>
 
     <!-- Backup & Ripristino JSON -->
-    <div class="glass-card">
-      <h3 class="section-title">Backup & Ripristino JSON</h3>
-      <div class="btn-row">
-        <button type="button" id="btnExportJson" class="btn btn-primary">Esporta Backup JSON</button>
-        <label class="btn" style="margin-top:0; cursor:pointer;">
-          Ripristina Backup JSON
-          <input id="importJsonInput" type="file" accept="application/json" style="display:none;" />
+    <section class="glass-card">
+      <div class="section-head">
+        <h2 class="section-title">Backup & Ripristino JSON</h2>
+        <span class="chip">Sicurezza Dati</span>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="exportBackupJson()">Esporta Backup JSON</button>
+        <label class="btn btn-ghost btn-sm" style="cursor:pointer;">
+          Ripristina da JSON
+          <input type="file" accept="application/json" style="display:none;" onchange="importBackupJson(event)" />
         </label>
       </div>
-    </div>
+    </section>
+
   </main>
 
   <script src="./dati.js"></script>

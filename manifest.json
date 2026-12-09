@@ -1,25 +1,16 @@
 {
   "name": "Fuori Giri Bikers \u00b7 Digital Cockpit",
   "short_name": "FGB Cockpit",
-  "description": "Digital Cockpit PWA Fuori Giri Bikers v25.0 \u2014 3D Telemetry Edition",
   "start_url": "./index.html",
-  "scope": "./",
   "display": "standalone",
+  "background_color": "#07090f",
+  "theme_color": "#00e5ff",
   "orientation": "portrait-primary",
-  "background_color": "#07090d",
-  "theme_color": "#07090d",
   "icons": [
     {
-      "src": "./logo.png",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%2307090f'/%3E%3Ccircle cx='96' cy='96' r='68' fill='none' stroke='%2300e5ff' stroke-width='8'/%3E%3Ctext x='96' y='118' font-family='sans-serif' font-weight='900' font-size='64' fill='%23ffffff' text-anchor='middle'%3E6%3C/text%3E%3C/svg%3E",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./logo.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "type": "image/svg+xml"
     }
   ]
 }
