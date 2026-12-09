@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FUORI GIRI BIKERS — DIGITAL COCKPIT APPLICATION ENGINE (v21.0 - WORKER API)
+   FUORI GIRI BIKERS — DIGITAL COCKPIT APPLICATION ENGINE (v23.0 - WORKER API)
    ========================================================================== */
 
 const STORAGE_KEYS = {
@@ -84,6 +84,10 @@ function mergeWithBase(saved) {
     appConfig: {
       ...base.appConfig,
       ...(saved.appConfig || {}),
+      sezioniVisibili: {
+        ...base.appConfig.sezioniVisibili,
+        ...((saved.appConfig && saved.appConfig.sezioniVisibili) || {})
+      },
       clubShowcase: {
         ...base.appConfig.clubShowcase,
         ...((saved.appConfig && saved.appConfig.clubShowcase) || {})
@@ -338,6 +342,7 @@ function buildSemiTachometer() {
   const ticksGroup = document.getElementById("tachTicksGroup");
   if (!slicesGroup || !ticksGroup) return;
 
+  const vis = (APP_STATE && APP_STATE.appConfig && APP_STATE.appConfig.sezioniVisibili) || {};
   const cx = 182;
   const cy = 174;
   const rInner = 66;
@@ -353,9 +358,10 @@ function buildSemiTachometer() {
     const numPos = polarToCartesian(cx, cy, 134, midDeg);
     const lblPos = polarToCartesian(cx, cy, 102, midDeg);
     const isActive = slice.id === ACTIVE_VIEW;
+    const isDisabled = vis[slice.id] === false;
 
     slicesHtml += `
-      <g class="slice-seg ${slice.redzone ? "redzone" : ""} ${isActive ? "active" : ""}" data-view="${slice.id}" onclick="switchView('${slice.id}')">
+      <g class="slice-seg ${slice.redzone ? "redzone" : ""} ${isActive ? "active" : ""}" style="${isDisabled ? "opacity:0.32;" : ""}" data-view="${slice.id}" onclick="switchView('${slice.id}')">
         <path d="${d}" />
         <text x="${numPos.x.toFixed(1)}" y="${numPos.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle"
               fill="${slice.redzone ? "#ff4d4d" : "#00f0ff"}" font-size="11" font-weight="900">${slice.num}</text>
@@ -607,36 +613,39 @@ async function doLogin() {
   const pass = (document.getElementById("inPass").value || "").trim();
   const base = getWorkerUrl();
 
-  if (base) {
-    try {
-      const res = await fetch(base + "/auth", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: "member", username: user, password: pass })
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.ok) {
-          if (data.member) APP_STATE.membri[user] = { ...(APP_STATE.membri[user] || {}), ...data.member };
-          CURRENT_SESSION = { logged: true, username: user, isGuest: false };
-          saveSession();
-          closePop("loginPop");
-          renderAll();
-          return;
-        }
-      }
-    } catch (e) {}
-  }
-
-  const member = APP_STATE.membri[user];
-  if (!member || !member.password || member.password !== pass) {
-    alert("Credenziali non valide. Controlla username e password.");
+  if (!user || !pass) {
+    alert("Inserisci username e password.");
     return;
   }
-  CURRENT_SESSION = { logged: true, username: user, isGuest: false };
-  saveSession();
-  closePop("loginPop");
-  renderAll();
+
+  if (!base) {
+    alert("Worker Cloudflare non configurato in dati.js.");
+    return;
+  }
+
+  try {
+    const res = await fetch(base + "/auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ role: "member", username: user, password: pass })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.ok) {
+        if (data.member) {
+          APP_STATE.membri[user] = { ...(APP_STATE.membri[user] || {}), ...data.member };
+        }
+        CURRENT_SESSION = { logged: true, username: user, isGuest: false };
+        saveSession();
+        closePop("loginPop");
+        renderAll();
+        return;
+      }
+    }
+    alert("Credenziali non valide. Controlla username e password.");
+  } catch (e) {
+    alert("Errore di connessione al server. Riprova tra poco.");
+  }
 }
 
 function enterAsGuest() {
@@ -670,7 +679,8 @@ function doRegisterMember() {
     password,
     date: new Date().toLocaleDateString("it-IT")
   };
-  APP_STATE.pendingMembers.push(reqObj);
+  const safeLocalReq = { nome, username, date: reqObj.date };
+  APP_STATE.pendingMembers.push(safeLocalReq);
   saveState();
   sendWorkerAction("member_request", reqObj);
   closePop("loginPop");
@@ -1582,6 +1592,14 @@ function saveMemberPublicProfile() {
   m.motoGomme = document.getElementById("edGomme").value.trim();
   m.motoMod = document.getElementById("edMod").value.trim();
   saveState();
+  sendWorkerAction("profile_update", {
+    username: CURRENT_SESSION.username,
+    moto: m.moto,
+    motoAnno: m.motoAnno,
+    motoScarico: m.motoScarico,
+    motoGomme: m.motoGomme,
+    motoMod: m.motoMod
+  });
   renderAll();
   alert("Scheda pubblica aggiornata nella Line-Up Squadra!");
 }
@@ -1855,14 +1873,16 @@ function addRiderProposal() {
   }
   const m = getCurrentMember();
   if (!APP_STATE.proposteGiri) APP_STATE.proposteGiri = [];
-  APP_STATE.proposteGiri.unshift({
+  const proposalObj = {
     titolo,
     data: data || "Prossimo weekend",
     luogo: luogo || "Puntello da definire",
     autore: m ? m.nome : "Rider F.G.B.",
     voti: 1
-  });
+  };
+  APP_STATE.proposteGiri.unshift(proposalObj);
   saveState();
+  sendWorkerAction("proposal_add", proposalObj);
   document.getElementById("propTitolo").value = "";
   document.getElementById("propData").value = "";
   document.getElementById("propLuogo").value = "";
@@ -1873,6 +1893,7 @@ function upvoteProposal(idx) {
   if (!APP_STATE.proposteGiri[idx]) return;
   APP_STATE.proposteGiri[idx].voti = (APP_STATE.proposteGiri[idx].voti || 1) + 1;
   saveState();
+  sendWorkerAction("proposal_upvote", { index: idx });
   renderWeatherAndEvents();
 }
 
@@ -1944,6 +1965,7 @@ function forceAppRefresh() {
 }
 
 function renderAll() {
+  buildSemiTachometer();
   renderTopBarAndBanners();
   renderHomeShowcase();
   renderWeeklyPollsAndRsvp();
