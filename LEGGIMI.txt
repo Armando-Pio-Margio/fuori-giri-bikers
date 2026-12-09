@@ -1,16 +1,13 @@
-FUORI GIRI BIKERS · DIGITAL COCKPIT (v23.1 — VR46 EDITION)
-==========================================================
+RACING COCKPIT // VR46 EDITION
+===============================
 
-File inclusi nella root:
-- index.html (Cockpit principale con contagiri semicerchio fisso in basso al centro + 6 spicchi + modalità VR46)
-- admin.html (Pannello Direzione Gara con Checklist Intelligente)
-- style.css (Design system racing + HUD fisso + modalità ROAD / RACE / RAIN / VR46)
-- dati.js (Configurazione iniziale FGB_DATA con sponsor, eventi, radar fotografi, news)
-- app.js (Motore HUD, check-control d'avvio, fuorigiri vibrante, sync Cloudflare Worker)
-- admin.js (Motore Admin + PUT /state)
-- sw.js (Service Worker PWA fgb-cockpit-v23-1-20261209)
-- manifest.json & manifest-admin.json
+Come inserire la tua immagine del 46:
+1. Estrai tutti i file di questo archivio nella stessa cartella.
+2. Prendi la tua immagine del 46 (preferibilmente con sfondo trasparente), rinominala esattamente:
+   vr46.png
+3. Mettila dentro questa stessa cartella accanto a index.html, style.css e script.js.
+4. Apri index.html nel browser e seleziona la mappa VR46 in alto a destra!
 
-File immagini da affiancare nella stessa cartella:
-1. logo-fgb.png -> Logo ufficiale Fuori Giri Bikers
-2. vr46.png     -> Immagine del 46 di Valentino Rossi (usata nello sfondo sfumato in basso a sinistra e nel pulsante accesso rapido in modalità VR46)
+Easter Egg inclusi in modalità VR46:
+- Porta i giri motore intorno ai 4.600 RPM scorrendo la pagina.
+- Oppure clicca 4 volte rapidamente sul numero di marcia grande al centro del contagiri.
