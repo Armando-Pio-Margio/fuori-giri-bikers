@@ -2,46 +2,381 @@
 <html lang="it" data-mode="race">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Racing Telemetry Dashboard — Gear & RPM Navigation</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#050609" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Fuori Giri Bikers · Digital Cockpit (v23.1 VR46 Edition)</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="logo-fgb.png" />
+  <link rel="apple-touch-icon" href="logo-fgb.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,700;1,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,700;1,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
-  <!-- SFONDO VR46 IN BASSO A SINISTRA SFUMATO E SFOCATO -->
+  <!-- SFONDO VR46 IN BASSO A SINISTRA SFUMATO E SFOCATO (VISIBILE IN MODALITÀ VR46) -->
   <div class="vr46-ambient-bg" aria-hidden="true">
     <img id="vr46-bg-img" src="vr46.png" alt="VR46 Background" />
   </div>
 
-  <!-- HEADER TELEMETRICO (SOLO RIDING MODES) -->
+  <!-- HEADER TELEMETRICO FISSO (SENZA LINK CLASSICI DI NAVIGAZIONE: SI NAVIGA SOLO DAGLI SPICCHI DEL CONTAGIRI!) -->
   <header class="telemetry-header">
-    <div class="brand-tag">
-      <span class="brand-dot"></span>
-      <span>RACING COCKPIT // OS</span>
+    <div class="brand-cluster">
+      <img src="logo-fgb.png" alt="FGB Logo" class="club-logo" onerror="this.style.display='none'" />
+      <div>
+        <div class="brand-title">FUORI GIRI BIKERS</div>
+        <div class="brand-sub">DIGITAL COCKPIT <span id="cloudSyncBadge" class="sync-pill">SYNC CLOUD</span></div>
+      </div>
     </div>
 
-    <div class="mode-selector" role="group" aria-label="Riding Mode">
+    <!-- RIDING MODES: ROAD | RACE | RAIN | VR46 -->
+    <div class="mode-selector" role="group" aria-label="Riding Modes">
       <button class="mode-btn" data-set-mode="road">ROAD</button>
       <button class="mode-btn active" data-set-mode="race">RACE</button>
       <button class="mode-btn" data-set-mode="rain">RAIN</button>
       <button class="mode-btn" data-set-mode="vr46">VR46</button>
     </div>
+
+    <div class="rider-auth-cluster">
+      <button class="rider-pill-btn" id="openLoginModalBtn">
+        <span class="status-dot" id="riderLevelDot"></span>
+        <span id="headerRiderName">Ospite · Accedi</span>
+      </button>
+      <a href="admin.html" class="admin-gear-link" title="Direzione Gara">⚙️</a>
+    </div>
   </header>
 
-  <!-- TOAST EASTER EGG VR46 -->
+  <!-- EASTER EGG TOAST VR46 -->
   <div class="vr46-easter-toast" id="vr46Toast" role="status">
     <strong>☀️🌙 THE DOCTOR — 46 UNLOCKED</strong>
-    <span>"Che spettacolo!" Telemetria Tavullia Motor Ranch (43.8967° N, 12.7533° E) attiva.</span>
+    <span>"Che spettacolo!" Telemetria Tavullia Motor Ranch (43.8967° N, 12.7533° E) & livrea Sole/Luna attive.</span>
   </div>
 
-  <!-- COCKPIT PRINCIPALE -->
-  <main class="cockpit-layout">
+  <!-- CONTENITORE PRINCIPALE DELLE 6 SEZIONI (6 MARCE) -->
+  <main class="cockpit-main" id="cockpitMain">
 
-    <!-- CONTAGIRI + CONTAMARCE CENTRALE (UNICO MODO DI NAVIGAZIONE) -->
-    <aside class="tacho-dock" aria-label="Contagiri e Selettore Marce">
+    <!-- ===================================================================
+         1ª MARCIA: HOME & BACHECA CLUB
+    ==================================================================== -->
+    <section class="gear-page active-page" id="gear-1" data-gear="1" data-label="HOME">
+      <div class="section-tag">1ª MARCIA · 0 – 2.700 RPM · HOME & BACHECA CLUB</div>
+
+      <!-- Pit Board Direzione Gara -->
+      <div class="pit-board" id="pitBoardBanner">
+        <span class="pit-badge">PIT BOARD LIVE</span>
+        <span id="pitBoardText">Benvenuti nel Digital Cockpit Fuori Giri Bikers!</span>
+      </div>
+
+      <!-- Banner Automatico Fotografi & Nuove Mete -->
+      <div class="photo-alert-banner hidden" id="newPhotoSpotBanner">
+        <div>
+          <strong>📸 RADAR FOTOGRAFO ATTIVO SU NUOVA META:</strong>
+          <span id="newPhotoSpotText"></span>
+        </div>
+        <button class="btn-small-accent" id="dismissPhotoSpotBtn">Ho letto</button>
+      </div>
+
+      <!-- Promemoria Azione Settimanale / Alert Scadenze Moto -->
+      <div class="weekly-reminder-banner hidden" id="weeklyReminderBanner"></div>
+
+      <!-- Hero Personalizzato -->
+      <div class="hero-card">
+        <div class="hero-top-badges">
+          <span class="badge-chip" id="heroLevelBadge">LIVELLO: OSPITE</span>
+          <span class="badge-chip" id="heroVoteBadge">VOTO WEEKEND: IN ATTESA</span>
+        </div>
+        <h1>Ciao <span id="heroRiderName" class="accent-text">Rider</span>, gas aperto!</h1>
+        <p class="hero-lead">
+          La casa digitale ufficiale di <strong>Fuori Giri Bikers</strong>. Usa il <strong>contamarce e gli spicchi del contagiri in basso</strong> per cambiare marcia tra le sezioni dell'app, oppure scorri per far salire i giri motore.
+        </p>
+
+        <div class="hero-cta-row">
+          <a id="waGroupBtn" href="https://chat.whatsapp.com/I89xI1dN8C73z300dD4cG0?mode=gi_t" target="_blank" rel="noopener" class="cta-btn primary">💬 Gruppo WhatsApp FGB</a>
+          <a id="igClubBtn" href="https://www.instagram.com/fuori.giri.bikers?igsh=dW90dzU4YmlzbGts" target="_blank" rel="noopener" class="cta-btn secondary">📸 @fuori.giri.bikers</a>
+          <button class="cta-btn outline" onclick="openSponsorModal()">🤝 Richiedi Sponsorizzazione FGB</button>
+        </div>
+
+        <!-- Numeri del Club in Primo Piano (Modificabili da Admin) -->
+        <div class="club-stats-grid" id="clubStatsGrid"></div>
+      </div>
+
+      <!-- Albo d'Oro Uscite & Raduni subito in Home -->
+      <div class="panel-block">
+        <div class="panel-header">
+          <h2>🏆 Albo d'Oro Uscite & Raduni</h2>
+          <button class="btn-link" onclick="shiftToGear(3)">Vedi tutti in 3ª Marcia →</button>
+        </div>
+        <div class="events-grid" id="homeEventsPreview"></div>
+      </div>
+
+      <!-- 3 News Motorsport più importanti della giornata -->
+      <div class="panel-block">
+        <div class="panel-header">
+          <h2>📰 Top 3 News Motorsport di Oggi</h2>
+          <span class="mono-muted">MotoGP · WSBK · CIV</span>
+        </div>
+        <div class="news-grid" id="motorsportNewsGrid"></div>
+      </div>
+
+      <!-- Bacheca Live Gruppo (Chat) & Gallery Momenti Rider -->
+      <div class="dual-grid">
+        <div class="panel-block">
+          <div class="panel-header">
+            <h2>💬 Bacheca Live Gruppo</h2>
+            <span class="mono-muted">Real-Time</span>
+          </div>
+          <div class="chat-feed" id="liveChatFeed"></div>
+          <form class="chat-form" id="liveChatForm">
+            <input type="text" id="liveChatInput" placeholder="Scrivi un messaggio al gruppo..." maxlength="240" required />
+            <button type="submit" class="btn-small-accent">Invia</button>
+          </form>
+        </div>
+
+        <div class="panel-block">
+          <div class="panel-header">
+            <h2>📷 Gallery Momenti Rider</h2>
+            <button class="btn-small-accent" id="openUploadPhotoBtn">+ Invia Foto</button>
+          </div>
+          <div class="community-gallery-grid" id="communityGalleryGrid"></div>
+        </div>
+      </div>
+
+      <!-- Sezione Diventa Partner / Richiedi Sponsorizzazione FGB -->
+      <div class="panel-block sponsor-pitch-box">
+        <h2>🤝 Diventa Partner Ufficiale Fuori Giri Bikers</h2>
+        <p>Officina, negozio di abbigliamento moto, dettagliatore o brand? Entra nel circuito convenzioni FGB e raggiungi decine di motociclisti attivi ogni weekend in Campania e Centro-Sud.</p>
+        <button class="cta-btn primary" onclick="openSponsorModal()">Compila Richiesta Partnership</button>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         2ª MARCIA: SONDAGGI, PRESENZE, RADAR FOTOGRAFI & METEO
+    ==================================================================== -->
+    <section class="gear-page" id="gear-2" data-gear="2" data-label="SONDAGGI">
+      <div class="section-tag">2ª MARCIA · 2.700 – 5.400 RPM · SONDAGGI & METEO</div>
+      <h2>Sondaggio Meta Domenica, Presenze & Radar Fotografi</h2>
+      <p class="section-desc">Vota l'itinerario della domenica, conferma la tua presenza nel weekend e controlla dove sono appostati i fotografi verificati sui passi.</p>
+
+      <div class="dual-grid">
+        <!-- Sondaggio Domenica -->
+        <div class="panel-block">
+          <div class="panel-header">
+            <h3>🗳️ Meta Uscita Domenicale</h3>
+            <span class="mono-muted" id="totalPollVotesLabel">0 voti</span>
+          </div>
+          <div id="sundayPollList" class="poll-list"></div>
+
+          <hr class="divider" />
+          <h4>Proponi un nuovo itinerario</h4>
+          <form id="proposeRouteForm" class="inline-form">
+            <input type="text" id="newRouteName" placeholder="Es. Passo del Matese / Monte Terminio" required />
+            <input type="url" id="newRouteMaps" placeholder="Link Google Maps (opzionale)" />
+            <button type="submit" class="btn-small-accent">Proponi</button>
+          </form>
+          <div id="communityRoutesList" class="routes-proposals"></div>
+        </div>
+
+        <!-- Conferma Presenze Weekend & Meteo -->
+        <div class="panel-block">
+          <h3>📅 Presenze Weekend</h3>
+          <div class="weekend-days-grid" id="weekendAttendanceGrid"></div>
+
+          <hr class="divider" />
+          <h3>🌤️ Meteo & Puntelli Ufficiali</h3>
+          <div class="weather-grid" id="weatherCheckpointsGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         3ª MARCIA: ALBO D'ORO EVENTI & FOTOGRAFI VERIFICATI
+    ==================================================================== -->
+    <section class="gear-page" id="gear-3" data-gear="3" data-label="ALBO">
+      <div class="section-tag">3ª MARCIA · 5.400 – 8.100 RPM · ALBO D'ORO & FOTOGRAFI</div>
+      <h2>Albo d'Oro Raduni & Radar Fotografi Sui Passi</h2>
+      <p class="section-desc">La storia delle nostre uscite ufficiali, le gallery fotografiche ad alta risoluzione e gli spot dei fotografi verificati.</p>
+
+      <div class="panel-block">
+        <h3>🏁 Eventi & Raduni Ufficiali FGB</h3>
+        <div class="events-grid" id="fullEventsGrid"></div>
+      </div>
+
+      <div class="panel-block">
+        <h3>📸 Fotografi Verificati Attivi Questa Settimana</h3>
+        <div class="photographers-grid" id="photographersGrid"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         4ª MARCIA: PARTNER, MERCATINO BIKERS & STORE UFFICIALE
+    ==================================================================== -->
+    <section class="gear-page" id="gear-4" data-gear="4" data-label="PARTNER">
+      <div class="section-tag">4ª MARCIA · 8.100 – 10.800 RPM · PARTNER, MERCATINO & STORE</div>
+      <h2>Sponsor Ufficiali, Mercatino Bikers & Merchandising</h2>
+      <p class="section-desc">Scopri i partner convenzionati con il club, pubblica o cerca ricambi nel mercatino moderato e prenota le maglie ufficiali FGB.</p>
+
+      <!-- Partner & Convenzioni -->
+      <div class="panel-block">
+        <h3>🤝 Partner & Convenzioni Ufficiali</h3>
+        <div class="sponsors-grid" id="sponsorsDirectoryGrid"></div>
+      </div>
+
+      <!-- Mercatino Bikers -->
+      <div class="panel-block">
+        <div class="panel-header">
+          <h3>🏍️ Mercatino Bikers Moderato</h3>
+          <button class="btn-small-accent" id="openNewListingBtn">+ Pubblica Annuncio</button>
+        </div>
+        <div class="filter-pills" id="marketFilterPills">
+          <button class="filter-pill active" data-cat="Tutti">Tutti</button>
+          <button class="filter-pill" data-cat="Moto Intere">Moto Intere</button>
+          <button class="filter-pill" data-cat="Scarichi & Motore">Scarichi & Motore</button>
+          <button class="filter-pill" data-cat="Abbigliamento & Caschi">Abbigliamento & Caschi</button>
+          <button class="filter-pill" data-cat="Accessori & Ricambi">Accessori & Ricambi</button>
+        </div>
+        <div class="market-grid" id="marketplaceGrid"></div>
+      </div>
+
+      <!-- Store Ufficiale FGB -->
+      <div class="panel-block">
+        <h3>👕 Store Merchandising Ufficiale FGB</h3>
+        <div class="store-grid" id="clubStoreGrid"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         5ª MARCIA: IL MIO BOX & PASSAPORTO DIGITALE VANTAGGI
+    ==================================================================== -->
+    <section class="gear-page" id="gear-5" data-gear="5" data-label="BOX">
+      <div class="section-tag">5ª MARCIA · 10.800 – 13.500 RPM · IL MIO BOX & PASSAPORTO</div>
+      <h2>Passaporto Digitale Vantaggi & Garage Privato</h2>
+      <p class="section-desc">Seleziona lo sponsor presso cui ti trovi per mostrare in cassa il tuo Passaporto FGB con verifica live e vantaggio calcolato automaticamente sul tuo livello.</p>
+
+      <div class="dual-grid">
+        <!-- Card Vantaggi Automatica -->
+        <div class="panel-block">
+          <h3>🪪 Card Vantaggi Automatica</h3>
+          <label class="field-label" for="passportSponsorSelect">Seleziona il Partner / Negozio in cui ti trovi ora:</label>
+          <select id="passportSponsorSelect" class="racing-select"></select>
+
+          <div class="digital-passport-card level-ospite" id="digitalPassportCard">
+            <div class="passport-header">
+              <span class="passport-club">FUORI GIRI BIKERS · OFFICIAL PASS</span>
+              <span class="passport-level-tag" id="passportLevelTag">OSPITE</span>
+            </div>
+            <div class="passport-body">
+              <div class="passport-rider" id="passportRiderName">Ospite</div>
+              <div class="passport-code" id="passportMemberCode">ID: FGB-GUEST</div>
+              <div class="passport-benefit-box" id="passportBenefitResult">
+                Seleziona uno sponsor qui sopra per verificare il vantaggio attivo.
+              </div>
+            </div>
+            <div class="passport-footer">
+              <span>LIVE ANTI-SCREENSHOT</span>
+              <span id="passportLiveClock">--:--:--</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Garage Privato & Scadenze Moto (localStorage) -->
+        <div class="panel-block">
+          <h3>🔧 Il Mio Box Privato & Scadenze (Locale)</h3>
+          <form id="garageForm" class="garage-form-grid">
+            <div>
+              <label class="field-label">Modello & Anno Moto</label>
+              <input type="text" id="bikeModel" placeholder="Es. Kawasaki Z800e 2013" />
+            </div>
+            <div>
+              <label class="field-label">Gomme & Pressioni (Ant/Post)</label>
+              <input type="text" id="bikeTires" placeholder="Es. Metzeler M5 · 2.3 / 2.5 bar" />
+            </div>
+            <div>
+              <label class="field-label">Km Attuali</label>
+              <input type="number" id="bikeKmNow" placeholder="Es. 28500" />
+            </div>
+            <div>
+              <label class="field-label">Km Ultimo Tagliando / Cambio Gomme</label>
+              <input type="text" id="bikeServiceKm" placeholder="Tagliando 27.000 · Gomme 26.200" />
+            </div>
+            <div>
+              <label class="field-label">Scadenza Assicurazione</label>
+              <input type="date" id="bikeInsuranceDate" />
+            </div>
+            <div>
+              <label class="field-label">Scadenza Revisione</label>
+              <input type="date" id="bikeInspectionDate" />
+            </div>
+            <div class="full-span">
+              <button type="submit" class="btn-small-accent">Salva Dati Garage</button>
+              <span id="garageSavedStatus" class="mono-muted"></span>
+            </div>
+          </form>
+
+          <hr class="divider" />
+          <h4>✅ Pre-Ride Check Rapido</h4>
+          <div class="preride-checklist" id="preRideChecklist">
+            <label><input type="checkbox" data-check="tires" /> Pressione & usura pneumatici OK</label>
+            <label><input type="checkbox" data-check="chain" /> Tensione & lubrificazione catena OK</label>
+            <label><input type="checkbox" data-check="brakes" /> Livello olio freni & pastiglie OK</label>
+            <label><input type="checkbox" data-check="docs" /> Documenti, patente & Telepass in tasca</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         6ª MARCIA (FUORIGIRI): SQUADRA, REGOLAMENTO & MODALITÀ REDLINE
+    ==================================================================== -->
+    <section class="gear-page" id="gear-6" data-gear="6" data-label="FUORIGIRI">
+      <div class="section-tag">6ª MARCIA · 13.500 – 16.000 RPM · ZONA FUORIGIRI & SQUADRA</div>
+      <h2>Squadra FGB, Regolamento Uscite & Modalità Fuorigiri</h2>
+      <p class="section-desc">Sei in 6ª marcia piena al limitatore: la lancetta vibra al fuorigiri e le shift-light lampeggiano al massimo regime.</p>
+
+      <div class="panel-block redline-panel">
+        <div class="panel-header">
+          <h3>🔥 Modalità Fuorigiri (Redline Limiter)</h3>
+          <button class="cta-btn primary" id="toggleRedlineBtn">Attiva / Testa Limitatore 16.000 RPM</button>
+        </div>
+        <p>In 6ª marcia il limitatore elettronico entra in azione facendo vibrare la lancetta del contagiri fisso in basso al centro.</p>
+      </div>
+
+      <div class="dual-grid">
+        <div class="panel-block">
+          <h3>🏍️ Roster Membri & Livelli Club</h3>
+          <div class="roster-grid" id="clubRosterGrid"></div>
+        </div>
+
+        <div class="panel-block">
+          <h3>📜 Regolamento Uscite di Gruppo FGB</h3>
+          <ul class="rules-list" id="clubRulesList"></ul>
+          <hr class="divider" />
+          <button class="cta-btn outline" onclick="openJoinClubModal()">📝 Richiedi Tessera / Entra nel Club</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       HUD CONTAGIRI / CONTAMARCE SEMPRE FISSO IN SOVRAIMPRESSIONE AL CENTRO IN BASSO
+       (UNICO STRUMENTO DI NAVIGAZIONE TRA LE 6 MARCE/PAGINE)
+  ====================================================================== -->
+  <div class="hud-tacho-dock" id="hudTachoDock" aria-label="Contagiri e Selettore Marce Fisso">
+    <button class="hud-minimize-btn" id="hudMinimizeBtn" title="Riduci / Espandi Contagiri">▾ HUD</button>
+
+    <!-- Pillola compatta quando ridotto -->
+    <div class="hud-mini-pill" id="hudMiniPill">
+      <span class="mini-gear-badge" id="miniGearNum">1ª</span>
+      <span id="miniGearLabel">HOME</span>
+      <span class="mini-rpm" id="miniRpmText">1.200 RPM</span>
+      <button class="btn-small-accent" onclick="toggleHudMinimize(false)">Apri</button>
+    </div>
+
+    <!-- Contagiri Semicerchio Completo con 6 Spicchi Cliccabili + Contamarce Centrale Enorme -->
+    <div class="hud-full-gauge" id="hudFullGauge">
       <div class="shift-light-bar" id="shiftLightBar">
         <div class="shift-led"></div>
         <div class="shift-led"></div>
@@ -55,8 +390,8 @@
         <div class="shift-led"></div>
       </div>
 
-      <div class="gauge-wrapper">
-        <svg class="gauge-svg" viewBox="0 0 370 370" id="tachoSvg">
+      <div class="semi-gauge-box">
+        <svg class="semi-gauge-svg" viewBox="0 0 380 215" id="tachoSvg">
           <defs>
             <filter id="needleGlow" x="-30%" y="-30%" width="160%" height="160%">
               <feGaussianBlur stdDeviation="3.5" result="blur" />
@@ -67,208 +402,75 @@
             </filter>
           </defs>
 
-          <!-- Cerchio esterno scala -->
-          <circle cx="185" cy="185" r="176" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="2" />
+          <!-- Arco esterno semicerchio -->
+          <path d="M 14 195 A 176 176 0 0 1 366 195" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2.5" />
 
-          <!-- Gruppo spicchi cliccabili (generati via JS) -->
+          <!-- 6 Spicchi interattivi (1ª - 6ª) generati via JS -->
           <g id="sectorsGroup"></g>
 
-          <!-- Tacche RPM e Numeri (generati via JS) -->
+          <!-- Tacche e numeri RPM (0 - 16) generati via JS -->
           <g id="ticksGroup"></g>
 
-          <!-- LANCETTA CONTAGIRI -->
+          <!-- Lancetta contagiri -->
           <g class="needle-pivot" id="needlePivot" filter="url(#needleGlow)">
-            <polygon points="181,185 189,185 186.5,24 183.5,24" fill="var(--needle-color)" />
-            <circle cx="185" cy="185" r="16" fill="#11141c" stroke="var(--needle-color)" stroke-width="2.5" />
+            <polygon points="186,195 194,195 191.5,24 188.5,24" fill="var(--needle-color)" />
+            <circle cx="190" cy="195" r="14" fill="#0d111a" stroke="var(--needle-color)" stroke-width="2.5" />
           </g>
         </svg>
 
-        <!-- CONTAMARCE CENTRALE GRANDE -->
-        <div class="center-gear-hub" id="centerGearHub" title="Clicca 4 volte in modalità VR46 per Easter Egg">
-          <span class="gear-caption">GEAR</span>
+        <!-- CONTAMARCE CENTRALE ENORME -->
+        <div class="center-gear-hub" id="centerGearHub" title="Tocca gli spicchi per cambiare pagina · 4 tap in VR46 = Easter Egg">
+          <span class="gear-caption">MARCIA</span>
           <div class="gear-number" id="gearDisplay">1</div>
-          <div class="gear-page-name" id="gearPageLabel">START</div>
+          <div class="gear-page-name" id="gearPageLabel">HOME</div>
         </div>
       </div>
 
-      <div class="tacho-readout">
-        <div class="readout-box">
-          <span>ENGINE RPM</span>
-          <strong id="rpmReadout">1.200</strong>
-        </div>
-        <div class="readout-box">
-          <span>SECTOR PROGRESS</span>
-          <strong id="sectorPctReadout">0%</strong>
-        </div>
-        <div class="readout-box">
-          <span>RIDING MAP</span>
-          <strong id="mapReadout">RACE</strong>
-        </div>
+      <div class="hud-telemetry-strip">
+        <span><strong id="rpmReadout">1.200</strong> RPM</span>
+        <span id="shiftPromptText">TOCCA UNO SPICCHIO PER CAMBIARE PAGINA</span>
+        <span>MAP: <strong id="mapReadout">RACE</strong></span>
       </div>
-
-      <div class="shift-prompt" id="shiftPrompt">
-        TOCCA UNO SPICCHIO SUL CONTAGIRI PER CAMBIARE PAGINA
-      </div>
-
-      <div class="vr46-footer-note">
-        🟡🔵 VR46 EDITION • TAVULLIA RANCH TELEMETRY • WLF
-      </div>
-    </aside>
-
-    <!-- 6 PAGINE CORRISPONDENTI ALLE 6 MARCE -->
-    <div class="sections-column" id="sectionsContainer">
-
-      <!-- MARCIA 1 -->
-      <section class="race-section active-gear-page" id="gear-1" data-gear="1" data-label="START">
-        <div class="section-gear-badge">1ª MARCIA • 0 – 2.700 RPM • BRIEFING</div>
-        <h2>Inizio Corsa & Assetto Telemetrico</h2>
-        <p>
-          Benvenuto nel cockpit. Qui non esistono menu tradizionali: il <strong>contamarce centrale</strong> e i <strong>6 spicchi del contagiri</strong> sono l'unico comando per innestare le sezioni. Scorri verso il basso per far salire i giri motore all'interno della prima marcia.
-        </p>
-        <div class="spec-grid">
-          <div class="spec-card">
-            <h3>Controllo a Spicchi</h3>
-            <p>Tocca direttamente gli spicchi 1–6 sul quadrante analogico per saltare istantaneamente alla sezione desiderata.</p>
-          </div>
-          <div class="spec-card">
-            <h3>RPM Progressivi</h3>
-            <p>Lo scorrimento verticale regola la posizione della lancetta nello spicchio attivo fino alla zona di cambiata.</p>
-          </div>
-        </div>
-        <button class="next-gear-cta" onclick="shiftToGear(2)">INNESTA 2ª MARCIA (SPICCHIO 2) →</button>
-      </section>
-
-      <!-- MARCIA 2 -->
-      <section class="race-section" id="gear-2" data-gear="2" data-label="AERO">
-        <div class="section-gear-badge">2ª MARCIA • 2.700 – 5.400 RPM • AERODINAMICA</div>
-        <h2>Profilo Aerodinamico & Ciclistica</h2>
-        <p>
-          In uscita di curva la spinta cresce progressivamente. Osserva come la lancetta attraversa l'intero arco del secondo spicchio man mano che esplori i dettagli tecnici della configurazione.
-        </p>
-        <div class="spec-grid">
-          <div class="spec-card">
-            <h3>Flussi Laminari</h3>
-            <p>Appendici alari ottimizzate per caricare l'avantreno in staccata senza penalizzare la velocità di punta.</p>
-          </div>
-          <div class="spec-card">
-            <h3>Telemetria Sospensioni</h3>
-            <p>Escursione forcella e monoammortizzatore monitorate in tempo reale ad ogni trasferimento di carico.</p>
-          </div>
-          <div class="spec-card">
-            <h3>Impianto Frenante</h3>
-            <p>Pompa radiale da 17mm con tubazioni in treccia aeronautica per modulabilità millimetricamente costante.</p>
-          </div>
-        </div>
-        <button class="next-gear-cta" onclick="shiftToGear(3)">INNESTA 3ª MARCIA (SPICCHIO 3) →</button>
-      </section>
-
-      <!-- MARCIA 3 -->
-      <section class="race-section" id="gear-3" data-gear="3" data-label="ENGINE">
-        <div class="section-gear-badge">3ª MARCIA • 5.400 – 8.100 RPM • PROPULSORE</div>
-        <h2>Erogazione, Aspirazione & Scarico</h2>
-        <p>
-          Siamo nel cuore della curva di coppia. In modalità <strong>VR46</strong> prova a portare i giri esattamente intorno ai <strong>4.600 RPM</strong> oppure tocca 4 volte il numero di marcia centrale per sbloccare la telemetria del Dottore.
-        </p>
-        <div class="spec-grid">
-          <div class="spec-card">
-            <h3>Airbox Full-Power</h3>
-            <p>Aspirazione libera abbinata a filtro ad alta permeabilità per una risposta immediata al comando del gas.</p>
-          </div>
-          <div class="spec-card">
-            <h3>Scarico Libero GP</h3>
-            <p>Terminale ultraleggero in titanio e carbonio con sonorità piena agli alti regimi.</p>
-          </div>
-        </div>
-        <button class="next-gear-cta" onclick="shiftToGear(4)">INNESTA 4ª MARCIA (SPICCHIO 4) →</button>
-      </section>
-
-      <!-- MARCIA 4 -->
-      <section class="race-section" id="gear-4" data-gear="4" data-label="MAPS">
-        <div class="section-gear-badge">4ª MARCIA • 8.100 – 10.800 RPM • MAPPATURE</div>
-        <h2>Riding Modes & Elettronica di Bordo</h2>
-        <p>
-          Seleziona <strong>ROAD</strong>, <strong>RACE</strong>, <strong>RAIN</strong> o <strong>VR46</strong> dalla barra superiore. Nota come il pulsante di accesso rapido in basso a destra cambia identità: da <code>+</code> tecnico che ruota in <code>X</code> fino al leggendario <strong>46</strong> giallo fluo.
-        </p>
-        <div class="spec-grid">
-          <div class="spec-card">
-            <h3>Mappe Motore</h3>
-            <p>Quattro curve di erogazione dedicate per adattarsi all'asfalto asciutto, bagnato o al circuito.</p>
-          </div>
-          <div class="spec-card">
-            <h3>Quick Access Dinamico</h3>
-            <p>Animazione elastica rotazionale con trasformazione fluida da icona primaria a chiusura <code>X</code>.</p>
-          </div>
-        </div>
-        <button class="next-gear-cta" onclick="shiftToGear(5)">INNESTA 5ª MARCIA (SPICCHIO 5) →</button>
-      </section>
-
-      <!-- MARCIA 5 -->
-      <section class="race-section" id="gear-5" data-gear="5" data-label="TRACK">
-        <div class="section-gear-badge">5ª MARCIA • 10.800 – 13.500 RPM • CIRCUITO</div>
-        <h2>Settori Cronometrati & Traiettorie</h2>
-        <p>
-          Velocità elevata sul rettilineo opposto. I LED superiori del contagiri iniziano ad accendersi in sequenza dal verde all'ambra fino al rosso per segnalare l'avvicinamento alla zona calda.
-        </p>
-        <div class="spec-grid">
-          <div class="spec-card">
-            <h3>Settore 1 — Staccata</h3>
-            <p>Ingresso pinzato fino al punto di corda con scalata rapida assistita.</p>
-          </div>
-          <div class="spec-card">
-            <h3>Settore 2 — Percorrenza</h3>
-            <p>Angolo di piega costante e apertura parzializzata del gas in uscita.</p>
-          </div>
-          <div class="spec-card">
-            <h3>Settore 3 — Allungo</h3>
-            <p>Piena apertura verso il traguardo prima dell'innesto della sesta marcia.</p>
-          </div>
-        </div>
-        <button class="next-gear-cta" onclick="shiftToGear(6)">INNESTA 6ª MARCIA (SPICCHIO 6 — FUORIGIRI) →</button>
-      </section>
-
-      <!-- MARCIA 6 (FUORIGIRI) -->
-      <section class="race-section" id="gear-6" data-gear="6" data-label="MAX RPM">
-        <div class="section-gear-badge">6ª MARCIA • 13.500 – 16.000 RPM • LIMITATORE</div>
-        <h2>Rettilineo Finale & Zona Fuorigiri</h2>
-        <p>
-          Scorri fino in fondo a questa sesta marcia per portare la lancetta oltre i <strong>14.500 RPM</strong>: il limitatore entrerà in azione facendo vibrare fisicamente la lancetta e lampeggiare l'intera barra shift-light.
-        </p>
-        <div class="spec-grid">
-          <div class="spec-card">
-            <h3>Rev Limiter Actuated</h3>
-            <p>Taglio elettronico dell'accensione a 16.000 giri/minuto con oscillazione meccanica dell'ago.</p>
-          </div>
-          <div class="spec-card">
-            <h3>Ritorno ai Box</h3>
-            <p>Usa il pulsante di accesso rapido in basso a destra o tocca lo spicchio 1 per tornare alla partenza.</p>
-          </div>
-        </div>
-        <button class="next-gear-cta" onclick="shiftToGear(1)">SCALA IN 1ª MARCIA (TORNA ALL'INIZIO) ↺</button>
-      </section>
-
     </div>
-  </main>
+  </div>
 
-  <!-- PULSANTE ACCESSO RAPIDO (FAB) -->
+  <!-- =====================================================================
+       PULSANTE ACCESSO RAPIDO (FAB IN BASSO A DESTRA)
+       - ROAD/RACE/RAIN: "+" che ruota di 135° diventando "X"
+       - VR46: Badge "46" di Valentino che ruota lasciando posto alla "X"
+  ====================================================================== -->
   <div class="quick-access-container" id="quickAccessContainer">
     <div class="quick-menu-items" id="quickMenuItems">
-      <button class="quick-item" onclick="shiftToGear(1); toggleQuickAccess(false);">🏁 Torna in 1ª Marcia</button>
-      <button class="quick-item" onclick="shiftToGear(6); toggleQuickAccess(false);">🔥 Vai al Fuorigiri (6ª)</button>
-      <button class="quick-item" onclick="setRidingMode('vr46'); toggleQuickAccess(false);">☀️ Attiva Livrea VR46</button>
-      <button class="quick-item" onclick="triggerVr46EasterEgg(); toggleQuickAccess(false);">🏆 Telemetria Tavullia 46</button>
+      <button class="quick-item" onclick="triggerSosGps(); toggleQuickAccess(false);">🆘 SOS Strada / Invia GPS</button>
+      <button class="quick-item" onclick="shiftToGear(2); toggleQuickAccess(false);">🗳️ Sondaggio Domenica</button>
+      <button class="quick-item" onclick="shiftToGear(5); toggleQuickAccess(false);">🪪 Passaporto Vantaggi</button>
+      <a href="https://wa.me/393518114084" target="_blank" rel="noopener" class="quick-item">📲 Contatta Staff FGB</a>
     </div>
 
     <button class="fab-trigger" id="fabTrigger" aria-label="Accesso Rapido" aria-expanded="false">
-      <!-- + che ruota e diventa X -->
       <span class="fab-plus-icon" aria-hidden="true"></span>
-
-      <!-- Badge 46 visibile solo in modalità VR46 da chiuso -->
       <span class="fab-vr46-badge" aria-hidden="true">
         <img id="vr46-fab-img" src="vr46.png" alt="46" />
       </span>
     </button>
   </div>
 
-  <script src="script.js"></script>
+  <!-- MODALI DINAMICI (LOGIN RIDER, SPONSOR, ARTICOLO NEWS, GALLERY LIGHTBOX, ANNUNCIO, UPLOAD FOTO) -->
+  <div class="modal-backdrop hidden" id="universalModal">
+    <div class="modal-box">
+      <button class="modal-close-btn" id="closeUniversalModal">✕</button>
+      <div id="universalModalContent"></div>
+    </div>
+  </div>
+
+  <script src="dati.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>
