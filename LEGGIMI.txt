@@ -1,0 +1,13 @@
+RACING COCKPIT // VR46 EDITION
+===============================
+
+Come inserire la tua immagine del 46:
+1. Estrai tutti i file di questo archivio nella stessa cartella.
+2. Prendi la tua immagine del 46 (preferibilmente con sfondo trasparente), rinominala esattamente:
+   vr46.png
+3. Mettila dentro questa stessa cartella accanto a index.html, style.css e script.js.
+4. Apri index.html nel browser e seleziona la mappa VR46 in alto a destra!
+
+Easter Egg inclusi in modalità VR46:
+- Porta i giri motore intorno ai 4.600 RPM scorrendo la pagina.
+- Oppure clicca 4 volte rapidamente sul numero di marcia grande al centro del contagiri.
