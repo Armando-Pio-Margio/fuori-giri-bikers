@@ -2,10 +2,11 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Direzione Gara · Admin Fuori Giri Bikers</title>
   <meta name="theme-color" content="#050609" />
   <link rel="icon" type="image/png" href="logo-fgb.png" />
+  <link rel="manifest" href="manifest-admin.json" />
   <link rel="stylesheet" href="style.css?v=23.1" />
   <style>
     .admin-shell {
@@ -77,7 +78,6 @@
   </style>
 </head>
 <body class="map-sport">
-  <!-- TOPBAR -->
   <header class="topbar">
     <div class="brand-lockup" onclick="window.location.href='index.html'">
       <img src="logo-fgb.png" alt="Logo F.G.B." class="brand-logo" onerror="this.style.display='none';" />
@@ -94,7 +94,6 @@
   </header>
 
   <main class="admin-shell">
-    <!-- LOGIN ADMIN -->
     <section id="adminLoginCard" class="race-card" style="max-width:440px; margin:20px auto;">
       <div class="row-between" style="margin-bottom:8px;">
         <div class="item-title">Accesso Direzione Gara</div>
@@ -106,9 +105,7 @@
       <button class="btn-plasma" style="width:100%;" onclick="adminLogin()">Sblocca Pannello Admin</button>
     </section>
 
-    <!-- CONTENUTO ADMIN -->
     <div id="adminWorkspace" style="display:none;">
-      <!-- 0. BACKUP & SICUREZZA CLOUD -->
       <section class="race-card admin-section" style="border-color: rgba(0, 240, 255, 0.4);">
         <div class="row-between" style="margin-bottom:6px;">
           <div class="item-title" style="color:var(--gp-cyan);">Backup &amp; Ripristino Dati Club</div>
@@ -124,7 +121,6 @@
         </div>
       </section>
 
-      <!-- 1. AVVISO DIREZIONE GARA (PIT BOARD) -->
       <section class="race-card admin-section">
         <div class="row-between" style="margin-bottom:6px;">
           <div class="item-title">Avviso Live Direzione Gara (Pit Board)</div>
@@ -145,17 +141,15 @@
         </div>
       </section>
 
-      <!-- 2. RADAR FOTOGRAFI VERIFICATI (COLLEGATO AL SONDAGGIO DOMENICA) -->
       <section class="race-card admin-section" style="border-color: rgba(0, 230, 118, 0.4);">
         <div class="row-between" style="margin-bottom:6px;">
           <div class="item-title" style="color:var(--spia-green);">Radar Fotografi Verificati</div>
           <button class="btn-plasma" style="padding:6px 12px; font-size:0.74rem;" onclick="addPhotographer()">+ Aggiungi Fotografo</button>
         </div>
-        <p class="item-desc">Lo spot inserito qui viene collegato in automatico al <strong>Sondaggio Meta Domenica</strong> (mette il badge verde se la meta è già in lista, oppure crea l'opzione votabile se è uno spot nuovo).</p>
+        <p class="item-desc">Lo spot inserito qui viene collegato in automatico al <strong>Sondaggio Meta Domenica</strong>.</p>
         <div id="admPhotographersList"></div>
       </section>
 
-      <!-- 3. SONDAGGIO DOMENICA & PRESENZE SETTIMANA -->
       <section class="race-card admin-section">
         <div class="row-between" style="margin-bottom:6px;">
           <div class="item-title">Sondaggio Meta Domenica &amp; Settimana</div>
@@ -177,7 +171,6 @@
         <div id="admMeteList"></div>
       </section>
 
-      <!-- 4. NOTIZIE MOTORSPORT LIVE -->
       <section class="race-card admin-section">
         <div class="row-between" style="margin-bottom:6px;">
           <div class="item-title">Paddock News · Notizie Motorsport</div>
@@ -186,17 +179,15 @@
         <div id="admNewsList"></div>
       </section>
 
-      <!-- 5. ALBO USCITE & EVENTI PASSATI (MULTI-FOTO ES. BKLF ACADEMY) -->
       <section class="race-card admin-section">
         <div class="row-between" style="margin-bottom:6px;">
           <div class="item-title">Albo Uscite &amp; Raduni (Eventi Passati)</div>
           <button class="btn-plasma" style="padding:6px 12px; font-size:0.74rem;" onclick="addPastEvent()">+ Nuovo Evento Passato</button>
         </div>
-        <p class="item-desc">Puoi aggiungere più foto su ogni evento (es. raduno BKLF Academy) per creare la gallery cliccabile nell'app.</p>
+        <p class="item-desc">Puoi aggiungere più foto su ogni evento per creare la gallery cliccabile nell'app.</p>
         <div id="admPastEventsList"></div>
       </section>
 
-      <!-- 6. SPONSOR & PARTNER UFFICIALI -->
       <section class="race-card admin-section">
         <div class="row-between" style="margin-bottom:6px;">
           <div class="item-title">Partner &amp; Sponsor Ufficiali</div>
@@ -205,7 +196,6 @@
         <div id="admSponsorsList"></div>
       </section>
 
-      <!-- 7. SQUADRA & RICHIESTE ACCESSO -->
       <section class="race-card admin-section">
         <div class="row-between" style="margin-bottom:6px;">
           <div class="item-title">Squadra Piloti &amp; Gradi (Maglia / FUORIGIRI 6+)</div>
@@ -215,7 +205,6 @@
         <div id="admMembersList"></div>
       </section>
 
-      <!-- 8. MERCATINO BIKERS & APPROVAZIONI -->
       <section class="race-card admin-section">
         <div class="row-between" style="margin-bottom:6px;">
           <div class="item-title">Mercatino Bikers · Moderazione Annunci</div>
@@ -225,7 +214,6 @@
         <div id="admMercatinoApprovedList"></div>
       </section>
 
-      <!-- 9. GALLERY MOMENTI · APPROVAZIONE SCATTI -->
       <section class="race-card admin-section">
         <div class="row-between" style="margin-bottom:6px;">
           <div class="item-title">Gallery Momenti · Approvazione Scatti</div>
@@ -237,7 +225,6 @@
     </div>
   </main>
 
-  <!-- BARRA SALVATAGGIO FISSA IN BASSO -->
   <div id="adminSaveBar" class="admin-sticky-save" style="display:none;">
     <button class="btn-plasma" style="min-width:240px;" onclick="saveAllToCloud()">Salva Tutto su Cloud ✓</button>
     <a href="index.html" class="btn-outline-glass">Apri App</a>
