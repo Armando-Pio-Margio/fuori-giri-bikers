@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FUORI GIRI BIKERS — DIGITAL COCKPIT APPLICATION ENGINE (v14.0 - WORKER API)
+   FUORI GIRI BIKERS — DIGITAL COCKPIT APPLICATION ENGINE (v17.0 - WORKER API)
    ========================================================================== */
 
 const STORAGE_KEYS = {
@@ -174,6 +174,143 @@ function closeLightbox() {
   if (m) m.classList.remove("open");
 }
 
+/* ---------------- MENU RAPIDO FLOTTANTE (+) ---------------- */
+function toggleQuickFab() {
+  const hub = document.getElementById("quickFabHub");
+  const backdrop = document.getElementById("quickFabBackdrop");
+  const btn = document.getElementById("quickFabBtn");
+  const menu = document.getElementById("quickFabMenu");
+  if (!hub) return;
+
+  const isOpen = hub.classList.toggle("open");
+  if (backdrop) backdrop.classList.toggle("open", isOpen);
+  if (btn) btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+  if (menu) menu.setAttribute("aria-hidden", isOpen ? "false" : "true");
+}
+
+function closeQuickFab() {
+  const hub = document.getElementById("quickFabHub");
+  const backdrop = document.getElementById("quickFabBackdrop");
+  const btn = document.getElementById("quickFabBtn");
+  const menu = document.getElementById("quickFabMenu");
+  if (hub) hub.classList.remove("open");
+  if (backdrop) backdrop.classList.remove("open");
+  if (btn) btn.setAttribute("aria-expanded", "false");
+  if (menu) menu.setAttribute("aria-hidden", "true");
+}
+
+function toggleQuickGroup(btnEl) {
+  if (!btnEl || !btnEl.parentElement) return;
+  btnEl.parentElement.classList.toggle("expanded");
+}
+
+function quickJumpTo(viewId, targetId) {
+  closeQuickFab();
+  const vis = APP_STATE.appConfig.sezioniVisibili || {};
+  if (vis[viewId] === false) {
+    alert("Questa sezione è momentaneamente disattivata dalla Direzione Gara.");
+    return;
+  }
+
+  ACTIVE_VIEW = viewId;
+  NEEDLE_PHYSICS.scrollBoostDeg = 0;
+  document.querySelectorAll(".page-view").forEach((sec) => {
+    sec.classList.toggle("active", sec.id === "view-" + viewId);
+  });
+
+  const flash = document.getElementById("slipstreamFlash");
+  if (flash) {
+    flash.classList.remove("fire");
+    void flash.offsetWidth;
+    flash.classList.add("fire");
+  }
+  updateTachometerUI(viewId);
+
+  setTimeout(() => {
+    const targetEl = targetId ? document.getElementById(targetId) : null;
+    if (targetEl) {
+      const rect = targetEl.getBoundingClientRect();
+      const targetY = Math.max(0, window.scrollY + rect.top - 78);
+      window.scrollTo({ top: targetY, behavior: "smooth" });
+      const card = targetEl.classList.contains("race-card") ? targetEl : targetEl.querySelector(".race-card") || targetEl;
+      card.classList.remove("jump-highlight");
+      void card.offsetWidth;
+      card.classList.add("jump-highlight");
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, 60);
+}
+
+function openClubWhatsappGroup() {
+  closeQuickFab();
+  const url = APP_STATE.whatsappGroupUrl || `https://wa.me/${APP_STATE.whatsappNumero}`;
+  window.open(url, "_blank", "noopener");
+}
+
+function openStaffWhatsappDirect() {
+  closeQuickFab();
+  const m = getCurrentMember();
+  const who = m ? m.nome : "Rider / Ospite";
+  const msg = encodeURIComponent(`Ciao Staff Fuori Giri Bikers! Sono ${who}, vi contatto dall'app Digital Cockpit.`);
+  window.open(`https://wa.me/${APP_STATE.whatsappNumero}?text=${msg}`, "_blank", "noopener");
+}
+
+function openClubInstagram() {
+  closeQuickFab();
+  window.open(APP_STATE.instagramUrl || "https://www.instagram.com/fuori.giri.bikers/", "_blank", "noopener");
+}
+
+function openBecomePartnerWhatsapp() {
+  closeQuickFab();
+  const msg = encodeURIComponent("Ciao Staff Fuori Giri Bikers! Ho visitato il vostro Digital Cockpit e vorrei informazioni per diventare Partner / Sponsor del club.");
+  window.open(`https://wa.me/${APP_STATE.whatsappNumero}?text=${msg}`, "_blank", "noopener");
+}
+
+function sendSosGpsLocation() {
+  const statusEl = document.getElementById("sosGpsStatus");
+  const m = getCurrentMember();
+  const rider = m ? `${m.nome} (${m.moto || "Moto F.G.B."})` : "Rider F.G.B.";
+
+  if (!navigator.geolocation) {
+    if (statusEl) statusEl.textContent = "GPS non disponibile su questo browser: apertura WhatsApp diretta...";
+    const fallbackMsg = encodeURIComponent(`SOS F.G.B. — ${rider}: ho bisogno di supporto su strada (GPS non disponibile dal browser).`);
+    window.open(`https://wa.me/${APP_STATE.whatsappNumero}?text=${fallbackMsg}`, "_blank", "noopener");
+    return;
+  }
+
+  if (statusEl) statusEl.textContent = "Rilevamento coordinate GPS in corso...";
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const lat = pos.coords.latitude.toFixed(6);
+      const lng = pos.coords.longitude.toFixed(6);
+      const mapsLink = `https://maps.google.com/?q=${lat},${lng}`;
+      if (statusEl) statusEl.textContent = `Posizione rilevata (${lat}, ${lng}). Apertura WhatsApp...`;
+      const sosMsg = encodeURIComponent(`SOS F.G.B. — ${rider}: ho bisogno di supporto su strada! La mia posizione esatta è: ${mapsLink}`);
+      window.open(`https://wa.me/${APP_STATE.whatsappNumero}?text=${sosMsg}`, "_blank", "noopener");
+    },
+    () => {
+      if (statusEl) statusEl.textContent = "Permesso GPS negato o segnale debole: invio messaggio SOS senza coordinate...";
+      const fallbackMsg = encodeURIComponent(`SOS F.G.B. — ${rider}: ho bisogno di supporto su strada! Ti invio subito la posizione dalla chat WhatsApp.`);
+      window.open(`https://wa.me/${APP_STATE.whatsappNumero}?text=${fallbackMsg}`, "_blank", "noopener");
+    },
+    { enableHighAccuracy: true, timeout: 8000 }
+  );
+}
+
+function copyTesseraCode(code, el) {
+  if (!code) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).catch(() => {});
+  }
+  if (el) {
+    const orig = el.textContent;
+    el.textContent = `TESSERA ${code} COPIATA ✓`;
+    setTimeout(() => { el.textContent = orig; }, 1600);
+  }
+}
+
+/* ---------------- CONTAGIRI & FISICA ---------------- */
 function polarToCartesian(cx, cy, r, angleDeg) {
   const rad = (angleDeg * Math.PI) / 180;
   return {
@@ -573,15 +710,18 @@ function renderTopBarAndBanners() {
   }
 
   const taskMount = document.getElementById("memberTaskReminderMount");
+  const fabDot = document.getElementById("quickFabDot");
   if (taskMount) {
     if (!CURRENT_SESSION.logged) {
       taskMount.innerHTML = "";
+      if (fabDot) fabDot.style.display = "none";
     } else {
       const u = CURRENT_SESSION.username;
       const hasVotedMeta = Boolean(APP_STATE.votiPerUtente[u]);
       const p = APP_STATE.presenzeSettimana;
       const hasRsvp = Boolean((p.venerdi && p.venerdi[u]) || (p.sabato && p.sabato[u]) || (p.domenica && p.domenica[u]));
       if (hasVotedMeta && hasRsvp) {
+        if (fabDot) fabDot.style.display = "none";
         taskMount.innerHTML = `
           <div class="race-card task-alert-card done" style="padding:10px 14px;">
             <div class="row-between">
@@ -591,6 +731,7 @@ function renderTopBarAndBanners() {
           </div>
         `;
       } else {
+        if (fabDot) fabDot.style.display = "flex";
         const missing = [];
         if (!hasVotedMeta) missing.push("Voto Meta Domenica");
         if (!hasRsvp) missing.push("Conferma Presenza Weekend");
@@ -601,7 +742,7 @@ function renderTopBarAndBanners() {
               <span class="pill-tag gold">Obbligatorio Membri</span>
             </div>
             <p class="item-desc" style="margin:4px 0 8px;">Come membro F.G.B. ricorda di esprimere il tuo voto per organizzare al meglio puntelli e uscite.</p>
-            <button class="btn-plasma" style="padding:7px 12px; font-size:0.74rem;" onclick="switchView('eventi')">Vai subito a Votare</button>
+            <button class="btn-plasma" style="padding:7px 12px; font-size:0.74rem;" onclick="quickJumpTo('eventi', 'bachecaPollMount')">Vai subito a Votare</button>
           </div>
         `;
       }
@@ -681,6 +822,7 @@ function renderHomeShowcase() {
   const showcaseMount = document.getElementById("clubShowcaseMount");
   if (showcaseMount) {
     const waSponsorText = encodeURIComponent("Ciao Staff Fuori Giri Bikers! Ho visitato il vostro Digital Cockpit e vorrei informazioni per diventare Partner / Sponsor del club.");
+    const waGroupLink = APP_STATE.whatsappGroupUrl || `https://wa.me/${APP_STATE.whatsappNumero}`;
     showcaseMount.innerHTML = `
       <div class="race-card showcase-card">
         <div class="row-between" style="margin-bottom:6px;">
@@ -697,8 +839,8 @@ function renderHomeShowcase() {
           `).join("")}
         </div>
         <div class="grid-rsvp-btns">
-          <a href="https://wa.me/${esc(APP_STATE.whatsappNumero)}?text=${waSponsorText}" target="_blank" rel="noopener" class="btn-plasma">Diventa Partner F.G.B.</a>
-          <button class="btn-outline-glass" onclick="switchView('regolamento')">Scopri Squadra &amp; Regole</button>
+          <a href="${esc(waGroupLink)}" target="_blank" rel="noopener" class="btn-plasma">Gruppo WhatsApp ↗</a>
+          <a href="https://wa.me/${esc(APP_STATE.whatsappNumero)}?text=${waSponsorText}" target="_blank" rel="noopener" class="btn-outline-glass">Diventa Partner F.G.B.</a>
         </div>
       </div>
     `;
@@ -1005,8 +1147,13 @@ function renderWeeklyPollsAndRsvp() {
   const p = APP_STATE.presenzeSettimana;
   const u = CURRENT_SESSION.username;
 
-  function countYes(dayObj) {
-    return Object.values(dayObj || {}).filter((v) => v === "yes").length;
+  function getYesList(dayObj) {
+    return Object.entries(dayObj || {})
+      .filter(([, v]) => v === "yes")
+      .map(([uname]) => {
+        const mem = APP_STATE.membri[uname];
+        return mem ? (mem.nickname || mem.nome.split(" ")[0]) : uname;
+      });
   }
 
   const rsvpHtml = `
@@ -1018,7 +1165,7 @@ function renderWeeklyPollsAndRsvp() {
       ${["venerdi", "sabato", "domenica"].map((dayKey) => {
         const title = dayKey === "venerdi" ? wCfg.venerdi.titolo : dayKey === "sabato" ? wCfg.sabato.titolo : "Domenica Uscita Ufficiale";
         const sub = dayKey === "venerdi" ? wCfg.venerdi.orario : dayKey === "sabato" ? wCfg.sabato.orario : wCfg.domenicaDefaultOra;
-        const yesCount = countYes(p[dayKey]);
+        const yesNames = getYesList(p[dayKey]);
         const myStatus = CURRENT_SESSION.logged && p[dayKey] ? p[dayKey][u] : null;
         return `
           <div style="padding:10px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,0.03); margin-top:8px;">
@@ -1027,8 +1174,9 @@ function renderWeeklyPollsAndRsvp() {
                 <div style="font-size:0.84rem; font-weight:800; color:#fff;">${esc(title)}</div>
                 <div style="font-size:0.72rem; color:var(--muted);">${esc(sub)}</div>
               </div>
-              <span class="pill-tag green num">${yesCount} presenti</span>
+              <span class="pill-tag green num">${yesNames.length} presenti</span>
             </div>
+            ${yesNames.length ? `<div class="rsvp-names-strip">Confermati: ${esc(yesNames.join(", "))}</div>` : ""}
             ${CURRENT_SESSION.logged ? `
               <div class="grid-rsvp-btns">
                 <button class="${myStatus === "yes" ? "btn-plasma" : "btn-outline-glass"}" style="padding:7px;" onclick="setWeeklyRsvp('${dayKey}', 'yes')">Ci sarò ✓</button>
@@ -1222,12 +1370,13 @@ function renderCockpitAndBox() {
   const isTop = m.spyLevel === "green";
   const pct = isTop ? 100 : 55;
   const strokeDash = 220 - (220 * pct) / 100;
+  const tesseraCode = m.numeroTessera || "FGB";
 
   if (cockpitMount) {
     cockpitMount.innerHTML = `
       <div class="holo-license ${isTop ? "stato-verde" : ""}">
         <div class="cluster-top">
-          <span class="spia-pill num">PASSAPORTO UFFICIALE · ${esc(m.numeroTessera || "FGB")}</span>
+          <span class="spia-pill num" title="Tocca per copiare" onclick="copyTesseraCode('${esc(tesseraCode)}', this)">PASSAPORTO · ${esc(tesseraCode)} (Copia)</span>
           <span class="live-badge">Scad. ${esc(m.scadenzaPassaporto || "2028-12-31")}</span>
         </div>
         <div class="rider-hero-row">
