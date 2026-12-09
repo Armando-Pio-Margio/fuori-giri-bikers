@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Direzione Gara F.G.B. — Master Admin Cockpit</title>
   <meta name="theme-color" content="#020408" />
-  <link rel="stylesheet" href="style.css?v=22" />
+  <link rel="stylesheet" href="style.css?v=23" />
   <style>
     .adm-card {
       background: rgba(12, 17, 29, 0.94);
@@ -62,6 +62,11 @@
       background: rgba(0, 230, 118, 0.18);
       border-color: rgba(0, 230, 118, 0.45);
       color: #69f0ae;
+    }
+    .adm-btn-edit {
+      background: rgba(0, 240, 255, 0.16);
+      border-color: rgba(0, 240, 255, 0.45);
+      color: #7df9ff;
     }
     .adm-btn-del {
       background: rgba(255, 30, 30, 0.18);
@@ -133,6 +138,32 @@
       color: #69f0ae;
       border-color: rgba(0, 230, 118, 0.5);
     }
+
+    /* MAPPA RAPIDA ZERO-LABIRINTO */
+    .quick-map-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    @media (max-width: 520px) {
+      .quick-map-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .quick-map-btn {
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.035);
+      color: #e2e8f0;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .quick-map-btn:hover {
+      border-color: rgba(0, 240, 255, 0.45);
+      background: rgba(0, 240, 255, 0.08);
+    }
   </style>
 </head>
 <body class="map-sport">
@@ -145,7 +176,7 @@
       </div>
       <div>
         <div class="brand-title">Direzione Gara F.G.B.</div>
-        <span class="brand-sub">MASTER ADMIN // V22.0</span>
+        <span class="brand-sub">MASTER ADMIN // V23.0</span>
       </div>
     </div>
     <div class="top-btns">
@@ -174,6 +205,23 @@
           </div>
           <button class="btn-outline-glass" style="padding:7px 11px; font-size:0.72rem;" onclick="pushStateToCloudManual()">Forza Sync Cloud</button>
         </div>
+
+        <!-- MAPPA RAPIDA ZERO-LABIRINTO -->
+        <div style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.08);">
+          <div style="font-size:0.72rem; font-weight:800; color:var(--gp-cyan); text-transform:uppercase; letter-spacing:0.04em;">Accesso Diretto a Qualsiasi Sezione</div>
+          <div class="quick-map-grid">
+            <button class="quick-map-btn" onclick="goToWizardStep('homeapp','cardPitBoard','pitTitleInput')">📢 Pit Board Live</button>
+            <button class="quick-map-btn" onclick="goToWizardStep('homeapp','cardHomeConfig','cfgHeroKicker')">🏠 Testi Home &amp; Contatti</button>
+            <button class="quick-map-btn" onclick="goToWizardStep('homeapp','cardVisibility','cfgMercatinoAttivo')">👁️ Attiva/Nascondi Sezioni</button>
+            <button class="quick-map-btn" onclick="goToWizardStep('membri','cardMemberEditor','mNome')">🏍️ Membri &amp; Password</button>
+            <button class="quick-map-btn" onclick="goToWizardStep('partner','cardPartnerEditor','newSpNome')">🤝 Partner &amp; Sconti</button>
+            <button class="quick-map-btn" onclick="goToWizardStep('partner','cardMercatinoAdmin','')">🛒 Mercatino &amp; Store</button>
+            <button class="quick-map-btn" onclick="goToWizardStep('eventi','cardPollsAdmin','newPollName')">🗳️ Sondaggio Domenica</button>
+            <button class="quick-map-btn" onclick="goToWizardStep('eventi','cardPastEventsAdmin','pastTitolo')">🏆 Eventi &amp; Albo d'Oro</button>
+            <button class="quick-map-btn" onclick="goToWizardStep('media','cardGalleryAdmin','')">📸 Gallery, News &amp; Chat</button>
+            <button class="quick-map-btn" onclick="goToWizardStep('regole','cardRegoleAdmin','regTitolo')">📜 Regolamento &amp; Segnali</button>
+          </div>
+        </div>
       </div>
 
       <!-- SEZIONE PROVVISORIA: SETUP GUIDATO PASSO PASSO -->
@@ -182,7 +230,7 @@
       <!-- NAVIGAZIONE PAGINE ADMIN -->
       <nav class="adm-tabs">
         <button id="tabBtn-homeapp" class="adm-tab-btn active" onclick="openAdminPage('homeapp', this)">1. Home &amp; App</button>
-        <button id="tabBtn-membri" class="adm-tab-btn" onclick="openAdminPage('membri', this)">2. Membri &amp; Gradi</button>
+        <button id="tabBtn-membri" class="adm-tab-btn" onclick="openAdminPage('membri', this)">2. Membri &amp; Password</button>
         <button id="tabBtn-partner" class="adm-tab-btn" onclick="openAdminPage('partner', this)">3. Partner, Mercatino &amp; Store</button>
         <button id="tabBtn-eventi" class="adm-tab-btn" onclick="openAdminPage('eventi', this)">4. Eventi &amp; Sondaggi</button>
         <button id="tabBtn-media" class="adm-tab-btn" onclick="openAdminPage('media', this)">5. News, Media &amp; Chat</button>
@@ -191,7 +239,7 @@
 
       <!-- PAGINA 1: HOME, PIT BOARD, CONTATTI, KPI, VISIBILITÀ SEZIONI -->
       <div id="admPage-homeapp" class="adm-panel-page active">
-        <div class="adm-card">
+        <div id="cardPitBoard" class="adm-card">
           <div class="row-between" style="margin-bottom:6px;">
             <div class="item-title">Pit Board Live (Banner in Cima all'App)</div>
             <span class="pill-tag red">Broadcast</span>
@@ -277,25 +325,68 @@
         </div>
 
         <div id="cardMemberEditor" class="adm-card">
-          <div class="item-title" style="color:var(--gp-cyan); margin-bottom:6px;">Aggiungi o Modifica Scheda Membro</div>
-          <p class="item-desc">Inserisci lo username di un membro esistente per aggiornarlo, oppure creane uno nuovo da zero.</p>
-          <div class="adm-grid-2">
-            <input id="mNome" class="modern-input" type="text" placeholder="Nome e Cognome" />
-            <input id="mUsername" class="modern-input" type="text" placeholder="Username (es. lorenzo)" />
-            <input id="mPassword" class="modern-input" type="text" placeholder="Password accesso (lascia vuoto per non cambiare)" />
-            <input id="mTessera" class="modern-input" type="text" placeholder="Numero Tessera (es. FGB-002)" />
-            <select id="mSpyLevel" class="modern-input">
-              <option value="yellow">Grado: Rider Maglia</option>
-              <option value="green">Grado: Status FUORIGIRI 6+</option>
-            </select>
-            <input id="mMoto" class="modern-input" type="text" placeholder="Moto (es. Aprilia RS 457)" />
-            <input id="mMotoAnno" class="modern-input" type="text" placeholder="Anno Moto (es. 2024)" />
-            <input id="mMotoScarico" class="modern-input" type="text" placeholder="Scarico" />
-            <input id="mMotoGomme" class="modern-input" type="text" placeholder="Gomme" />
-            <input id="mMedaglie" class="modern-input" type="text" placeholder="Medaglie (separate da virgola)" />
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="item-title" style="color:var(--gp-cyan);">Aggiungi o Modifica Scheda Membro &amp; Password</div>
+            <button class="adm-btn-sm" onclick="clearMemberForm()">Pulisci Form</button>
           </div>
-          <input id="mMotoMod" class="modern-input" type="text" placeholder="Setup e modifiche tecniche" />
-          <input id="mBio" class="modern-input" type="text" placeholder="Bio breve / Città" />
+          <p class="item-desc">Clicca <strong>"Modifica Scheda"</strong> su un pilota in basso per caricare qui tutti i suoi dati (inclusa password e tessera), oppure compila per crearne uno nuovo.</p>
+          <div class="adm-grid-2">
+            <div>
+              <label class="field-lbl">Nome e Cognome *</label>
+              <input id="mNome" class="modern-input" type="text" placeholder="Es. Armando Margio" />
+            </div>
+            <div>
+              <label class="field-lbl">Nickname / Nome Breve</label>
+              <input id="mNickname" class="modern-input" type="text" placeholder="Es. Armando" />
+            </div>
+            <div>
+              <label class="field-lbl">Username Login *</label>
+              <input id="mUsername" class="modern-input" type="text" placeholder="Es. armando (senza spazi)" />
+            </div>
+            <div>
+              <label class="field-lbl">Password Accesso *</label>
+              <input id="mPassword" class="modern-input" type="text" placeholder="Password del membro" />
+            </div>
+            <div>
+              <label class="field-lbl">Numero Tessera</label>
+              <input id="mTessera" class="modern-input" type="text" placeholder="Es. FGB-001" />
+            </div>
+            <div>
+              <label class="field-lbl">Scadenza Passaporto</label>
+              <input id="mScadenza" class="modern-input" type="text" placeholder="Es. 2028-12-31" />
+            </div>
+            <div>
+              <label class="field-lbl">Grado / Spia</label>
+              <select id="mSpyLevel" class="modern-input">
+                <option value="yellow">Grado: Rider Maglia</option>
+                <option value="green">Grado: Status FUORIGIRI 6+</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl">Moto</label>
+              <input id="mMoto" class="modern-input" type="text" placeholder="Es. Kawasaki Z800e" />
+            </div>
+            <div>
+              <label class="field-lbl">Anno Moto</label>
+              <input id="mMotoAnno" class="modern-input" type="text" placeholder="Es. 2013" />
+            </div>
+            <div>
+              <label class="field-lbl">Scarico</label>
+              <input id="mMotoScarico" class="modern-input" type="text" placeholder="Es. SC-Project GP M2" />
+            </div>
+            <div>
+              <label class="field-lbl">Gomme</label>
+              <input id="mMotoGomme" class="modern-input" type="text" placeholder="Es. Metzeler Sportec M5" />
+            </div>
+            <div>
+              <label class="field-lbl">Medaglie (separate da virgola)</label>
+              <input id="mMedaglie" class="modern-input" type="text" placeholder="Fondatore, Staccatore" />
+            </div>
+          </div>
+          <label class="field-lbl">Setup e modifiche tecniche</label>
+          <input id="mMotoMod" class="modern-input" type="text" placeholder="Tubi in treccia, pompa radiale, filtro..." />
+          <label class="field-lbl">Bio breve / Città</label>
+          <input id="mBio" class="modern-input" type="text" placeholder="Bio pilota" />
           <label class="field-lbl">Foto con Maglia Ufficiale (opzionale)</label>
           <input id="mFotoFile" class="modern-input" type="file" accept="image/*" />
           <button class="btn-plasma" style="width:100%;" onclick="saveMemberFullAdmin()">Salva Scheda Membro</button>
@@ -303,7 +394,7 @@
 
         <div class="adm-card">
           <div class="row-between" style="margin-bottom:6px;">
-            <div class="item-title">Squadra Ufficiale &amp; Gradi Attivi</div>
+            <div class="item-title">Squadra Ufficiale, Credenziali &amp; Gradi Attivi</div>
             <span id="activeMembersCountBadge" class="pill-tag">0</span>
           </div>
           <div id="activeMembersMount"></div>
@@ -319,7 +410,10 @@
           </div>
           <div id="sponsorsListAdminMount"></div>
           <hr style="border:0; border-top:1px solid var(--line); margin:12px 0;" />
-          <div style="font-size:0.84rem; font-weight:800; color:var(--gp-cyan); margin-bottom:4px;">Aggiungi Nuovo Partner</div>
+          <div class="row-between" style="margin-bottom:4px;">
+            <div id="spFormTitle" style="font-size:0.84rem; font-weight:800; color:var(--gp-cyan);">Aggiungi Nuovo Partner</div>
+            <button id="spCancelEditBtn" class="adm-btn-sm" style="display:none;" onclick="cancelEditSponsor()">Annulla Modifica</button>
+          </div>
           <input id="newSpNome" class="modern-input" type="text" placeholder="Nome Partner" />
           <input id="newSpCat" class="modern-input" type="text" placeholder="Categoria (es. Officina / Ricambi / Selleria)" />
           <input id="newSpDesc" class="modern-input" type="text" placeholder="Descrizione attività" />
@@ -336,7 +430,7 @@
               <input id="newSpFotoFile" class="modern-input" type="file" accept="image/*" />
             </div>
           </div>
-          <button class="btn-plasma" style="width:100%;" onclick="addSponsorAdmin()">+ Aggiungi Partner</button>
+          <button id="spSaveBtn" class="btn-plasma" style="width:100%;" onclick="addOrUpdateSponsorAdmin()">+ Aggiungi Partner</button>
         </div>
 
         <div id="cardMercatinoAdmin" class="adm-card">
@@ -355,14 +449,17 @@
           <div class="item-title" style="margin-bottom:6px;">Store &amp; Merchandising Ufficiale</div>
           <div id="merchAdminMount"></div>
           <hr style="border:0; border-top:1px solid var(--line); margin:12px 0;" />
-          <div style="font-size:0.84rem; font-weight:800; color:var(--gp-cyan); margin-bottom:4px;">Aggiungi Articolo Store</div>
+          <div class="row-between" style="margin-bottom:4px;">
+            <div id="merchFormTitle" style="font-size:0.84rem; font-weight:800; color:var(--gp-cyan);">Aggiungi Articolo Store</div>
+            <button id="merchCancelEditBtn" class="adm-btn-sm" style="display:none;" onclick="cancelEditMerch()">Annulla Modifica</button>
+          </div>
           <div class="adm-grid-2">
             <input id="newMerchNome" class="modern-input" type="text" placeholder="Nome articolo (es. T-Shirt F.G.B.)" />
             <input id="newMerchPrezzo" class="modern-input" type="text" placeholder="Prezzo (es. €20)" />
           </div>
           <input id="newMerchDesc" class="modern-input" type="text" placeholder="Descrizione articolo" />
           <input id="newMerchTaglie" class="modern-input" type="text" placeholder="Taglie separate da virgola (es. S, M, L, XL)" />
-          <button class="btn-outline-glass" style="width:100%;" onclick="addMerchAdmin()">+ Aggiungi Articolo Store</button>
+          <button id="merchSaveBtn" class="btn-outline-glass" style="width:100%;" onclick="addOrUpdateMerchAdmin()">+ Aggiungi Articolo Store</button>
         </div>
       </div>
 
@@ -390,29 +487,41 @@
             <span class="pill-tag">Sondaggi</span>
           </div>
           <div id="pollsAdminMount"></div>
-          <input id="newPollName" class="modern-input" type="text" placeholder="Nome nuova meta (es. Monte Faito)" style="margin-top:8px;" />
+          <div class="row-between" style="margin-top:10px;">
+            <span id="pollFormTitle" style="font-size:0.82rem; font-weight:800; color:var(--gp-cyan);">Nuova Meta Sondaggio</span>
+            <button id="pollCancelEditBtn" class="adm-btn-sm" style="display:none;" onclick="cancelEditPoll()">Annulla Modifica</button>
+          </div>
+          <input id="newPollName" class="modern-input" type="text" placeholder="Nome meta (es. Monte Faito)" style="margin-top:6px;" />
           <input id="newPollRitrovo" class="modern-input" type="text" placeholder="Puntello e orario" />
           <input id="newPollDettagli" class="modern-input" type="text" placeholder="Dettagli percorso" />
           <input id="newPollMaps" class="modern-input" type="text" placeholder="Link Google Maps (opzionale)" />
-          <button class="btn-outline-glass" style="width:100%;" onclick="addSundayPollMeta()">+ Aggiungi Meta al Sondaggio</button>
+          <button id="pollSaveBtn" class="btn-outline-glass" style="width:100%;" onclick="addOrUpdateSundayPollMeta()">+ Aggiungi Meta al Sondaggio</button>
         </div>
 
         <div id="cardFutureEventsAdmin" class="adm-card">
           <div class="item-title" style="margin-bottom:6px;">Prossimi Eventi &amp; Roadbook</div>
           <div id="futureEventsAdminMount"></div>
-          <input id="evTitolo" class="modern-input" type="text" placeholder="Titolo Evento" style="margin-top:8px;" />
+          <div class="row-between" style="margin-top:10px;">
+            <span id="futFormTitle" style="font-size:0.82rem; font-weight:800; color:var(--gp-cyan);">Nuovo Evento Futuro</span>
+            <button id="futCancelEditBtn" class="adm-btn-sm" style="display:none;" onclick="cancelEditFutureEvent()">Annulla Modifica</button>
+          </div>
+          <input id="evTitolo" class="modern-input" type="text" placeholder="Titolo Evento" style="margin-top:6px;" />
           <div class="adm-grid-2">
             <input id="evData" class="modern-input" type="text" placeholder="Data (es. Domenica 20 Dicembre)" />
             <input id="evLuogo" class="modern-input" type="text" placeholder="Luogo / Puntello" />
           </div>
           <input id="evDesc" class="modern-input" type="text" placeholder="Descrizione programma" />
-          <button class="btn-outline-glass" style="width:100%;" onclick="addFutureEventAdmin()">+ Aggiungi Evento Futuro</button>
+          <button id="futSaveBtn" class="btn-outline-glass" style="width:100%;" onclick="addOrUpdateFutureEventAdmin()">+ Aggiungi Evento Futuro</button>
         </div>
 
         <div id="cardPastEventsAdmin" class="adm-card">
           <div class="item-title" style="margin-bottom:6px;">Albo d'Oro · Eventi Passati</div>
           <div id="pastEventsAdminMount"></div>
-          <input id="pastTitolo" class="modern-input" type="text" placeholder="Titolo Evento Passato" style="margin-top:8px;" />
+          <div class="row-between" style="margin-top:10px;">
+            <span id="pastFormTitle" style="font-size:0.82rem; font-weight:800; color:var(--gp-cyan);">Nuovo Evento Passato</span>
+            <button id="pastCancelEditBtn" class="adm-btn-sm" style="display:none;" onclick="cancelEditPastEvent()">Annulla Modifica</button>
+          </div>
+          <input id="pastTitolo" class="modern-input" type="text" placeholder="Titolo Evento Passato" style="margin-top:6px;" />
           <div class="adm-grid-2">
             <input id="pastData" class="modern-input" type="text" placeholder="Data / Mese" />
             <input id="pastLuogo" class="modern-input" type="text" placeholder="Luogo" />
@@ -420,7 +529,7 @@
           <input id="pastDesc" class="modern-input" type="text" placeholder="Riassunto breve" />
           <textarea id="pastRacconto" class="modern-input" rows="2" placeholder="Racconto completo della giornata"></textarea>
           <input id="pastFotoFile" class="modern-input" type="file" accept="image/*" />
-          <button class="btn-outline-glass" style="width:100%;" onclick="addPastEventAdmin()">+ Aggiungi all'Albo d'Oro</button>
+          <button id="pastSaveBtn" class="btn-outline-glass" style="width:100%;" onclick="addOrUpdatePastEventAdmin()">+ Aggiungi all'Albo d'Oro</button>
         </div>
       </div>
 
@@ -429,7 +538,11 @@
         <div id="cardNewsAdmin" class="adm-card">
           <div class="item-title" style="margin-bottom:6px;">Paddock News · Motorsport</div>
           <div id="newsAdminMount"></div>
-          <input id="newsTitolo" class="modern-input" type="text" placeholder="Titolo Notizia" style="margin-top:8px;" />
+          <div class="row-between" style="margin-top:10px;">
+            <span id="newsFormTitle" style="font-size:0.82rem; font-weight:800; color:var(--gp-cyan);">Nuova Notizia</span>
+            <button id="newsCancelEditBtn" class="adm-btn-sm" style="display:none;" onclick="cancelEditNews()">Annulla Modifica</button>
+          </div>
+          <input id="newsTitolo" class="modern-input" type="text" placeholder="Titolo Notizia" style="margin-top:6px;" />
           <div class="adm-grid-2">
             <input id="newsCat" class="modern-input" type="text" placeholder="Categoria (es. MotoGP / SBK)" />
             <input id="newsFonte" class="modern-input" type="text" placeholder="Nome Fonte" />
@@ -437,19 +550,23 @@
           <input id="newsUrl" class="modern-input" type="text" placeholder="Link articolo esterno (opzionale)" />
           <input id="newsRiassunto" class="modern-input" type="text" placeholder="Riassunto breve" />
           <textarea id="newsContenuto" class="modern-input" rows="2" placeholder="Testo completo approfondimento"></textarea>
-          <button class="btn-outline-glass" style="width:100%;" onclick="addNewsAdmin()">+ Pubblica Notizia</button>
+          <button id="newsSaveBtn" class="btn-outline-glass" style="width:100%;" onclick="addOrUpdateNewsAdmin()">+ Pubblica Notizia</button>
         </div>
 
         <div id="cardPhotographersAdmin" class="adm-card">
           <div class="item-title" style="margin-bottom:6px;">Radar Fotografi Verificati</div>
           <div id="photographersAdminMount"></div>
-          <div class="adm-grid-2" style="margin-top:8px;">
+          <div class="row-between" style="margin-top:10px;">
+            <span id="phFormTitle" style="font-size:0.82rem; font-weight:800; color:var(--gp-cyan);">Nuovo Fotografo</span>
+            <button id="phCancelEditBtn" class="adm-btn-sm" style="display:none;" onclick="cancelEditPhotographer()">Annulla Modifica</button>
+          </div>
+          <div class="adm-grid-2" style="margin-top:6px;">
             <input id="phNome" class="modern-input" type="text" placeholder="Nome Fotografo / Pagina" />
             <input id="phSpot" class="modern-input" type="text" placeholder="Spot / Curva" />
             <input id="phOrario" class="modern-input" type="text" placeholder="Fascia oraria" />
             <input id="phIg" class="modern-input" type="text" placeholder="Link Instagram" />
           </div>
-          <button class="btn-outline-glass" style="width:100%;" onclick="addPhotographerAdmin()">+ Aggiungi Fotografo</button>
+          <button id="phSaveBtn" class="btn-outline-glass" style="width:100%;" onclick="addOrUpdatePhotographerAdmin()">+ Aggiungi Fotografo</button>
         </div>
 
         <div id="cardGalleryAdmin" class="adm-card">
@@ -480,19 +597,27 @@
         <div id="cardRegoleAdmin" class="adm-card">
           <div class="item-title" style="margin-bottom:6px;">Regolamento Ufficiale del Gruppo</div>
           <div id="regolamentoAdminMount"></div>
-          <input id="regTitolo" class="modern-input" type="text" placeholder="Titolo Sezione Regolamento" style="margin-top:8px;" />
+          <div class="row-between" style="margin-top:10px;">
+            <span id="regFormTitle" style="font-size:0.82rem; font-weight:800; color:var(--gp-cyan);">Nuova Sezione Regolamento</span>
+            <button id="regCancelEditBtn" class="adm-btn-sm" style="display:none;" onclick="cancelEditRegolamento()">Annulla Modifica</button>
+          </div>
+          <input id="regTitolo" class="modern-input" type="text" placeholder="Titolo Sezione Regolamento" style="margin-top:6px;" />
           <textarea id="regPunti" class="modern-input" rows="3" placeholder="Punti del regolamento (uno per riga)"></textarea>
-          <button class="btn-outline-glass" style="width:100%;" onclick="addRegolamentoAdmin()">+ Aggiungi Sezione Regolamento</button>
+          <button id="regSaveBtn" class="btn-outline-glass" style="width:100%;" onclick="addOrUpdateRegolamentoAdmin()">+ Aggiungi Sezione Regolamento</button>
         </div>
 
         <div id="cardSegnaliAdmin" class="adm-card">
           <div class="item-title" style="margin-bottom:6px;">Segnali di Gruppo in Marcia</div>
           <div id="segnaliAdminMount"></div>
-          <div class="adm-grid-2" style="margin-top:8px;">
+          <div class="row-between" style="margin-top:10px;">
+            <span id="sigFormTitle" style="font-size:0.82rem; font-weight:800; color:var(--gp-cyan);">Nuovo Segnale</span>
+            <button id="sigCancelEditBtn" class="adm-btn-sm" style="display:none;" onclick="cancelEditSegnale()">Annulla Modifica</button>
+          </div>
+          <div class="adm-grid-2" style="margin-top:6px;">
             <input id="sigGesto" class="modern-input" type="text" placeholder="Gesto / Segnale" />
             <input id="sigSignificato" class="modern-input" type="text" placeholder="Significato in marcia" />
           </div>
-          <button class="btn-outline-glass" style="width:100%;" onclick="addSegnaleAdmin()">+ Aggiungi Segnale</button>
+          <button id="sigSaveBtn" class="btn-outline-glass" style="width:100%;" onclick="addOrUpdateSegnaleAdmin()">+ Aggiungi Segnale</button>
         </div>
 
         <div class="adm-card" style="border-color: rgba(0, 240, 255, 0.35);">
@@ -512,10 +637,10 @@
 
   <div class="admin-ios-dock">
     <a href="index.html" class="btn-outline-glass" style="padding:8px 14px; font-size:0.78rem;">← Torna all'App</a>
-    <span style="font-size:0.72rem; font-weight:800; color:var(--gp-cyan);">MASTER ADMIN V22.0</span>
+    <span style="font-size:0.72rem; font-weight:800; color:var(--gp-cyan);">MASTER ADMIN V23.0</span>
   </div>
 
-  <script src="dati.js?v=22"></script>
-  <script src="admin.js?v=22"></script>
+  <script src="dati.js?v=23"></script>
+  <script src="admin.js?v=23"></script>
 </body>
 </html>
