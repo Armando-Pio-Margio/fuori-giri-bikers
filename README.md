@@ -1,14 +1,26 @@
-# Fuori Giri Bikers · Digital Cockpit v46.0 (VR46 Telemetry Edition)
+# FUORI GIRI BIKERS (`@fuori.giri.bikers`) — Portale Club & Telemetria v93
 
-Pacchetto web completo per **GitHub Pages** + **Cloudflare Worker KV**.
+Portale web ufficiale del motoclub **Fuori Giri Bikers** con cruscotto HUD contagiri/contamarce fisso in sovrimpressione, sondaggi domenicali con radar fotografi automatico, passaporto vantaggi partner (`VIP` Giallo / `FUORIGIRI` Rosso-Oro), mercatino moderato, box moto privato e pannello di amministrazione totale.
 
-## File inclusi nel pacchetto
-- `index.html` — Applicazione Rider & Ospiti (`v46.0`) con Contagiri/Contamarce fisso in sovrimpressione, Albo d'Oro multi-foto, Top 3 News Motorsport del giorno, Radar Fotografi collegato automaticamente al sondaggio, Passaporto con generatore automatico dei vantaggi per singolo sponsor, Il Mio Box privato con scadenze e Mercatino Bikers.
-- `admin.html` — Pannello Direzione Gara (`v46.0`) con Checklist Intelligente iniziale, gestione livelli (VIP Giallo, FUORIGIRI Rosso/Oro + personalizzati), regole vantaggi per singolo negozio partner, approvazione richieste/annunci/foto, backup JSON e pubblicazione live (`PUT /state`).
-- `dati.js` — Dati ufficiali del club (`v46.0`), partner reali (CS Selleria, Adrenalin Bike, Corcione Racing Garage, XNX Design), Albo d'Oro (Raduno BKLF Academy del 7 Giugno 2026) e Top 3 News.
-- `app.js` & `admin.js` — Motore interattivo sincronizzato con `https://fgb-cockpit-api.armandomargio06.workers.dev`.
-- `style.css` — Tema Racing Dark con mappature `ROAD`, `SPORT`, `RACE` e livrea esclusiva `FUORIGIRI` Rosso/Oro.
-- `manifest.json`, `manifest-admin.json`, `sw.js` — Configurazione PWA installabile con icona `logo-fgb.png`.
+## Struttura dei File (9 File)
+1. `index.html` — Applicazione pubblica e area personale rider.
+2. `admin.html` — Pannello di controllo totale protetto da `X-Admin-Key`.
+3. `styles.css` — Design system racing/telemetria dark, animazioni redline, modali e responsive mobile/desktop.
+4. `app.js` — Logica frontend, HUD interattivo, sondaggi, card vantaggi automatica, box moto `localStorage`, SOS GPS.
+5. `admin.js` — Logica pannello admin, checklist intelligente, upload multi-foto compresso e pubblicazione cloud.
+6. `default-state.js` — Configurazione iniziale precaricata (sponsor reali, livelli, eventi Albo d'Oro, puntelli).
+7. `worker.js` — API REST Cloudflare Worker con storage persistente su Cloudflare KV.
+8. `wrangler.toml` — Configurazione deploy Worker e binding KV (`FGB_STATE`).
+9. `README.md` — Guida al deploy.
 
-## Nota sul logo
-Carica il tuo file **`logo-fgb.png`** nella stessa cartella radice su GitHub accanto a `index.html` e `admin.html`: tutti i riferimenti (header, hero, passaporto, manifest PWA e service worker) puntano già a `logo-fgb.png`.
+## Guida Rapida al Deploy su Cloudflare
+1. **Crea il Namespace KV:**
+   - Nella dashboard Cloudflare vai su **Workers & Pages → KV → Create a namespace** e chiamalo `FGB_STATE`.
+   - Copia l'ID generato e incollalo in `wrangler.toml` al posto di `YOUR_KV_NAMESPACE_ID`.
+2. **Configura la Chiave Admin (`ADMIN_KEY`):**
+   - Esegui `npx wrangler secret put ADMIN_KEY` (oppure aggiungila dalle impostazioni del Worker su Cloudflare Dashboard → Settings → Variables and Secrets).
+3. **Pubblica il Worker:**
+   - Esegui `npx wrangler deploy`.
+4. **Pubblica il Frontend su Cloudflare Pages:**
+   - Carica `index.html`, `admin.html`, `styles.css`, `app.js`, `admin.js`, `default-state.js` (e opzionalmente il file `logo-fgb.png` nella cartella principale).
+   - Imposta la route del Worker su `tuodominio.it/api/*` oppure inserisci l'URL del Worker in `default-state.js` (`apiBaseUrl`).

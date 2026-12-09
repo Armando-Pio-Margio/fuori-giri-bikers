@@ -2,294 +2,271 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#050609" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="description" content="Direzione Gara Fuori Giri Bikers v46.0 · Controllo totale app membri, livelli vantaggi sponsor, checklist setup e cloud sync." />
-  <title>Direzione Gara · Fuori Giri Bikers v46.0</title>
-  <link rel="manifest" href="manifest-admin.json" />
-  <link rel="icon" type="image/png" href="logo-fgb.png" />
-  <link rel="apple-touch-icon" href="logo-fgb.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ADMIN TELEMETRY v93 | Fuori Giri Bikers</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=46.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=93" />
 </head>
-<body data-map="sport">
-  <div class="admin-shell">
-    <header class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-color:var(--orange);">
-      <div style="display:flex;align-items:center;gap:12px;">
-        <img src="logo-fgb.png" alt="Logo FGB" class="brand-logo" />
-        <div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="font-family:var(--font-display);font-size:1rem;">DIREZIONE GARA · FGB</strong>
-            <span class="badge badge-orange">ADMIN v46.0</span>
-          </div>
-          <div class="card-meta" style="margin:0;">Gestione totale app membri, vantaggi per livello e pubblicazione Cloud</div>
-        </div>
-      </div>
+<body class="admin-body" data-map="RACE">
 
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <div id="adminSyncPill" class="sync-pill">
-          <span class="sync-dot"></span>
-          <span id="adminSyncText">Pronto</span>
-        </div>
-        <a href="index.html" class="btn btn-secondary btn-sm">Apri App Membri</a>
-        <button type="button" class="btn btn-danger btn-sm" id="adminLogoutBtn" style="display:none;">Esci</button>
-      </div>
-    </header>
+  <!-- Barra Superiore Admin -->
+  <header class="admin-topbar">
+    <div class="admin-brand">
+      <span class="gear-pill redline">STAFF CONTROL v93</span>
+      <h1>FUORI GIRI BIKERS • Pannello Admin Totale</h1>
+    </div>
+    <div class="admin-top-actions">
+      <button type="button" id="reopenChecklistBtn" class="btn btn-sm btn-outline">📋 Checklist Configurazione</button>
+      <a href="index.html" class="btn btn-sm btn-cyan">← Torna al Sito Pubblico</a>
+    </div>
+  </header>
 
-    <!-- LOGIN DIREZIONE GARA -->
-    <section id="adminLoginGate" class="card" style="max-width:460px;margin:32px auto;">
-      <h1 style="font-family:var(--font-display);font-size:1.15rem;font-weight:900;margin-bottom:6px;">Accesso Direzione Gara</h1>
-      <p class="card-text" style="margin-bottom:14px;">
-        Inserisci la password amministratore (<code>X-Admin-Key</code>) per gestire e pubblicare tutte le sezioni dell’app v46.0.
-      </p>
-      <form id="adminLoginForm">
-        <div class="form-group" style="margin-bottom:14px;">
-          <label class="form-label" for="adminSecretInput">Password Admin</label>
-          <input type="password" id="adminSecretInput" class="input" placeholder="Inserisci chiave segreta..." required />
-        </div>
-        <button type="submit" class="btn btn-primary" style="width:100%;">Sblocca Pannello v46.0</button>
+  <main class="main-container admin-container">
+
+    <!-- =======================================================
+         GATE SICUREZZA X-ADMIN-KEY
+         ======================================================= -->
+    <section id="adminAuthGate" class="block-card auth-gate-card">
+      <span class="section-kicker red">ACCESSO PROTETTO CLOUDFLARE WORKER</span>
+      <h2>🔐 Autenticazione Direzione Gara</h2>
+      <p class="small-hint">Inserisci la chiave amministratore (<code>X-Admin-Key</code>) configurata su Cloudflare per sbloccare la modifica e la pubblicazione globale.</p>
+      <form id="adminLoginForm" class="inline-form">
+        <input type="password" id="adminKeyInput" placeholder="Chiave Admin (X-Admin-Key)..." required />
+        <button type="submit" class="btn btn-redline">Sblocca Pannello</button>
+        <button type="button" id="adminOfflinePreviewBtn" class="btn btn-outline">Modalità Anteprima Locale</button>
       </form>
+      <p id="adminAuthStatus" class="small-hint"></p>
     </section>
 
-    <!-- AREA OPERATIVA -->
-    <main id="adminWorkspace" style="display:none;">
-      <!-- CHECKLIST INTELLIGENTE SETUP (SCOMPARE AUTOMATICAMENTE QUANDO TUTTO È SETTATO) -->
-      <section id="smartSetupChecklistCard" class="smart-checklist-card" style="display:none;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-          <strong style="font-family:var(--font-display);font-size:0.92rem;color:var(--gold);">
-            CHECKLIST INTELLIGENTE CONFIGURAZIONE APP MEMBRI
-          </strong>
-          <span class="badge badge-yellow" id="smartChecklistCount">0 da completare</span>
+    <!-- =======================================================
+         AREA OPERATIVA ADMIN (Visibile dopo sblocco)
+         ======================================================= -->
+    <div id="adminWorkspace" class="hidden">
+
+      <!-- CHECKLIST INTELLIGENTE DI CONFIGURAZIONE INIZIALE -->
+      <section id="smartChecklistCard" class="block-card checklist-smart-card">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker gold">DIAGNOSTICA CONFIGURAZIONE CLUB</span>
+            <h2>📋 Checklist Intelligente Dati da Completare</h2>
+          </div>
+          <span id="checklistProgressBadge" class="badge-pill gold">0% Completato</span>
         </div>
-        <p class="card-text" style="margin-bottom:10px;">
-          Completa e personalizza queste voci affinché nessuna funzione dell’app membri resti incompleta. Appena tutto sarà configurato, questa scheda scomparirà automaticamente.
-        </p>
-        <div id="smartChecklistItems" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <p class="small-hint">Questo riquadro rileva automaticamente i campi ancora da personalizzare e scompare da solo una volta completato tutto.</p>
+        <ul id="smartChecklistItems" class="smart-checklist-list"></ul>
       </section>
 
-      <nav class="admin-tabs" role="tablist">
-        <button type="button" class="admin-tab active" data-admin-tab="tab-club">1. Numeri Club &amp; Pit Board</button>
-        <button type="button" class="admin-tab" data-admin-tab="tab-week">2. Weekend &amp; Radar Fotografi</button>
-        <button type="button" class="admin-tab" data-admin-tab="tab-levels">3. Livelli &amp; Partner Vantaggi</button>
-        <button type="button" class="admin-tab" data-admin-tab="tab-members">4. Squadra Piloti &amp; Richieste</button>
-        <button type="button" class="admin-tab" data-admin-tab="tab-events">5. Albo d’Oro &amp; Top 3 News</button>
-        <button type="button" class="admin-tab" data-admin-tab="tab-moderation">6. Mercatino, Gallery &amp; Backup</button>
+      <!-- NAVIGAZIONE RAPIDA SEZIONI ADMIN -->
+      <nav class="admin-tabs" aria-label="Sezioni Admin">
+        <button type="button" class="admin-tab active" data-admin-tab="tab-club">1. Club, Pit Board & Contatti</button>
+        <button type="button" class="admin-tab" data-admin-tab="tab-levels">2. Livelli & Vantaggi Sponsor</button>
+        <button type="button" class="admin-tab" data-admin-tab="tab-polls">3. Sondaggi, Presenze & Puntelli</button>
+        <button type="button" class="admin-tab" data-admin-tab="tab-photo">4. Radar Fotografi</button>
+        <button type="button" class="admin-tab" data-admin-tab="tab-news">5. Top 3 News Motorsport</button>
+        <button type="button" class="admin-tab" data-admin-tab="tab-events">6. Albo d'Oro & Multi-Foto</button>
+        <button type="button" class="admin-tab" data-admin-tab="tab-members">7. Roster Membri & Richieste</button>
+        <button type="button" class="admin-tab" data-admin-tab="tab-moderation">8. Moderazione Mercatino & Gallery</button>
+        <button type="button" class="admin-tab" data-admin-tab="tab-backup">9. Backup & Ripristino JSON</button>
       </nav>
 
-      <!-- TAB 1: NUMERI CLUB, CONTATTI & PIT BOARD -->
+      <!-- TAB 1: NUMERI CLUB, PIT BOARD & CONTATTI -->
       <section id="tab-club" class="admin-panel active">
-        <div class="card" style="margin-bottom:16px;">
-          <h2 class="card-title">Numeri Ufficiali Club (Visibili in Home) &amp; Contatti</h2>
-          <div class="form-grid" style="margin-top:10px;">
-            <div class="form-group">
-              <label class="form-label" for="admClubYear">Anno di Nascita Club</label>
-              <input type="text" id="admClubYear" class="input" />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="admClubRides">Numero Uscite &amp; Raduni Creati</label>
-              <input type="number" id="admClubRides" class="input" />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="admClubKm">Km Percorsi in Gruppo</label>
-              <input type="text" id="admClubKm" class="input" />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="admClubWa">Numero WhatsApp Diretto</label>
-              <input type="text" id="admClubWa" class="input" />
-            </div>
-            <div class="form-group full">
-              <label class="form-label" for="admClubEmail">Email Ricezione Richieste Sponsorizzazione</label>
-              <input type="email" id="admClubEmail" class="input" />
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3 class="card-title">Pit Board Direzione Gara (Banner Home)</h3>
-          <div class="form-grid" style="margin-top:10px;">
-            <div class="form-group">
-              <label class="form-label" for="admPitActive">Visibilità</label>
-              <select id="admPitActive" class="select">
-                <option value="true">Attivo</option>
-                <option value="false">Nascosto</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="admPitBadge">Badge</label>
-              <input type="text" id="admPitBadge" class="input" />
-            </div>
-            <div class="form-group full">
-              <label class="form-label" for="admPitTitle">Titolo Avviso</label>
-              <input type="text" id="admPitTitle" class="input" />
-            </div>
-            <div class="form-group full">
-              <label class="form-label" for="admPitMessage">Messaggio</label>
-              <textarea id="admPitMessage" class="textarea"></textarea>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 2: WEEKEND, SONDAGGIO & RADAR FOTOGRAFI -->
-      <section id="tab-week" class="admin-panel">
-        <div class="card" style="margin-bottom:16px;">
-          <h2 class="card-title">Impostazioni Weekend &amp; Sondaggio Domenica</h2>
-          <div class="form-grid" style="margin-top:10px;">
-            <div class="form-group">
-              <label class="form-label" for="admWeekLabel">Etichetta Weekend</label>
-              <input type="text" id="admWeekLabel" class="input" />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="admWeekPuntello">Puntello Principale</label>
-              <input type="text" id="admWeekPuntello" class="input" />
-            </div>
-            <div class="form-group full">
-              <label class="form-label" for="admWeekNotes">Briefing Settimana</label>
-              <textarea id="admWeekNotes" class="textarea"></textarea>
-            </div>
-          </div>
-          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-danger btn-sm" id="admResetPollVotesBtn">Azzera Voti Sondaggio</button>
-            <button type="button" class="btn btn-danger btn-sm" id="admResetPresencesBtn">Azzera Presenze Weekend</button>
-          </div>
-        </div>
-
-        <div class="card" style="margin-bottom:16px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
-            <h3 class="card-title" style="margin:0;">Mete in Sondaggio</h3>
-            <button type="button" class="btn btn-primary btn-sm" id="admAddMetaBtn">+ Aggiungi Meta</button>
-          </div>
-          <div id="admMeteList"></div>
-        </div>
-
-        <div class="card">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+        <div class="block-card">
+          <h3>📊 Numeri del Club in Primo Piano (Home)</h3>
+          <div class="form-row-3">
             <div>
-              <h3 class="card-title" style="margin:0;">Radar Fotografi sui Passi</h3>
-              <p class="card-text">Se il passo è già nel sondaggio mette l’avviso accanto alla meta; altrimenti la aggiunge automaticamente e avvisa in Home.</p>
+              <label>Anno di Nascita</label>
+              <input type="text" id="admFoundedYear" />
             </div>
-            <button type="button" class="btn btn-gold btn-sm" id="admAddPhotographerBtn">+ Aggiungi Fotografo</button>
-          </div>
-          <div id="admPhotographersList"></div>
-        </div>
-      </section>
-
-      <!-- TAB 3: LIVELLI & PARTNER CON REGOLA VANTAGGI PER LIVELLO -->
-      <section id="tab-levels" class="admin-panel">
-        <div class="card" style="margin-bottom:16px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
             <div>
-              <h2 class="card-title" style="margin:0;">Livelli Club (VIP Giallo, FUORIGIRI Rosso/Oro + Extra)</h2>
-              <p class="card-text">Puoi personalizzare i livelli esistenti o aggiungerne di nuovi da collegare agli sponsor.</p>
+              <label>Eventi & Raduni Organizzati</label>
+              <input type="number" id="admEventsCount" />
             </div>
-            <button type="button" class="btn btn-gold btn-sm" id="admAddLevelBtn">+ Nuovo Livello</button>
-          </div>
-          <div id="admLevelsList"></div>
-        </div>
-
-        <div class="card" style="margin-bottom:16px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
             <div>
-              <h3 class="card-title" style="margin:0;">Partner &amp; Sponsor (Vantaggi Specifici per Livello)</h3>
-              <p class="card-text">Per ogni negozio scegli quali livelli hanno il vantaggio e scrivi il trattamento esatto (lascia vuoto se quel livello non ha convenzioni lì).</p>
+              <label>Rider Attivi nel Gruppo</label>
+              <input type="number" id="admRidersCount" />
             </div>
-            <button type="button" class="btn btn-primary btn-sm" id="admAddPartnerBtn">+ Aggiungi Partner</button>
           </div>
-          <div id="admPartnersList"></div>
+          <div class="form-row-2">
+            <div>
+              <label>Partner & Sponsor Ufficiali</label>
+              <input type="number" id="admPartnersCount" />
+            </div>
+            <div>
+              <label>Km Percorsi Insieme (es. 18.500 km)</label>
+              <input type="text" id="admTotalKm" />
+            </div>
+          </div>
         </div>
 
-        <div class="card">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
-            <h3 class="card-title" style="margin:0;">Articoli Store FGB</h3>
-            <button type="button" class="btn btn-primary btn-sm" id="admAddStoreBtn">+ Articolo Store</button>
+        <div class="block-card">
+          <h3>📢 Pit Board Direzione Gara & Link Ufficiali</h3>
+          <div class="stack-form">
+            <div>
+              <label>Messaggio Pit Board Live in Home</label>
+              <textarea id="admPitBoardMsg" rows="2"></textarea>
+            </div>
+            <div class="form-row-3">
+              <div>
+                <label>Link Gruppo WhatsApp</label>
+                <input type="url" id="admWhatsappGroup" />
+              </div>
+              <div>
+                <label>Numero WhatsApp Staff (es. 39333...)</label>
+                <input type="text" id="admStaffPhone" />
+              </div>
+              <div>
+                <label>Email Ricezione Sponsorizzazioni</label>
+                <input type="email" id="admSponsorEmail" placeholder="sponsor@fuorigiribikers.it" />
+              </div>
+            </div>
           </div>
-          <div id="admStoreList"></div>
         </div>
       </section>
 
-      <!-- TAB 4: SQUADRA PILOTI & RICHIESTE ACCOUNT -->
-      <section id="tab-members" class="admin-panel">
-        <div class="card" style="margin-bottom:16px;">
-          <h2 class="card-title">Richieste Nuova Tessera in Attesa</h2>
-          <div id="admRequestsList" style="margin-top:10px;"></div>
+      <!-- TAB 2: LIVELLI CLUB & REGOLE VANTAGGI PER SPONSOR -->
+      <section id="tab-levels" class="admin-panel hidden">
+        <div class="block-card">
+          <div class="section-header">
+            <h3>🏅 Livelli Club Configurabili (Ospite, VIP, FUORIGIRI + Custom)</h3>
+            <button type="button" id="addCustomLevelBtn" class="btn btn-sm btn-cyan">+ Aggiungi Livello</button>
+          </div>
+          <div id="admLevelsList" class="stack-form"></div>
         </div>
 
-        <div class="card">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
-            <h3 class="card-title" style="margin:0;">Squadra Piloti Ufficiali</h3>
-            <button type="button" class="btn btn-primary btn-sm" id="admAddMemberBtn">+ Nuovo Rider</button>
+        <div class="block-card">
+          <div class="section-header">
+            <h3>🤝 Sponsor Ufficiali & Regole Vantaggi per Livello</h3>
+            <button type="button" id="addSponsorBtn" class="btn btn-sm btn-gold">+ Nuovo Sponsor</button>
           </div>
-          <div id="admMembersList"></div>
+          <p class="small-hint">Per ogni sponsor definisci esattamente quali livelli hanno diritto al vantaggio e quale sconto/convenzione visualizzerà la Card Automatica del rider.</p>
+          <div id="admSponsorsPerksEditor" class="stack-form"></div>
         </div>
       </section>
 
-      <!-- TAB 5: ALBO D'ORO EVENTI MULTI-FOTO & TOP 3 NEWS -->
-      <section id="tab-events" class="admin-panel">
-        <div class="card" style="margin-bottom:16px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
-            <h2 class="card-title" style="margin:0;">Albo d’Oro Eventi (Galleria Multi-Foto)</h2>
-            <button type="button" class="btn btn-gold btn-sm" id="admAddEventBtn">+ Aggiungi Evento Albo d’Oro</button>
+      <!-- TAB 3: SONDAGGI, PRESENZE & PUNTELLI -->
+      <section id="tab-polls" class="admin-panel hidden">
+        <div class="block-card">
+          <div class="section-header">
+            <h3>🗳️ Mete Sondaggio Domenicale</h3>
+            <div class="form-actions-row">
+              <button type="button" id="resetVotesBtn" class="btn btn-sm btn-outline">Azzera Voti</button>
+              <button type="button" id="addPollOptionBtn" class="btn btn-sm btn-cyan">+ Aggiungi Meta</button>
+            </div>
           </div>
-          <div id="admEventsList"></div>
+          <div id="admPollOptionsList" class="stack-form"></div>
         </div>
 
-        <div class="card">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
-            <h3 class="card-title" style="margin:0;">Top 3 News Motorsport del Giorno</h3>
-            <button type="button" class="btn btn-primary btn-sm" id="admAddNewsBtn">+ Aggiungi News</button>
+        <div class="block-card">
+          <div class="section-header">
+            <h3>📅 Presenze Weekend (Venerdì / Sabato / Domenica)</h3>
+            <button type="button" id="resetAttendanceBtn" class="btn btn-sm btn-outline">Reset Presenze Settimana</button>
           </div>
-          <div id="admNewsList"></div>
+          <div id="admAttendanceSummary" class="small-hint"></div>
+        </div>
+
+        <div class="block-card">
+          <div class="section-header">
+            <h3>📍 Puntelli & Meteo Zona</h3>
+            <button type="button" id="addPuntelloBtn" class="btn btn-sm btn-cyan">+ Nuovo Puntello</button>
+          </div>
+          <div id="admPuntelliList" class="stack-form"></div>
         </div>
       </section>
 
-      <!-- TAB 6: MODERAZIONE MERCATINO, GALLERY & BACKUP JSON -->
-      <section id="tab-moderation" class="admin-panel">
-        <div class="card" style="margin-bottom:16px;">
-          <h2 class="card-title">Moderazione Mercatino Bikers (Approva / Scarta / Rimuovi)</h2>
-          <div id="admMercatinoList" style="margin-top:10px;"></div>
+      <!-- TAB 4: RADAR FOTOGRAFI VERIFICATI -->
+      <section id="tab-photo" class="admin-panel hidden">
+        <div class="block-card">
+          <div class="section-header">
+            <h3>📸 Gestione Fotografi Verificati sui Passi</h3>
+            <button type="button" id="addPhotographerBtn" class="btn btn-sm btn-cyan">+ Aggiungi Fotografo</button>
+          </div>
+          <p class="small-hint">Quando inserisci o attivi un fotografo su un passo, l'app sincronizza automaticamente il badge nel sondaggio della domenica (o aggiunge la nuova meta) e attiva il banner informativo in Home.</p>
+          <div id="admPhotographersList" class="stack-form"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: TOP 3 NEWS MOTORSPORT -->
+      <section id="tab-news" class="admin-panel hidden">
+        <div class="block-card">
+          <h3>🏁 Gestione Top 3 News Motorsport del Giorno</h3>
+          <p class="small-hint">Modifica titolo, categoria (MotoGP, WSBK, CIV, Test), riassunto, articolo completo e link alla fonte ufficiale.</p>
+          <div id="admNewsEditor" class="stack-form"></div>
+        </div>
+      </section>
+
+      <!-- TAB 6: ALBO D'ORO EVENTI & UPLOAD MULTI-FOTO -->
+      <section id="tab-events" class="admin-panel hidden">
+        <div class="block-card">
+          <div class="section-header">
+            <h3>🏆 Albo d'Oro Eventi & Raduni Ufficiali</h3>
+            <button type="button" id="addPastEventBtn" class="btn btn-sm btn-gold">+ Nuovo Evento Albo d'Oro</button>
+          </div>
+          <div id="admEventsEditor" class="stack-form"></div>
+        </div>
+      </section>
+
+      <!-- TAB 7: ROSTER MEMBRI & RICHIESTE TESSERA -->
+      <section id="tab-members" class="admin-panel hidden">
+        <div class="block-card">
+          <h3>📩 Nuove Richieste Tessera da Approvare</h3>
+          <div id="admPendingRequestsList" class="stack-form"></div>
         </div>
 
-        <div class="card" style="margin-bottom:16px;">
-          <h2 class="card-title">Moderazione Gallery Foto</h2>
-          <div id="admGalleryList" style="margin-top:10px;"></div>
+        <div class="block-card">
+          <div class="section-header">
+            <h3>🏍️ Roster Ufficiale Rider & Assegnazione Livelli</h3>
+            <button type="button" id="addMemberBtn" class="btn btn-sm btn-cyan">+ Aggiungi Rider</button>
+          </div>
+          <div id="admMembersList" class="stack-form"></div>
+        </div>
+      </section>
+
+      <!-- TAB 8: MODERAZIONE MERCATINO & GALLERY -->
+      <section id="tab-moderation" class="admin-panel hidden">
+        <div class="block-card">
+          <h3>🏍️ Moderazione Annunci Mercatino Bikers</h3>
+          <div id="admMarketModerationList" class="stack-form"></div>
         </div>
 
-        <div class="card">
-          <h2 class="card-title">Backup &amp; Ripristino Completo JSON</h2>
-          <p class="card-text" style="margin-bottom:12px;">
-            Esporta una copia completa dei dati del club oppure ripristina un backup salvato in precedenza.
-          </p>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-gold btn-sm" id="admExportJsonBtn">Scarica Backup JSON</button>
-            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
-              Carica Backup JSON
-              <input type="file" id="admImportJsonInput" accept="application/json" style="display:none;" />
+        <div class="block-card">
+          <h3>📷 Moderazione Foto Gallery Community</h3>
+          <div id="admGalleryModerationList" class="stack-form"></div>
+        </div>
+      </section>
+
+      <!-- TAB 9: BACKUP & RIPRISTINO JSON -->
+      <section id="tab-backup" class="admin-panel hidden">
+        <div class="block-card">
+          <h3>💾 Esportazione & Ripristino Completo Stato Club (JSON)</h3>
+          <div class="form-actions-row">
+            <button type="button" id="exportJsonBtn" class="btn btn-cyan">⬇️ Scarica Backup JSON</button>
+            <label class="btn btn-outline file-btn-label">
+              ⬆️ Importa File JSON
+              <input type="file" id="importJsonInput" accept="application/json" hidden />
             </label>
-            <button type="button" class="btn btn-danger btn-sm" id="admClearChatBtn">Svuota Bacheca Chat</button>
+            <button type="button" id="resetDefaultStateBtn" class="btn btn-redline">⚠️ Ripristina Stato Iniziale</button>
           </div>
+          <textarea id="jsonPreviewArea" rows="12" class="mono-textarea" readonly></textarea>
         </div>
       </section>
 
-      <!-- BARRA FISSA SALVATAGGIO CLOUD -->
-      <div class="admin-save-bar">
-        <div>
-          <strong style="color:var(--orange);">Direzione Gara v46.0 · Pubblicazione Live</strong>
-          <div style="font-size:0.76rem;color:var(--text-secondary);">Salva su Cloudflare KV (<code>PUT /state</code>) per aggiornare subito l’app di tutti</div>
-        </div>
-        <div style="display:flex;gap:8px;">
-          <button type="button" class="btn btn-secondary btn-sm" id="admReloadBtn">Ricarica Cloud</button>
-          <button type="button" class="btn btn-primary" id="admPublishAllBtn">Pubblica Tutto Live</button>
-        </div>
-      </div>
-    </main>
+    </div>
+  </main>
+
+  <!-- BARRA FISSA PUBBLICAZIONE CLOUD (PUT /state) -->
+  <div id="adminSaveBar" class="admin-save-bar hidden">
+    <div class="save-bar-inner">
+      <span id="unsavedIndicator" class="save-status">Pronto per la pubblicazione cloud</span>
+      <button type="button" id="publishCloudBtn" class="btn btn-green">🚀 Pubblica Aggiornamenti Online (PUT /state)</button>
+    </div>
   </div>
 
-  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+  <div id="toastNotification" class="toast hidden"></div>
 
-  <script src="dati.js?v=46.0"></script>
-  <script src="admin.js?v=46.0"></script>
+  <script src="default-state.js?v=93"></script>
+  <script src="admin.js?v=93"></script>
 </body>
 </html>
