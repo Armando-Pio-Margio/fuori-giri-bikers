@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="F.G.B. Cockpit" />
-  <link rel="apple-touch-icon" href="logo-fgb.png?v=14" />
+  <link rel="apple-touch-icon" href="logo-fgb.png?v=17" />
   <meta name="theme-color" content="#020408" />
-  <link rel="stylesheet" href="style.css?v=14" />
+  <link rel="stylesheet" href="style.css?v=17" />
 </head>
 <body class="map-sport">
   <div class="cockpit-bg-layer" aria-hidden="true"></div>
@@ -24,7 +24,7 @@
       </div>
       <div>
         <div class="brand-title">Fuori Giri Bikers</div>
-        <span class="brand-sub num">DIGITAL COCKPIT // V14.0</span>
+        <span class="brand-sub num">DIGITAL COCKPIT // V17.0</span>
       </div>
     </div>
     <div class="top-btns">
@@ -129,7 +129,7 @@
       <div id="bachecaPollMount"></div>
       <div id="bachecaRsvpMount"></div>
 
-      <div class="race-card">
+      <div id="weatherRadarCard" class="race-card">
         <div class="row-between">
           <div class="item-title">Radar Meteo &amp; Puntelli</div>
           <span id="weatherZoneBadge" class="pill-tag">Aversa</span>
@@ -146,7 +146,7 @@
 
       <div id="eventiMount"></div>
 
-      <div class="race-card">
+      <div id="riderProposalsCard" class="race-card">
         <div class="row-between" style="margin-bottom:6px;">
           <div class="item-title">Proposte Giri dei Rider</div>
           <span class="pill-tag">Community</span>
@@ -160,7 +160,7 @@
         <div id="proposteListMount"></div>
       </div>
 
-      <div class="race-card">
+      <div id="teamRadioCard" class="race-card">
         <div class="row-between" style="margin-bottom:6px;">
           <div class="item-title">Team Radio F.G.B.</div>
           <span class="pill-tag">Chat Live</span>
@@ -185,13 +185,88 @@
       <div class="race-card">
         <div class="row-between" style="margin-bottom:6px;">
           <div class="item-title">Sistema &amp; Aggiornamento</div>
-          <span class="pill-tag">V14.0</span>
+          <span class="pill-tag">V17.0</span>
         </div>
         <p class="item-desc">Forza il ricaricamento dell'app se hai appena aggiornato i file su GitHub.</p>
         <button class="btn-outline-glass" style="width:100%;" onclick="forceAppRefresh()">Forza Aggiornamento Cache App</button>
       </div>
     </section>
   </main>
+
+  <!-- OVERLAY & MENU RAPIDO FLOTTANTE (+) IN BASSO A DESTRA -->
+  <div id="quickFabBackdrop" class="qfab-backdrop" onclick="closeQuickFab()"></div>
+  <div id="quickFabHub" class="qfab-hub" aria-label="Menu Rapido F.G.B.">
+    <div id="quickFabMenu" class="qfab-menu" aria-hidden="true">
+      <!-- 1. SONDAGGI -->
+      <div class="qfab-group">
+        <button type="button" class="qfab-pill" onclick="toggleQuickGroup(this)">
+          <span>Sondaggi</span>
+          <span class="qfab-chev">▾</span>
+        </button>
+        <div class="qfab-sublist">
+          <button type="button" class="qfab-subpill" onclick="quickJumpTo('eventi', 'bachecaPollMount')">Vota Meta Domenica</button>
+          <button type="button" class="qfab-subpill" onclick="quickJumpTo('eventi', 'bachecaRsvpMount')">Conferma Presenza Weekend</button>
+          <button type="button" class="qfab-subpill" onclick="quickJumpTo('eventi', 'weatherRadarCard')">Radar Meteo &amp; Puntelli</button>
+          <button type="button" class="qfab-subpill" onclick="quickJumpTo('eventi', 'riderProposalsCard')">Proponi un Giro</button>
+        </div>
+      </div>
+
+      <!-- 2. IL MIO BOX -->
+      <div class="qfab-group">
+        <button type="button" class="qfab-pill" onclick="toggleQuickGroup(this)">
+          <span>Il Mio Box</span>
+          <span class="qfab-chev">▾</span>
+        </button>
+        <div class="qfab-sublist">
+          <button type="button" class="qfab-subpill" onclick="quickJumpTo('cruscotto', 'cockpitMount')">Passaporto Olografico</button>
+          <button type="button" class="qfab-subpill" onclick="quickJumpTo('cruscotto', 'myBoxMount')">Scadenze, Gomme &amp; Km</button>
+          <button type="button" class="qfab-subpill" onclick="quickJumpTo('cruscotto', 'preRideCheckMount')">Pre-Ride Check Partenza</button>
+          <button type="button" class="qfab-subpill" onclick="closeQuickFab(); openScontrinoModal()">Invia Scontrino Partner</button>
+          <button type="button" class="qfab-subpill" onclick="closeQuickFab(); openPop('mercatinoPop')">Vendi nel Mercatino</button>
+        </div>
+      </div>
+
+      <!-- 3. CONTATTI -->
+      <div class="qfab-group">
+        <button type="button" class="qfab-pill" onclick="toggleQuickGroup(this)">
+          <span>Contatti</span>
+          <span class="qfab-chev">▾</span>
+        </button>
+        <div class="qfab-sublist">
+          <button type="button" class="qfab-subpill" onclick="openClubWhatsappGroup()">Gruppo WhatsApp F.G.B. ↗</button>
+          <button type="button" class="qfab-subpill" onclick="quickJumpTo('eventi', 'teamRadioCard')">Chat Live Direzione Gara</button>
+          <button type="button" class="qfab-subpill" onclick="openStaffWhatsappDirect()">Scrivi allo Staff (WhatsApp) ↗</button>
+          <button type="button" class="qfab-subpill" onclick="openClubInstagram()">Instagram @fuori.giri.bikers ↗</button>
+        </div>
+      </div>
+
+      <!-- 4. DIVENTA SPONSOR / PARTNER -->
+      <div class="qfab-group">
+        <button type="button" class="qfab-pill qfab-pill-gold" onclick="openBecomePartnerWhatsapp()">
+          <span>Diventa Sponsor / Partner</span>
+          <span class="qfab-chev">↗</span>
+        </button>
+      </div>
+
+      <!-- 5. SOS & NUMERI UTILI -->
+      <div class="qfab-group">
+        <button type="button" class="qfab-pill qfab-pill-sos" onclick="toggleQuickGroup(this)">
+          <span>SOS &amp; Numeri Utili</span>
+          <span class="qfab-chev">▾</span>
+        </button>
+        <div class="qfab-sublist">
+          <button type="button" class="qfab-subpill qfab-subpill-sos" onclick="closeQuickFab(); openPop('sosPop')">Invia Posizione GPS SOS</button>
+          <button type="button" class="qfab-subpill" onclick="closeQuickFab(); openPop('sosPop')">Numeri Emergenza (112 / ACI)</button>
+          <button type="button" class="qfab-subpill" onclick="quickJumpTo('regolamento', 'handSignalsMount')">Segnali di Gruppo in Marcia</button>
+        </div>
+      </div>
+    </div>
+
+    <button id="quickFabBtn" type="button" class="qfab-trigger" onclick="toggleQuickFab()" aria-expanded="false" aria-label="Apri Azioni Rapide">
+      <span id="quickFabIcon" class="qfab-plus">+</span>
+      <span id="quickFabDot" class="qfab-alert-dot" style="display:none;">!</span>
+    </button>
+  </div>
 
   <!-- CONTAGIRI A SETTORI -->
   <nav class="tach-dock-wrap" aria-label="Navigazione Contagiri">
@@ -238,6 +313,40 @@
     </div>
   </nav>
 
+  <!-- MODAL SOS & NUMERI UTILI -->
+  <div id="sosPop" class="pop-backdrop" onclick="if(event.target===this) closePop('sosPop')">
+    <div class="pop-card" style="border-color: rgba(255, 30, 30, 0.55);">
+      <div class="pop-head">
+        <span class="pop-title" style="color:#ff6b6b;">SOS &amp; Numeri Utili Strada</span>
+        <button class="pop-x" onclick="closePop('sosPop')">&times;</button>
+      </div>
+      <p class="item-desc">In caso di guasto, foratura o difficoltà durante un'uscita, condividi subito la tua posizione GPS con lo Staff F.G.B. o chiama i soccorsi.</p>
+
+      <button id="sosGpsBtn" class="btn-plasma" style="width:100%; background:linear-gradient(135deg,#ff2a2a,#ff6a00); color:#fff; margin-bottom:10px;" onclick="sendSosGpsLocation()">
+        Invia Posizione GPS su WhatsApp Staff ↗
+      </button>
+      <div id="sosGpsStatus" style="font-size:0.74rem; color:var(--gp-cyan); margin-bottom:12px;"></div>
+
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <a href="tel:112" class="btn-outline-glass" style="justify-content:space-between; border-color:rgba(255,30,30,0.4);">
+          <span>Numero Unico Emergenze</span>
+          <strong class="num" style="color:#ff6b6b;">112 ↗</strong>
+        </a>
+        <a href="tel:118" class="btn-outline-glass" style="justify-content:space-between;">
+          <span>Emergenza Sanitaria</span>
+          <strong class="num" style="color:var(--gp-cyan);">118 ↗</strong>
+        </a>
+        <a href="tel:803116" class="btn-outline-glass" style="justify-content:space-between;">
+          <span>Soccorso Stradale ACI</span>
+          <strong class="num" style="color:var(--spia-yellow);">803 116 ↗</strong>
+        </a>
+        <button type="button" class="btn-outline-glass" style="width:100%;" onclick="closePop('sosPop'); quickJumpTo('regolamento', 'handSignalsMount')">
+          Vedi Segnali di Gruppo in Marcia
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL LOGIN / REGISTRAZIONE -->
   <div id="loginPop" class="pop-backdrop" onclick="if(event.target===this) closePop('loginPop')">
     <div class="pop-card">
@@ -252,7 +361,7 @@
 
       <div id="authLoginBox">
         <label class="field-lbl">Nome Utente</label>
-        <input id="inUser" class="modern-input" type="text" placeholder="es. armando.fgb" />
+        <input id="inUser" class="modern-input" type="text" placeholder="es. armando" />
         <label class="field-lbl">Password</label>
         <input id="inPass" class="modern-input" type="password" placeholder="Password" onkeydown="if(event.key==='Enter') doLogin()" />
         <button class="btn-plasma" style="width:100%; margin-bottom:8px;" onclick="doLogin()">Entra nel Cockpit</button>
@@ -264,7 +373,7 @@
         <label class="field-lbl">Nome e Cognome</label>
         <input id="regNome" class="modern-input" type="text" placeholder="Nome e Cognome" />
         <label class="field-lbl">Nome Utente Desiderato</label>
-        <input id="regUser" class="modern-input" type="text" placeholder="es. nome.fgb" />
+        <input id="regUser" class="modern-input" type="text" placeholder="es. nome" />
         <label class="field-lbl">Password</label>
         <input id="regPass" class="modern-input" type="password" placeholder="Scegli una password" />
         <button class="btn-plasma" style="width:100%;" onclick="doRegisterMember()">Invia Richiesta Account</button>
@@ -354,7 +463,7 @@
     <div id="lightboxCaption" class="lightbox-caption"></div>
   </div>
 
-  <script src="dati.js?v=14"></script>
-  <script src="app.js?v=14"></script>
+  <script src="dati.js?v=17"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>
