@@ -1,23 +1,25 @@
 {
-  "name": "Fuori Giri Bikers",
-  "short_name": "F.G.B.",
-  "description": "Digital Cockpit Fuori Giri Bikers",
+  "name": "Fuori Giri Bikers · Digital Cockpit",
+  "short_name": "Fuori Giri Bikers",
+  "description": "Passaporto pilota, sondaggi domenicali, convenzioni partner, mercatino bikers e roadbook del gruppo.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#030509",
-  "theme_color": "#030509",
   "orientation": "portrait",
+  "background_color": "#050609",
+  "theme_color": "#050609",
   "icons": [
     {
-      "src": "./logo-fgb.png",
+      "src": "logo-fgb.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "./logo-fgb.png",
+      "src": "logo-fgb.png",
       "sizes": "512x512",
-      "type: "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
