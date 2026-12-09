@@ -76,7 +76,10 @@ async function adminLogin() {
   try {
     const authRes = await fetch(base + "/auth", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Admin-Key": pass
+      },
       body: JSON.stringify({ role: "admin", password: pass })
     });
     if (!authRes.ok) {
@@ -92,8 +95,8 @@ async function adminLogin() {
     ADMIN_SECRET = pass;
     sessionStorage.setItem("fgb_admin_secret", pass);
 
-    const stateRes = await fetch(base + "/admin-state?t=" + Date.now(), {
-      headers: { "X-Admin-Secret": ADMIN_SECRET },
+    const stateRes = await fetch(base + "/state?t=" + Date.now(), {
+      headers: { "X-Admin-Key": ADMIN_SECRET },
       cache: "no-store"
     });
     const remote = stateRes.ok ? await stateRes.json() : null;
@@ -123,11 +126,11 @@ async function saveAllToCloud() {
     return;
   }
   try {
-    const res = await fetch(base + "/save", {
-      method: "POST",
+    const res = await fetch(base + "/state", {
+      method: "PUT",
       headers: {
         "Content-Type": "application/json",
-        "X-Admin-Secret": ADMIN_SECRET
+        "X-Admin-Key": ADMIN_SECRET
       },
       body: JSON.stringify(ADMIN_STATE)
     });
@@ -454,16 +457,13 @@ function removeApprovedPhoto(idx) {
 function renderAdminAll() {
   if (!ADMIN_STATE) return;
 
-  // Pit Board
   document.getElementById("admPitActive").checked = Boolean(ADMIN_STATE.pitBoard.attivo);
   document.getElementById("admPitTitle").value = ADMIN_STATE.pitBoard.titolo || "";
   document.getElementById("admPitMsg").value = ADMIN_STATE.pitBoard.messaggio || "";
 
-  // Settimana
   document.getElementById("admWeekLabel").value = ADMIN_STATE.eventiSettimanaliConfig.settimana || "";
   document.getElementById("admDomOra").value = ADMIN_STATE.eventiSettimanaliConfig.domenicaDefaultOra || "";
 
-  // Radar Fotografi
   const phMount = document.getElementById("admPhotographersList");
   phMount.innerHTML = (ADMIN_STATE.fotografiVerificati || []).map((f, i) => `
     <div class="admin-item-box">
@@ -492,7 +492,6 @@ function renderAdminAll() {
     </div>
   `).join("");
 
-  // Mete Domenica
   const meteMount = document.getElementById("admMeteList");
   meteMount.innerHTML = (ADMIN_STATE.meteDomenicaDefault || []).map((m, i) => `
     <div class="admin-item-box">
@@ -512,7 +511,6 @@ function renderAdminAll() {
     </div>
   `).join("");
 
-  // Notizie Motorsport
   const newsMount = document.getElementById("admNewsList");
   newsMount.innerHTML = (ADMIN_STATE.notizieMotorsport || []).map((n, i) => `
     <div class="admin-item-box">
@@ -531,7 +529,6 @@ function renderAdminAll() {
     </div>
   `).join("");
 
-  // Eventi Passati (con Multi-Foto & Racconto)
   const pastMount = document.getElementById("admPastEventsList");
   pastMount.innerHTML = (ADMIN_STATE.eventiPassati || []).map((ev, i) => {
     const extraPhotos = Array.isArray(ev.galleriaFoto) ? ev.galleriaFoto : [];
@@ -574,7 +571,6 @@ function renderAdminAll() {
     `;
   }).join("");
 
-  // Sponsor
   const spMount = document.getElementById("admSponsorsList");
   spMount.innerHTML = (ADMIN_STATE.sponsor || []).map((sp, i) => `
     <div class="admin-item-box">
@@ -603,7 +599,6 @@ function renderAdminAll() {
     </div>
   `).join("");
 
-  // Richieste Membri in Attesa
   const pendMemMount = document.getElementById("admPendingMembersList");
   const pendMems = ADMIN_STATE.pendingMembers || [];
   pendMemMount.innerHTML = pendMems.length ? pendMems.map((r, i) => `
@@ -621,7 +616,6 @@ function renderAdminAll() {
     </div>
   `).join("") : "";
 
-  // Lista Membri
   const memMount = document.getElementById("admMembersList");
   memMount.innerHTML = Object.entries(ADMIN_STATE.membri || {}).map(([uname, m]) => `
     <div class="admin-item-box">
@@ -653,7 +647,6 @@ function renderAdminAll() {
     </div>
   `).join("");
 
-  // Mercatino
   const mktPend = ADMIN_STATE.mercatinoPending || [];
   document.getElementById("admMercatinoPendingList").innerHTML = mktPend.length ? mktPend.map((it, i) => `
     <div class="admin-item-box" style="border-color: var(--spia-yellow);">
@@ -683,7 +676,6 @@ function renderAdminAll() {
     </div>
   `).join("");
 
-  // Gallery Scatti
   const phPend = ADMIN_STATE.pendingPhotos || [];
   document.getElementById("admPendingPhotosList").innerHTML = phPend.length ? phPend.map((p, i) => `
     <div class="admin-item-box" style="border-color: var(--spia-yellow);">
@@ -719,8 +711,8 @@ async function restoreAdminSessionIfSaved() {
   if (!savedSecret || !base) return;
 
   try {
-    const stateRes = await fetch(base + "/admin-state?t=" + Date.now(), {
-      headers: { "X-Admin-Secret": savedSecret },
+    const stateRes = await fetch(base + "/state?t=" + Date.now(), {
+      headers: { "X-Admin-Key": savedSecret },
       cache: "no-store"
     });
     if (!stateRes.ok) {
