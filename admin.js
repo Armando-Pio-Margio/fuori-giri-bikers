@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FUORI GIRI BIKERS — MASTER ADMIN PORTAL ENGINE (v16.0 - WORKER API)
+   FUORI GIRI BIKERS — MASTER ADMIN PORTAL ENGINE (v22.0 - WORKER API + SETUP WIZARD)
    ========================================================================== */
 
 const ADMIN_STORAGE_KEY = "fgb_cloud_live_v14";
@@ -7,6 +7,7 @@ const ADMIN_SESSION_KEY_STORAGE = "fgb_admin_key";
 
 let ADMIN_STATE = null;
 let ADMIN_SESSION_KEY = sessionStorage.getItem(ADMIN_SESSION_KEY_STORAGE) || "";
+let WIZARD_COLLAPSED = false;
 
 function esc(str) {
   return String(str == null ? "" : str)
@@ -34,7 +35,9 @@ function mergeWithBase(saved) {
       chatMessages: [],
       mercatinoApprovati: base.mercatinoDefault || [],
       mercatinoPending: [],
-      mercatinoInteractions: []
+      mercatinoInteractions: [],
+      setupWizardDismissed: false,
+      setupWizardManualDone: {}
     };
   }
   return {
@@ -58,7 +61,9 @@ function mergeWithBase(saved) {
     chatMessages: saved.chatMessages || [],
     mercatinoApprovati: Array.isArray(saved.mercatinoApprovati) ? saved.mercatinoApprovati : (base.mercatinoDefault || []),
     mercatinoPending: saved.mercatinoPending || [],
-    mercatinoInteractions: saved.mercatinoInteractions || []
+    mercatinoInteractions: saved.mercatinoInteractions || [],
+    setupWizardDismissed: Boolean(saved.setupWizardDismissed),
+    setupWizardManualDone: saved.setupWizardManualDone || {}
   };
 }
 
@@ -148,7 +153,8 @@ function openAdminPage(pageId, btnEl) {
     p.classList.toggle("active", p.id === "admPage-" + pageId);
   });
   document.querySelectorAll(".adm-tab-btn").forEach((b) => b.classList.remove("active"));
-  if (btnEl) btnEl.classList.add("active");
+  const targetBtn = btnEl || document.getElementById("tabBtn-" + pageId);
+  if (targetBtn) targetBtn.classList.add("active");
 }
 
 function readImageFile(inputEl, callback) {
@@ -206,6 +212,217 @@ function adminLogout() {
   ADMIN_SESSION_KEY = "";
   sessionStorage.removeItem(ADMIN_SESSION_KEY_STORAGE);
   location.reload();
+}
+
+/* ==========================================================================
+   SEZIONE PROVVISORIA: SETUP GUIDATO PASSO PASSO
+   ========================================================================== */
+
+function getWizardStepsDefinition() {
+  const manual = ADMIN_STATE.setupWizardManualDone || {};
+  const membersCount = Object.keys(ADMIN_STATE.membri || {}).length;
+  const sponsorsCount = (ADMIN_STATE.sponsor || []).length;
+  const pollsCount = (ADMIN_STATE.meteDomenicaDefault || []).length;
+  const pastCount = (ADMIN_STATE.eventiPassati || []).length;
+  const futureCount = (ADMIN_STATE.eventiFuturi || []).length;
+  const galleryCount = (ADMIN_STATE.galleryMomenti || []).length;
+  const photoCount = (ADMIN_STATE.fotografiVerificati || []).length;
+  const mktCount = (ADMIN_STATE.mercatinoApprovati || []).length;
+  const merchCount = (ADMIN_STATE.merchandising || []).length;
+  const regCount = (ADMIN_STATE.regolamento || []).length;
+  const newsCount = (ADMIN_STATE.notizieMotorsport || []).length;
+
+  return [
+    {
+      id: "home",
+      title: "Identità Club, Contatti & Testi Home",
+      desc: "Controlla numero WhatsApp Staff, link Instagram, puntello base e KPI del club.",
+      statusText: `WA: ${ADMIN_STATE.whatsappNumero || "—"} · Ritrovo: ${ADMIN_STATE.appConfig.ritrovoBase || "—"}`,
+      done: Boolean(manual.home || (ADMIN_STATE.whatsappNumero && ADMIN_STATE.instagramUrl && ADMIN_STATE.appConfig.heroSubtitle)),
+      tab: "homeapp",
+      cardId: "cardHomeConfig",
+      focusId: "cfgHeroKicker"
+    },
+    {
+      id: "membri",
+      title: "Squadra Membri, Password & Tessere FGB",
+      desc: "Inserisci tutti i piloti ufficiali, password, moto, setup e grado (Maglia o Fuorigiri 6+).",
+      statusText: `${membersCount} membri attivi registrati`,
+      done: Boolean(manual.membri || membersCount >= 2),
+      tab: "membri",
+      cardId: "cardMemberEditor",
+      focusId: "mNome"
+    },
+    {
+      id: "partner",
+      title: "Partner & Sponsor Convenzionati",
+      desc: "Aggiungi officine, ricambi, selleria con loghi, foto e doppi sconti Maglia vs 6+.",
+      statusText: `${sponsorsCount} partner inseriti`,
+      done: Boolean(manual.partner || sponsorsCount >= 1),
+      tab: "partner",
+      cardId: "cardPartnerEditor",
+      focusId: "newSpNome"
+    },
+    {
+      id: "sondaggi",
+      title: "Sondaggio Meta Domenica & Programma Settimana",
+      desc: "Imposta orari di Venerdì/Sabato/Domenica e le mete votabili con link Maps.",
+      statusText: `${pollsCount} mete sondaggio · ${futureCount} eventi futuri`,
+      done: Boolean(manual.sondaggi || pollsCount >= 2),
+      tab: "eventi",
+      cardId: "cardPollsAdmin",
+      focusId: "newPollName"
+    },
+    {
+      id: "eventi_passati",
+      title: "Albo d'Oro Uscite & Eventi Passati",
+      desc: "Inserisci i raduni e le uscite storiche del club con foto e racconto della giornata.",
+      statusText: `${pastCount} eventi nell'Albo d'Oro`,
+      done: Boolean(manual.eventi_passati || pastCount >= 1),
+      tab: "eventi",
+      cardId: "cardPastEventsAdmin",
+      focusId: "pastTitolo"
+    },
+    {
+      id: "media_gallery",
+      title: "Gallery Momenti, Fotografi & Paddock News",
+      desc: "Carica gli scatti migliori nella Gallery, i fotografi verificati e le prime notizie.",
+      statusText: `${galleryCount} foto gallery · ${photoCount} fotografi · ${newsCount} news`,
+      done: Boolean(manual.media_gallery || galleryCount >= 1),
+      tab: "media",
+      cardId: "cardNewsAdmin",
+      focusId: "newsTitolo"
+    },
+    {
+      id: "mercatino_store",
+      title: "Mercatino Bikers & Merchandising Ufficiale",
+      desc: "Pubblica i primi annunci verificati (moto/ricambi) e le T-Shirt/gadget ufficiali.",
+      statusText: `${mktCount} annunci mercatino · ${merchCount} articoli store`,
+      done: Boolean(manual.mercatino_store || merchCount >= 1),
+      tab: "partner",
+      cardId: "cardMerchAdmin",
+      focusId: "newMerchNome"
+    },
+    {
+      id: "regolamento",
+      title: "Codice & Regolamento + Segnali in Marcia",
+      desc: "Verifica gli articoli del regolamento F.G.B. e i segnali di sicurezza del gruppo.",
+      statusText: `${regCount} sezioni regolamento · ${(ADMIN_STATE.segnaliGruppo || []).length} segnali`,
+      done: Boolean(manual.regolamento || regCount >= 1),
+      tab: "regole",
+      cardId: "cardRegoleAdmin",
+      focusId: "regTitolo"
+    }
+  ];
+}
+
+function renderSetupWizard() {
+  const mount = document.getElementById("setupWizardMount");
+  if (!mount) return;
+
+  if (ADMIN_STATE.setupWizardDismissed) {
+    mount.innerHTML = "";
+    return;
+  }
+
+  const steps = getWizardStepsDefinition();
+  const doneCount = steps.filter((s) => s.done).length;
+  const total = steps.length;
+  const pct = Math.round((doneCount / total) * 100);
+
+  mount.innerHTML = `
+    <div class="wizard-box">
+      <div class="row-between">
+        <div>
+          <span class="pill-tag gold" style="margin-bottom:4px;">MODULO PROVVISORIO DI CONFIGURAZIONE</span>
+          <div class="item-title" style="color:#fff; font-size:1.02rem; margin-top:4px;">Setup Guidato Lancio App F.G.B.</div>
+        </div>
+        <button class="adm-btn-sm" onclick="toggleWizardCollapse()">${WIZARD_COLLAPSED ? "Espandi" : "Riduci"}</button>
+      </div>
+
+      <p class="item-desc" style="margin:6px 0 4px;">
+        Completa questi <strong>${total} passaggi</strong> per popolare l'app membri prima di crittografare e pubblicare. Quando hai finito tutto, puoi chiudere questo riquadro definitivamente.
+      </p>
+
+      <div class="row-between" style="font-size:0.75rem; font-weight:800; color:var(--gp-cyan);">
+        <span>Avanzamento Configurazione</span>
+        <span class="num">${doneCount} / ${total} Step Completati (${pct}%)</span>
+      </div>
+      <div class="wizard-progress-track">
+        <div class="wizard-progress-fill" style="width:${pct}%;"></div>
+      </div>
+
+      ${WIZARD_COLLAPSED ? "" : `
+        <div>
+          ${steps.map((st, idx) => `
+            <div class="wizard-step-row ${st.done ? "done" : ""}">
+              <div style="display:flex; align-items:flex-start; gap:10px; flex:1; min-width:220px;">
+                <span class="wizard-step-num">${st.done ? "✓" : (idx + 1)}</span>
+                <div>
+                  <div style="font-size:0.84rem; font-weight:900; color:#fff;">${esc(st.title)}</div>
+                  <div style="font-size:0.73rem; color:var(--muted); margin-top:2px;">${esc(st.desc)}</div>
+                  <div style="font-size:0.7rem; color:${st.done ? "#69f0ae" : "var(--gp-cyan)"}; font-weight:800; margin-top:3px;">${esc(st.statusText)}</div>
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
+                <button class="adm-btn-sm" onclick="toggleWizardStepManual('${esc(st.id)}')">${st.done ? "Riapri" : "Segna Fatto"}</button>
+                <button class="btn-plasma" style="padding:6px 11px; font-size:0.73rem;" onclick="goToWizardStep('${esc(st.tab)}', '${esc(st.cardId)}', '${esc(st.focusId)}')">Compila →</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+
+        <div style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.1); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span style="font-size:0.72rem; color:var(--muted);">Hai finito di inserire tutti i dati?</span>
+          <button class="adm-btn-sm adm-btn-ok" style="padding:8px 13px;" onclick="dismissSetupWizardForever()">✓ Ho Finito · Nascondi Setup Guidato</button>
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function toggleWizardCollapse() {
+  WIZARD_COLLAPSED = !WIZARD_COLLAPSED;
+  renderSetupWizard();
+}
+
+function goToWizardStep(tabId, cardId, focusId) {
+  openAdminPage(tabId);
+  setTimeout(() => {
+    const card = cardId ? document.getElementById(cardId) : null;
+    if (card) {
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+      card.classList.remove("jump-highlight");
+      void card.offsetWidth;
+      card.classList.add("jump-highlight");
+    }
+    const inp = focusId ? document.getElementById(focusId) : null;
+    if (inp) {
+      setTimeout(() => inp.focus(), 350);
+    }
+  }, 50);
+}
+
+async function toggleWizardStepManual(stepId) {
+  if (!ADMIN_STATE.setupWizardManualDone) ADMIN_STATE.setupWizardManualDone = {};
+  ADMIN_STATE.setupWizardManualDone[stepId] = !ADMIN_STATE.setupWizardManualDone[stepId];
+  await saveAdminState(false);
+  renderSetupWizard();
+}
+
+async function dismissSetupWizardForever() {
+  if (!confirm("Nascondere definitivamente il Setup Guidato? (Potrai comunque riaprirlo dalla scheda '6. Regole & Sistema' se ti servisse.)")) return;
+  ADMIN_STATE.setupWizardDismissed = true;
+  await saveAdminState(true);
+  renderSetupWizard();
+}
+
+async function reopenSetupWizard() {
+  ADMIN_STATE.setupWizardDismissed = false;
+  WIZARD_COLLAPSED = false;
+  await saveAdminState(true);
+  renderSetupWizard();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 /* ==========================================================================
@@ -289,7 +506,11 @@ async function saveHomeAndConfig() {
     .map((s) => s.trim())
     .filter(Boolean);
 
+  if (!ADMIN_STATE.setupWizardManualDone) ADMIN_STATE.setupWizardManualDone = {};
+  ADMIN_STATE.setupWizardManualDone.home = true;
+
   const ok = await saveAdminState(true);
+  renderSetupWizard();
   if (ok) alert("Testi Home, KPI e Vetrina salvati sul cloud per membri e ospiti!");
 }
 
@@ -419,6 +640,7 @@ async function saveMemberFullAdmin() {
     };
     const ok = await saveAdminState(true);
     renderMembersAdmin();
+    renderSetupWizard();
     ["mNome", "mUsername", "mPassword", "mTessera", "mMoto", "mMotoAnno", "mMotoScarico", "mMotoGomme", "mMotoMod", "mBio", "mMedaglie"].forEach((id) => {
       document.getElementById(id).value = "";
     });
@@ -450,6 +672,7 @@ async function approveMemberReq(idx) {
   ADMIN_STATE.pendingMembers.splice(idx, 1);
   await saveAdminState(true);
   renderMembersAdmin();
+  renderSetupWizard();
 }
 
 async function rejectMemberReq(idx) {
@@ -471,6 +694,7 @@ async function removeMemberAdmin(uname) {
   delete ADMIN_STATE.membri[uname];
   await saveAdminState(true);
   renderMembersAdmin();
+  renderSetupWizard();
 }
 
 /* ==========================================================================
@@ -578,6 +802,7 @@ async function addSponsorAdmin() {
       ADMIN_STATE.sponsor.push({ nome, categoria, descrizione, scontoGiallo, scontoVerde, link, logoUrl, fotoUrl });
       await saveAdminState(true);
       renderPartnerMercatinoStoreAdmin();
+      renderSetupWizard();
       ["newSpNome", "newSpCat", "newSpDesc", "newSpGiallo", "newSpVerde", "newSpLink"].forEach((id) => {
         document.getElementById(id).value = "";
       });
@@ -592,6 +817,7 @@ async function deleteSponsorAdmin(idx) {
   ADMIN_STATE.sponsor.splice(idx, 1);
   await saveAdminState(true);
   renderPartnerMercatinoStoreAdmin();
+  renderSetupWizard();
 }
 
 async function approveMktAdmin(idx) {
@@ -602,6 +828,7 @@ async function approveMktAdmin(idx) {
   ADMIN_STATE.mercatinoPending.splice(idx, 1);
   await saveAdminState(true);
   renderPartnerMercatinoStoreAdmin();
+  renderSetupWizard();
 }
 
 async function rejectMktAdmin(idx) {
@@ -614,6 +841,7 @@ async function deleteMktApprovedAdmin(idx) {
   ADMIN_STATE.mercatinoApprovati.splice(idx, 1);
   await saveAdminState(true);
   renderPartnerMercatinoStoreAdmin();
+  renderSetupWizard();
 }
 
 async function addMerchAdmin() {
@@ -633,6 +861,7 @@ async function addMerchAdmin() {
   });
   await saveAdminState(true);
   renderPartnerMercatinoStoreAdmin();
+  renderSetupWizard();
   ["newMerchNome", "newMerchPrezzo", "newMerchDesc", "newMerchTaglie"].forEach((id) => {
     document.getElementById(id).value = "";
   });
@@ -642,6 +871,7 @@ async function deleteMerchAdmin(idx) {
   ADMIN_STATE.merchandising.splice(idx, 1);
   await saveAdminState(true);
   renderPartnerMercatinoStoreAdmin();
+  renderSetupWizard();
 }
 
 /* ==========================================================================
@@ -711,6 +941,7 @@ async function saveWeeklyProgramAdmin() {
   wCfg.sabato.orario = document.getElementById("wkSabOra").value.trim();
   wCfg.domenicaDefaultOra = document.getElementById("wkDomOra").value.trim();
   const ok = await saveAdminState(true);
+  renderSetupWizard();
   if (ok) alert("Programma settimanale salvato!");
 }
 
@@ -747,6 +978,7 @@ async function addSundayPollMeta() {
   ADMIN_STATE.votiDomenica[id] = 0;
   await saveAdminState(true);
   renderEventsAndPollsAdmin();
+  renderSetupWizard();
   ["newPollName", "newPollRitrovo", "newPollDettagli", "newPollMaps"].forEach((x) => {
     document.getElementById(x).value = "";
   });
@@ -756,6 +988,7 @@ async function deletePollMetaAdmin(idx) {
   ADMIN_STATE.meteDomenicaDefault.splice(idx, 1);
   await saveAdminState(true);
   renderEventsAndPollsAdmin();
+  renderSetupWizard();
 }
 
 async function addFutureEventAdmin() {
@@ -767,6 +1000,7 @@ async function addFutureEventAdmin() {
   ADMIN_STATE.eventiFuturi.push({ titolo, data, luogo, descrizione });
   await saveAdminState(true);
   renderEventsAndPollsAdmin();
+  renderSetupWizard();
   ["evTitolo", "evData", "evLuogo", "evDesc"].forEach((x) => {
     document.getElementById(x).value = "";
   });
@@ -776,6 +1010,7 @@ async function deleteFutureEventAdmin(idx) {
   ADMIN_STATE.eventiFuturi.splice(idx, 1);
   await saveAdminState(true);
   renderEventsAndPollsAdmin();
+  renderSetupWizard();
 }
 
 async function addPastEventAdmin() {
@@ -790,6 +1025,7 @@ async function addPastEventAdmin() {
     ADMIN_STATE.eventiPassati.unshift({ titolo, data, luogo, descrizione, racconto, fotoUrl });
     await saveAdminState(true);
     renderEventsAndPollsAdmin();
+    renderSetupWizard();
     ["pastTitolo", "pastData", "pastLuogo", "pastDesc", "pastRacconto"].forEach((id) => {
       document.getElementById(id).value = "";
     });
@@ -801,6 +1037,7 @@ async function deletePastEventAdmin(idx) {
   ADMIN_STATE.eventiPassati.splice(idx, 1);
   await saveAdminState(true);
   renderEventsAndPollsAdmin();
+  renderSetupWizard();
 }
 
 /* ==========================================================================
@@ -900,6 +1137,7 @@ async function addNewsAdmin() {
   });
   await saveAdminState(true);
   renderMediaAndChatAdmin();
+  renderSetupWizard();
   ["newsTitolo", "newsCat", "newsFonte", "newsUrl", "newsRiassunto", "newsContenuto"].forEach((id) => {
     document.getElementById(id).value = "";
   });
@@ -909,6 +1147,7 @@ async function deleteNewsAdmin(idx) {
   ADMIN_STATE.notizieMotorsport.splice(idx, 1);
   await saveAdminState(true);
   renderMediaAndChatAdmin();
+  renderSetupWizard();
 }
 
 async function addPhotographerAdmin() {
@@ -920,6 +1159,7 @@ async function addPhotographerAdmin() {
   ADMIN_STATE.fotografiVerificati.push({ nome, spot, orario, instagram });
   await saveAdminState(true);
   renderMediaAndChatAdmin();
+  renderSetupWizard();
   ["phNome", "phSpot", "phOrario", "phIg"].forEach((id) => {
     document.getElementById(id).value = "";
   });
@@ -929,6 +1169,7 @@ async function deletePhotographerAdmin(idx) {
   ADMIN_STATE.fotografiVerificati.splice(idx, 1);
   await saveAdminState(true);
   renderMediaAndChatAdmin();
+  renderSetupWizard();
 }
 
 async function approvePhotoAdmin(idx) {
@@ -938,6 +1179,7 @@ async function approvePhotoAdmin(idx) {
   ADMIN_STATE.pendingPhotos.splice(idx, 1);
   await saveAdminState(true);
   renderMediaAndChatAdmin();
+  renderSetupWizard();
 }
 
 async function rejectPhotoAdmin(idx) {
@@ -950,6 +1192,7 @@ async function deleteGalleryAdmin(idx) {
   ADMIN_STATE.galleryMomenti.splice(idx, 1);
   await saveAdminState(true);
   renderMediaAndChatAdmin();
+  renderSetupWizard();
 }
 
 async function sendStaffChatAdmin() {
@@ -1016,6 +1259,7 @@ async function addRegolamentoAdmin() {
   ADMIN_STATE.regolamento.push({ titolo, punti });
   await saveAdminState(true);
   renderRegoleAndSegnaliAdmin();
+  renderSetupWizard();
   document.getElementById("regTitolo").value = "";
   document.getElementById("regPunti").value = "";
 }
@@ -1024,6 +1268,7 @@ async function deleteRegolamentoAdmin(idx) {
   ADMIN_STATE.regolamento.splice(idx, 1);
   await saveAdminState(true);
   renderRegoleAndSegnaliAdmin();
+  renderSetupWizard();
 }
 
 async function addSegnaleAdmin() {
@@ -1033,6 +1278,7 @@ async function addSegnaleAdmin() {
   ADMIN_STATE.segnaliGruppo.push({ segnale, significato });
   await saveAdminState(true);
   renderRegoleAndSegnaliAdmin();
+  renderSetupWizard();
   document.getElementById("sigGesto").value = "";
   document.getElementById("sigSignificato").value = "";
 }
@@ -1041,6 +1287,7 @@ async function deleteSegnaleAdmin(idx) {
   ADMIN_STATE.segnaliGruppo.splice(idx, 1);
   await saveAdminState(true);
   renderRegoleAndSegnaliAdmin();
+  renderSetupWizard();
 }
 
 async function resetAllState() {
@@ -1052,6 +1299,7 @@ async function resetAllState() {
 }
 
 function renderAdminAll() {
+  renderSetupWizard();
   renderHomeAndAppAdmin();
   renderMembersAdmin();
   renderPartnerMercatinoStoreAdmin();
