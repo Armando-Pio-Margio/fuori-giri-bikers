@@ -1,22 +1,25 @@
 {
-  "name": "Fuori Giri Bikers · Digital Cockpit",
+  "name": "Fuori Giri Bikers \u00b7 Digital Cockpit",
   "short_name": "FGB Cockpit",
-  "description": "Cruscotto digitale ufficiale Fuori Giri Bikers: telemetria club, uscite, sondaggi, passaporto vantaggi e store.",
+  "description": "Digital Cockpit PWA Fuori Giri Bikers v25.0 \u2014 3D Telemetry Edition",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#050609",
-  "theme_color": "#050609",
   "orientation": "portrait-primary",
+  "background_color": "#07090d",
+  "theme_color": "#07090d",
   "icons": [
     {
-      "src": "./logo-fgb.png",
+      "src": "./logo.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "./logo-fgb.png",
+      "src": "./logo.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

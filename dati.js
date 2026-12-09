@@ -1,181 +1,186 @@
 window.FGB_CONFIG = {
-  apiUrl: "https://fgb-cockpit-api.armandopiomargio2006arm.workers.dev",
-  whatsappNumber: "393336614845",
-  whatsappGroup: "https://chat.whatsapp.com/I89xI1dN8C73z300dD4cG0?mode=gi_t",
-  instagramUrl: "https://www.instagram.com/fuori.giri.bikers?igsh=dW90dzU4YmlzbGts",
-  instagramHandle: "@fuori.giri.bikers",
-  sponsorEmail: "fuorigiribikers@gmail.com"
-};
-
-window.FGB_DATA = {
-  clubStats: {
-    foundedYear: 2024,
-    eventsCount: "",
-    activeRiders: "",
-    officialPartners: 4,
-    totalKm: ""
+  version: "v25.0 · Next-Gen 3D Telemetry Edition",
+  clubName: "Fuori Giri Bikers",
+  appTitle: "Fuori Giri Bikers · Digital Cockpit",
+  foundedYear: 2024,
+  contacts: {
+    email: "fuorigiribikers@gmail.com",
+    phoneDisplay: "3336614845",
+    phoneIntl: "393336614845",
+    whatsappGroup: "https://chat.whatsapp.com/I89xI1dN8C73z300dD4cG0?mode=gi_t",
+    instagramUrl: "https://www.instagram.com/fuori.giri.bikers?igsh=dW90dzU4YmlzbGts",
+    instagramHandle: "@fuori.giri.bikers",
+    apiBaseUrl: "https://fgb-cockpit-api.armandopiomargio2006arm.workers.dev"
   },
-  pitBoard: {
-    active: true,
-    badge: "DIREZIONE GARA",
-    message: "Benvenuti nel Digital Cockpit FGB! Seleziona gli spicchi del contagiri per navigare nelle sezioni."
+  // Percorsi loghi nella cartella principale (root) del repository GitHub
+  rootAssets: {
+    mainLogo: "./logo.png",
+    fallbackLogoCandidates: ["./logo.png", "./logo-fgb.png", "./fgb-logo.png", "./favicon.png"]
   },
-  levels: [
-    { id: "ospite", name: "Ospite", rank: 0, theme: "ospite", description: "Accesso base al cockpit e lettura sondaggi." },
-    { id: "platino", name: "Platino", rank: 1, theme: "platino", description: "Membro tesserato FGB con convenzioni attive presso i partner aderenti." },
-    { id: "fuorigiri", name: "FUORIGIRI", rank: 2, theme: "fuorigiri", description: "Livello massimo Rosso Rubino & Oro: accesso totale al 6° spicchio e massimi vantaggi." }
-  ],
-  sponsors: [
-    {
-      id: "cs-selleria",
-      name: "CS Selleria",
-      category: "Selleria & Personalizzazione Moto",
-      description: "Rivestimenti selle su misura, ricami racing, memory foam e lavorazioni artigianali per moto stradali e pista.",
-      phone: "3336614845",
-      instagram: "@fuori.giri.bikers",
-      logo: "sponsor-cs-selleria.png",
-      perks: {
-        platino: "",
-        fuorigiri: ""
-      }
-    },
-    {
-      id: "adrenalin-bike",
-      name: "Adrenalin Bike",
-      category: "Ricambi, Abbigliamento & Accessori",
-      description: "Punto di riferimento per caschi, tute, protezioni, ricambi e componentistica performance.",
-      phone: "3336614845",
-      instagram: "@fuori.giri.bikers",
-      logo: "sponsor-adrenalin-bike.png",
-      perks: {
-        platino: "",
-        fuorigiri: ""
-      }
-    },
-    {
-      id: "corcione-racing",
-      name: "Corcione Racing Garage",
-      category: "Officina Meccanica & Preparazioni",
-      description: "Tagliandi, sospensioni, freni, diagnostica e messa a punto ciclistica e motore.",
-      phone: "3336614845",
-      instagram: "@fuori.giri.bikers",
-      logo: "sponsor-corcione-racing.png",
-      perks: {
-        platino: "",
-        fuorigiri: ""
-      }
-    },
-    {
-      id: "xnx-design",
-      name: "XNX Design",
-      category: "Grafiche, Wrapping & Livree",
-      description: "Progettazione grafica, carene replica, adesivi prespaziati e wrapping completo moto e caschi.",
-      phone: "3336614845",
-      instagram: "@fuori.giri.bikers",
-      logo: "sponsor-xnx-design.png",
-      perks: {
-        platino: "",
-        fuorigiri: ""
-      }
-    }
-  ],
-  alboOro: [
-    {
-      id: "bklf-2026",
-      title: "Raduno Ufficiale FGB · BKLF Academy",
-      date: "7 Giugno 2026",
-      location: "BKLF Academy",
-      badge: "EVENTO UFFICIALE",
-      summary: "Una giornata intera dedicata alla passione su due ruote: esposizione club, contest moto, area partner ufficiali e premiazioni.",
-      story: "Il 7 Giugno 2026 i Fuori Giri Bikers hanno firmato uno degli appuntamenti più partecipati della stagione presso BKLF Academy. Moto schierate, stand degli sponsor ufficiali, contest dedicati e tantissimi rider arrivati da tutta la regione per condividere la stessa passione.",
-      cover: "evento-bklf-cover.jpg",
-      photos: []
-    }
-  ],
-  motorsportNews: [
-    {
-      id: "news-1",
-      category: "MOTOGP",
-      slotLabel: "Edizione Mattina / Pomeriggio",
-      title: "Aggiornamento MotoGP · Configurabile da Direzione Gara",
-      summary: "Inserisci o aggiorna da admin.html le 3 notizie motorsport principali della giornata (ogni 12 ore) con testo completo interno.",
-      fullText: "Questo spazio ospita la notizia motorsport completa direttamente dentro il Digital Cockpit, senza uscire dall'app. Dal pannello admin.html puoi aggiornare titolo, categoria, testo integrale dell'articolo e slot orario (Mattina / Sera) due volte al giorno.",
-      sourceName: "Direzione Gara FGB",
-      updatedAt: "Aggiornamento ogni 12h"
-    },
-    {
-      id: "news-2",
-      category: "WSBK",
-      slotLabel: "Edizione Mattina / Pomeriggio",
-      title: "Superbike & Test Ufficiali · Spazio Redazione FGB",
-      summary: "Cliccando su una notizia si apre subito l'articolo integrale nel cockpit senza reindirizzamenti esterni.",
-      fullText: "Tutte le novità dai box Superbike, tempi dei test e aggiornamenti tecnici selezionati dallo staff FGB per i membri del club.",
-      sourceName: "Direzione Gara FGB",
-      updatedAt: "Aggiornamento ogni 12h"
-    },
-    {
-      id: "news-3",
-      category: "CIV & PISTA",
-      slotLabel: "Edizione Mattina / Pomeriggio",
-      title: "CIV & Campionati Nazionali · Focus Weekend",
-      summary: "Notizie selezionate su CIV, trofei nazionali e giornate in pista.",
-      fullText: "Approfondimento dedicato ai campionati italiani velocità, regolamenti e protagonisti del weekend agonistico.",
-      sourceName: "Direzione Gara FGB",
-      updatedAt: "Aggiornamento ogni 12h"
-    }
-  ],
-  poll: {
-    question: "Dove puntiamo il manubrio questa Domenica?",
-    deadline: "Chiusura voti Sabato ore 20:00",
-    options: [
-      { id: "opt-1", label: "Forca d'Acero", mapsQuery: "Forca+d+Acero", votes: [] },
-      { id: "opt-2", label: "Passo del Matese", mapsQuery: "Passo+del+Matese", votes: [] },
-      { id: "opt-3", label: "Costiera / Monte Faito", mapsQuery: "Monte+Faito", votes: [] },
-      { id: "opt-4", label: "Sperlonga & Itri", mapsQuery: "Itri+Sperlonga", votes: [] }
-    ]
+  maps: {
+    ROAD: { key: "ROAD", label: "ROAD", color: "#00e5ff", glow: "rgba(0, 229, 255, 0.35)" },
+    SPORT: { key: "SPORT", label: "SPORT", color: "#ff7a00", glow: "rgba(255, 122, 0, 0.38)" },
+    RACE: { key: "RACE", label: "RACE", color: "#ff2a2a", glow: "rgba(255, 42, 42, 0.42)" },
+    VR46: { key: "46", label: "46 · VR46", color: "#dfff00", accent: "#102a71", glow: "rgba(223, 255, 0, 0.42)" }
   },
-  photographers: [],
-  dismissedAlerts: {},
-  weekendPresence: {
-    venerdi: [],
-    sabato: [],
-    domenica: []
-  },
-  meetingPoints: [
-    { id: "mp-1", name: "Puntello Aversa", area: "Aversa (CE)", time: "08:30", weatherCity: "Aversa", mapsUrl: "https://www.google.com/maps/search/?api=1&query=Aversa+CE" },
-    { id: "mp-2", name: "Puntello Lago Patria", area: "Lago Patria (NA)", time: "09:00", weatherCity: "Giugliano in Campania", mapsUrl: "https://www.google.com/maps/search/?api=1&query=Lago+Patria" },
-    { id: "mp-3", name: "Puntello Licola", area: "Licola (NA)", time: "09:15", weatherCity: "Pozzuoli", mapsUrl: "https://www.google.com/maps/search/?api=1&query=Licola" }
-  ],
-  routeProposals: [],
-  storeItems: [
-    {
-      id: "maglia-fgb-16",
-      name: "Maglia Ufficiale Fuori Giri Bikers",
-      price: "16€",
-      badge: "UFFICIALE FGB",
-      description: "T-shirt ufficiale del club Fuori Giri Bikers. Tessuto traspirante ad alta resistenza con grafica ufficiale.",
-      sizes: ["S", "M", "L", "XL", "XXL"],
-      image: "store-maglia-fgb.jpg"
-    }
-  ],
-  marketplace: [],
-  chatMessages: [],
-  communityGallery: [],
-  members: [],
-  membershipRequests: [],
-  clubRules: [
-    "Puntello puntuale con serbatoio pieno e moto in ordine (gomme, freni, catena).",
-    "In gruppo si viaggia sfalsati a zig-zag mantenendo distanza di sicurezza.",
-    "Vietati sorpassi azzardati tra membri del gruppo: la strada non è una pista.",
-    "La testa e la scopa del gruppo gestiscono il ritmo e segnalano pericoli o bivi.",
-    "Rispetto assoluto per i residenti, i limiti nei centri abitati e gli altri utenti della strada."
-  ],
   vr46Quotes: [
-    "The Doctor is in! Che spettacolo ragazzi!",
-    "Se hai un dubbio, tieni aperto.",
-    "46 · Nove titoli mondiali, un solo modo di vivere la moto.",
-    "WLF · Viva La Figa e il gas sempre spalancato!",
-    "Non importa quanto vai forte, importa quanto ti diverti dentro il casco.",
-    "Tavullia nel cuore, ginocchio a terra e sorriso stampato."
-  ]
+    "Correre in moto è la cosa più bella che esista, ti fa sentire vivo come nient'altro.",
+    "Se non hai paura, non puoi capire quanto sia bello superarla.",
+    "La passione viene prima di tutto: quando entri in pista o su una strada di curve, sparisce il resto.",
+    "Non mollare mai finché la bandiera a scacchi non è davvero abbassata."
+  ],
+  slices: [
+    { gear: 1, tag: "1ª CLUB", shortLabel: "CLUB", title: "Vetrina Club & Partner" },
+    { gear: 2, tag: "2ª USCITE", shortLabel: "USCITE", title: "Sondaggi, Fotografi & Meteo" },
+    { gear: 3, tag: "3ª STORE", shortLabel: "STORE", title: "Store Ufficiale & Mercatino" },
+    { gear: 4, tag: "4ª PARTNER", shortLabel: "PARTNER", title: "Partner Ufficiali & Vantaggi" },
+    { gear: 5, tag: "5ª IL MIO BOX", shortLabel: "IL MIO BOX", title: "Passaporto, Garage & Tessera" },
+    { gear: 6, tag: "6ª FUORIGIRI", shortLabel: "FUORIGIRI", title: "Vault Esclusivo Livello Massimo" }
+  ],
+  // Stato iniziale: zero numeri o vantaggi inventati. Da completare o sincronizzare via Admin / Worker API.
+  initialState: {
+    clubStats: {
+      foundedYear: 2024,
+      eventsCount: null,       // Da inserire in Admin (es. numero reale raduni/uscite)
+      activeRiders: null,      // Da inserire in Admin
+      officialPartners: 4,     // CS Selleria, Adrenalin Bike, Corcione Racing Garage, XNX Design
+      kmRiddenTogether: null   // Da inserire in Admin
+    },
+    photographerAlert: {
+      active: false,
+      photographerName: "",
+      spotName: "",
+      curveOrSpot: "",
+      timeWindow: "",
+      addedToPoll: false,
+      updatedAt: ""
+    },
+    alboDoro: [
+      {
+        id: "raduno-bklf-2026-06-07",
+        title: "Raduno Ufficiale BKLF Academy",
+        date: "7 Giugno 2026",
+        location: "BKLF Academy",
+        summary: "Raduno ufficiale Fuori Giri Bikers presso BKLF Academy del 7 Giugno 2026. Foto e racconto completo gestibili e caricabili da Admin.",
+        fullStory: "Evento ufficiale del 7 Giugno 2026 presso BKLF Academy. Il racconto dettagliato e le foto della giornata vengono caricati e aggiornati dallo staff tramite il pannello Admin (senza contenuti inventati).",
+        photos: [] // Array di dataURL o URL immagini caricate da Admin
+      }
+    ],
+    // Top 3 News Motorsport — aggiornabili ogni mezza giornata da Admin, con lettura interna
+    newsTop3: [
+      {
+        id: "news-1",
+        category: "MOTOGP",
+        title: "Bollettino Motorsport #1 — In attesa di aggiornamento staff",
+        slotLabel: "Aggiornamento mezza giornata",
+        updatedAt: "",
+        summary: "Spazio riservato alla prima notizia motorsport selezionata dallo staff (MotoGP, Test, WSBK o CIV).",
+        body: "Articolo interno Fuori Giri Bikers Cockpit. Lo staff aggiorna questa notizia ogni mezza giornata dal pannello Admin senza reindirizzare fuori dall'app."
+      },
+      {
+        id: "news-2",
+        category: "WSBK",
+        title: "Bollettino Motorsport #2 — In attesa di aggiornamento staff",
+        slotLabel: "Aggiornamento mezza giornata",
+        updatedAt: "",
+        summary: "Spazio riservato alla seconda notizia motorsport selezionata dallo staff.",
+        body: "Articolo interno Fuori Giri Bikers Cockpit. Aggiornabile dal pannello Admin con testo integrale leggibile direttamente in questa schermata."
+      },
+      {
+        id: "news-3",
+        category: "CIV",
+        title: "Bollettino Motorsport #3 — In attesa di aggiornamento staff",
+        slotLabel: "Aggiornamento mezza giornata",
+        updatedAt: "",
+        summary: "Spazio riservato alla terza notizia motorsport selezionata dallo staff.",
+        body: "Articolo interno Fuori Giri Bikers Cockpit. Aggiornabile dal pannello Admin per consultazione rapida interna."
+      }
+    ],
+    // Sondaggio domenicale
+    sundayPoll: {
+      question: "Sondaggio Uscita Domenicale",
+      subtitle: "Vota la meta del weekend o verifica i fotografi segnalati sui passi",
+      options: [] // Popolato da Admin o automaticamente quando un fotografo segnala una meta nuova
+    },
+    // Radar fotografi verificati
+    photographers: [], // { id, name, spot, curve, timeWindow, onPoll }
+    // Presenze weekend
+    attendance: {
+      Venerdi: [],
+      Sabato: [],
+      Domenica: []
+    },
+    // Meteo & Puntelli ufficiali
+    meetingPoints: [
+      { id: "aversa", name: "Aversa", role: "Puntello Ufficiale", weatherTemp: null, weatherCondition: "Da configurare in Admin", mapsQuery: "Aversa CE" },
+      { id: "lago-patria", name: "Lago Patria", role: "Puntello Costiero", weatherTemp: null, weatherCondition: "Da configurare in Admin", mapsQuery: "Lago Patria NA" },
+      { id: "licola", name: "Licola", role: "Puntello Ufficiale", weatherTemp: null, weatherCondition: "Da configurare in Admin", mapsQuery: "Licola Giugliano in Campania NA" },
+      { id: "meta-domenicale", name: "Meta Domenicale", role: "Destinazione del Weekend", weatherTemp: null, weatherCondition: "Da configurare in Admin", mapsQuery: "" }
+    ],
+    routeProposals: [], // { id, author, title, details }
+    // Store Ufficiale FGB: lanciato con Maglia Ufficiale FGB a 16€
+    storeItems: [
+      {
+        id: "maglia-ufficiale-fgb",
+        name: "Maglia Ufficiale FGB",
+        priceEur: 16,
+        category: "Abbigliamento Ufficiale",
+        sizes: ["S", "M", "L", "XL", "XXL"],
+        image: "./maglia-fgb.png",
+        description: "Maglia ufficiale Fuori Giri Bikers (16€). Seleziona taglia e prenota direttamente su WhatsApp."
+      }
+    ],
+    // Mercatino Bikers: solo annunci approvati da Admin appaiono al pubblico
+    marketListings: [],
+    // 4 Partner Ufficiali richiesti (zero sconti inventati: compilabili in Admin)
+    partners: [
+      {
+        id: "cs-selleria",
+        name: "CS Selleria",
+        logo: "./cs-selleria.png",
+        category: "Selleria & Selle Moto",
+        guestBenefit: "",
+        platinoBenefit: "",
+        fuorigiriBenefit: ""
+      },
+      {
+        id: "adrenalin-bike",
+        name: "Adrenalin Bike",
+        logo: "./adrenalin-bike.png",
+        category: "Officina & Ricambi Moto",
+        guestBenefit: "",
+        platinoBenefit: "",
+        fuorigiriBenefit: ""
+      },
+      {
+        id: "corcione-racing-garage",
+        name: "Corcione Racing Garage",
+        logo: "./corcione-racing.png",
+        category: "Preparazione & Racing Garage",
+        guestBenefit: "",
+        platinoBenefit: "",
+        fuorigiriBenefit: ""
+      },
+      {
+        id: "xnx-design",
+        name: "XNX Design",
+        logo: "./xnx-design.png",
+        category: "Grafica, Livree & Design",
+        guestBenefit: "",
+        platinoBenefit: "",
+        fuorigiriBenefit: ""
+      }
+    ],
+    // Roster membri verificati (nome/nickname -> livello 'Ospite' | 'Platino' | 'FUORIGIRI')
+    membersRoster: [],
+    // Regolamento ufficiale uscite di gruppo
+    clubRules: [
+      "Rispettare sempre la posizione assegnata nel gruppo e mantenere distanza di sicurezza in curva e in rettilineo.",
+      "Vietato superare il capogruppo o improvvisare sorpassi azzardati all'interno del convoglio.",
+      "Controllare sempre pressione gomme, freni, livello olio e carburante prima della partenza (vedi checklist Pre-Ride).",
+      "In caso di sosta, imprevisto o emergenza, segnalare tempestivamente allo staff e utilizzare SOS Strada GPS."
+    ],
+    // Privilegi esclusivi Livello FUORIGIRI (gestibili in Admin)
+    fuorigiriPerks: []
+  }
 };

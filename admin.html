@@ -3,147 +3,253 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FGB · Direzione Gara Admin</title>
+  <title>FGB Cockpit · Pannello Admin (v25.0)</title>
   <link rel="manifest" href="./manifest-admin.json" />
-  <link rel="icon" type="image/png" href="./logo-fgb.png" />
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Orbitron:wght@700;800&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Orbitron:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./style.css" />
-  <style>
-    body { padding-bottom: 110px; }
-    .admin-wrap { max-width: 1020px; margin: 18px auto; padding: 0 14px; }
-    .checklist-card { background: rgba(255, 171, 0, 0.1); border: 1.5px solid #ffab00; border-radius: 14px; padding: 16px; margin-bottom: 18px; }
-    .checklist-card ul { padding-left: 18px; margin-top: 8px; display: grid; gap: 6px; font-size: 0.88rem; }
-    .save-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #0b0e14; border-top: 2px solid #ff2a2a; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; z-index: 90; }
-    .admin-item-row { background: #10151f; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px; margin-bottom: 10px; display: grid; gap: 8px; }
-  </style>
 </head>
 <body>
-  <header class="cockpit-topbar">
-    <div class="topbar-brand">
-      <img src="./logo-fgb.png" alt="Logo FGB" class="topbar-logo" onerror="this.style.display='none'" />
-      <div>
-        <span class="brand-title">DIREZIONE GARA · ADMIN</span>
-        <span class="brand-sub">Fuori Giri Bikers Control Center</span>
+  <header class="topbar">
+    <div class="brand-cluster">
+      <div class="brand-logo-wrap">
+        <img data-root-logo="./logo.png" alt="Logo Fuori Giri Bikers" />
+        <span class="brand-logo-fallback" style="display:none;">FGB</span>
+      </div>
+      <div class="brand-titles">
+        <h1>Fuori Giri Bikers · Admin Console</h1>
+        <span class="sub-edition">v25.0 · Controllo Dati & Moderazione</span>
       </div>
     </div>
-    <a href="./index.html" class="btn-outline-racing btn-sm">Apri Cockpit Pubblico</a>
+    <div class="topbar-controls">
+      <a class="btn" href="./index.html">← Torna al Cockpit</a>
+      <button type="button" id="btnSyncWorkerNow" class="btn btn-primary">Sincronizza Worker</button>
+    </div>
   </header>
 
-  <main class="admin-wrap">
-    <!-- LOGIN ADMIN -->
-    <section id="admin-auth-box" class="panel-block" style="max-width:440px;margin:40px auto">
-      <h2>Accesso Direzione Gara</h2>
-      <p class="panel-sub" style="margin:6px 0 14px">Inserisci la Admin Key configurata su Cloudflare Worker.</p>
-      <form id="form-admin-auth" class="racing-form">
-        <div class="field">
-          <label for="admin-key-input">X-Admin-Key</label>
-          <input type="password" id="admin-key-input" required placeholder="Chiave amministratore" />
-        </div>
-        <button type="submit" class="btn-racing">Sblocca Pannello</button>
-      </form>
-    </section>
+  <main class="main-stage" style="padding-bottom:48px;">
+    <!-- Autenticazione X-Admin-Key -->
+    <div class="glass-card glass-card-accent">
+      <h2 class="section-title" style="margin-bottom:6px;">Autenticazione Cloudflare Worker</h2>
+      <p class="muted-note" style="margin:0 0 8px;">Endpoint: <code>https://fgb-cockpit-api.armandopiomargio2006arm.workers.dev</code></p>
+      <label for="adminKeyInput">X-Admin-Key</label>
+      <div class="btn-row">
+        <input id="adminKeyInput" type="password" placeholder="Inserisci X-Admin-Key" style="max-width:340px; margin-top:0;" />
+        <button type="button" id="saveAdminKeyBtn" class="btn btn-primary">Salva Chiave</button>
+      </div>
+    </div>
 
-    <!-- PANNELLO COMPLETO -->
-    <div id="admin-dashboard" class="hidden">
-      <!-- CHECKLIST INTELLIGENTE (SPARISCE DA SOLA QUANDO COMPLETA) -->
-      <section id="smart-checklist-box" class="checklist-card hidden">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <h2 style="color:#ffab00">📋 Checklist Intelligente Configurazione</h2>
-          <span class="badge-live" style="background:#ffab00">DA COMPLETARE</span>
-        </div>
-        <ul id="smart-checklist-items"></ul>
-      </section>
+    <!-- Checklist Intelligente di Configurazione -->
+    <div id="smartChecklistCard" class="glass-card" style="border-color:rgba(245,197,66,0.6);">
+      <div class="section-head">
+        <h2 class="section-title" style="color:#f5c542;">Checklist Intelligente di Configurazione</h2>
+        <span class="pill-badge">Scompare da sola al completamento</span>
+      </div>
+      <p class="muted-note" style="margin:0 0 8px;">Parametri non ancora compilati o in attesa di dato reale:</p>
+      <ul id="smartChecklistItems" style="margin:0; padding-left:20px; line-height:1.7;"></ul>
+    </div>
 
-      <!-- 1. NUMERI DEL CLUB & PIT BOARD -->
-      <section class="panel-block">
-        <h2>1. Numeri Reali del Club & Pit Board</h2>
-        <div class="form-row-3" style="margin-top:10px">
-          <div class="field"><label>Anno Fondazione</label><input type="number" id="adm-stat-year" /></div>
-          <div class="field"><label>Eventi & Raduni</label><input type="text" id="adm-stat-events" placeholder="Es. 18" /></div>
-          <div class="field"><label>Rider Attivi</label><input type="text" id="adm-stat-riders" placeholder="Es. 85" /></div>
-          <div class="field"><label>Km Percorsi Insieme</label><input type="text" id="adm-stat-km" placeholder="Es. 12.400 km" /></div>
-          <div class="field"><label>Avviso Pit Board Live</label><input type="text" id="adm-pit-msg" /></div>
-        </div>
-      </section>
-
-      <!-- 2. PARTNER & VANTAGGI PER LIVELLO (PLATINO vs FUORIGIRI) -->
-      <section class="panel-block">
-        <div class="panel-head">
-          <h2>2. Partner Ufficiali & Vantaggi per Livello</h2>
-          <button type="button" class="btn-outline-racing btn-sm" onclick="addAdminSponsor()">+ Aggiungi Partner</button>
-        </div>
-        <div id="adm-sponsors-list"></div>
-      </section>
-
-      <!-- 3. MEMBRI & LIVELLI (PLATINO / FUORIGIRI) -->
-      <section class="panel-block">
-        <div class="panel-head">
-          <h2>3. Membri Tesserati & Richieste Tessera</h2>
-          <button type="button" class="btn-outline-racing btn-sm" onclick="addAdminMember()">+ Aggiungi Membro</button>
-        </div>
-        <div id="adm-members-list"></div>
-      </section>
-
-      <!-- 4. SONDAGGIO DOMENICALE & RADAR FOTOGRAFI -->
-      <section class="panel-block">
-        <div class="panel-head">
-          <h2>4. Sondaggio Domenicale & Radar Fotografi</h2>
-          <div style="display:flex;gap:6px">
-            <button type="button" class="btn-outline-racing btn-sm" onclick="addAdminPollOption()">+ Meta Sondaggio</button>
-            <button type="button" class="btn-outline-racing btn-sm" onclick="addAdminPhotographer()">+ Fotografo Passo</button>
-            <button type="button" class="btn-outline-racing btn-sm" onclick="resetPollAndPresence()">Reset Voti/Presenze</button>
+    <!-- Numeri Reali del Club -->
+    <div class="glass-card">
+      <h3 class="section-title">Numeri Reali del Club</h3>
+      <form id="adminStatsForm">
+        <div class="grid-2">
+          <div>
+            <label for="statEventsInput">Eventi & Raduni</label>
+            <input id="statEventsInput" type="number" min="0" placeholder="Numero reale eventi" />
+          </div>
+          <div>
+            <label for="statRidersInput">Rider Attivi</label>
+            <input id="statRidersInput" type="number" min="0" placeholder="Numero reale rider" />
+          </div>
+          <div>
+            <label for="statPartnersInput">Partner Ufficiali</label>
+            <input id="statPartnersInput" type="number" min="0" placeholder="4" />
+          </div>
+          <div>
+            <label for="statKmInput">Km Percorsi Insieme</label>
+            <input id="statKmInput" type="number" min="0" placeholder="Km reali" />
           </div>
         </div>
-        <div class="field" style="margin-bottom:10px">
-          <label>Domanda Sondaggio</label>
-          <input type="text" id="adm-poll-question" />
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">Salva Numeri Club</button>
         </div>
-        <div id="adm-poll-options"></div>
-        <h3 style="margin:12px 0 8px">Fotografi Verificati sui Passi</h3>
-        <div id="adm-photographers-list"></div>
-      </section>
+      </form>
+    </div>
 
-      <!-- 5. TOP 3 NEWS MOTORSPORT (OGNI MEZZA GIORNATA) -->
-      <section class="panel-block">
-        <h2>5. Top 3 News Motorsport (Aggiornamento ogni 12h)</h2>
-        <div id="adm-news-list" style="margin-top:10px"></div>
-      </section>
-
-      <!-- 6. ALBO D'ORO EVENTI & FOTO -->
-      <section class="panel-block">
-        <div class="panel-head">
-          <h2>6. Albo d'Oro Eventi & Raduni</h2>
-          <button type="button" class="btn-outline-racing btn-sm" onclick="addAdminAlboEvent()">+ Nuovo Evento</button>
+    <!-- Sponsor & Regole Sconti -->
+    <div class="glass-card">
+      <h3 class="section-title">Partner & Regole Vantaggi (Ospite / Platino / FUORIGIRI)</h3>
+      <form id="adminPartnerForm">
+        <label for="partnerSelect">Partner</label>
+        <select id="partnerSelect"></select>
+        <label for="partnerGuestBenefitInput">Vantaggio Ospite</label>
+        <input id="partnerGuestBenefitInput" type="text" placeholder="Vantaggio o convenzione Ospite" />
+        <label for="partnerPlatinoBenefitInput">Vantaggio Platino</label>
+        <input id="partnerPlatinoBenefitInput" type="text" placeholder="Sconto/vantaggio dedicato Platino" />
+        <label for="partnerFuorigiriBenefitInput">Vantaggio FUORIGIRI (Livello Massimo)</label>
+        <input id="partnerFuorigiriBenefitInput" type="text" placeholder="Sconto/vantaggio dedicato FUORIGIRI" />
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">Salva Vantaggi Partner</button>
         </div>
-        <div id="adm-albo-list"></div>
-      </section>
+      </form>
+    </div>
 
-      <!-- 7. STORE UFFICIALE & MODERAZIONE MERCATINO -->
-      <section class="panel-block">
-        <div class="panel-head">
-          <h2>7. Store Ufficiale & Approvazione Mercatino</h2>
-          <button type="button" class="btn-outline-racing btn-sm" onclick="addAdminStoreItem()">+ Articolo Store</button>
+    <!-- Membri & Livelli -->
+    <div class="glass-card">
+      <h3 class="section-title">Membri & Livelli Tessera</h3>
+      <form id="adminMemberForm">
+        <div class="grid-2">
+          <div>
+            <label for="memberNameInput">Nome o Nickname Rider</label>
+            <input id="memberNameInput" type="text" required placeholder="Nome rider" />
+          </div>
+          <div>
+            <label for="memberTierInput">Livello</label>
+            <select id="memberTierInput">
+              <option value="Ospite">Ospite</option>
+              <option value="Platino">Platino</option>
+              <option value="FUORIGIRI">FUORIGIRI</option>
+            </select>
+          </div>
         </div>
-        <div id="adm-store-list"></div>
-        <h3 style="margin:14px 0 8px">Moderazione Annunci Mercatino</h3>
-        <div id="adm-market-list"></div>
-      </section>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">Aggiungi Membro</button>
+        </div>
+      </form>
+      <div id="adminMembersList" style="margin-top:12px;"></div>
+    </div>
 
-      <!-- 8. BACKUP & RIPRISTINO JSON -->
-      <section class="panel-block">
-        <h2>8. Backup & Ripristino JSON</h2>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
-          <button type="button" class="btn-outline-racing" onclick="exportJsonBackup()">Scarica Backup JSON</button>
-          <input type="file" id="import-json-file" accept=".json" onchange="importJsonBackup(event)" />
+    <!-- Sondaggio Domenica & Radar Fotografi -->
+    <div class="glass-card">
+      <h3 class="section-title">Sondaggio Domenica & Radar Fotografi</h3>
+      <label for="pollQuestionInput">Domanda Sondaggio Domenicale</label>
+      <input id="pollQuestionInput" type="text" />
+      <form id="adminPollOptionForm" style="margin-top:8px;">
+        <label for="pollOptionLabelInput">Nuova Meta / Passo nel Sondaggio</label>
+        <div class="btn-row" style="margin-top:4px;">
+          <input id="pollOptionLabelInput" type="text" placeholder="Es. Passo del Matese" style="max-width:340px; margin-top:0;" />
+          <button type="submit" class="btn btn-primary">Aggiungi Meta</button>
         </div>
-      </section>
+      </form>
+      <div id="adminPollOptionsList" style="margin-top:12px;"></div>
+
+      <hr style="border:0; border-top:1px solid var(--border-glass); margin:16px 0;" />
+      <h4 style="margin:0 0 6px; font-family:var(--font-tech);">Segnala Fotografo su un Passo (Auto-aggiunge meta se mancante)</h4>
+      <form id="adminPhotographerForm">
+        <div class="grid-2">
+          <div>
+            <label for="photogNameInput">Nome Fotografo</label>
+            <input id="photogNameInput" type="text" required placeholder="Nome fotografo" />
+          </div>
+          <div>
+            <label for="photogSpotInput">Meta / Passo</label>
+            <input id="photogSpotInput" type="text" required placeholder="Nome passo o località" />
+          </div>
+          <div>
+            <label for="photogCurveInput">Curva / Spot</label>
+            <input id="photogCurveInput" type="text" placeholder="Es. Tornante / Spot" />
+          </div>
+          <div>
+            <label for="photogTimeInput">Fascia Oraria</label>
+            <input id="photogTimeInput" type="text" placeholder="Es. 09:30 - 12:30" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-success">Salva Fotografo & Aggiorna Radar</button>
+        </div>
+      </form>
+      <div id="adminPhotographersList" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- Top 3 News Motorsport -->
+    <div class="glass-card">
+      <h3 class="section-title">Top 3 News Motorsport (Aggiornamento Mezza Giornata)</h3>
+      <form id="adminNewsForm">
+        <label for="newsSlotSelect">Slot Notizia (1–3)</label>
+        <select id="newsSlotSelect">
+          <option value="0">Notizia #1</option>
+          <option value="1">Notizia #2</option>
+          <option value="2">Notizia #3</option>
+        </select>
+        <label for="newsCatInput">Categoria (MotoGP / Test / WSBK / CIV)</label>
+        <input id="newsCatInput" type="text" />
+        <label for="newsTitleInput">Titolo</label>
+        <input id="newsTitleInput" type="text" required />
+        <label for="newsSummaryInput">Sintesi Card</label>
+        <input id="newsSummaryInput" type="text" />
+        <label for="newsBodyInput">Articolo Completo (Lettura Interna nel Cockpit)</label>
+        <textarea id="newsBodyInput" rows="4"></textarea>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">Salva Notizia</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Albo d'Oro con Multi-Foto -->
+    <div class="glass-card">
+      <h3 class="section-title">Albo d'Oro & Upload Multi-Foto</h3>
+      <form id="adminAlboForm">
+        <label for="alboSelect">Evento</label>
+        <select id="alboSelect"></select>
+        <label for="alboTitleInput">Titolo Evento</label>
+        <input id="alboTitleInput" type="text" required />
+        <label for="alboDateInput">Data</label>
+        <input id="alboDateInput" type="text" />
+        <label for="alboStoryInput">Racconto Completo</label>
+        <textarea id="alboStoryInput" rows="4"></textarea>
+        <label for="alboPhotosInput">Carica Foto (Selezione Multipla)</label>
+        <input id="alboPhotosInput" type="file" accept="image/*" multiple />
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">Salva Evento & Foto</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Store Ufficiale -->
+    <div class="glass-card">
+      <h3 class="section-title">Store Ufficiale FGB</h3>
+      <form id="adminStoreForm">
+        <div class="grid-2">
+          <div>
+            <label for="storeItemNameInput">Nome Articolo</label>
+            <input id="storeItemNameInput" type="text" required placeholder="Nome articolo" />
+          </div>
+          <div>
+            <label for="storeItemPriceInput">Prezzo (€)</label>
+            <input id="storeItemPriceInput" type="number" min="0" step="1" required placeholder="16" />
+          </div>
+        </div>
+        <label for="storeItemDescInput">Descrizione</label>
+        <input id="storeItemDescInput" type="text" placeholder="Descrizione articolo" />
+        <label for="storeItemPhotoInput">Foto Articolo (opzionale)</label>
+        <input id="storeItemPhotoInput" type="file" accept="image/*" />
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">Aggiungi Articolo allo Store</button>
+        </div>
+      </form>
+      <div id="adminStoreList" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- Moderazione Mercatino Bikers -->
+    <div class="glass-card">
+      <h3 class="section-title">Moderazione Annunci Mercatino Bikers</h3>
+      <div id="adminMarketModerationList"></div>
+    </div>
+
+    <!-- Backup & Ripristino JSON -->
+    <div class="glass-card">
+      <h3 class="section-title">Backup & Ripristino JSON</h3>
+      <div class="btn-row">
+        <button type="button" id="btnExportJson" class="btn btn-primary">Esporta Backup JSON</button>
+        <label class="btn" style="margin-top:0; cursor:pointer;">
+          Ripristina Backup JSON
+          <input id="importJsonInput" type="file" accept="application/json" style="display:none;" />
+        </label>
+      </div>
     </div>
   </main>
-
-  <div id="admin-save-bar" class="save-bar hidden">
-    <span id="save-status-text">Pronto a pubblicare su Cloudflare KV</span>
-    <button type="button" class="btn-racing" onclick="publishAdminState()">PUBBLICA MODIFICHE CLOUD</button>
-  </div>
 
   <script src="./dati.js"></script>
   <script src="./admin.js"></script>
