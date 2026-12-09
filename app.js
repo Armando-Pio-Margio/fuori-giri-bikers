@@ -44,25 +44,53 @@ function esc(str) {
 }
 
 function getWorkerUrl() {
-  const cfg = window.FGB_API_CONFIG || window.FGB_FIREBASE_CONFIG;
-  const raw = cfg && (cfg.workerUrl || cfg.databaseURL);
+  const cfg = window.FGB_API_CONFIG;
+  const raw = cfg && cfg.workerUrl;
   if (!raw) return null;
   if (raw.includes(".workers.dev")) return raw.replace(/\/$/, "");
   return null;
 }
 
-async function sendWorkerAction(type, payload) {
+async function sendWorkerAction(type, payload, resyncAfter = false) {
   const base = getWorkerUrl();
-  if (!base) return;
+  if (!base) return false;
   try {
-    await fetch(base + "/action", {
+    const res = await fetch(base + "/action", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ type, payload })
     });
+    if (!res.ok) return false;
+    if (resyncAfter) {
+      await syncFromCloud();
+    }
+    return true;
   } catch (e) {
     console.warn("Azione cloud non riuscita:", e);
+    return false;
   }
+}
+
+function compressImageFile(file, maxWidth = 1000, quality = 0.78) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onerror = () => resolve("");
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onerror = () => resolve(ev.target.result || "");
+      img.onload = () => {
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 function mergeWithBase(saved) {
@@ -111,7 +139,7 @@ function loadStateLocal() {
   return mergeWithBase(null);
 }
 
-async function saveState() {
+function saveState() {
   localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(APP_STATE));
 }
 
@@ -125,6 +153,7 @@ async function syncFromCloud() {
     if (remote && !remote.empty && typeof remote === "object") {
       APP_STATE = mergeWithBase(remote);
       localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(APP_STATE));
+      loadSession();
       renderAll();
     }
   } catch (e) {}
@@ -251,17 +280,6 @@ function openStaffWhatsappDirect() {
   const m = getCurrentMember();
   const who = m ? m.nome : "Rider / Ospite";
   const msg = encodeURIComponent(`Ciao Staff Fuori Giri Bikers! Sono ${who}, vi contatto dall'app Digital Cockpit.`);
-  window.open(`https://wa.me/${APP_STATE.whatsappNumero}?text=${msg}`, "_blank", "noopener");
-}
-
-function openClubInstagram() {
-  closeQuickFab();
-  window.open(APP_STATE.instagramUrl || "https://www.instagram.com/fuori.giri.bikers/", "_blank", "noopener");
-}
-
-function openBecomePartnerWhatsapp() {
-  closeQuickFab();
-  const msg = encodeURIComponent("Ciao Staff Fuori Giri Bikers! Ho visitato il vostro Digital Cockpit e vorrei informazioni per diventare Partner / Sponsor del club.");
   window.open(`https://wa.me/${APP_STATE.whatsappNumero}?text=${msg}`, "_blank", "noopener");
 }
 
@@ -630,6 +648,7 @@ async function doLogin() {
         }
         CURRENT_SESSION = { logged: true, username: user, isGuest: false };
         saveSession();
+        saveState();
         closePop("loginPop");
         renderAll();
         return;
@@ -654,7 +673,7 @@ function doLogout() {
   renderAll();
 }
 
-function doRegisterMember() {
+async function doRegisterMember() {
   const nome = (document.getElementById("regNome").value || "").trim();
   const username = (document.getElementById("regUser").value || "").trim().toLowerCase();
   const password = (document.getElementById("regPass").value || "").trim();
@@ -675,7 +694,7 @@ function doRegisterMember() {
   const safeLocalReq = { nome, username, date: reqObj.date };
   APP_STATE.pendingMembers.push(safeLocalReq);
   saveState();
-  sendWorkerAction("member_request", reqObj);
+  await sendWorkerAction("member_request", reqObj, true);
   closePop("loginPop");
   alert("Richiesta inviata alla Direzione Gara F.G.B.! Appena approvata potrai accedere.");
 }
@@ -1053,7 +1072,7 @@ function filterMercatinoCat(cat) {
   renderPartnerAndMerch();
 }
 
-function submitMercatinoItem() {
+async function submitMercatinoItem() {
   const titolo = document.getElementById("mktTitolo").value.trim();
   const categoria = document.getElementById("mktCategoria").value;
   const prezzo = document.getElementById("mktPrezzo").value.trim();
@@ -1067,41 +1086,34 @@ function submitMercatinoItem() {
   }
 
   const file = document.getElementById("mktFotoFile").files[0];
-  const finalize = (fotoUrl) => {
-    const newItem = {
-      id: "mkt_" + Date.now(),
-      titolo,
-      categoria,
-      prezzo,
-      descrizione: descrizione || "Contatta il venditore per dettagli.",
-      venditore,
-      contattoWa,
-      fotoUrl: fotoUrl || "",
-      data: new Date().toLocaleDateString("it-IT"),
-      approvato: false
-    };
-    APP_STATE.mercatinoPending.unshift(newItem);
-    saveState();
-    sendWorkerAction("mercatino_add", newItem);
-    ["mktTitolo", "mktPrezzo", "mktDesc", "mktVenditore", "mktWhatsapp"].forEach((id) => {
-      document.getElementById(id).value = "";
-    });
-    document.getElementById("mktFotoFile").value = "";
-    closePop("mercatinoPop");
-    alert("Annuncio inviato allo Staff F.G.B.! Appena approvato comparirà nel Mercatino.");
+  const fotoUrl = file ? await compressImageFile(file, 900, 0.72) : "";
+
+  const newItem = {
+    id: "mkt_" + Date.now(),
+    titolo,
+    categoria,
+    prezzo,
+    descrizione: descrizione || "Contatta il venditore per dettagli.",
+    venditore,
+    contattoWa,
+    fotoUrl,
+    data: new Date().toLocaleDateString("it-IT"),
+    approvato: false
   };
 
-  if (file) {
-    const r = new FileReader();
-    r.onload = (e) => finalize(e.target.result || "");
-    r.onerror = () => finalize("");
-    r.readAsDataURL(file);
-  } else {
-    finalize("");
-  }
+  APP_STATE.mercatinoPending.unshift(newItem);
+  saveState();
+  await sendWorkerAction("mercatino_add", newItem, true);
+
+  ["mktTitolo", "mktPrezzo", "mktDesc", "mktVenditore", "mktWhatsapp"].forEach((id) => {
+    document.getElementById(id).value = "";
+  });
+  document.getElementById("mktFotoFile").value = "";
+  closePop("mercatinoPop");
+  alert("Annuncio inviato allo Staff F.G.B.! Appena approvato comparirà nel Mercatino.");
 }
 
-function contactMercatinoSeller(itemId) {
+async function contactMercatinoSeller(itemId) {
   const item = (APP_STATE.mercatinoApprovati || []).find((x) => x.id === itemId);
   if (!item) return;
 
@@ -1118,7 +1130,7 @@ function contactMercatinoSeller(itemId) {
   if (!APP_STATE.mercatinoInteractions) APP_STATE.mercatinoInteractions = [];
   APP_STATE.mercatinoInteractions.unshift(logEntry);
   saveState();
-  sendWorkerAction("mercatino_contact", logEntry);
+  await sendWorkerAction("mercatino_contact", logEntry, false);
 
   const waNum = (item.contattoWa || APP_STATE.whatsappNumero).replace(/\D/g, "");
   const msg = encodeURIComponent(`Ciao ${item.venditore}! Ho visto il tuo annuncio "${item.titolo}" (${item.prezzo}) sul Mercatino dell'app Fuori Giri Bikers. È ancora disponibile?`);
@@ -1283,33 +1295,38 @@ function renderWeeklyPollsAndRsvp() {
   });
 }
 
-function voteSundayMeta(metaId) {
+async function voteSundayMeta(metaId) {
   if (!CURRENT_SESSION.logged) {
     openPop("loginPop");
     return;
   }
   const u = CURRENT_SESSION.username;
-  const prev = APP_STATE.votiPerUtente[u];
-  if (prev && APP_STATE.votiDomenica[prev] > 0) {
-    APP_STATE.votiDomenica[prev] -= 1;
+  const ok = await sendWorkerAction("vote_poll", { username: u, metaId }, true);
+  if (!ok) {
+    const prev = APP_STATE.votiPerUtente[u];
+    if (prev && APP_STATE.votiDomenica[prev] > 0) {
+      APP_STATE.votiDomenica[prev] -= 1;
+    }
+    APP_STATE.votiPerUtente[u] = metaId;
+    APP_STATE.votiDomenica[metaId] = (APP_STATE.votiDomenica[metaId] || 0) + 1;
+    saveState();
+    renderAll();
   }
-  APP_STATE.votiPerUtente[u] = metaId;
-  APP_STATE.votiDomenica[metaId] = (APP_STATE.votiDomenica[metaId] || 0) + 1;
-  saveState();
-  sendWorkerAction("vote_poll", { username: u, metaId });
-  renderAll();
 }
 
-function setWeeklyRsvp(dayKey, val) {
+async function setWeeklyRsvp(dayKey, val) {
   if (!CURRENT_SESSION.logged) {
     openPop("loginPop");
     return;
   }
-  if (!APP_STATE.presenzeSettimana[dayKey]) APP_STATE.presenzeSettimana[dayKey] = {};
-  APP_STATE.presenzeSettimana[dayKey][CURRENT_SESSION.username] = val;
-  saveState();
-  sendWorkerAction("rsvp", { username: CURRENT_SESSION.username, dayKey, val });
-  renderAll();
+  const u = CURRENT_SESSION.username;
+  const ok = await sendWorkerAction("rsvp", { username: u, dayKey, val }, true);
+  if (!ok) {
+    if (!APP_STATE.presenzeSettimana[dayKey]) APP_STATE.presenzeSettimana[dayKey] = {};
+    APP_STATE.presenzeSettimana[dayKey][u] = val;
+    saveState();
+    renderAll();
+  }
 }
 
 function renderRegolamentoAndSquadra() {
@@ -1344,7 +1361,7 @@ function renderRegolamentoAndSquadra() {
   const memMount = document.getElementById("membriMount");
   if (memMount) {
     const entries = Object.entries(APP_STATE.membri || {});
-    memMount.innerHTML = `<div class="members-grid">` + entries.map(([uname, m]) => {
+    memMount.innerHTML = `<div class="members-grid">` + entries.map(([, m]) => {
       const isTop = m.spyLevel === "green";
       const badgeHtml = isTop
         ? `<span class="pill-tag green">Status FUORIGIRI 6+</span>`
@@ -1655,7 +1672,7 @@ function togglePreRideCheck(idx, checked) {
   localStorage.setItem(STORAGE_KEYS.PRE_RIDE + "_" + u, JSON.stringify(obj));
 }
 
-function saveMemberPublicProfile() {
+async function saveMemberPublicProfile() {
   const m = getCurrentMember();
   if (!m) return;
   m.moto = document.getElementById("edMoto").value.trim();
@@ -1664,14 +1681,14 @@ function saveMemberPublicProfile() {
   m.motoGomme = document.getElementById("edGomme").value.trim();
   m.motoMod = document.getElementById("edMod").value.trim();
   saveState();
-  sendWorkerAction("profile_update", {
+  await sendWorkerAction("profile_update", {
     username: CURRENT_SESSION.username,
     moto: m.moto,
     motoAnno: m.motoAnno,
     motoScarico: m.motoScarico,
     motoGomme: m.motoGomme,
     motoMod: m.motoMod
-  });
+  }, true);
   renderAll();
   alert("Scheda pubblica aggiornata nella Line-Up Squadra!");
 }
@@ -1935,7 +1952,7 @@ function renderWeatherAndEvents() {
   }
 }
 
-function addRiderProposal() {
+async function addRiderProposal() {
   const titolo = document.getElementById("propTitolo").value.trim();
   const data = document.getElementById("propData").value.trim();
   const luogo = document.getElementById("propLuogo").value.trim();
@@ -1954,18 +1971,18 @@ function addRiderProposal() {
   };
   APP_STATE.proposteGiri.unshift(proposalObj);
   saveState();
-  sendWorkerAction("proposal_add", proposalObj);
+  await sendWorkerAction("proposal_add", proposalObj, true);
   document.getElementById("propTitolo").value = "";
   document.getElementById("propData").value = "";
   document.getElementById("propLuogo").value = "";
   renderWeatherAndEvents();
 }
 
-function upvoteProposal(idx) {
+async function upvoteProposal(idx) {
   if (!APP_STATE.proposteGiri[idx]) return;
   APP_STATE.proposteGiri[idx].voti = (APP_STATE.proposteGiri[idx].voti || 1) + 1;
   saveState();
-  sendWorkerAction("proposal_upvote", { index: idx });
+  await sendWorkerAction("proposal_upvote", { index: idx }, true);
   renderWeatherAndEvents();
 }
 
@@ -1985,7 +2002,7 @@ function renderChat() {
   box.scrollTop = box.scrollHeight;
 }
 
-function sendChatMsg() {
+async function sendChatMsg() {
   const textEl = document.getElementById("chatMsg");
   const nameEl = document.getElementById("chatNome");
   const text = (textEl.value || "").trim();
@@ -1999,12 +2016,12 @@ function sendChatMsg() {
     time: new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })
   });
   saveState();
-  sendWorkerAction("chat", { sender, text });
   textEl.value = "";
   renderChat();
+  await sendWorkerAction("chat", { sender, text }, true);
 }
 
-function submitGalleryPhoto() {
+async function submitGalleryPhoto() {
   const titolo = document.getElementById("subPhotoTitle").value.trim();
   const autore = document.getElementById("subPhotoAuthor").value.trim() || "Rider F.G.B.";
   const file = document.getElementById("subPhotoFile").files[0];
@@ -2012,21 +2029,22 @@ function submitGalleryPhoto() {
     alert("Inserisci un titolo e seleziona una foto.");
     return;
   }
-  const reader = new FileReader();
-  reader.onload = function (e) {
-    const photoObj = {
-      titolo,
-      autore,
-      img: e.target.result,
-      date: new Date().toLocaleDateString("it-IT")
-    };
-    APP_STATE.pendingPhotos.push(photoObj);
-    saveState();
-    sendWorkerAction("photo_add", photoObj);
-    closePop("submitPhotoPop");
-    alert("Scatto inviato allo Staff! Appena approvato comparirà nella Gallery.");
+  const compressed = await compressImageFile(file, 1000, 0.75);
+  if (!compressed) {
+    alert("Impossibile leggere la foto selezionata.");
+    return;
+  }
+  const photoObj = {
+    titolo,
+    autore,
+    img: compressed,
+    date: new Date().toLocaleDateString("it-IT")
   };
-  reader.readAsDataURL(file);
+  APP_STATE.pendingPhotos.push(photoObj);
+  saveState();
+  await sendWorkerAction("photo_add", photoObj, true);
+  closePop("submitPhotoPop");
+  alert("Scatto inviato allo Staff! Appena approvato comparirà nella Gallery.");
 }
 
 function forceAppRefresh() {
