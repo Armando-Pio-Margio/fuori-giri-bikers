@@ -1,5 +1,5 @@
-const CACHE_NAME = 'fgb-cockpit-v23-1-20261209';
-const ASSETS = [
+const CACHE_NAME = 'fgb-cockpit-v46-0';
+const STATIC_ASSETS = [
   './',
   './index.html',
   './admin.html',
@@ -7,41 +7,50 @@ const ASSETS = [
   './dati.js',
   './app.js',
   './admin.js',
+  './logo-fgb.png',
   './manifest.json',
   './manifest-admin.json'
 ];
 
-self.addEventListener('install', event => {
+self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).catch(() => null)
   );
+  self.skipWaiting();
 });
 
-self.addEventListener('activate', event => {
+self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then(keys => Promise.all(
-      keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
-    )).then(() => self.clients.claim())
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
   );
+  self.clients.claim();
 });
 
-self.addEventListener('fetch', event => {
-  const url = new URL(event.request.url);
-  if (event.request.mode === 'navigate' || url.hostname.includes('workers.dev')) {
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  if (url.hostname.includes('workers.dev') || url.pathname.startsWith('/api')) {
     event.respondWith(
-      fetch(event.request).catch(() => caches.match(event.request))
+      fetch(req).catch(() => new Response(JSON.stringify({ offline: true }), {
+        headers: { 'Content-Type': 'application/json' }
+      }))
     );
     return;
   }
+
   event.respondWith(
-    caches.match(event.request).then(cached => {
-      const fetchPromise = fetch(event.request).then(networkRes => {
-        if (networkRes && networkRes.status === 200) {
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, networkRes.clone()));
+    fetch(req)
+      .then((res) => {
+        if (res && res.status === 200) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(req, clone)).catch(() => null);
         }
-        return networkRes;
-      }).catch(() => cached);
-      return cached || fetchPromise;
-    })
+        return res;
+      })
+      .catch(() => caches.match(req))
   );
 });

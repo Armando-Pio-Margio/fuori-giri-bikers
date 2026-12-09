@@ -1,476 +1,790 @@
 <!DOCTYPE html>
-<html lang="it" data-mode="race">
+<html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#050609" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Fuori Giri Bikers · Digital Cockpit (v23.1 VR46 Edition)</title>
+  <meta name="description" content="Fuori Giri Bikers Digital Cockpit v46.0 · Telemetria MotoGP, Passaporto Vantaggi VIP/FUORIGIRI, Radar Fotografi, Albo d'Oro, News e Mercatino." />
+  <title>Fuori Giri Bikers · Digital Cockpit v46.0</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="logo-fgb.png" />
   <link rel="apple-touch-icon" href="logo-fgb.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,700;1,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=46.0" />
 </head>
-<body>
+<body data-map="road">
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
 
-  <!-- SFONDO VR46 IN BASSO A SINISTRA SFUMATO E SFOCATO (VISIBILE IN MODALITÀ VR46) -->
-  <div class="vr46-ambient-bg" aria-hidden="true">
-    <img id="vr46-bg-img" src="vr46.png" alt="VR46 Background" />
-  </div>
-
-  <!-- HEADER TELEMETRICO FISSO (SENZA LINK CLASSICI DI NAVIGAZIONE: SI NAVIGA SOLO DAGLI SPICCHI DEL CONTAGIRI!) -->
-  <header class="telemetry-header">
-    <div class="brand-cluster">
-      <img src="logo-fgb.png" alt="FGB Logo" class="club-logo" onerror="this.style.display='none'" />
-      <div>
-        <div class="brand-title">FUORI GIRI BIKERS</div>
-        <div class="brand-sub">DIGITAL COCKPIT <span id="cloudSyncBadge" class="sync-pill">SYNC CLOUD</span></div>
+  <!-- TOPBAR TELEMETRIA -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-cluster">
+        <img src="logo-fgb.png" alt="Logo Fuori Giri Bikers" class="brand-logo" />
+        <div class="brand-titles">
+          <div class="brand-name">
+            FUORI GIRI BIKERS
+            <span id="headerGradeBadge" class="badge badge-cyan">OSPITE</span>
+          </div>
+          <div class="brand-sub" id="headerRiderSub">Digital Cockpit · v46.0 VR46 Edition</div>
+        </div>
       </div>
-    </div>
 
-    <!-- RIDING MODES: ROAD | RACE | RAIN | VR46 -->
-    <div class="mode-selector" role="group" aria-label="Riding Modes">
-      <button class="mode-btn" data-set-mode="road">ROAD</button>
-      <button class="mode-btn active" data-set-mode="race">RACE</button>
-      <button class="mode-btn" data-set-mode="rain">RAIN</button>
-      <button class="mode-btn" data-set-mode="vr46">VR46</button>
-    </div>
+      <div class="topbar-controls">
+        <div id="cloudSyncPill" class="sync-pill">
+          <span class="sync-dot"></span>
+          <span id="cloudSyncText">Cloud Live</span>
+        </div>
 
-    <div class="rider-auth-cluster">
-      <button class="rider-pill-btn" id="openLoginModalBtn">
-        <span class="status-dot" id="riderLevelDot"></span>
-        <span id="headerRiderName">Ospite · Accedi</span>
-      </button>
-      <a href="admin.html" class="admin-gear-link" title="Direzione Gara">⚙️</a>
+        <div class="map-selector" role="group" aria-label="Mappa motore">
+          <button type="button" class="map-btn active" data-set-map="road">ROAD</button>
+          <button type="button" class="map-btn" data-set-map="sport">SPORT</button>
+          <button type="button" class="map-btn" data-set-map="race">RACE</button>
+        </div>
+
+        <button type="button" class="btn btn-secondary btn-sm" data-open-login>
+          <span id="loginBtnLabel">Accedi / Nickname</span>
+        </button>
+      </div>
     </div>
   </header>
 
-  <!-- EASTER EGG TOAST VR46 -->
-  <div class="vr46-easter-toast" id="vr46Toast" role="status">
-    <strong>☀️🌙 THE DOCTOR — 46 UNLOCKED</strong>
-    <span>"Che spettacolo!" Telemetria Tavullia Motor Ranch (43.8967° N, 12.7533° E) & livrea Sole/Luna attive.</span>
-  </div>
-
-  <!-- CONTENITORE PRINCIPALE DELLE 6 SEZIONI (6 MARCE) -->
-  <main class="cockpit-main" id="cockpitMain">
-
-    <!-- ===================================================================
-         1ª MARCIA: HOME & BACHECA CLUB
-    ==================================================================== -->
-    <section class="gear-page active-page" id="gear-1" data-gear="1" data-label="HOME">
-      <div class="section-tag">1ª MARCIA · 0 – 2.700 RPM · HOME & BACHECA CLUB</div>
-
-      <!-- Pit Board Direzione Gara -->
-      <div class="pit-board" id="pitBoardBanner">
-        <span class="pit-badge">PIT BOARD LIVE</span>
-        <span id="pitBoardText">Benvenuti nel Digital Cockpit Fuori Giri Bikers!</span>
+  <!-- CONTAGIRI & CONTAMARCE SEMPRE FISSO IN SOVRIMPRESSIONE (HUD FLOTTANTE) -->
+  <aside class="fixed-hud-dock" id="fixedHudDock" aria-label="Strumentazione Contagiri e Selettore Sezioni">
+    <div class="hud-top-bar">
+      <span class="hud-rpm-readout" id="hudRpmReadout">RPM 3.500 · TELEMETRY v46.0</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span style="font-size:0.68rem;color:var(--text-secondary);" id="hudRiderMiniLabel">Ospite</span>
+        <button type="button" class="hud-toggle-btn" id="toggleHudMinimizeBtn">Riduci HUD</button>
       </div>
+    </div>
 
-      <!-- Banner Automatico Fotografi & Nuove Mete -->
-      <div class="photo-alert-banner hidden" id="newPhotoSpotBanner">
-        <div>
-          <strong>📸 RADAR FOTOGRAFO ATTIVO SU NUOVA META:</strong>
-          <span id="newPhotoSpotText"></span>
-        </div>
-        <button class="btn-small-accent" id="dismissPhotoSpotBtn">Ho letto</button>
+    <div class="shift-lights" id="shiftLights" aria-hidden="true">
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
+      <span class="shift-led"></span>
+    </div>
+
+    <div class="hud-gauge-row">
+      <svg id="semiTachSvg" viewBox="0 0 364 192" role="navigation" aria-label="Contagiri 6 Marce">
+        <defs>
+          <linearGradient id="tachTrackGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#00f0ff" />
+            <stop offset="45%" stop-color="#ffd000" />
+            <stop offset="78%" stop-color="#ff7a00" />
+            <stop offset="100%" stop-color="#ff2a2a" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M 24 176 A 158 158 0 0 1 340 176"
+          fill="none"
+          stroke="url(#tachTrackGrad)"
+          stroke-width="6"
+          stroke-linecap="round"
+          opacity="0.45"
+        />
+        <g id="tachWedgesGroup"></g>
+        <g id="tachNeedle" class="tach-needle">
+          <polygon points="182,30 177,176 187,176" fill="#ff2a2a" />
+          <circle cx="182" cy="176" r="14" fill="#0b0e15" stroke="#ffd000" stroke-width="2.5" />
+          <circle cx="182" cy="176" r="5" fill="#00f0ff" />
+        </g>
+      </svg>
+
+      <div class="hud-gear-box">
+        <div class="gear-big-num" id="gearNumberBadge">1ª</div>
+        <div class="gear-view-name" id="gearViewName">HOME &amp; ALBO</div>
       </div>
+    </div>
 
-      <!-- Promemoria Azione Settimanale / Alert Scadenze Moto -->
-      <div class="weekly-reminder-banner hidden" id="weeklyReminderBanner"></div>
+    <div class="hud-quick-gears">
+      <button type="button" class="hud-gear-pill active" data-gear-idx="0" data-view-target="cockpit">1ª HOME</button>
+      <button type="button" class="hud-gear-pill" data-gear-idx="1" data-view-target="week">2ª USCITE</button>
+      <button type="button" class="hud-gear-pill" data-gear-idx="2" data-view-target="events">3ª ALBO</button>
+      <button type="button" class="hud-gear-pill" data-gear-idx="3" data-view-target="partners">4ª PARTNER</button>
+      <button type="button" class="hud-gear-pill" data-gear-idx="4" data-view-target="garage">5ª BOX</button>
+      <button type="button" class="hud-gear-pill" data-gear-idx="5" data-view-target="handbook">6ª FUORIGIRI</button>
+    </div>
+  </aside>
 
-      <!-- Hero Personalizzato -->
+  <!-- CONTENUTO PRINCIPALE -->
+  <main class="cockpit-main">
+    <!-- ======================================================================
+         1ª MARCIA: HOME, NUMERI CLUB, ALBO D'ORO, TOP 3 NEWS & SPONSOR
+         ====================================================================== -->
+    <section id="view-cockpit" class="cockpit-view active">
       <div class="hero-card">
-        <div class="hero-top-badges">
-          <span class="badge-chip" id="heroLevelBadge">LIVELLO: OSPITE</span>
-          <span class="badge-chip" id="heroVoteBadge">VOTO WEEKEND: IN ATTESA</span>
+        <div class="hero-top">
+          <img src="logo-fgb.png" alt="Logo Fuori Giri Bikers" class="hero-emblem" />
+          <div>
+            <span class="hero-kicker">AGRO AVERSANO · CAMPANIA · EST. <span id="heroYearKicker">2024</span></span>
+            <h1 class="hero-title" id="heroWelcomeTitle">Pronto a scendere in piega?</h1>
+          </div>
         </div>
-        <h1>Ciao <span id="heroRiderName" class="accent-text">Rider</span>, gas aperto!</h1>
-        <p class="hero-lead">
-          La casa digitale ufficiale di <strong>Fuori Giri Bikers</strong>. Usa il <strong>contamarce e gli spicchi del contagiri in basso</strong> per cambiare marcia tra le sezioni dell'app, oppure scorri per far salire i giri motore.
+
+        <p class="hero-desc" id="heroWelcomeDesc">
+          Benvenuto nel Digital Cockpit v46.0 di Fuori Giri Bikers: scopri i numeri del club, rivivi gli eventi dell’Albo d’Oro, vota la meta della domenica e verifica subito i tuoi vantaggi dai partner ufficiali.
         </p>
 
-        <div class="hero-cta-row">
-          <a id="waGroupBtn" href="https://chat.whatsapp.com/I89xI1dN8C73z300dD4cG0?mode=gi_t" target="_blank" rel="noopener" class="cta-btn primary">💬 Gruppo WhatsApp FGB</a>
-          <a id="igClubBtn" href="https://www.instagram.com/fuori.giri.bikers?igsh=dW90dzU4YmlzbGts" target="_blank" rel="noopener" class="cta-btn secondary">📸 @fuori.giri.bikers</a>
-          <button class="cta-btn outline" onclick="openSponsorModal()">🤝 Richiedi Sponsorizzazione FGB</button>
+        <!-- Spie stato pilota -->
+        <div class="status-lights">
+          <span class="status-chip" id="chipOspite">OSPITE</span>
+          <span class="status-chip" id="chipVip">LIVELLO VIP (GIALLO)</span>
+          <span class="status-chip" id="chipFuorigiri">LIVELLO FUORIGIRI (ROSSO/ORO)</span>
+          <span class="status-chip" id="chipVoted">VOTO WEEKEND</span>
         </div>
 
-        <!-- Numeri del Club in Primo Piano (Modificabili da Admin) -->
-        <div class="club-stats-grid" id="clubStatsGrid"></div>
-      </div>
-
-      <!-- Albo d'Oro Uscite & Raduni subito in Home -->
-      <div class="panel-block">
-        <div class="panel-header">
-          <h2>🏆 Albo d'Oro Uscite & Raduni</h2>
-          <button class="btn-link" onclick="shiftToGear(3)">Vedi tutti in 3ª Marcia →</button>
-        </div>
-        <div class="events-grid" id="homeEventsPreview"></div>
-      </div>
-
-      <!-- 3 News Motorsport più importanti della giornata -->
-      <div class="panel-block">
-        <div class="panel-header">
-          <h2>📰 Top 3 News Motorsport di Oggi</h2>
-          <span class="mono-muted">MotoGP · WSBK · CIV</span>
-        </div>
-        <div class="news-grid" id="motorsportNewsGrid"></div>
-      </div>
-
-      <!-- Bacheca Live Gruppo (Chat) & Gallery Momenti Rider -->
-      <div class="dual-grid">
-        <div class="panel-block">
-          <div class="panel-header">
-            <h2>💬 Bacheca Live Gruppo</h2>
-            <span class="mono-muted">Real-Time</span>
+        <!-- Numeri Ufficiali del Club -->
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-val" id="kpiFoundedYear">2024</div>
+            <div class="kpi-lbl">Anno Fondazione</div>
           </div>
-          <div class="chat-feed" id="liveChatFeed"></div>
-          <form class="chat-form" id="liveChatForm">
-            <input type="text" id="liveChatInput" placeholder="Scrivi un messaggio al gruppo..." maxlength="240" required />
-            <button type="submit" class="btn-small-accent">Invia</button>
+          <div class="kpi-box">
+            <div class="kpi-val" id="kpiRidesCreated">28</div>
+            <div class="kpi-lbl">Uscite &amp; Raduni</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-val" id="kpiMembersCount">0</div>
+            <div class="kpi-lbl">Rider Attivi</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-val" id="kpiPartnersCount">0</div>
+            <div class="kpi-lbl">Partner Ufficiali</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-val" id="kpiKmTotal">4.600+</div>
+            <div class="kpi-lbl">Km in Gruppo</div>
+          </div>
+        </div>
+
+        <div class="hero-actions">
+          <button type="button" class="btn btn-primary" data-view-target="week">Vota Meta Domenica</button>
+          <button type="button" class="btn btn-gold" data-view-target="garage">Passaporto &amp; Vantaggi</button>
+          <button type="button" class="btn btn-secondary" id="openSponsorModalBtn">Diventa Partner FGB</button>
+          <a
+            href="https://chat.whatsapp.com/I89xI1dN8C73z300dD4cG0?mode=gi_t"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-whatsapp"
+          >
+            Gruppo WhatsApp
+          </a>
+        </div>
+      </div>
+
+      <!-- Avviso Automatico Fotografi sui Passi nel Sondaggio -->
+      <div id="autoPhotographerHomeAlert" class="auto-alert-banner" style="display:none;">
+        <div>
+          <strong style="color:var(--gold);">RADAR FOTOGRAFI SUI PASSI:</strong>
+          <span id="autoPhotographerAlertText"></span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-gold btn-sm" data-view-target="week">Vedi Sondaggio</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="dismissPhotoAlertBtn">Ho letto</button>
+        </div>
+      </div>
+
+      <!-- Avviso Privato Scadenze Moto (se salvate nel Box) -->
+      <div id="bikeExpiryHomeAlert" class="auto-alert-banner" style="display:none;border-color:var(--red);">
+        <div>
+          <strong style="color:#ff8080;">PROMEMORIA SCADENZE IL MIO BOX:</strong>
+          <span id="bikeExpiryAlertText"></span>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" data-view-target="garage">Apri Il Mio Box</button>
+      </div>
+
+      <!-- Pit Board Direzione Gara -->
+      <div id="pitBoardBanner" class="pit-board">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+          <span class="badge badge-orange" id="pitBoardBadge">DIREZIONE GARA · LIVE</span>
+          <span class="card-meta" style="margin:0;" id="weekLabelPreview">Weekend</span>
+        </div>
+        <div class="card-title" id="pitBoardTitle">Comunicazione Direzione Gara</div>
+        <p class="card-text" id="pitBoardMessage"></p>
+      </div>
+
+      <!-- Promemoria Azione Settimanale -->
+      <div id="weeklyActionReminder" class="action-reminder">
+        <div>
+          <strong style="color:var(--cyan);">Azione Settimanale:</strong>
+          <span id="weeklyActionText">Non hai ancora votato la meta di domenica!</span>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" data-view-target="week">Vai ai Sondaggi</button>
+      </div>
+
+      <!-- ALBO D'ORO USCITE & RADUNI SUBITO VISIBILE IN HOME -->
+      <div class="section-block">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Albo d’Oro · Eventi &amp; Raduni Ufficiali</h2>
+            <p class="section-subtitle">Clicca su un evento per aprire la galleria fotografica completa e il racconto</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-view-target="events">Vedi Tutti gli Eventi</button>
+        </div>
+        <div id="homeAlboOroGrid" class="grid-2"></div>
+      </div>
+
+      <!-- LE 3 NEWS PIÙ IMPORTANTI DEL GIORNO (MOTOGP / WSBK / CIV) -->
+      <div class="section-block">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Top 3 News Motorsport del Giorno</h2>
+            <p class="section-subtitle">Selezione dalle fonti più autorevoli su MotoGP, Test, Superbike e CIV</p>
+          </div>
+        </div>
+        <div id="paddockNewsGrid" class="grid-3"></div>
+      </div>
+
+      <!-- Showcase Sponsor & Richiesta Sponsorizzazione -->
+      <div class="section-block">
+        <div class="card" style="border-color:var(--gold);background:linear-gradient(135deg, rgba(255,208,0,0.08), rgba(16,20,31,0.96));">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+            <div>
+              <span class="badge badge-yellow" style="margin-bottom:6px;">AREA PARTNER &amp; SPONSOR</span>
+              <h3 class="card-title">Vuoi diventare Partner Ufficiale di Fuori Giri Bikers?</h3>
+              <p class="card-text">
+                Collega la tua officina, negozio o brand alla community biker dell’Agro Aversano e della Campania. Ricevi visibilità ai raduni, sulle maglie ufficiali e nel Digital Cockpit.
+              </p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-gold" id="openSponsorModalBtn2">Richiedi Sponsorizzazione</button>
+              <button type="button" class="btn btn-secondary" data-view-target="partners">Vedi Partner Attivi</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bacheca Live del Club -->
+      <div class="section-block">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Bacheca Live del Gruppo</h2>
+            <p class="section-subtitle">Messaggi rapidi tra i biker per puntelli e organizzazione</p>
+          </div>
+        </div>
+        <div class="card">
+          <div id="clubChatBox" class="chat-box"></div>
+          <form id="clubChatForm" style="display:flex;gap:8px;">
+            <input type="text" id="clubChatInput" class="input" maxlength="240" placeholder="Scrivi un messaggio in bacheca..." required />
+            <button type="submit" class="btn btn-primary">Invia</button>
           </form>
         </div>
+      </div>
+    </section>
 
-        <div class="panel-block">
-          <div class="panel-header">
-            <h2>📷 Gallery Momenti Rider</h2>
-            <button class="btn-small-accent" id="openUploadPhotoBtn">+ Invia Foto</button>
+    <!-- ======================================================================
+         2ª MARCIA: USCITE, SONDAGGI & RADAR FOTOGRAFI
+         ====================================================================== -->
+    <section id="view-week" class="cockpit-view">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="weekSectionTitle">Uscite &amp; Sondaggi Weekend</h2>
+          <p class="section-subtitle" id="weekPuntelloSubtitle">Puntello principale</p>
+        </div>
+        <span class="badge badge-cyan" id="weekTotalVotesBadge">0 Voti Totali</span>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title">Briefing Direzione Gara</div>
+        <p class="card-text" id="weekNotesText"></p>
+      </div>
+
+      <div class="section-block">
+        <div class="section-head">
+          <h3 class="section-title">Sondaggio Meta Domenica</h3>
+          <span class="section-subtitle">Votazione riservata ai Rider VIP e FUORIGIRI</span>
+        </div>
+        <div id="pollMeteList"></div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-head">
+          <h3 class="section-title">Conferma Presenza Settimanale</h3>
+          <span class="section-subtitle">Segnati nei giorni in cui scendi in strada</span>
+        </div>
+        <div id="presenceDaysGrid" class="presence-days"></div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-head">
+          <h3 class="section-title">Suggerisci una Nuova Meta</h3>
+          <span class="section-subtitle">Proponi un itinerario o vota le proposte dei compagni</span>
+        </div>
+        <form id="propostaGiroForm" class="card" style="margin-bottom:14px;">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="propTitoloInput">Passo / Meta Proposta</label>
+              <input type="text" id="propTitoloInput" class="input" placeholder="Es. Passo del Matese / Costiera" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="propDescInput">Dettagli Percorso &amp; Soste</label>
+              <input type="text" id="propDescInput" class="input" placeholder="Km indicativi, orario, sosta caffè..." required />
+            </div>
           </div>
-          <div class="community-gallery-grid" id="communityGalleryGrid"></div>
-        </div>
-      </div>
-
-      <!-- Sezione Diventa Partner / Richiedi Sponsorizzazione FGB -->
-      <div class="panel-block sponsor-pitch-box">
-        <h2>🤝 Diventa Partner Ufficiale Fuori Giri Bikers</h2>
-        <p>Officina, negozio di abbigliamento moto, dettagliatore o brand? Entra nel circuito convenzioni FGB e raggiungi decine di motociclisti attivi ogni weekend in Campania e Centro-Sud.</p>
-        <button class="cta-btn primary" onclick="openSponsorModal()">Compila Richiesta Partnership</button>
-      </div>
-    </section>
-
-    <!-- ===================================================================
-         2ª MARCIA: SONDAGGI, PRESENZE, RADAR FOTOGRAFI & METEO
-    ==================================================================== -->
-    <section class="gear-page" id="gear-2" data-gear="2" data-label="SONDAGGI">
-      <div class="section-tag">2ª MARCIA · 2.700 – 5.400 RPM · SONDAGGI & METEO</div>
-      <h2>Sondaggio Meta Domenica, Presenze & Radar Fotografi</h2>
-      <p class="section-desc">Vota l'itinerario della domenica, conferma la tua presenza nel weekend e controlla dove sono appostati i fotografi verificati sui passi.</p>
-
-      <div class="dual-grid">
-        <!-- Sondaggio Domenica -->
-        <div class="panel-block">
-          <div class="panel-header">
-            <h3>🗳️ Meta Uscita Domenicale</h3>
-            <span class="mono-muted" id="totalPollVotesLabel">0 voti</span>
+          <div style="margin-top:12px;display:flex;justify-content:flex-end;">
+            <button type="submit" class="btn btn-primary btn-sm">Invia Suggerimento</button>
           </div>
-          <div id="sundayPollList" class="poll-list"></div>
+        </form>
+        <div id="proposteGiriList" class="grid-2"></div>
+      </div>
 
-          <hr class="divider" />
-          <h4>Proponi un nuovo itinerario</h4>
-          <form id="proposeRouteForm" class="inline-form">
-            <input type="text" id="newRouteName" placeholder="Es. Passo del Matese / Monte Terminio" required />
-            <input type="url" id="newRouteMaps" placeholder="Link Google Maps (opzionale)" />
-            <button type="submit" class="btn-small-accent">Proponi</button>
-          </form>
-          <div id="communityRoutesList" class="routes-proposals"></div>
+      <div class="section-block">
+        <div class="section-head">
+          <h3 class="section-title">Meteo &amp; Puntelli Zona</h3>
         </div>
-
-        <!-- Conferma Presenze Weekend & Meteo -->
-        <div class="panel-block">
-          <h3>📅 Presenze Weekend</h3>
-          <div class="weekend-days-grid" id="weekendAttendanceGrid"></div>
-
-          <hr class="divider" />
-          <h3>🌤️ Meteo & Puntelli Ufficiali</h3>
-          <div class="weather-grid" id="weatherCheckpointsGrid"></div>
-        </div>
+        <div id="puntelliMeteoGrid" class="grid-3"></div>
       </div>
     </section>
 
-    <!-- ===================================================================
-         3ª MARCIA: ALBO D'ORO EVENTI & FOTOGRAFI VERIFICATI
-    ==================================================================== -->
-    <section class="gear-page" id="gear-3" data-gear="3" data-label="ALBO">
-      <div class="section-tag">3ª MARCIA · 5.400 – 8.100 RPM · ALBO D'ORO & FOTOGRAFI</div>
-      <h2>Albo d'Oro Raduni & Radar Fotografi Sui Passi</h2>
-      <p class="section-desc">La storia delle nostre uscite ufficiali, le gallery fotografiche ad alta risoluzione e gli spot dei fotografi verificati.</p>
+    <!-- ======================================================================
+         3ª MARCIA: ALBO D'ORO EVENTI MULTI-FOTO & GALLERY
+         ====================================================================== -->
+    <section id="view-events" class="cockpit-view">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Albo d’Oro Uscite &amp; Raduni</h2>
+          <p class="section-subtitle">Clicca su un evento per aprire tutte le foto e il racconto completo</p>
+        </div>
+      </div>
+      <div id="pastEventsGrid" class="grid-2"></div>
 
-      <div class="panel-block">
-        <h3>🏁 Eventi & Raduni Ufficiali FGB</h3>
-        <div class="events-grid" id="fullEventsGrid"></div>
+      <div class="section-block">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">Radar Fotografi Verificati sui Passi</h3>
+            <p class="section-subtitle">Collegati automaticamente al sondaggio della domenica</p>
+          </div>
+        </div>
+        <div id="photographersGrid" class="grid-2"></div>
       </div>
 
-      <div class="panel-block">
-        <h3>📸 Fotografi Verificati Attivi Questa Settimana</h3>
-        <div class="photographers-grid" id="photographersGrid"></div>
+      <div class="section-block">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">Gallery Momenti Rider</h3>
+            <p class="section-subtitle">Gli scatti migliori approvati dalla Direzione Gara</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="openUploadPhotoBtn">+ Invia Foto</button>
+        </div>
+
+        <form id="uploadPhotoForm" class="card" style="display:none;margin-bottom:14px;">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="galCaptionInput">Didascalia Scatto</label>
+              <input type="text" id="galCaptionInput" class="input" placeholder="Es. Sosta al passo con il gruppo" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="galFileInput">Foto (JPG/PNG)</label>
+              <input type="file" id="galFileInput" class="input" accept="image/*" required />
+            </div>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary btn-sm" id="cancelUploadPhotoBtn">Annulla</button>
+            <button type="submit" class="btn btn-primary btn-sm">Invia in Approvazione</button>
+          </div>
+        </form>
+
+        <div id="communityGalleryGrid" class="gallery-grid"></div>
       </div>
     </section>
 
-    <!-- ===================================================================
-         4ª MARCIA: PARTNER, MERCATINO BIKERS & STORE UFFICIALE
-    ==================================================================== -->
-    <section class="gear-page" id="gear-4" data-gear="4" data-label="PARTNER">
-      <div class="section-tag">4ª MARCIA · 8.100 – 10.800 RPM · PARTNER, MERCATINO & STORE</div>
-      <h2>Sponsor Ufficiali, Mercatino Bikers & Merchandising</h2>
-      <p class="section-desc">Scopri i partner convenzionati con il club, pubblica o cerca ricambi nel mercatino moderato e prenota le maglie ufficiali FGB.</p>
-
-      <!-- Partner & Convenzioni -->
-      <div class="panel-block">
-        <h3>🤝 Partner & Convenzioni Ufficiali</h3>
-        <div class="sponsors-grid" id="sponsorsDirectoryGrid"></div>
+    <!-- ======================================================================
+         4ª MARCIA: PARTNER, MERCATINO BIKERS & STORE
+         ====================================================================== -->
+    <section id="view-partners" class="cockpit-view">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Partner &amp; Sponsor Ufficiali</h2>
+          <p class="section-subtitle">Apri il tuo Passaporto nel Box e seleziona il negozio per verificare subito il vantaggio del tuo livello</p>
+        </div>
+        <button type="button" class="btn btn-gold btn-sm" id="openSponsorModalBtn3">Diventa Partner</button>
       </div>
+      <div id="partnersGrid" class="grid-2"></div>
 
       <!-- Mercatino Bikers -->
-      <div class="panel-block">
-        <div class="panel-header">
-          <h3>🏍️ Mercatino Bikers Moderato</h3>
-          <button class="btn-small-accent" id="openNewListingBtn">+ Pubblica Annuncio</button>
+      <div class="section-block">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">Mercatino Bikers · Mondo Moto</h3>
+            <p class="section-subtitle">Annunci verificati e approvati dalla Direzione Gara</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="openNewListingBtn">+ Vendi nel Mercatino</button>
         </div>
-        <div class="filter-pills" id="marketFilterPills">
-          <button class="filter-pill active" data-cat="Tutti">Tutti</button>
-          <button class="filter-pill" data-cat="Moto Intere">Moto Intere</button>
-          <button class="filter-pill" data-cat="Scarichi & Motore">Scarichi & Motore</button>
-          <button class="filter-pill" data-cat="Abbigliamento & Caschi">Abbigliamento & Caschi</button>
-          <button class="filter-pill" data-cat="Accessori & Ricambi">Accessori & Ricambi</button>
+
+        <div class="filter-pills" id="mercatinoFilters">
+          <button type="button" class="filter-pill active" data-mkt-cat="Tutti">Tutti</button>
+          <button type="button" class="filter-pill" data-mkt-cat="Moto Intere">Moto Intere</button>
+          <button type="button" class="filter-pill" data-mkt-cat="Scarichi & Motore">Scarichi &amp; Motore</button>
+          <button type="button" class="filter-pill" data-mkt-cat="Abbigliamento & Caschi">Abbigliamento &amp; Caschi</button>
+          <button type="button" class="filter-pill" data-mkt-cat="Accessori & Ricambi">Accessori &amp; Ricambi</button>
         </div>
-        <div class="market-grid" id="marketplaceGrid"></div>
+
+        <form id="newListingForm" class="card" style="display:none;margin-bottom:16px;">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="mktTitleInput">Titolo Articolo</label>
+              <input type="text" id="mktTitleInput" class="input" placeholder="Es. Terminale scarico / Giacca pelle" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="mktPriceInput">Prezzo</label>
+              <input type="text" id="mktPriceInput" class="input" placeholder="Es. 220 €" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="mktCatInput">Categoria</label>
+              <select id="mktCatInput" class="select">
+                <option value="Moto Intere">Moto Intere</option>
+                <option value="Scarichi & Motore">Scarichi &amp; Motore</option>
+                <option value="Abbigliamento & Caschi">Abbigliamento &amp; Caschi</option>
+                <option value="Accessori & Ricambi">Accessori &amp; Ricambi</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="mktCondInput">Condizioni</label>
+              <input type="text" id="mktCondInput" class="input" placeholder="Es. Pari al nuovo / Ottimo stato" required />
+            </div>
+            <div class="form-group full">
+              <label class="form-label" for="mktDescInput">Descrizione &amp; Compatibilità</label>
+              <textarea id="mktDescInput" class="textarea" placeholder="Modello moto compatibile, anno, accessori inclusi..." required></textarea>
+            </div>
+            <div class="form-group full">
+              <label class="form-label" for="mktPhotoInput">Foto Reale Articolo</label>
+              <input type="file" id="mktPhotoInput" class="input" accept="image/*" />
+            </div>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary btn-sm" id="cancelNewListingBtn">Annulla</button>
+            <button type="submit" class="btn btn-primary btn-sm">Invia Proposta ad Admin</button>
+          </div>
+        </form>
+
+        <div id="mercatinoGrid" class="grid-2"></div>
       </div>
 
-      <!-- Store Ufficiale FGB -->
-      <div class="panel-block">
-        <h3>👕 Store Merchandising Ufficiale FGB</h3>
-        <div class="store-grid" id="clubStoreGrid"></div>
+      <!-- Store Ufficiale -->
+      <div class="section-block">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">Store Ufficiale FGB</h3>
+            <p class="section-subtitle">Prenota maglie e adesivi ufficiali del club</p>
+          </div>
+        </div>
+        <div id="storeGrid" class="grid-2"></div>
       </div>
     </section>
 
-    <!-- ===================================================================
-         5ª MARCIA: IL MIO BOX & PASSAPORTO DIGITALE VANTAGGI
-    ==================================================================== -->
-    <section class="gear-page" id="gear-5" data-gear="5" data-label="BOX">
-      <div class="section-tag">5ª MARCIA · 10.800 – 13.500 RPM · IL MIO BOX & PASSAPORTO</div>
-      <h2>Passaporto Digitale Vantaggi & Garage Privato</h2>
-      <p class="section-desc">Seleziona lo sponsor presso cui ti trovi per mostrare in cassa il tuo Passaporto FGB con verifica live e vantaggio calcolato automaticamente sul tuo livello.</p>
+    <!-- ======================================================================
+         5ª MARCIA: IL MIO BOX, PASSAPORTO VANTAGGI & SCADENZE MOTO
+         ====================================================================== -->
+    <section id="view-garage" class="cockpit-view">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Area Personale · Passaporto &amp; Il Mio Box</h2>
+          <p class="section-subtitle">La tua tessera digitale con verifica automatica dei vantaggi in negozio e il registro della tua moto</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" data-open-login>Cambia Profilo / Nickname</button>
+      </div>
 
-      <div class="dual-grid">
-        <!-- Card Vantaggi Automatica -->
-        <div class="panel-block">
-          <h3>🪪 Card Vantaggi Automatica</h3>
-          <label class="field-label" for="passportSponsorSelect">Seleziona il Partner / Negozio in cui ti trovi ora:</label>
-          <select id="passportSponsorSelect" class="racing-select"></select>
+      <!-- Passaporto Olografico & Verifica Vantaggi per Negozio -->
+      <div class="passport-card" id="passportCard">
+        <div class="passport-header">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <img id="passportAvatar" src="logo-fgb.png" alt="Avatar Pilota" class="brand-logo" style="width:54px;height:54px;" />
+            <div>
+              <div style="font-family:var(--font-display);font-size:0.72rem;color:var(--accent);font-weight:800;">FUORI GIRI BIKERS · PASSAPORTO DIGITALE</div>
+              <div style="font-size:1.25rem;font-weight:900;" id="passportName">Ospite</div>
+            </div>
+          </div>
+          <span class="badge badge-cyan" id="passportBadge">OSPITE</span>
+        </div>
 
-          <div class="digital-passport-card level-ospite" id="digitalPassportCard">
-            <div class="passport-header">
-              <span class="passport-club">FUORI GIRI BIKERS · OFFICIAL PASS</span>
-              <span class="passport-level-tag" id="passportLevelTag">OSPITE</span>
-            </div>
-            <div class="passport-body">
-              <div class="passport-rider" id="passportRiderName">Ospite</div>
-              <div class="passport-code" id="passportMemberCode">ID: FGB-GUEST</div>
-              <div class="passport-benefit-box" id="passportBenefitResult">
-                Seleziona uno sponsor qui sopra per verificare il vantaggio attivo.
-              </div>
-            </div>
-            <div class="passport-footer">
-              <span>LIVE ANTI-SCREENSHOT</span>
-              <span id="passportLiveClock">--:--:--</span>
-            </div>
+        <div class="passport-grid">
+          <div>
+            <div class="passport-field-lbl">Codice Tessera</div>
+            <div class="passport-field-val" id="passportCardNum">NON TESSERATO</div>
+          </div>
+          <div>
+            <div class="passport-field-lbl">Livello Club</div>
+            <div class="passport-field-val" id="passportLevelLabel">Ospite</div>
+          </div>
+          <div>
+            <div class="passport-field-lbl">Moto Principale</div>
+            <div class="passport-field-val" id="passportBike">—</div>
+          </div>
+          <div>
+            <div class="passport-field-lbl">Uscite Ufficiali</div>
+            <div class="passport-field-val" id="passportRides">0</div>
+          </div>
+          <div style="grid-column:1 / -1;">
+            <div class="passport-field-lbl">Setup &amp; Modifiche</div>
+            <div class="passport-field-val" id="passportSetup" style="font-weight:600;color:var(--text-secondary);">—</div>
           </div>
         </div>
 
-        <!-- Garage Privato & Scadenze Moto (localStorage) -->
-        <div class="panel-block">
-          <h3>🔧 Il Mio Box Privato & Scadenze (Locale)</h3>
-          <form id="garageForm" class="garage-form-grid">
-            <div>
-              <label class="field-label">Modello & Anno Moto</label>
-              <input type="text" id="bikeModel" placeholder="Es. Kawasaki Z800e 2013" />
-            </div>
-            <div>
-              <label class="field-label">Gomme & Pressioni (Ant/Post)</label>
-              <input type="text" id="bikeTires" placeholder="Es. Metzeler M5 · 2.3 / 2.5 bar" />
-            </div>
-            <div>
-              <label class="field-label">Km Attuali</label>
-              <input type="number" id="bikeKmNow" placeholder="Es. 28500" />
-            </div>
-            <div>
-              <label class="field-label">Km Ultimo Tagliando / Cambio Gomme</label>
-              <input type="text" id="bikeServiceKm" placeholder="Tagliando 27.000 · Gomme 26.200" />
-            </div>
-            <div>
-              <label class="field-label">Scadenza Assicurazione</label>
-              <input type="date" id="bikeInsuranceDate" />
-            </div>
-            <div>
-              <label class="field-label">Scadenza Revisione</label>
-              <input type="date" id="bikeInspectionDate" />
-            </div>
-            <div class="full-span">
-              <button type="submit" class="btn-small-accent">Salva Dati Garage</button>
-              <span id="garageSavedStatus" class="mono-muted"></span>
-            </div>
-          </form>
-
-          <hr class="divider" />
-          <h4>✅ Pre-Ride Check Rapido</h4>
-          <div class="preride-checklist" id="preRideChecklist">
-            <label><input type="checkbox" data-check="tires" /> Pressione & usura pneumatici OK</label>
-            <label><input type="checkbox" data-check="chain" /> Tensione & lubrificazione catena OK</label>
-            <label><input type="checkbox" data-check="brakes" /> Livello olio freni & pastiglie OK</label>
-            <label><input type="checkbox" data-check="docs" /> Documenti, patente & Telepass in tasca</label>
+        <!-- GENERATORE AUTOMATICO VANTAGGI PER SPONSOR -->
+        <div class="advantage-checker-box">
+          <div style="font-family:var(--font-display);font-size:0.78rem;font-weight:800;color:var(--gold);margin-bottom:6px;">
+            VERIFICA VANTAGGIO IN NEGOZIO (MOSTRA AL PARTNER)
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="partnerAdvantageSelect">Seleziona il Partner dove ti trovi ora:</label>
+            <select id="partnerAdvantageSelect" class="select"></select>
+          </div>
+          <div class="advantage-result-banner" id="partnerAdvantageResult">
+            Seleziona un negozio partner per generare automaticamente il tuo pass vantaggio.
           </div>
         </div>
+
+        <div id="passportMedalsRow" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;"></div>
+
+        <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" class="btn btn-primary btn-sm" id="copyPassportBtn">Copia Codice Tessera</button>
+          <button type="button" class="btn btn-gold btn-sm" id="toggleFuorigiriBtn">Anteprima Livrea FUORIGIRI</button>
+        </div>
+      </div>
+
+      <!-- Il Mio Box Privato (Manutenzione, Gomme, Pressioni & Scadenze) -->
+      <div class="section-block">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">Il Mio Box · Manutenzione &amp; Scadenze Moto</h3>
+            <p class="section-subtitle">Dati salvati privatamente sul tuo dispositivo con alert automatici di scadenza</p>
+          </div>
+        </div>
+        <form id="personalBikeForm" class="card">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="myBikeModelInput">Modello Moto &amp; Anno</label>
+              <input type="text" id="myBikeModelInput" class="input" placeholder="Es. Kawasaki Z800e 2013" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="myBikeTiresInput">Gomme &amp; Pressioni (Ant / Post)</label>
+              <input type="text" id="myBikeTiresInput" class="input" placeholder="Es. Metzeler M5 · 2.3 / 2.5 bar" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="myBikeKmInput">Km Attuali Moto</label>
+              <input type="number" id="myBikeKmInput" class="input" placeholder="Es. 28500" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="myBikeServiceKmInput">Prossimo Tagliando / Cambio Gomme (Km)</label>
+              <input type="text" id="myBikeServiceKmInput" class="input" placeholder="Es. Tagliando a 32.000 km" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="myBikeInsuranceInput">Scadenza Assicurazione</label>
+              <input type="date" id="myBikeInsuranceInput" class="input" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="myBikeRevisionInput">Scadenza Revisione</label>
+              <input type="date" id="myBikeRevisionInput" class="input" />
+            </div>
+            <div class="form-group full">
+              <label class="form-label" for="myBikeNotesInput">Note Meccaniche &amp; Setup</label>
+              <input type="text" id="myBikeNotesInput" class="input" placeholder="Olio usato, taratura sospensioni, ricambi..." />
+            </div>
+          </div>
+          <div style="margin-top:12px;display:flex;justify-content:flex-end;">
+            <button type="submit" class="btn btn-primary btn-sm">Salva Nel Mio Box</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Checklist Pre-Ride -->
+      <div class="section-block">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">Pre-Ride Check</h3>
+            <p class="section-subtitle">Controllo rapido prima di scendere in strada</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="resetChecklistBtn">Azzera</button>
+        </div>
+        <div class="card" id="preRideChecklist"></div>
       </div>
     </section>
 
-    <!-- ===================================================================
-         6ª MARCIA (FUORIGIRI): SQUADRA, REGOLAMENTO & MODALITÀ REDLINE
-    ==================================================================== -->
-    <section class="gear-page" id="gear-6" data-gear="6" data-label="FUORIGIRI">
-      <div class="section-tag">6ª MARCIA · 13.500 – 16.000 RPM · ZONA FUORIGIRI & SQUADRA</div>
-      <h2>Squadra FGB, Regolamento Uscite & Modalità Fuorigiri</h2>
-      <p class="section-desc">Sei in 6ª marcia piena al limitatore: la lancetta vibra al fuorigiri e le shift-light lampeggiano al massimo regime.</p>
-
-      <div class="panel-block redline-panel">
-        <div class="panel-header">
-          <h3>🔥 Modalità Fuorigiri (Redline Limiter)</h3>
-          <button class="cta-btn primary" id="toggleRedlineBtn">Attiva / Testa Limitatore 16.000 RPM</button>
+    <!-- ======================================================================
+         6ª MARCIA: FUORIGIRI ELITE, SQUADRA PILOTI & REGOLAMENTO
+         ====================================================================== -->
+    <section id="view-handbook" class="cockpit-view">
+      <div class="card" style="margin-bottom:18px;border-color:var(--gold);background:linear-gradient(135deg, rgba(255,42,42,0.2), rgba(255,208,0,0.12));">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div>
+            <span class="badge badge-red-gold" style="margin-bottom:6px;">6ª MARCIA · ZONA FUORIGIRI</span>
+            <h2 class="section-title">Grado FUORIGIRI · Elite Fuori Giri Bikers</h2>
+            <p class="card-text">
+              Il livello massimo riservato ai rider più presenti e attivi del club: livrea esclusiva Rosso/Oro, priorità nelle uscite a numero chiuso e vantaggi massimi presso i partner convenzionati.
+            </p>
+          </div>
+          <a href="admin.html" class="btn btn-secondary btn-sm">Direzione Gara</a>
         </div>
-        <p>In 6ª marcia il limitatore elettronico entra in azione facendo vibrare la lancetta del contagiri fisso in basso al centro.</p>
       </div>
 
-      <div class="dual-grid">
-        <div class="panel-block">
-          <h3>🏍️ Roster Membri & Livelli Club</h3>
-          <div class="roster-grid" id="clubRosterGrid"></div>
+      <div class="section-head">
+        <div>
+          <h3 class="section-title">Line-Up Squadra Piloti</h3>
+          <p class="section-subtitle">I membri ufficiali con moto, setup e livello club</p>
         </div>
+      </div>
+      <div id="membersRosterGrid" class="grid-2"></div>
 
-        <div class="panel-block">
-          <h3>📜 Regolamento Uscite di Gruppo FGB</h3>
-          <ul class="rules-list" id="clubRulesList"></ul>
-          <hr class="divider" />
-          <button class="cta-btn outline" onclick="openJoinClubModal()">📝 Richiedi Tessera / Entra nel Club</button>
+      <div class="section-block">
+        <div class="section-head">
+          <h3 class="section-title">Regolamento del Gruppo</h3>
         </div>
+        <div id="regolamentoGrid" class="grid-3"></div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-head">
+          <h3 class="section-title">Segnali di Gruppo in Marcia</h3>
+        </div>
+        <div id="signalsGrid" class="grid-2"></div>
       </div>
     </section>
-
   </main>
 
-  <!-- =====================================================================
-       HUD CONTAGIRI / CONTAMARCE SEMPRE FISSO IN SOVRAIMPRESSIONE AL CENTRO IN BASSO
-       (UNICO STRUMENTO DI NAVIGAZIONE TRA LE 6 MARCE/PAGINE)
-  ====================================================================== -->
-  <div class="hud-tacho-dock" id="hudTachoDock" aria-label="Contagiri e Selettore Marce Fisso">
-    <button class="hud-minimize-btn" id="hudMinimizeBtn" title="Riduci / Espandi Contagiri">▾ HUD</button>
-
-    <!-- Pillola compatta quando ridotto -->
-    <div class="hud-mini-pill" id="hudMiniPill">
-      <span class="mini-gear-badge" id="miniGearNum">1ª</span>
-      <span id="miniGearLabel">HOME</span>
-      <span class="mini-rpm" id="miniRpmText">1.200 RPM</span>
-      <button class="btn-small-accent" onclick="toggleHudMinimize(false)">Apri</button>
+  <!-- PULSANTE FLOTTANTE RAPIDO & SOS STRADA -->
+  <div class="fab-wrap">
+    <div class="fab-menu" id="fabMenu">
+      <button type="button" class="btn btn-primary btn-sm" data-view-target="week">Sondaggi &amp; Presenze</button>
+      <button type="button" class="btn btn-gold btn-sm" data-view-target="garage">Passaporto Vantaggi</button>
+      <button type="button" class="btn btn-whatsapp btn-sm" id="fabSharePosBtn">Invia Posizione GPS</button>
+      <button type="button" class="btn btn-danger btn-sm" id="fabSosBtn">SOS Strada / Gruppo</button>
     </div>
+    <button type="button" class="fab-main" id="fabToggleBtn" aria-label="Menu rapido">46</button>
+  </div>
 
-    <!-- Contagiri Semicerchio Completo con 6 Spicchi Cliccabili + Contamarce Centrale Enorme -->
-    <div class="hud-full-gauge" id="hudFullGauge">
-      <div class="shift-light-bar" id="shiftLightBar">
-        <div class="shift-led"></div>
-        <div class="shift-led"></div>
-        <div class="shift-led"></div>
-        <div class="shift-led"></div>
-        <div class="shift-led"></div>
-        <div class="shift-led"></div>
-        <div class="shift-led"></div>
-        <div class="shift-led"></div>
-        <div class="shift-led"></div>
-        <div class="shift-led"></div>
+  <!-- MODALE ACCESSO RIDER / NICKNAME OSPITE -->
+  <div class="pop-modal" id="loginModal" role="dialog" aria-modal="true">
+    <div class="pop-dialog">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <h3 style="font-family:var(--font-display);font-size:1.05rem;font-weight:900;">Accensione Quadro · Chi sei?</h3>
+        <button type="button" class="btn btn-secondary btn-sm" data-close-modal="loginModal">Chiudi</button>
       </div>
 
-      <div class="semi-gauge-box">
-        <svg class="semi-gauge-svg" viewBox="0 0 380 215" id="tachoSvg">
-          <defs>
-            <filter id="needleGlow" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="3.5" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
+      <p class="card-text" style="margin-bottom:12px;">
+        Se sei già tesserato seleziona il tuo profilo; se sei un nuovo amico entra come Ospite con il tuo nickname oppure richiedi la tessera ufficiale.
+      </p>
 
-          <!-- Arco esterno semicerchio -->
-          <path d="M 14 195 A 176 176 0 0 1 366 195" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2.5" />
+      <div class="form-group" style="margin-bottom:10px;">
+        <label class="form-label" for="riderSelectDropdown">Rider Tesserato</label>
+        <select id="riderSelectDropdown" class="select"></select>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+        <button type="button" class="btn btn-primary btn-sm" id="confirmRiderLoginBtn">Entra come Rider Tesserato</button>
+      </div>
 
-          <!-- 6 Spicchi interattivi (1ª - 6ª) generati via JS -->
-          <g id="sectorsGroup"></g>
+      <hr style="border:0;border-top:1px solid var(--border-subtle);margin:14px 0;" />
 
-          <!-- Tacche e numeri RPM (0 - 16) generati via JS -->
-          <g id="ticksGroup"></g>
-
-          <!-- Lancetta contagiri -->
-          <g class="needle-pivot" id="needlePivot" filter="url(#needleGlow)">
-            <polygon points="186,195 194,195 191.5,24 188.5,24" fill="var(--needle-color)" />
-            <circle cx="190" cy="195" r="14" fill="#0d111a" stroke="var(--needle-color)" stroke-width="2.5" />
-          </g>
-        </svg>
-
-        <!-- CONTAMARCE CENTRALE ENORME -->
-        <div class="center-gear-hub" id="centerGearHub" title="Tocca gli spicchi per cambiare pagina · 4 tap in VR46 = Easter Egg">
-          <span class="gear-caption">MARCIA</span>
-          <div class="gear-number" id="gearDisplay">1</div>
-          <div class="gear-page-name" id="gearPageLabel">HOME</div>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label class="form-label" for="guestNicknameInput">Oppure entra come Ospite con il tuo Nickname</label>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="guestNicknameInput" class="input" placeholder="Es. Marco Z900" />
+          <button type="button" class="btn btn-secondary btn-sm" id="saveGuestNicknameBtn">Usa Nickname</button>
         </div>
       </div>
 
-      <div class="hud-telemetry-strip">
-        <span><strong id="rpmReadout">1.200</strong> RPM</span>
-        <span id="shiftPromptText">TOCCA UNO SPICCHIO PER CAMBIARE PAGINA</span>
-        <span>MAP: <strong id="mapReadout">RACE</strong></span>
+      <hr style="border:0;border-top:1px solid var(--border-subtle);margin:14px 0;" />
+
+      <h4 style="font-size:0.95rem;font-weight:800;margin-bottom:8px;">Richiedi Tessera Ufficiale FGB</h4>
+      <form id="requestAccountForm">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="reqNameInput">Nome / Nickname</label>
+            <input type="text" id="reqNameInput" class="input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reqBikeInput">Moto</label>
+            <input type="text" id="reqBikeInput" class="input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reqPhoneInput">WhatsApp</label>
+            <input type="tel" id="reqPhoneInput" class="input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reqNoteInput">Presentato da / Note</label>
+            <input type="text" id="reqNoteInput" class="input" />
+          </div>
+        </div>
+        <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+          <button type="submit" class="btn btn-gold btn-sm">Invia Richiesta a Direzione Gara</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE RICHIESTA SPONSORIZZAZIONE -->
+  <div class="pop-modal" id="sponsorModal" role="dialog" aria-modal="true">
+    <div class="pop-dialog">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <h3 style="font-family:var(--font-display);font-size:1.05rem;font-weight:900;">Diventa Partner Ufficiale FGB</h3>
+        <button type="button" class="btn btn-secondary btn-sm" data-close-modal="sponsorModal">Chiudi</button>
       </div>
+      <p class="card-text" style="margin-bottom:12px;">
+        Compila i dati della tua attività: potrai inviare la proposta direttamente allo staff Fuori Giri Bikers su WhatsApp o via Email.
+      </p>
+      <form id="sponsorRequestForm">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="spCompanyInput">Nome Azienda / Officina / Brand</label>
+            <input type="text" id="spCompanyInput" class="input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="spSectorInput">Settore</label>
+            <input type="text" id="spSectorInput" class="input" placeholder="Es. Officina, Ricambi, Abbigliamento, Food..." required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="spContactInput">Referente &amp; Telefono</label>
+            <input type="text" id="spContactInput" class="input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="spCityInput">Città / Zona</label>
+            <input type="text" id="spCityInput" class="input" required />
+          </div>
+          <div class="form-group full">
+            <label class="form-label" for="spOfferInput">Proposta / Convenzione per i Rider FGB</label>
+            <textarea id="spOfferInput" class="textarea" placeholder="Raccontaci che tipo di collaborazione o scontistica vorresti proporre..." required></textarea>
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+          <button type="submit" data-send-via="whatsapp" class="btn btn-whatsapp btn-sm">Invia su WhatsApp</button>
+          <button type="submit" data-send-via="email" class="btn btn-gold btn-sm">Invia tramite Email</button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <!-- =====================================================================
-       PULSANTE ACCESSO RAPIDO (FAB IN BASSO A DESTRA)
-       - ROAD/RACE/RAIN: "+" che ruota di 135° diventando "X"
-       - VR46: Badge "46" di Valentino che ruota lasciando posto alla "X"
-  ====================================================================== -->
-  <div class="quick-access-container" id="quickAccessContainer">
-    <div class="quick-menu-items" id="quickMenuItems">
-      <button class="quick-item" onclick="triggerSosGps(); toggleQuickAccess(false);">🆘 SOS Strada / Invia GPS</button>
-      <button class="quick-item" onclick="shiftToGear(2); toggleQuickAccess(false);">🗳️ Sondaggio Domenica</button>
-      <button class="quick-item" onclick="shiftToGear(5); toggleQuickAccess(false);">🪪 Passaporto Vantaggi</button>
-      <a href="https://wa.me/393518114084" target="_blank" rel="noopener" class="quick-item">📲 Contatta Staff FGB</a>
-    </div>
-
-    <button class="fab-trigger" id="fabTrigger" aria-label="Accesso Rapido" aria-expanded="false">
-      <span class="fab-plus-icon" aria-hidden="true"></span>
-      <span class="fab-vr46-badge" aria-hidden="true">
-        <img id="vr46-fab-img" src="vr46.png" alt="46" />
-      </span>
-    </button>
+  <!-- MODALE ARTICOLO NEWS COMPLETO -->
+  <div class="pop-modal" id="newsDetailModal" role="dialog" aria-modal="true">
+    <div class="pop-dialog" id="newsDetailBody"></div>
   </div>
 
-  <!-- MODALI DINAMICI (LOGIN RIDER, SPONSOR, ARTICOLO NEWS, GALLERY LIGHTBOX, ANNUNCIO, UPLOAD FOTO) -->
-  <div class="modal-backdrop hidden" id="universalModal">
-    <div class="modal-box">
-      <button class="modal-close-btn" id="closeUniversalModal">✕</button>
-      <div id="universalModalContent"></div>
+  <!-- MODALE DETTAGLIO EVENTO ALBO D'ORO MULTI-FOTO -->
+  <div class="pop-modal" id="eventDetailModal" role="dialog" aria-modal="true">
+    <div class="pop-dialog" id="eventDetailBody"></div>
+  </div>
+
+  <!-- LIGHTBOX SCHERMO INTERO -->
+  <div class="lightbox-modal" id="lightboxModal" role="dialog" aria-modal="true">
+    <div class="lightbox-content">
+      <img id="lightboxImg" src="logo-fgb.png" alt="Anteprima ingrandita" />
+      <div id="lightboxCaption" style="font-size:0.9rem;font-weight:700;text-align:center;"></div>
+      <button type="button" class="btn btn-secondary btn-sm" id="closeLightboxBtn">Chiudi Immagine</button>
     </div>
   </div>
 
-  <script src="dati.js"></script>
-  <script src="app.js"></script>
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
-  </script>
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="dati.js?v=46.0"></script>
+  <script src="app.js?v=46.0"></script>
 </body>
 </html>
