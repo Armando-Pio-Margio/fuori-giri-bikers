@@ -202,11 +202,6 @@ function closeQuickFab() {
   if (menu) menu.setAttribute("aria-hidden", "true");
 }
 
-function toggleQuickGroup(btnEl) {
-  if (!btnEl || !btnEl.parentElement) return;
-  btnEl.parentElement.classList.toggle("expanded");
-}
-
 function quickJumpTo(viewId, targetId) {
   closeQuickFab();
   const vis = APP_STATE.appConfig.sezioniVisibili || {};
@@ -1130,7 +1125,6 @@ function contactMercatinoSeller(itemId) {
   window.open(`https://wa.me/${waNum}?text=${msg}`, "_blank", "noopener");
 }
 
-/* ---------------- INTEGRAZIONE AUTOMATICA FOTOGRAFI <-> SONDAGGIO DOMENICA ---------------- */
 function getCombinedSundayMete() {
   const baseMete = (APP_STATE.meteDomenicaDefault || [])
     .filter((m) => m.attivaSondaggio !== false)
