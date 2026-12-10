@@ -1561,9 +1561,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (exportedEventIds.size > 0) {
         const prune = confirm(
-          `File dati.js scaricato! Include ${eligiblePastEventsCount} raduni passati completi (con descrizione e foto+testo), numeri reali, store, vantaggi e partner.
-
-Vuoi rimuovere ora dal database Cloud gli eventi passati già esportati per liberare spazio? (Carica poi dati.js su GitHub per renderli visibili offline).`
+          `File dati.js scaricato! Include ${eligiblePastEventsCount} raduni passati completi (con descrizione e foto+testo), numeri reali, store, vantaggi e partner.\n\nVuoi rimuovere ora dal database Cloud gli eventi passati già esportati per liberare spazio? (Carica poi dati.js su GitHub per renderli visibili offline).`
         );
         if (prune) {
           state.eventi = (state.eventi || []).filter((e) => !exportedEventIds.has(e.id));
@@ -1573,9 +1571,7 @@ Vuoi rimuovere ora dal database Cloud gli eventi passati già esportati per libe
         }
       } else {
         alert(
-          "File dati.js scaricato!
-
-Nota: nessun raduno passato è stato incluso perché per entrare nell'Albo d'Oro offline un evento deve avere stato 'Approvato · Passato', una descrizione e almeno 1 foto con testo."
+          "File dati.js scaricato!\n\nNota: nessun raduno passato è stato incluso perché per entrare nell'Albo d'Oro offline un evento deve avere stato 'Approvato · Passato', una descrizione e almeno 1 foto con testo."
         );
       }
     });
