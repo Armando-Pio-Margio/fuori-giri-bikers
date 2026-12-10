@@ -1,4 +1,4 @@
-import { mirrorSafeStateToFirebase } from "./firebase-sync.js";
+import { mirrorSafeStateToFirebase, readFirebaseMirrorState, syncStateToSupabaseBackup } from "./firebase-sync.js";
 
 const SESSION_KEY = "fgb_admin_session_key_v1";
 const DRAFT_KEY = "fgb_admin_local_draft_v1";
@@ -162,8 +162,9 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
     if (res.ok) {
       try {
         await mirrorSafeStateToFirebase(state);
+        await syncStateToSupabaseBackup(state);
       } catch (fbErr) {
-        console.warn("Mirror Firebase secondario non riuscito:", fbErr);
+        console.warn("Mirror secondario non riuscito:", fbErr);
       }
       markSaved();
       renderSmartChecklist();
@@ -381,7 +382,8 @@ function lockAdminPortal() {
 // ==================== CHECKLIST COMPLETA ====================
 function renderSmartChecklist() {
   const stats = state.clubStats || {};
-  const incompleteEvents = (state.eventi || []).filter((e) => !e.descrizione || !(e.foto && e.foto.length));
+  const toConfirmEvents = (state.eventi || []).filter((e) => e.stato === "da_confermare");
+  const incompleteEvents = (state.eventi || []).filter((e) => e.stato !== "da_confermare" && (!e.descrizione || !(e.foto && e.foto.length)));
   const incompletePartners = (state.partners || []).filter((p) => !p.settore || !p.scontoVip || !p.scontoFuorigiri);
   const maglia = (state.storeProdotti || []).find((p) => p.id === "prod_maglia_fgb");
   const pendingCount = Array.isArray(state.pendingMembers) ? state.pendingMembers.length : 0;
@@ -392,6 +394,12 @@ function renderSmartChecklist() {
       ok: Boolean(stats.annoFondazione && stats.eventiRaduni && stats.riderAttivi && stats.kmPercorsi),
       title: "Numeri Reali del Club",
       detail: "Anno fondazione, raduni, rider attivi e km percorsi nella vetrina.",
+      tab: "tab-eventi"
+    },
+    {
+      ok: toConfirmEvents.length === 0,
+      title: `Uscite Concluse da Confermare (${toConfirmEvents.length} in attesa)`,
+      detail: toConfirmEvents.length > 0 ? "Conferma se l'uscita si è svolta (aggiungendo foto/racconto) oppure eliminala." : "Nessuna uscita passata in attesa di conferma.",
       tab: "tab-eventi"
     },
     {
@@ -723,7 +731,8 @@ function renderEventsAdmin() {
             <label>Stato</label>
             <select data-ev-f="stato" data-ev-i="${i}">
               <option value="programma" ${ev.stato === "programma" ? "selected" : ""}>In Programma</option>
-              <option value="passato" ${ev.stato === "passato" ? "selected" : ""}>Passato (Albo d'Oro)</option>
+              <option value="da_confermare" ${ev.stato === "da_confermare" ? "selected" : ""}>⏳ Da Confermare (Nascosto finché non approvi)</option>
+              <option value="passato" ${ev.stato === "passato" ? "selected" : ""}>✓ Approvato · Passato (Albo d'Oro)</option>
             </select>
           </div>
         </div>
@@ -747,10 +756,13 @@ function renderEventsAdmin() {
         <div style="margin-top:10px;padding:12px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.12);">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
             <strong>📸 Galleria Evento (${photos.length} foto con testo)</strong>
-            <label class="btn-primary-sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-              + Aggiungi Foto alla Galleria
-              <input type="file" accept="image/*" multiple data-ev-photo="${i}" style="display:none;" />
-            </label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn-outline" data-ev-photo-url="${i}">+ Link Foto GitHub (0 KB DB)</button>
+              <label class="btn-primary-sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+                + Carica Foto dal Telefono
+                <input type="file" accept="image/*" multiple data-ev-photo="${i}" style="display:none;" />
+              </label>
+            </div>
           </div>
 
           ${
@@ -779,7 +791,9 @@ function renderEventsAdmin() {
         </div>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+          ${ev.stato === "da_confermare" ? `<button type="button" class="btn-accent" data-ev-approve="${i}">✓ Approva Uscita nell'Albo d'Oro</button>` : ""}
           <button type="button" class="btn-primary-sm" data-ev-save="${i}">✓ Salva Questo Evento</button>
+          <button type="button" class="btn-outline" data-ev-export="${i}">📋 Copia per dati.js (Offline)</button>
           <button type="button" class="btn-danger-sm" data-ev-del="${i}">Elimina Evento</button>
         </div>
       </div>`;
@@ -866,6 +880,42 @@ function renderEventsAdmin() {
         btn.textContent = orig;
         btn.disabled = false;
       }, 1500);
+    });
+  });
+
+  list.querySelectorAll("[data-ev-approve]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const idx = Number(btn.dataset.evApprove);
+      state.eventi[idx].stato = "passato";
+      markDirty();
+      renderAdminAll();
+      await saveSingleSection(`Evento "${state.eventi[idx].titolo}" approvato nell'Albo d'Oro`, document.querySelector("#secSaveBarEventi .sec-save-status"), true);
+    });
+  });
+
+  list.querySelectorAll("[data-ev-photo-url]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.evPhotoUrl);
+      const url = prompt("Incolla il percorso GitHub (es. ./media/raduno1.jpg) o link immagine:");
+      if (!url || !url.trim()) return;
+      state.eventi[idx].foto = normalizeEventPhotos(state.eventi[idx]);
+      state.eventi[idx].foto.push({ url: url.trim(), testo: "" });
+      markDirty();
+      renderAdminAll();
+    });
+  });
+
+  list.querySelectorAll("[data-ev-export]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const idx = Number(btn.dataset.evExport);
+      const evCopy = { ...state.eventi[idx], stato: "passato", inEvidenza: false };
+      const snippet = JSON.stringify(evCopy, null, 2) + ",";
+      try {
+        await navigator.clipboard.writeText(snippet);
+        alert("Codice evento copiato! Puoi incollarlo dentro l'array 'eventi: [' in dati.js su GitHub per renderlo permanente a 0 KB di consumo database.");
+      } catch (e) {
+        prompt("Copia questo blocco e incollalo dentro 'eventi: [' in dati.js:", snippet);
+      }
     });
   });
 
@@ -1260,6 +1310,57 @@ function renderPartnersAdmin() {
   });
 }
 
+
+function buildOfflineDatiJsFile() {
+  // 1. Raduni passati: solo se approvati ("passato") E completi di descrizione + almeno 1 foto con testo
+  const eligiblePastEvents = (state.eventi || []).filter((ev) => {
+    if (!ev || ev.stato !== "passato") return false;
+    const hasDesc = Boolean(String(ev.descrizione || "").trim());
+    const photos = normalizeEventPhotos(ev);
+    const hasPhotoWithText = photos.length > 0 && photos.some((p) => Boolean(String(p.testo || "").trim()));
+    return hasDesc && hasPhotoWithText;
+  }).map((ev) => ({
+    ...ev,
+    stato: "passato",
+    inEvidenza: Boolean(ev.inEvidenza),
+    foto: normalizeEventPhotos(ev)
+  }));
+
+  // 2. Partner: solo se completi di nome, settore, descrizione e sconti VIP/FUORIGIRI
+  const eligiblePartners = (state.partners || []).filter((p) =>
+    p && p.nome && p.settore && p.descrizione && p.scontoVip && p.scontoFuorigiri
+  );
+
+  // 3. Store & Vantaggi a livelli (Regolamento escluso come richiesto)
+  const offlineStore = Array.isArray(state.storeProdotti) ? state.storeProdotti : [];
+  const offlineVantaggi = Array.isArray(state.vantaggiFuorigiri) ? state.vantaggiFuorigiri : [];
+  const offlineStats = state.clubStats || window.FGB_DEFAULT_STATE.clubStats;
+
+  const cfgSerialized = JSON.stringify(window.FGB_CONFIG, null, 2);
+  const stateObj = {
+    ...window.FGB_DEFAULT_STATE,
+    clubStats: offlineStats,
+    eventi: eligiblePastEvents,
+    storeProdotti: offlineStore,
+    partners: eligiblePartners.length ? eligiblePartners : (state.partners || []),
+    regolamentoClub: [],
+    vantaggiFuorigiri: offlineVantaggi,
+    membri: {},
+    pendingMembers: []
+  };
+
+  const fileText = `// Fuori Giri Bikers · Digital Cockpit — Dati Offline & Configurazione (0 azioni DB)
+// Generato dal Portale Admin il ${new Date().toLocaleString("it-IT")}
+// Istruzioni: sostituisci questo file dati.js nella repository GitHub per rendere permanenti i dati offline.
+
+window.FGB_CONFIG = ${cfgSerialized};
+
+window.FGB_DEFAULT_STATE = ${JSON.stringify(stateObj, null, 2)};
+`;
+
+  return { fileText, exportedEventIds: new Set(eligiblePastEvents.map((e) => e.id)), eligiblePastEventsCount: eligiblePastEvents.length };
+}
+
 // ==================== INIT ====================
 document.addEventListener("DOMContentLoaded", async () => {
   document.querySelectorAll(".adm-nav-btn").forEach((btn) => {
@@ -1435,6 +1536,50 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
     });
     saveBar.prepend(syncBtn);
+
+    const exportOfflineBtn = document.createElement("button");
+    exportOfflineBtn.type = "button";
+    exportOfflineBtn.id = "btnExportOfflineDatiJs";
+    exportOfflineBtn.className = "btn-outline";
+    exportOfflineBtn.style.borderColor = "#18e07f";
+    exportOfflineBtn.style.color = "#18e07f";
+    exportOfflineBtn.textContent = "⬇️ Scarica dati.js Offline & Libera DB";
+    exportOfflineBtn.addEventListener("click", async () => {
+      readStatsFromInputs();
+      const { fileText, exportedEventIds, eligiblePastEventsCount } = buildOfflineDatiJsFile();
+
+      // Scarica il file dati.js pronto da caricare su GitHub
+      const blob = new Blob([fileText], { type: "application/javascript;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "dati.js";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+
+      if (exportedEventIds.size > 0) {
+        const prune = confirm(
+          `File dati.js scaricato! Include ${eligiblePastEventsCount} raduni passati completi (con descrizione e foto+testo), numeri reali, store, vantaggi e partner.
+
+Vuoi rimuovere ora dal database Cloud gli eventi passati già esportati per liberare spazio? (Carica poi dati.js su GitHub per renderli visibili offline).`
+        );
+        if (prune) {
+          state.eventi = (state.eventi || []).filter((e) => !exportedEventIds.has(e.id));
+          markDirty();
+          renderAdminAll();
+          await saveSingleSection("Pulizia Database Post-Export Offline", document.getElementById("admDirtyHint"), true);
+        }
+      } else {
+        alert(
+          "File dati.js scaricato!
+
+Nota: nessun raduno passato è stato incluso perché per entrare nell'Albo d'Oro offline un evento deve avere stato 'Approvato · Passato', una descrizione e almeno 1 foto con testo."
+        );
+      }
+    });
+    saveBar.prepend(exportOfflineBtn);
   }
 
   // Salvataggio totale sul Cloud + Sync Firebase

@@ -1,4 +1,10 @@
-import { readFirebaseConfigDoc } from "./firebase-sync.js";
+import {
+  readFirebaseConfigDoc,
+  readFirebaseMirrorState,
+  readSupabaseBackupState,
+  syncAtomicVoteToFirebase,
+  syncAtomicRsvpToFirebase
+} from "./firebase-sync.js";
 
 const SECTORS = [
   { gear: 1, label: "1ª CLUB" },
@@ -15,7 +21,44 @@ const LEVEL_RANK = {
   FUORIGIRI: 2
 };
 
-let appState = structuredClone(window.FGB_DEFAULT_STATE);
+let appState = mergeOfflineAndCloudState(null);
+
+function mergeOfflineAndCloudState(cloudData) {
+  const base = structuredClone(window.FGB_DEFAULT_STATE);
+  if (!cloudData || typeof cloudData !== "object") return base;
+
+  const merged = { ...base, ...cloudData };
+
+  // 1. Unisce eventi offline (dati.js) con quelli dinamici del Cloud senza duplicati (priorità al Cloud se modificato lì)
+  const byId = new Map();
+  (base.eventi || []).forEach((ev) => {
+    if (ev && ev.id) byId.set(ev.id, ev);
+  });
+  (cloudData.eventi || []).forEach((ev) => {
+    if (ev && ev.id) byId.set(ev.id, ev);
+  });
+  merged.eventi = Array.from(byId.values());
+
+  // 2. Se nel Cloud mancano stats/store/partner/vantaggi perché svuotati dopo l'export offline, usa quelli di dati.js
+  if (!cloudData.clubStats || !Object.values(cloudData.clubStats).some(Boolean)) {
+    merged.clubStats = base.clubStats;
+  }
+  if (!Array.isArray(cloudData.storeProdotti) || cloudData.storeProdotti.length === 0) {
+    merged.storeProdotti = base.storeProdotti;
+  }
+  if (!Array.isArray(cloudData.partners) || cloudData.partners.length === 0) {
+    merged.partners = base.partners;
+  }
+  if (!Array.isArray(cloudData.vantaggiFuorigiri) || cloudData.vantaggiFuorigiri.length === 0) {
+    merged.vantaggiFuorigiri = base.vantaggiFuorigiri;
+  }
+
+  // 3. Il regolamento del club non viene mostrato nell'app pubblica
+  merged.regolamentoClub = [];
+
+  return merged;
+}
+
 let currentGear = 1;
 let displayedRpm = 0;
 let gearAnimFrame = null;
@@ -25,8 +68,169 @@ let currentMercCat = "Tutti";
 let prevNonVr46Map = localStorage.getItem("fgb_map") || "ROAD";
 let vr46QuoteTimer = null;
 
-// Sessione utente (mai password salvate; livello sempre validato dal server)
-let sessionUser = null; // null => Ospite; altrimenti oggetto membro approvato dal Worker
+// Sessione utente persistente (resta attivo finché l'utente non preme Esci)
+const RIDER_SESSION_KEY = "fgb_rider_session_v2";
+const STATE_CACHE_KEY = "fgb_cockpit_state_cache_v2";
+let sessionUser = null;
+let sessionToken = "";
+
+try {
+  const savedRider = JSON.parse(localStorage.getItem(RIDER_SESSION_KEY) || "null");
+  if (savedRider && savedRider.member && savedRider.member.username) {
+    sessionUser = savedRider.member;
+    sessionToken = savedRider.token || "";
+  }
+} catch (e) {}
+
+function saveRiderSession(member, token = "") {
+  sessionUser = member;
+  sessionToken = token || sessionToken;
+  try {
+    localStorage.setItem(RIDER_SESSION_KEY, JSON.stringify({ member, token: sessionToken, savedAt: Date.now() }));
+  } catch (e) {}
+}
+
+function clearRiderSession() {
+  sessionUser = null;
+  sessionToken = "";
+  try {
+    localStorage.removeItem(RIDER_SESSION_KEY);
+  } catch (e) {}
+}
+
+function saveStateToLocalCache(st) {
+  try {
+    localStorage.setItem(STATE_CACHE_KEY, JSON.stringify(st));
+  } catch (e) {}
+}
+
+function loadStateFromLocalCache() {
+  try {
+    const raw = localStorage.getItem(STATE_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// Toast avviso anti-spam / stato rete
+function showCockpitToast(message, isWarn = true) {
+  let toast = document.getElementById("fgbSmartToast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "fgbSmartToast";
+    toast.style.cssText = [
+      "position:fixed",
+      "top:76px",
+      "left:50%",
+      "transform:translateX(-50%)",
+      "z-index:99998",
+      "max-width:92vw",
+      "padding:10px 16px",
+      "border-radius:12px",
+      "font-size:0.88rem",
+      "font-weight:700",
+      "text-align:center",
+      "box-shadow:0 12px 30px rgba(0,0,0,0.55)",
+      "transition:opacity 0.25s ease"
+    ].join(";");
+    document.body.appendChild(toast);
+  }
+  toast.style.background = isWarn ? "rgba(255,190,46,0.96)" : "rgba(24,224,127,0.95)";
+  toast.style.color = "#080c14";
+  toast.textContent = message;
+  toast.style.opacity = "1";
+  clearTimeout(toast._hideTimer);
+  toast._hideTimer = setTimeout(() => {
+    toast.style.opacity = "0";
+  }, 3200);
+}
+
+// Coda intelligente: salva solo l'ultima scelta dopo 1.2s di pausa, oppure su cambio pagina o uscita dall'app
+const pendingQueue = {
+  vote: null, // { voterId, metaId, clearVote }
+  rsvp: {}    // { [dayKey]: { username, dayKey, val } }
+};
+let flushTimer = null;
+const tapHistory = [];
+
+function registerTapAndCheckSpam() {
+  const now = Date.now();
+  tapHistory.push(now);
+  while (tapHistory.length && now - tapHistory[0] > 10000) {
+    tapHistory.shift();
+  }
+  if (tapHistory.length >= 6) {
+    showCockpitToast("⚠️ Calma col gas! Salviamo automaticamente solo la tua scelta finale appena ti fermi.", true);
+  }
+}
+
+async function flushPendingQueue(useKeepalive = false) {
+  if (flushTimer) {
+    clearTimeout(flushTimer);
+    flushTimer = null;
+  }
+
+  const voteTask = pendingQueue.vote;
+  pendingQueue.vote = null;
+
+  const rsvpTasks = Object.values(pendingQueue.rsvp);
+  pendingQueue.rsvp = {};
+
+  if (voteTask) {
+    // 1. Scrittura atomica immediata su Firebase Firestore (zero conflitti)
+    syncAtomicVoteToFirebase(voteTask.voterId, voteTask.clearVote ? null : voteTask.metaId).catch(() => {});
+    // 2. Sync sul Worker KV
+    try {
+      await fetch(`${window.FGB_CONFIG.workerUrl}/action`, {
+        method: "POST",
+        keepalive: useKeepalive,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "vote_poll",
+          payload: {
+            voterId: voteTask.voterId,
+            metaId: voteTask.metaId,
+            clearVote: voteTask.clearVote,
+            explicitSet: true
+          }
+        })
+      });
+    } catch (e) {}
+  }
+
+  for (const rTask of rsvpTasks) {
+    syncAtomicRsvpToFirebase(rTask.username, rTask.dayKey, rTask.val).catch(() => {});
+    try {
+      await fetch(`${window.FGB_CONFIG.workerUrl}/action`, {
+        method: "POST",
+        keepalive: useKeepalive,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "rsvp", payload: rTask })
+      });
+    } catch (e) {}
+  }
+
+  if (voteTask || rsvpTasks.length > 0) {
+    saveStateToLocalCache(appState);
+  }
+}
+
+function scheduleQueueFlush() {
+  if (flushTimer) clearTimeout(flushTimer);
+  flushTimer = setTimeout(() => {
+    flushPendingQueue(false);
+  }, 1200);
+}
+
+// Intercetta ritorno alla Home (iOS/Android) e cambio scheda per salvare subito l'ultima scelta
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    flushPendingQueue(true);
+  }
+});
+window.addEventListener("pagehide", () => flushPendingQueue(true));
+window.addEventListener("online", () => flushPendingQueue(false));
 
 function getUserLevel() {
   if (!sessionUser || !sessionUser.approved) return "Ospite";
@@ -251,6 +455,7 @@ function runDoubleStartupCheck() {
 }
 
 function navigateToGear(gear) {
+  flushPendingQueue(false);
   const prevGear = currentGear;
   const startRpm = displayedRpm || computeGearRpm();
   currentGear = gear;
@@ -311,18 +516,62 @@ function stopVr46Quotes() {
   }
 }
 
-// ==================== SYNC BACKEND WORKER + FIREBASE ====================
+// ==================== SYNC DOPPIO MOTORE (WORKER + FIREBASE + CACHE LOCALE) ====================
 async function loadCockpitState() {
+  // 1. Carica istantaneamente dalla cache locale (0 ms di attesa, funziona anche offline)
+  const cached = loadStateFromLocalCache();
+  if (cached && typeof cached === "object") {
+    appState = mergeOfflineAndCloudState(cached);
+    renderAll();
+  }
+
+  let loadedFromCloud = false;
+
+  // 2. Motore Primario: Cloudflare Worker (con kontrol versione e timeout breve)
   try {
-    const res = await fetch(`${window.FGB_CONFIG.workerUrl}/state`);
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 3500);
+    const res = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, { signal: ctrl.signal });
+    clearTimeout(tid);
     if (res.ok) {
       const data = await res.json();
       if (data && !data.empty) {
-        appState = { ...structuredClone(window.FGB_DEFAULT_STATE), ...data };
+        appState = mergeOfflineAndCloudState(data);
+        loadedFromCloud = true;
       }
     }
   } catch (err) {
-    console.warn("Connessione Worker non raggiunta, uso configurazione base:", err);
+    console.warn("Worker primario lento o offline, attivo failover Firebase:", err);
+  }
+
+  // 3. Motore di Riserva #1: Firebase Firestore Mirror + Live Votes/RSVP
+  if (!loadedFromCloud) {
+    const mirrorData = await readFirebaseMirrorState();
+    if (mirrorData && typeof mirrorData === "object") {
+      appState = mergeOfflineAndCloudState(mirrorData);
+      loadedFromCloud = true;
+    }
+  }
+
+  // 4. Motore di Riserva #2: Supabase Backup (se configurato in dati.js)
+  if (!loadedFromCloud) {
+    const sbData = await readSupabaseBackupState();
+    if (sbData && typeof sbData === "object") {
+      appState = mergeOfflineAndCloudState(sbData);
+      loadedFromCloud = true;
+    }
+  }
+
+  // 4. Aggiorna silenziosamente profilo Rider se Admin ha cambiato livello (VIP / FUORIGIRI)
+  if (sessionUser && sessionUser.username && appState.membri && appState.membri[sessionUser.username]) {
+    const freshMember = appState.membri[sessionUser.username];
+    if (freshMember.approved) {
+      saveRiderSession({ ...sessionUser, ...freshMember });
+    }
+  }
+
+  if (loadedFromCloud) {
+    saveStateToLocalCache(appState);
   }
 
   await readFirebaseConfigDoc();
@@ -469,6 +718,7 @@ function renderPage1Club() {
   });
 
   const filtered = events.filter((ev) => {
+    if (ev.stato === "da_confermare") return false;
     if (currentEventFilter === "all") return true;
     return ev.stato === currentEventFilter;
   });
@@ -632,32 +882,31 @@ function renderPage2Uscite() {
     document.getElementById("pollLoginHint")?.addEventListener("click", () => openAuthModal("login"));
 
     if (canVote && !pollClosed) {
-      let voteInProgress = false;
-      const toggleVote = async (metaId) => {
-        if (voteInProgress || !metaId) return;
-        voteInProgress = true;
-        pollList.querySelectorAll("[data-vote-id]").forEach((card) => {
-          card.style.opacity = "0.65";
-          card.style.pointerEvents = "none";
-        });
-        try {
-          const res = await postUserAction("vote_poll", {
-            voterId: sessionUser.username,
-            metaId
-          });
-          if (res && res.ok === false) {
-            alert(res.error || "Impossibile aggiornare il voto.");
-          }
-          await loadCockpitState();
-        } catch (err) {
-          alert("Errore di rete durante l'aggiornamento del voto.");
-          pollList.querySelectorAll("[data-vote-id]").forEach((card) => {
-            card.style.opacity = "1";
-            card.style.pointerEvents = "auto";
-          });
-        } finally {
-          voteInProgress = false;
+      const toggleVote = (metaId) => {
+        if (!metaId) return;
+        registerTapAndCheckSpam();
+
+        const uname = sessionUser.username;
+        appState.votiPerUtente = appState.votiPerUtente || {};
+        appState.votiDomenica = appState.votiDomenica || {};
+        const prev = appState.votiPerUtente[uname];
+        let clearVote = false;
+
+        if (prev === metaId) {
+          if (appState.votiDomenica[prev] > 0) appState.votiDomenica[prev] -= 1;
+          delete appState.votiPerUtente[uname];
+          clearVote = true;
+        } else {
+          if (prev && appState.votiDomenica[prev] > 0) appState.votiDomenica[prev] -= 1;
+          appState.votiPerUtente[uname] = metaId;
+          appState.votiDomenica[metaId] = (appState.votiDomenica[metaId] || 0) + 1;
         }
+
+        // Aggiornamento immediato a schermo (0 ms) + accodamento intelligente
+        saveStateToLocalCache(appState);
+        pendingQueue.vote = { voterId: uname, metaId: clearVote ? null : metaId, clearVote };
+        scheduleQueueFlush();
+        renderPage2Uscite();
       };
 
       pollList.querySelectorAll("[data-vote-id]").forEach((el) => {
@@ -770,12 +1019,20 @@ function renderPage2Uscite() {
     .join("");
 
   rsvpGrid.querySelectorAll("[data-rsvp-day]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
+    btn.addEventListener("click", () => {
       if (!isApprovedMember) return;
+      registerTapAndCheckSpam();
       const dayKey = btn.dataset.rsvpDay;
-      const currentVal = Boolean((appState.presenzeSettimana?.[dayKey] || {})[sessionUser.username]);
-      await postUserAction("rsvp", { username: sessionUser.username, dayKey, val: !currentVal });
-      await loadCockpitState();
+      const uname = sessionUser.username;
+      appState.presenzeSettimana = appState.presenzeSettimana || { venerdi: {}, sabato: {}, domenica: {} };
+      appState.presenzeSettimana[dayKey] = appState.presenzeSettimana[dayKey] || {};
+      const nextVal = !Boolean(appState.presenzeSettimana[dayKey][uname]);
+      appState.presenzeSettimana[dayKey][uname] = nextVal;
+
+      saveStateToLocalCache(appState);
+      pendingQueue.rsvp[dayKey] = { username: uname, dayKey, val: nextVal };
+      scheduleQueueFlush();
+      renderPage2Uscite();
     });
   });
 
@@ -1192,7 +1449,7 @@ Messaggio: ${note}`);
   });
 
   document.getElementById("btnQuickWaGroup")?.addEventListener("click", () => {
-    window.open("https://chat.whatsapp.com/BSJu4Nxtct177UZXEaVQyP", "_blank", "noopener");
+    window.open(window.FGB_CONFIG.officialContacts.whatsappGroupUrl || "https://chat.whatsapp.com/BSJu4Nxtct177UZXEaVQyP", "_blank", "noopener");
   });
 
   document.querySelectorAll("[data-jump-page]").forEach((btn) => {
@@ -1234,7 +1491,7 @@ Messaggio: ${note}`);
         feedback.textContent = data.error || "Accesso negato.";
         return;
       }
-      sessionUser = data.member;
+      saveRiderSession(data.member, data.token || "");
       document.getElementById("authModal").classList.add("hidden");
       renderAll();
     } catch (err) {
@@ -1267,7 +1524,7 @@ Messaggio: ${note}`);
   });
 
   document.getElementById("btnLogout").addEventListener("click", () => {
-    sessionUser = null;
+    clearRiderSession();
     document.getElementById("authModal").classList.add("hidden");
     renderAll();
   });

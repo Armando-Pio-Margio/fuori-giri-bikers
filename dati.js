@@ -9,7 +9,6 @@ window.FGB_CONFIG = {
     phoneDisplay: "3336614845",
     whatsappNumber: "393336614845",
     whatsappGroupUrl: "https://chat.whatsapp.com/BSJu4Nxtct177UZXEaVQyP",
-    whatsappGroupUrl: "https://chat.whatsapp.com/I89xI1dN8C73z300dD4cG0?mode=gi_t",
     instagramUrl: "https://www.instagram.com/fuori.giri.bikers?igsh=dW90dzU4YmlzbGts",
     instagramHandle: "@fuori.giri.bikers"
   },
@@ -21,6 +20,11 @@ window.FGB_CONFIG = {
     messagingSenderId: "482975508084",
     appId: "1:482975508084:web:f64d6316b058b82e6ad321",
     measurementId: "G-LC10Y6Z195"
+  },
+  // 3° Motore di Riserva Opzionale (Supabase Free PostgreSQL - lascia vuoto finché non lo attivi)
+  supabaseConfig: {
+    url: "https://adkkoqzupfxpdpoupvue.supabase.co",
+    anonKey: "sb_publishable_jCf3LIU1V_ROWRtIWelyIA_8PVBXPMo"
   },
   vr46Quotes: [
     "The Doctor · #46 — Tavullia Heritage Edition",
