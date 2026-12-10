@@ -129,32 +129,85 @@ function markSaved() {
 }
 
 function readFileAsDataUrl(file) {
-  return new Promise((resolve) => {
-    const r = new FileReader();
-    r.onload = (e) => resolve(e.target.result);
-    r.readAsDataURL(file);
-  });
+  return compressImageFile(file, 1600, 0.86);
 }
 
-// Compressione automatica immagini per evitare blocchi Safari iOS, quota storage e timeout Cloudflare Worker
-function compressImageFile(file, maxWidth = 1080, quality = 0.78) {
+// Pipeline Retina-Ready: ridimensiona il lato lungo a 1600px con downscaling progressivo nitido e salva in WebP ad alta qualità
+function compressImageFile(file, maxLongSide = 1600, quality = 0.86, targetMaxBytes = 230 * 1024) {
   return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, maxWidth / (img.width || maxWidth));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", quality));
-      };
-      img.onerror = () => resolve(e.target.result);
-      img.src = e.target.result;
+    if (!file || !String(file.type || "").startsWith("image/")) {
+      const fallbackReader = new FileReader();
+      fallbackReader.onload = (ev) => resolve(ev.target.result);
+      fallbackReader.readAsDataURL(file);
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const origW = img.naturalWidth || img.width || maxLongSide;
+        const origH = img.naturalHeight || img.height || maxLongSide;
+        const longSide = Math.max(origW, origH);
+        const scale = Math.min(1, maxLongSide / longSide);
+        const targetW = Math.max(1, Math.round(origW * scale));
+        const targetH = Math.max(1, Math.round(origH * scale));
+
+        // Downscaling progressivo a step per preservare la massima nitidezza dei dettagli
+        let curCanvas = document.createElement("canvas");
+        curCanvas.width = origW;
+        curCanvas.height = origH;
+        let curCtx = curCanvas.getContext("2d");
+        curCtx.imageSmoothingEnabled = true;
+        curCtx.imageSmoothingQuality = "high";
+        curCtx.drawImage(img, 0, 0, origW, origH);
+
+        while (curCanvas.width * 0.5 >= targetW && curCanvas.height * 0.5 >= targetH) {
+          const halfCanvas = document.createElement("canvas");
+          halfCanvas.width = Math.round(curCanvas.width * 0.5);
+          halfCanvas.height = Math.round(curCanvas.height * 0.5);
+          const halfCtx = halfCanvas.getContext("2d");
+          halfCtx.imageSmoothingEnabled = true;
+          halfCtx.imageSmoothingQuality = "high";
+          halfCtx.drawImage(curCanvas, 0, 0, halfCanvas.width, halfCanvas.height);
+          curCanvas = halfCanvas;
+        }
+
+        const finalCanvas = document.createElement("canvas");
+        finalCanvas.width = targetW;
+        finalCanvas.height = targetH;
+        const finalCtx = finalCanvas.getContext("2d");
+        finalCtx.imageSmoothingEnabled = true;
+        finalCtx.imageSmoothingQuality = "high";
+        finalCtx.drawImage(curCanvas, 0, 0, targetW, targetH);
+
+        // Preferisce WebP (stessa nitidezza visiva, 35-50% più leggero di JPEG) con fallback JPEG
+        const supportsWebp = finalCanvas.toDataURL("image/webp", 0.5).startsWith("data:image/webp");
+        const mime = supportsWebp ? "image/webp" : "image/jpeg";
+
+        let q = quality;
+        let dataUrl = finalCanvas.toDataURL(mime, q);
+        while (dataUrl.length * 0.75 > targetMaxBytes && q > 0.68) {
+          q = Number((q - 0.05).toFixed(2));
+          dataUrl = finalCanvas.toDataURL(mime, q);
+        }
+
+        URL.revokeObjectURL(objectUrl);
+        resolve(dataUrl);
+      } catch (err) {
+        URL.revokeObjectURL(objectUrl);
+        const r = new FileReader();
+        r.onload = (ev) => resolve(ev.target.result);
+        r.readAsDataURL(file);
+      }
     };
-    reader.readAsDataURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      const r = new FileReader();
+      r.onload = (ev) => resolve(ev.target.result);
+      r.readAsDataURL(file);
+    };
+    img.src = objectUrl;
   });
 }
 
@@ -626,58 +679,224 @@ function lockAdminPortal() {
 
 // ==================== CHECKLIST COMPLETA ====================
 
+function formatBytesSmart(bytes) {
+  const b = Math.max(0, Number(bytes || 0));
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+  return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function formatHorizonDays(days) {
+  const d = Math.max(0, Math.round(Number(days || 0)));
+  if (d >= 3650) return "> 10 anni";
+  if (d >= 365) return `${(d / 365).toFixed(1)} anni (${d} gg)`;
+  if (d >= 45) return `${Math.round(d / 30)} mesi (${d} gg)`;
+  return `${d} giorni`;
+}
+
 function evaluateSystemHealthAndEmergency() {
+  const encoder = new TextEncoder();
+  const t0 = performance.now();
+  const fullJson = JSON.stringify(state || {});
+  const serializeMs = Math.max(0.1, Number((performance.now() - t0).toFixed(2)));
+  const totalBytes = encoder.encode(fullJson).length;
+
+  const byteSizeOf = (val) => {
+    try {
+      return encoder.encode(JSON.stringify(val ?? null)).length;
+    } catch (_) {
+      return 0;
+    }
+  };
+
+  // 1. Spaccato peso reale per singolo modulo
+  const breakdown = [
+    { label: "Eventi, Uscite & Foto", bytes: byteSizeOf(state.eventi) + byteSizeOf(state.uscite) },
+    { label: "Piloti & Richieste", bytes: byteSizeOf(state.membri) + byteSizeOf(state.pendingMembers) },
+    { label: "Chat Bikers", bytes: byteSizeOf(state.chat) },
+    { label: "Store & Ordini", bytes: byteSizeOf(state.storeProdotti) + byteSizeOf(state.ordini) },
+    { label: "Mercatino Usato", bytes: byteSizeOf(state.mercatino) + byteSizeOf(state.mercatinoPending) },
+    { label: "Sponsor & Vantaggi", bytes: byteSizeOf(state.partners) },
+    { label: "Notifiche & Sondaggi", bytes: byteSizeOf(state.notifiche) + byteSizeOf(state.sondaggi) + byteSizeOf(state.pollVotes) }
+  ].sort((a, b) => b.bytes - a.bytes);
+
+  // Rileva eventuali immagini Base64 inline salvate direttamente nel JSON KV
+  let inlineBase64Count = 0;
+  let inlineBase64Bytes = 0;
+  const scanBase64 = (node) => {
+    if (!node) return;
+    if (typeof node === "string") {
+      if (node.startsWith("data:image/") && node.length > 2000) {
+        inlineBase64Count += 1;
+        inlineBase64Bytes += node.length;
+      }
+      return;
+    }
+    if (Array.isArray(node)) node.forEach(scanBase64);
+    else if (typeof node === "object") Object.values(node).forEach(scanBase64);
+  };
+  scanBase64(state);
+
+  // 2. Finestra temporale reale (funziona se attiva da 1 giorno, 1 settimana o 1 anno)
+  const nowMs = Date.now();
+  const timestamps = [];
+  const pushTs = (v) => {
+    if (!v) return;
+    if (typeof v === "number" && v > 1600000000000 && v <= nowMs + 86400000) timestamps.push(v);
+    else if (typeof v === "string") {
+      const p = Date.parse(v);
+      if (!Number.isNaN(p) && p > 1600000000000 && p <= nowMs + 86400000) timestamps.push(p);
+    }
+  };
+
+  pushTs(state._firstTelemetryTs);
+  Object.values(state.membri || {}).forEach((m) => { pushTs(m?.createdAt); pushTs(m?.approvedAt); pushTs(m?.lastSeen); });
+  (state.pendingMembers || []).forEach((p) => pushTs(p?.createdAt));
+  (state.eventi || []).forEach((e) => pushTs(e?.createdAt || e?.data));
+  (state.uscite || []).forEach((u) => pushTs(u?.createdAt || u?.data));
+  (state.chat || []).forEach((c) => pushTs(c?.createdAt || c?.timestamp));
+  (state.ordini || []).forEach((o) => pushTs(o?.createdAt));
+  (state.notifiche || []).forEach((n) => pushTs(n?.createdAt));
+
+  const oldestTs = timestamps.length > 0 ? Math.min(...timestamps) : nowMs - 86400000;
+  const activeDays = Math.max(1, (nowMs - oldestTs) / 86400000);
+  const windowLabel = activeDays < 2
+    ? "1 giorno (fase iniziale)"
+    : activeDays < 14
+      ? `${activeDays.toFixed(1)} giorni`
+      : activeDays < 60
+        ? `${Math.round(activeDays / 7)} settimane (${Math.round(activeDays)} gg)`
+        : `${(activeDays / 30).toFixed(1)} mesi (${Math.round(activeDays)} gg)`;
+
+  // 3. Limiti tecnici reali di tutti i consumabili
+  const LIMITS = {
+    mobileCacheBytes: 4.5 * 1024 * 1024, // 4.5 MB soglia sicura su 5 MB hard limit LocalStorage iOS/Android
+    kvSingleKeyBytes: 25 * 1024 * 1024,  // 25 MiB limite rigido chiave singola Cloudflare KV
+    kvDailyWrites: 1000,                 // 1.000 scritture/giorno Cloudflare Free Tier
+    kvDailyReads: 100000,                // 100.000 letture/giorno Cloudflare Free Tier
+    workerCpuMs: 10                      // 10 ms CPU time Cloudflare Free Tier
+  };
+
   const activeMembersCount = Object.keys(state.membri || {}).length || 1;
-  // Stima ospiti/sponsor: 1.5x membri attivi nei weekend
   const estimatedGuests = Math.ceil(activeMembersCount * 1.5);
+  const todayStr = new Date().toISOString().slice(0, 10);
 
-  // Calibrazione: primi 7 giorni usa ipotesi peggiore (25 scritture/membro/giorno), poi media osservata
-  const firstSeenTs = Number(state._firstTelemetryTs || Date.now());
-  if (!state._firstTelemetryTs) state._firstTelemetryTs = firstSeenTs;
-  const daysElapsed = Math.floor((Date.now() - firstSeenTs) / 86400000);
-  const isCalibrated = daysElapsed >= 7 && Number(state._avgWritesPerMember || 0) > 0;
-  const writesPerMemberWorstCase = isCalibrated ? Number(state._avgWritesPerMember) : 25;
+  const todayWrites = (state._kvQuotaMeta && state._kvQuotaMeta.date === todayStr)
+    ? Number(state._kvQuotaMeta.writes || 0)
+    : 0;
 
-  const projectedDailyWrites = activeMembersCount * writesPerMemberWorstCase;
-  const kvWritesUsed = Number(state._kvQuotaMeta?.writes || 0);
-  const kvRemaining = Math.max(0, 1000 - kvWritesUsed);
+  const totalObservedActions =
+    Object.keys(state.membri || {}).length * 2 +
+    (state.chat || []).length +
+    (state.ordini || []).length +
+    (state.mercatino || []).length +
+    (state.uscite || []).reduce((acc, u) => acc + (Array.isArray(u?.partecipanti) ? u.partecipanti.length : 0), 0);
 
-  const payloadBytes = JSON.stringify(state).length;
-  const payloadKb = Math.round(payloadBytes / 1024);
-  const firestorePct = Math.min(100, Math.round((payloadBytes / 1000000) * 100));
-  const kvPct = Math.min(100, Math.round(((kvWritesUsed + projectedDailyWrites * 0.35) / 1000) * 100));
+  const realisticWritesPerDay = Math.max(1, Math.round(Math.max(todayWrites, totalObservedActions / activeDays)));
+  const realisticReadsPerDay = Math.max(10, Math.round(activeMembersCount * 12 + estimatedGuests * 4));
+  const realisticBytesPerDay = Math.max(512, Math.round(totalBytes / activeDays));
 
-  const overallRiskPct = Math.max(firestorePct, kvPct);
+  // 4. Scenario Peggiore (Picco Raduno / Stress Test)
+  const worstWritesPerDay = Math.max(
+    realisticWritesPerDay * 4,
+    activeMembersCount * (activeDays < 7 ? 25 : 14) + Math.round(estimatedGuests * 2)
+  );
+  const worstReadsPerDay = Math.max(realisticReadsPerDay * 5, (activeMembersCount + estimatedGuests) * 90);
+  const worstBytesPerDay = Math.max(
+    realisticBytesPerDay * 4,
+    inlineBase64Count > 0 ? 220 * 1024 : 32 * 1024
+  );
+
+  const daysUntil = (limit, current, perDay) => {
+    const rem = Math.max(0, limit - current);
+    return perDay <= 0 ? 99999 : Math.round(rem / perDay);
+  };
+
+  const mobilePct = Number(((totalBytes / LIMITS.mobileCacheBytes) * 100).toFixed(2));
+  const kvKeyPct = Number(((totalBytes / LIMITS.kvSingleKeyBytes) * 100).toFixed(2));
+  const writesTodayPct = Number(((todayWrites / LIMITS.kvDailyWrites) * 100).toFixed(1));
+  const writesProjPct = Number(((realisticWritesPerDay / LIMITS.kvDailyWrites) * 100).toFixed(1));
+  const readsPct = Number(((realisticReadsPerDay / LIMITS.kvDailyReads) * 100).toFixed(2));
+  const cpuPct = Number(((serializeMs / LIMITS.workerCpuMs) * 100).toFixed(1));
+
+  const worstWriteRisk = Math.min(100, (worstWritesPerDay / LIMITS.kvDailyWrites) * 100);
+  const daysToMobileWorst = daysUntil(LIMITS.mobileCacheBytes, totalBytes, worstBytesPerDay);
+  const horizonRisk = daysToMobileWorst <= 7 ? 95 : daysToMobileWorst <= 21 ? 75 : daysToMobileWorst <= 60 ? 45 : 15;
+
+  const overallRiskPct = Math.min(100, Math.round(Math.max(
+    mobilePct,
+    kvKeyPct * 1.5,
+    writesTodayPct,
+    worstWriteRisk * 0.75,
+    horizonRisk * 0.65
+  )));
+
   let level = "VERDE";
-  if (overallRiskPct >= 85 || kvRemaining < 120 || payloadKb >= 750) {
+  if (overallRiskPct >= 80 || mobilePct >= 80 || writesTodayPct >= 85 || inlineBase64Count >= 4) {
     level = "ROSSO";
-  } else if (overallRiskPct >= 65 || kvRemaining < 280 || payloadKb >= 450) {
+  } else if (overallRiskPct >= 50 || mobilePct >= 50 || writesTodayPct >= 60 || inlineBase64Count > 0) {
     level = "GIALLO";
   }
 
-  // Attivazione automatica del Protocollo di Emergenza se siamo in Zona Rossa (a meno che l'Admin non l'abbia forzato OFF)
-  state.emergencyProtocol = state.emergencyProtocol || { manualOverride: "auto", active: false };
-  if (state.emergencyProtocol.manualOverride === "on") {
-    state.emergencyProtocol.active = true;
-  } else if (state.emergencyProtocol.manualOverride === "off") {
-    state.emergencyProtocol.active = false;
-  } else {
-    state.emergencyProtocol.active = level === "ROSSO";
+  const alerts = [];
+  if (inlineBase64Count > 0) {
+    alerts.push(`Rilevate ${inlineBase64Count} immagini Base64 (${formatBytesSmart(inlineBase64Bytes)}) salvate direttamente nel JSON KV: usa link Google Drive/esterni per risparmiare fino al 98% di spazio.`);
   }
+  if (mobilePct >= 65 || daysToMobileWorst <= 30) {
+    alerts.push(`La cache mobile degli smartphone (limite 5 MB su iOS/Android) sarà il primo consumabile a saturarsi (${formatHorizonDays(daysToMobileWorst)} nello scenario peggiore).`);
+  }
+  if (worstWritesPerDay >= 800) {
+    alerts.push(`In caso di picco raduno (${worstWritesPerDay} scritture/gg), potresti avvicinarti al tetto gratuito di 1.000 scritture/giorno di Cloudflare KV.`);
+  }
+  if ((state.chat || []).length > 150) {
+    alerts.push(`La Chat contiene ${(state.chat || []).length} messaggi: archiviare i più vecchi riduce subito il peso su smartphone.`);
+  }
+
+  state.emergencyProtocol = state.emergencyProtocol || { manualOverride: "auto", active: false };
+  if (state.emergencyProtocol.manualOverride === "on") state.emergencyProtocol.active = true;
+  else if (state.emergencyProtocol.manualOverride === "off") state.emergencyProtocol.active = false;
+  else state.emergencyProtocol.active = level === "ROSSO";
 
   return {
     activeMembersCount,
     estimatedGuests,
-    isCalibrated,
-    writesPerMemberWorstCase,
-    projectedDailyWrites,
-    kvWritesUsed,
-    kvRemaining,
-    payloadKb,
-    firestorePct,
-    kvPct,
+    windowLabel,
+    totalBytes,
+    serializeMs,
+    breakdown,
+    inlineBase64Count,
+    inlineBase64Bytes,
+    current: {
+      mobilePct,
+      kvKeyPct,
+      todayWrites,
+      kvRemaining: Math.max(0, LIMITS.kvDailyWrites - todayWrites),
+      writesTodayPct,
+      realisticReadsPerDay,
+      readsPct,
+      cpuPct
+    },
+    realistic: {
+      bytesPerDay: realisticBytesPerDay,
+      writesPerDay: realisticWritesPerDay,
+      writesPct: writesProjPct,
+      readsPerDay: realisticReadsPerDay,
+      readsPct,
+      daysToMobileLimit: daysUntil(LIMITS.mobileCacheBytes, totalBytes, realisticBytesPerDay),
+      daysToKvLimit: daysUntil(LIMITS.kvSingleKeyBytes, totalBytes, realisticBytesPerDay)
+    },
+    worstCase: {
+      bytesPerDay: worstBytesPerDay,
+      writesPerDay: worstWritesPerDay,
+      writesPct: Number(((worstWritesPerDay / LIMITS.kvDailyWrites) * 100).toFixed(1)),
+      readsPerDay: worstReadsPerDay,
+      readsPct: Number(((worstReadsPerDay / LIMITS.kvDailyReads) * 100).toFixed(1)),
+      daysToMobileLimit: daysToMobileWorst,
+      daysToKvLimit: daysUntil(LIMITS.kvSingleKeyBytes, totalBytes, worstBytesPerDay)
+    },
     overallRiskPct,
     level,
+    alerts,
     emergencyActive: Boolean(state.emergencyProtocol.active),
     overrideMode: state.emergencyProtocol.manualOverride || "auto"
   };
@@ -695,24 +914,100 @@ function renderHealthAndEmergencyBox() {
     box = document.createElement("div");
     box.id = "fgbHealthEmergencyPanel";
     box.className = "adm-item";
-    box.style.marginBottom = "14px";
+    box.style.marginBottom = "16px";
     host.parentNode.insertBefore(box, host);
   }
 
+  const renderMeter = (title, valueText, limitText, pct, subNote) => {
+    const clamped = Math.min(100, Math.max(2, Number(pct || 0)));
+    const barCol = pct >= 80 ? "#ff4d4d" : (pct >= 50 ? "#ffbe2e" : "#00e5ff");
+    return `
+      <div style="margin-bottom:9px;">
+        <div style="display:flex;justify-content:space-between;font-size:0.79rem;margin-bottom:3px;gap:6px;">
+          <span style="font-weight:700;color:#f1f5f9;">${esc(title)}</span>
+          <span style="color:#94a3b8;white-space:nowrap;">${esc(valueText)} / ${esc(limitText)} (<strong style="color:${barCol}">${pct}%</strong>)</span>
+        </div>
+        <div style="height:6px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;">
+          <div style="width:${clamped}%;height:100%;background:${barCol};border-radius:999px;"></div>
+        </div>
+        ${subNote ? `<div style="font-size:0.71rem;color:#94a3b8;margin-top:2px;">${esc(subNote)}</div>` : ""}
+      </div>
+    `;
+  };
+
   box.style.borderColor = badgeColor;
   box.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-      <strong>🛡️ Salute Motori & Capacità Complessiva</strong>
-      <span style="background:${badgeColor};color:#080c14;font-weight:800;padding:3px 10px;border-radius:999px;font-size:0.78rem;">
-        STATO ${h.level} (${h.overallRiskPct}% carico stimato)
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+      <div>
+        <strong style="font-size:0.98rem;">🛡️ Telemetria Completa &amp; Previsioni Consumabili</strong>
+        <div style="font-size:0.75rem;color:#94a3b8;">
+          Motore reale: <strong>Cloudflare Workers KV</strong> + <strong>Cache Smartphone</strong> &bull; Storico analizzato: <strong>${esc(h.windowLabel)}</strong> &bull; Piloti: <strong>${h.activeMembersCount}</strong> (+~${h.estimatedGuests} ospiti)
+        </div>
+      </div>
+      <span style="background:${badgeColor};color:#080c14;font-weight:800;padding:4px 11px;border-radius:999px;font-size:0.78rem;">
+        PERICOLO ${h.level} (${h.overallRiskPct}/100)
       </span>
     </div>
-    <p class="hint-text" style="margin:0 0 8px 0;">
-      Piloti attivi: <strong>${h.activeMembersCount}</strong> · Ospiti/Sponsor stimati: <strong>~${h.estimatedGuests}</strong> ·
-      Stima: <strong>${h.isCalibrated ? "Calibrata su storico 7gg" : "Ipotesi peggiore (" + h.writesPerMemberWorstCase + " azioni/pilota)"}</strong><br>
-      Quota CF KV oggi: <strong>${h.kvWritesUsed}/1000</strong> (residue: ${h.kvRemaining}) ·
-      Peso DB Firestore: <strong>${h.payloadKb} KB / 1000 KB</strong> (${h.firestorePct}%)
-    </p>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(275px,1fr));gap:12px;margin-bottom:10px;">
+      <div style="background:rgba(6,10,20,0.6);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:11px;">
+        <div style="font-size:0.75rem;font-weight:800;letter-spacing:0.5px;color:#00e5ff;margin-bottom:8px;">
+          1. CONSUMO ATTUALE DI TUTTI I CONSUMABILI
+        </div>
+        ${renderMeter("Cache Smartphone (iOS/Android LocalStorage)", formatBytesSmart(h.totalBytes), "4.50 MB (Max 5 MB)", h.current.mobilePct, "Primo limite reale: su iPhone il salvataggio locale si blocca oltre 5 MB")}
+        ${renderMeter("Database Cloudflare KV (Chiave Unica State)", formatBytesSmart(h.totalBytes), "25.00 MB", h.current.kvKeyPct, "Limite rigido Cloudflare per singolo record JSON")}
+        ${renderMeter("Scritture Giorniere Cloudflare KV (Oggi)", `${h.current.todayWrites} op`, "1.000 / giorno", h.current.writesTodayPct, `Residue oggi: ${h.current.kvRemaining} (reset ogni notte alle 01:00 italiane)`)}
+        ${renderMeter("Letture Giorniere Cloudflare KV (Stimate)", `${h.current.realisticReadsPerDay} op`, "100.000 / giorno", h.current.readsPct, "Ottimizzate da cache CDN Cloudflare 15s + cache locale client")}
+        ${renderMeter("CPU Worker & Serializzazione JSON", `${h.serializeMs} ms`, "10.00 ms Free", h.current.cpuPct, h.inlineBase64Count > 0 ? `Attenzione: ${h.inlineBase64Count} foto Base64 nel JSON (${formatBytesSmart(h.inlineBase64Bytes)})` : "Nessuna foto pesante Base64 nel JSON (ottimo)")}
+      </div>
+
+      <div style="background:rgba(6,10,20,0.6);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:11px;">
+        <div style="font-size:0.75rem;font-weight:800;letter-spacing:0.5px;color:#c084fc;margin-bottom:8px;">
+          2. PREVISIONI SU DATI REGISTRATI (${esc(h.windowLabel)})
+        </div>
+
+        <div style="padding:8px 10px;border-radius:9px;background:rgba(24,224,127,0.08);border:1px solid rgba(24,224,127,0.25);margin-bottom:8px;">
+          <div style="font-size:0.77rem;font-weight:800;color:#18e07f;margin-bottom:3px;">
+            📈 SCENARIO REALISTICO (+${formatBytesSmart(h.realistic.bytesPerDay)}/giorno · ~${h.realistic.writesPerDay} scritture/gg)
+          </div>
+          <ul style="margin:0;padding-left:16px;font-size:0.75rem;color:#cbd5e1;line-height:1.45;">
+            <li>Autonomia Cache Smartphone (5 MB): <strong>${formatHorizonDays(h.realistic.daysToMobileLimit)}</strong></li>
+            <li>Autonomia Database KV (25 MB): <strong>${formatHorizonDays(h.realistic.daysToKvLimit)}</strong></li>
+            <li>Impegno quota scritture KV/giorno: <strong>${h.realistic.writesPct}%</strong> (letture: ${h.realistic.readsPct}%)</li>
+          </ul>
+        </div>
+
+        <div style="padding:8px 10px;border-radius:9px;background:rgba(255,77,77,0.09);border:1px solid rgba(255,77,77,0.28);margin-bottom:8px;">
+          <div style="font-size:0.77rem;font-weight:800;color:#ff6b6b;margin-bottom:3px;">
+            🔥 SCENARIO PEGGIORE (+${formatBytesSmart(h.worstCase.bytesPerDay)}/giorno · picco ${h.worstCase.writesPerDay} scritture/gg)
+          </div>
+          <ul style="margin:0;padding-left:16px;font-size:0.75rem;color:#cbd5e1;line-height:1.45;">
+            <li>Primo blocco su Smartphone (5 MB): <strong>${formatHorizonDays(h.worstCase.daysToMobileLimit)}</strong></li>
+            <li>Saturazione totale KV (25 MB): <strong>${formatHorizonDays(h.worstCase.daysToKvLimit)}</strong></li>
+            <li>Picco scritture KV/giorno: <strong>${h.worstCase.writesPerDay}/1.000 (${h.worstCase.writesPct}%)</strong></li>
+          </ul>
+        </div>
+
+        <div style="font-size:0.74rem;font-weight:700;color:#e2e8f0;margin-bottom:4px;">Consumo attuale per singolo modulo:</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;">
+          ${h.breakdown.map((m) => `
+            <span style="font-size:0.7rem;padding:3px 7px;border-radius:6px;background:rgba(255,255,255,0.06);color:#cbd5e1;">
+              ${esc(m.label)}: <strong>${formatBytesSmart(m.bytes)}</strong>
+            </span>
+          `).join("")}
+        </div>
+      </div>
+    </div>
+
+    ${h.alerts.length > 0 ? `
+      <div style="margin-bottom:10px;padding:8px 11px;border-radius:9px;background:rgba(255,190,46,0.11);border:1px solid rgba(255,190,46,0.35);font-size:0.76rem;color:#fde68a;">
+        <strong>⚠️ Allerte preventive &amp; suggerimenti:</strong>
+        <ul style="margin:4px 0 0;padding-left:17px;">
+          ${h.alerts.map((a) => `<li>${esc(a)}</li>`).join("")}
+        </ul>
+      </div>
+    ` : ""}
+
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">
       <div>
         <strong>🚨 Protocollo di Emergenza (Salva-Faccia):</strong>
@@ -1470,7 +1765,7 @@ function renderStoreAdmin() {
   el.querySelectorAll("[data-st-photo]").forEach((inp) => {
     inp.addEventListener("change", async () => {
       if (!inp.files?.[0]) return;
-      state.storeProdotti[Number(inp.dataset.stPhoto)].foto = await compressImageFile(inp.files[0], 1000, 0.8);
+      state.storeProdotti[Number(inp.dataset.stPhoto)].foto = await compressImageFile(inp.files[0], 1400, 0.86);
       markDirty();
       renderAdminAll();
     });

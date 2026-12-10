@@ -1472,23 +1472,79 @@ function openReader(title, bodyHtml) {
   document.getElementById("readerModal").classList.remove("hidden");
 }
 
-function compressImageFile(file, maxWidth = 1000, quality = 0.78) {
+function compressImageFile(file, maxLongSide = 1440, quality = 0.85, targetMaxBytes = 200 * 1024) {
   return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, maxWidth / img.width);
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", quality));
-      };
-      img.src = e.target.result;
+    if (!file || !String(file.type || "").startsWith("image/")) {
+      const fallbackReader = new FileReader();
+      fallbackReader.onload = (ev) => resolve(ev.target.result);
+      fallbackReader.readAsDataURL(file);
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const origW = img.naturalWidth || img.width || maxLongSide;
+        const origH = img.naturalHeight || img.height || maxLongSide;
+        const longSide = Math.max(origW, origH);
+        const scale = Math.min(1, maxLongSide / longSide);
+        const targetW = Math.max(1, Math.round(origW * scale));
+        const targetH = Math.max(1, Math.round(origH * scale));
+
+        let curCanvas = document.createElement("canvas");
+        curCanvas.width = origW;
+        curCanvas.height = origH;
+        let curCtx = curCanvas.getContext("2d");
+        curCtx.imageSmoothingEnabled = true;
+        curCtx.imageSmoothingQuality = "high";
+        curCtx.drawImage(img, 0, 0, origW, origH);
+
+        while (curCanvas.width * 0.5 >= targetW && curCanvas.height * 0.5 >= targetH) {
+          const halfCanvas = document.createElement("canvas");
+          halfCanvas.width = Math.round(curCanvas.width * 0.5);
+          halfCanvas.height = Math.round(curCanvas.height * 0.5);
+          const halfCtx = halfCanvas.getContext("2d");
+          halfCtx.imageSmoothingEnabled = true;
+          halfCtx.imageSmoothingQuality = "high";
+          halfCtx.drawImage(curCanvas, 0, 0, halfCanvas.width, halfCanvas.height);
+          curCanvas = halfCanvas;
+        }
+
+        const finalCanvas = document.createElement("canvas");
+        finalCanvas.width = targetW;
+        finalCanvas.height = targetH;
+        const finalCtx = finalCanvas.getContext("2d");
+        finalCtx.imageSmoothingEnabled = true;
+        finalCtx.imageSmoothingQuality = "high";
+        finalCtx.drawImage(curCanvas, 0, 0, targetW, targetH);
+
+        const supportsWebp = finalCanvas.toDataURL("image/webp", 0.5).startsWith("data:image/webp");
+        const mime = supportsWebp ? "image/webp" : "image/jpeg";
+
+        let q = quality;
+        let dataUrl = finalCanvas.toDataURL(mime, q);
+        while (dataUrl.length * 0.75 > targetMaxBytes && q > 0.68) {
+          q = Number((q - 0.05).toFixed(2));
+          dataUrl = finalCanvas.toDataURL(mime, q);
+        }
+
+        URL.revokeObjectURL(objectUrl);
+        resolve(dataUrl);
+      } catch (err) {
+        URL.revokeObjectURL(objectUrl);
+        const r = new FileReader();
+        r.onload = (ev) => resolve(ev.target.result);
+        r.readAsDataURL(file);
+      }
     };
-    reader.readAsDataURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      const r = new FileReader();
+      r.onload = (ev) => resolve(ev.target.result);
+      r.readAsDataURL(file);
+    };
+    img.src = objectUrl;
   });
 }
 
