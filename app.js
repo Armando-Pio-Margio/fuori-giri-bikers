@@ -527,39 +527,40 @@ async function loadCockpitState() {
 
   let loadedFromCloud = false;
 
-  // 2. Motore Primario: Cloudflare Worker (con kontrol versione e timeout breve)
-  try {
+  // 2. Interroga in parallelo e in modo indipendente tutti e 3 i motori (Worker, Firebase, Supabase)
+  const fetchWorkerState = async () => {
     const ctrl = new AbortController();
-    const tid = setTimeout(() => ctrl.abort(), 3500);
-    const res = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, { signal: ctrl.signal });
-    clearTimeout(tid);
-    if (res.ok) {
+    const tid = setTimeout(() => ctrl.abort(), 3800);
+    try {
+      const res = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, { signal: ctrl.signal });
+      if (!res.ok) return null;
       const data = await res.json();
-      if (data && !data.empty) {
-        appState = mergeOfflineAndCloudState(data);
-        loadedFromCloud = true;
-      }
+      return data && !data.empty ? data : null;
+    } finally {
+      clearTimeout(tid);
     }
-  } catch (err) {
-    console.warn("Worker primario lento o offline, attivo failover Firebase:", err);
-  }
+  };
 
-  // 3. Motore di Riserva #1: Firebase Firestore Mirror + Live Votes/RSVP
-  if (!loadedFromCloud) {
-    const mirrorData = await readFirebaseMirrorState();
-    if (mirrorData && typeof mirrorData === "object") {
-      appState = mergeOfflineAndCloudState(mirrorData);
-      loadedFromCloud = true;
-    }
-  }
+  const withSafeTimeout = (p, ms) =>
+    Promise.race([p, new Promise((resolve) => setTimeout(() => resolve(null), ms))]);
 
-  // 4. Motore di Riserva #2: Supabase Backup (se configurato in dati.js)
-  if (!loadedFromCloud) {
-    const sbData = await readSupabaseBackupState();
-    if (sbData && typeof sbData === "object") {
-      appState = mergeOfflineAndCloudState(sbData);
-      loadedFromCloud = true;
-    }
+  const [workerRes, fbRes, sbRes] = await Promise.allSettled([
+    fetchWorkerState(),
+    withSafeTimeout(readFirebaseMirrorState(), 3800),
+    withSafeTimeout(readSupabaseBackupState(), 3800)
+  ]);
+
+  const candidates = [
+    workerRes.status === "fulfilled" ? workerRes.value : null,
+    fbRes.status === "fulfilled" ? fbRes.value : null,
+    sbRes.status === "fulfilled" ? sbRes.value : null
+  ].filter((x) => x && typeof x === "object");
+
+  if (candidates.length > 0) {
+    // Sceglie automaticamente lo stato più recente (_syncTs più alto) così non si perde mai nessun aggiornamento
+    candidates.sort((a, b) => Number(b._syncTs || 0) - Number(a._syncTs || 0));
+    appState = mergeOfflineAndCloudState(candidates[0]);
+    loadedFromCloud = true;
   }
 
   // 4. Aggiorna silenziosamente profilo Rider se Admin ha cambiato livello (VIP / FUORIGIRI)
@@ -1502,6 +1503,27 @@ Messaggio: ${note}`);
   document.getElementById("registerForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const feedback = document.getElementById("authFeedback");
+    const rawUser = document.getElementById("regUser").value.trim().toLowerCase();
+    const rawName = document.getElementById("regName").value.trim();
+    const normName = (rawName || rawUser).toLowerCase().replace(/\s+/g, " ");
+
+    const alreadyExists = Object.values(appState.membri || {}).some((m) => {
+      if (!m) return false;
+      const mUser = String(m.username || "").trim().toLowerCase();
+      const mName = String(m.nome || "").trim().toLowerCase().replace(/\s+/g, " ");
+      return mUser === rawUser || (normName.length >= 3 && (mName === normName || mUser === normName));
+    }) || (appState.pendingMembers || []).some((p) => {
+      if (!p) return false;
+      const pUser = String(p.username || "").trim().toLowerCase();
+      const pName = String(p.nome || "").trim().toLowerCase().replace(/\s+/g, " ");
+      return pUser === rawUser || (normName.length >= 3 && (pName === normName || pUser === normName));
+    });
+
+    if (alreadyExists) {
+      feedback.textContent = "Esiste già un account attivo o una richiesta in attesa con questo nome o username.";
+      return;
+    }
+
     feedback.textContent = "Invio richiesta all'Admin...";
     try {
       const res = await fetch(`${window.FGB_CONFIG.workerUrl}/auth`, {

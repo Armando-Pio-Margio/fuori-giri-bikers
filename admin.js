@@ -1,4 +1,4 @@
-import { mirrorSafeStateToFirebase, readFirebaseMirrorState, syncStateToSupabaseBackup } from "./firebase-sync.js";
+import { mirrorSafeStateToFirebase, readFirebaseMirrorState, readSupabaseBackupState, syncStateToSupabaseBackup, clearSupabaseSpilloverBuffer } from "./firebase-sync.js";
 
 const SESSION_KEY = "fgb_admin_session_key_v1";
 const DRAFT_KEY = "fgb_admin_local_draft_v1";
@@ -149,54 +149,107 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
 
   adminKey = activeKey;
 
-  try {
-    const res = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Admin-Key": adminKey
-      },
-      body: JSON.stringify(state)
-    });
+  const withTimeout = (promise, ms) =>
+    Promise.race([
+      promise,
+      new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout connessione")), ms))
+    ]);
 
-    if (res.ok) {
-      try {
-        await mirrorSafeStateToFirebase(state);
-        await syncStateToSupabaseBackup(state);
-      } catch (fbErr) {
-        console.warn("Mirror secondario non riuscito:", fbErr);
-      }
-      markSaved();
-      renderSmartChecklist();
-      updateSidebarBadges();
-      if (feedbackEl) {
-        feedbackEl.textContent = `✓ ${sectionName} salvata e sincronizzata con l'App!`;
-        feedbackEl.style.color = "#18e07f";
-      }
-      return true;
-    } else if (res.status === 401) {
-      if (feedbackEl) {
-        feedbackEl.textContent = "Sessione Admin scaduta: reinserisci la password Admin.";
-        feedbackEl.style.color = "#ff4d4d";
-      }
-      return false;
-    } else {
-      const errText = await res.text().catch(() => "");
-      if (feedbackEl) {
-        feedbackEl.textContent = `Errore server (${res.status}). Bozza locale al sicuro.`;
-        feedbackEl.style.color = "#ffbe2e";
-      }
-      console.error("Errore salvataggio Worker:", res.status, errText);
-      return false;
+  // Timbra lo stato corrente con timestamp univoco per garantire che vinca sempre la versione più aggiornata
+  state._syncTs = Date.now();
+  saveLocalDraft();
+
+  const saveWorkerTask = async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5500);
+    try {
+      const res = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, {
+        method: "PUT",
+        signal: controller.signal,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Admin-Key": adminKey
+        },
+        body: JSON.stringify(state)
+      });
+      if (res.status === 401) return { ok: false, authError: true };
+      const data = await res.json().catch(() => ({}));
+      return {
+        ok: res.ok,
+        quotaExceeded: res.status === 429 || Boolean(data.quotaExceeded),
+        preWarmSpillover: Boolean(data.preWarmSpillover),
+        writesToday: data.writesToday || 0
+      };
+    } catch (e) {
+      return { ok: false };
+    } finally {
+      clearTimeout(timer);
     }
-  } catch (err) {
+  };
+
+  // Esegue i 3 salvataggi in parallelo e in modo totalmente indipendente
+  const [wOut, fbOut, sbOut] = await Promise.allSettled([
+    saveWorkerTask(),
+    withTimeout(mirrorSafeStateToFirebase(state), 5000).then((v) => ({ ok: Boolean(v) })).catch(() => ({ ok: false })),
+    withTimeout(syncStateToSupabaseBackup(state), 5000).then((v) => ({ ok: Boolean(v) })).catch(() => ({ ok: false }))
+  ]);
+
+  const workerResult = wOut.status === "fulfilled" ? wOut.value : { ok: false };
+  if (workerResult.authError) {
     if (feedbackEl) {
-      feedbackEl.textContent = "Salvato in bozza locale (controlla connessione o dimensione allegati).";
-      feedbackEl.style.color = "#ffbe2e";
+      feedbackEl.textContent = "Sessione Admin scaduta: reinserisci la password Admin.";
+      feedbackEl.style.color = "#ff4d4d";
     }
-    console.error("Errore rete salvataggio:", err);
     return false;
   }
+
+  const okEngines = [];
+  if (workerResult.ok) okEngines.push("Cloudflare");
+  if (fbOut.status === "fulfilled" && fbOut.value.ok) okEngines.push("Firebase");
+  if (sbOut.status === "fulfilled" && sbOut.value.ok) okEngines.push("Supabase");
+
+  if (okEngines.length > 0) {
+    // Se il primario era pieno e ora ha accettato il rientro, pulisce il buffer temporaneo su Supabase e azzera la supplenza
+    if (workerResult.ok && state._spilloverPending) {
+      state._spilloverPending = false;
+      Promise.allSettled([
+        mirrorSafeStateToFirebase(state),
+        clearSupabaseSpilloverBuffer()
+      ]);
+    } else if (!workerResult.ok) {
+      // Il primario è pieno: marca lo stato come supplenza attiva così al rientro verrà riversato e poi pulito
+      state._spilloverPending = true;
+      Promise.allSettled([
+        mirrorSafeStateToFirebase(state),
+        syncStateToSupabaseBackup(state)
+      ]);
+    }
+
+    markSaved();
+    renderSmartChecklist();
+    updateSidebarBadges();
+    const preAlertNote = workerResult.preWarmSpillover ? " [Pre-allerta 80%: replica calda attiva]" : "";
+    const statusLabel =
+      okEngines.length === 3
+        ? `✓ ${sectionName} salvata su tutti e 3 i motori!${preAlertNote}`
+        : `✓ ${sectionName} salvata in supplenza su ${okEngines.join(" + ")} (rientro e pulizia automatici al rinnovo)`;
+    if (feedbackEl) {
+      feedbackEl.textContent = statusLabel;
+      feedbackEl.style.color = "#18e07f";
+    }
+    const hint = document.getElementById("admDirtyHint");
+    if (hint) {
+      hint.textContent = statusLabel;
+      hint.style.color = "#18e07f";
+    }
+    return true;
+  }
+
+  if (feedbackEl) {
+    feedbackEl.textContent = "Nessun motore raggiungibile ora: bozza locale salvata al sicuro sul telefono.";
+    feedbackEl.style.color = "#ffbe2e";
+  }
+  return false;
 }
 
 function injectSectionSaveBar(containerEl, barId, sectionLabel) {
@@ -307,12 +360,50 @@ async function verifyAndUnlock(secret, fromStorage = false) {
     adminKey = secret;
     setStoredKey(secret);
 
-    const stateRes = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, {
-      headers: { "X-Admin-Key": adminKey }
-    });
-    const loaded = await stateRes.json();
-    if (loaded && !loaded.empty) {
-      state = { ...structuredClone(window.FGB_DEFAULT_STATE), ...loaded };
+    const fetchAdminWorker = async () => {
+      try {
+        const r = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, {
+          headers: { "X-Admin-Key": adminKey }
+        });
+        if (!r.ok) return null;
+        const d = await r.json();
+        return d && !d.empty ? d : null;
+      } catch (e) {
+        return null;
+      }
+    };
+
+    const [wState, fbState, sbState] = await Promise.all([
+      fetchAdminWorker(),
+      readFirebaseMirrorState().catch(() => null),
+      readSupabaseBackupState().catch(() => null)
+    ]);
+
+    const wTs = Number(wState?._syncTs || 0);
+    const fbTs = Number(fbState?._syncTs || 0);
+    const sbTs = Number(sbState?._syncTs || 0);
+    const bestCloud = [wState, fbState, sbState]
+      .filter(Boolean)
+      .sort((a, b) => Number(b._syncTs || 0) - Number(a._syncTs || 0))[0];
+
+    if (bestCloud) {
+      state = {
+        ...structuredClone(window.FGB_DEFAULT_STATE),
+        ...(wState || {}),
+        ...bestCloud,
+        membri: {
+          ...(wState?.membri || {}),
+          ...(fbState?.membri || {}),
+          ...(sbState?.membri || {})
+        }
+      };
+      // Se almeno uno dei 3 motori era rimasto indietro, lo riallinea silenziosamente in background
+      const maxTs = Number(bestCloud._syncTs || 0);
+      if (maxTs > 0 && (wTs < maxTs || fbTs < maxTs || sbTs < maxTs)) {
+        setTimeout(() => {
+          saveSingleSection("Riallineamento Automatico", null, true);
+        }, 800);
+      }
     }
 
     // Normalizza eventuali foto eventi nel formato galleria { url, testo }
@@ -382,8 +473,7 @@ function lockAdminPortal() {
 // ==================== CHECKLIST COMPLETA ====================
 function renderSmartChecklist() {
   const stats = state.clubStats || {};
-  const toConfirmEvents = (state.eventi || []).filter((e) => e.stato === "da_confermare");
-  const incompleteEvents = (state.eventi || []).filter((e) => e.stato !== "da_confermare" && (!e.descrizione || !(e.foto && e.foto.length)));
+  const incompleteEvents = (state.eventi || []).filter((e) => !e.descrizione || !(e.foto && e.foto.length));
   const incompletePartners = (state.partners || []).filter((p) => !p.settore || !p.scontoVip || !p.scontoFuorigiri);
   const maglia = (state.storeProdotti || []).find((p) => p.id === "prod_maglia_fgb");
   const pendingCount = Array.isArray(state.pendingMembers) ? state.pendingMembers.length : 0;
@@ -394,12 +484,6 @@ function renderSmartChecklist() {
       ok: Boolean(stats.annoFondazione && stats.eventiRaduni && stats.riderAttivi && stats.kmPercorsi),
       title: "Numeri Reali del Club",
       detail: "Anno fondazione, raduni, rider attivi e km percorsi nella vetrina.",
-      tab: "tab-eventi"
-    },
-    {
-      ok: toConfirmEvents.length === 0,
-      title: `Uscite Concluse da Confermare (${toConfirmEvents.length} in attesa)`,
-      detail: toConfirmEvents.length > 0 ? "Conferma se l'uscita si è svolta (aggiungendo foto/racconto) oppure eliminala." : "Nessuna uscita passata in attesa di conferma.",
       tab: "tab-eventi"
     },
     {
@@ -756,13 +840,10 @@ function renderEventsAdmin() {
         <div style="margin-top:10px;padding:12px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.12);">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
             <strong>📸 Galleria Evento (${photos.length} foto con testo)</strong>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn-outline" data-ev-photo-url="${i}">+ Link Foto GitHub (0 KB DB)</button>
-              <label class="btn-primary-sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-                + Carica Foto dal Telefono
-                <input type="file" accept="image/*" multiple data-ev-photo="${i}" style="display:none;" />
-              </label>
-            </div>
+            <label class="btn-primary-sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+              + Aggiungi Foto alla Galleria
+              <input type="file" accept="image/*" multiple data-ev-photo="${i}" style="display:none;" />
+            </label>
           </div>
 
           ${
@@ -791,9 +872,7 @@ function renderEventsAdmin() {
         </div>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
-          ${ev.stato === "da_confermare" ? `<button type="button" class="btn-accent" data-ev-approve="${i}">✓ Approva Uscita nell'Albo d'Oro</button>` : ""}
           <button type="button" class="btn-primary-sm" data-ev-save="${i}">✓ Salva Questo Evento</button>
-          <button type="button" class="btn-outline" data-ev-export="${i}">📋 Copia per dati.js (Offline)</button>
           <button type="button" class="btn-danger-sm" data-ev-del="${i}">Elimina Evento</button>
         </div>
       </div>`;
@@ -880,42 +959,6 @@ function renderEventsAdmin() {
         btn.textContent = orig;
         btn.disabled = false;
       }, 1500);
-    });
-  });
-
-  list.querySelectorAll("[data-ev-approve]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const idx = Number(btn.dataset.evApprove);
-      state.eventi[idx].stato = "passato";
-      markDirty();
-      renderAdminAll();
-      await saveSingleSection(`Evento "${state.eventi[idx].titolo}" approvato nell'Albo d'Oro`, document.querySelector("#secSaveBarEventi .sec-save-status"), true);
-    });
-  });
-
-  list.querySelectorAll("[data-ev-photo-url]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const idx = Number(btn.dataset.evPhotoUrl);
-      const url = prompt("Incolla il percorso GitHub (es. ./media/raduno1.jpg) o link immagine:");
-      if (!url || !url.trim()) return;
-      state.eventi[idx].foto = normalizeEventPhotos(state.eventi[idx]);
-      state.eventi[idx].foto.push({ url: url.trim(), testo: "" });
-      markDirty();
-      renderAdminAll();
-    });
-  });
-
-  list.querySelectorAll("[data-ev-export]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const idx = Number(btn.dataset.evExport);
-      const evCopy = { ...state.eventi[idx], stato: "passato", inEvidenza: false };
-      const snippet = JSON.stringify(evCopy, null, 2) + ",";
-      try {
-        await navigator.clipboard.writeText(snippet);
-        alert("Codice evento copiato! Puoi incollarlo dentro l'array 'eventi: [' in dati.js su GitHub per renderlo permanente a 0 KB di consumo database.");
-      } catch (e) {
-        prompt("Copia questo blocco e incollalo dentro 'eventi: [' in dati.js:", snippet);
-      }
     });
   });
 
@@ -1312,7 +1355,6 @@ function renderPartnersAdmin() {
 
 
 function buildOfflineDatiJsFile() {
-  // 1. Raduni passati: solo se approvati ("passato") E completi di descrizione + almeno 1 foto con testo
   const eligiblePastEvents = (state.eventi || []).filter((ev) => {
     if (!ev || ev.stato !== "passato") return false;
     const hasDesc = Boolean(String(ev.descrizione || "").trim());
@@ -1326,12 +1368,10 @@ function buildOfflineDatiJsFile() {
     foto: normalizeEventPhotos(ev)
   }));
 
-  // 2. Partner: solo se completi di nome, settore, descrizione e sconti VIP/FUORIGIRI
   const eligiblePartners = (state.partners || []).filter((p) =>
     p && p.nome && p.settore && p.descrizione && p.scontoVip && p.scontoFuorigiri
   );
 
-  // 3. Store & Vantaggi a livelli (Regolamento escluso come richiesto)
   const offlineStore = Array.isArray(state.storeProdotti) ? state.storeProdotti : [];
   const offlineVantaggi = Array.isArray(state.vantaggiFuorigiri) ? state.vantaggiFuorigiri : [];
   const offlineStats = state.clubStats || window.FGB_DEFAULT_STATE.clubStats;
@@ -1349,14 +1389,10 @@ function buildOfflineDatiJsFile() {
     pendingMembers: []
   };
 
-  const fileText = `// Fuori Giri Bikers · Digital Cockpit — Dati Offline & Configurazione (0 azioni DB)
-// Generato dal Portale Admin il ${new Date().toLocaleString("it-IT")}
-// Istruzioni: sostituisci questo file dati.js nella repository GitHub per rendere permanenti i dati offline.
-
-window.FGB_CONFIG = ${cfgSerialized};
-
-window.FGB_DEFAULT_STATE = ${JSON.stringify(stateObj, null, 2)};
-`;
+  const fileText = "// Fuori Giri Bikers · Digital Cockpit — Dati Offline & Configurazione (0 azioni DB)\n" +
+    "// Generato dal Portale Admin il " + new Date().toLocaleString("it-IT") + "\n\n" +
+    "window.FGB_CONFIG = " + cfgSerialized + ";\n\n" +
+    "window.FGB_DEFAULT_STATE = " + JSON.stringify(stateObj, null, 2) + ";\n";
 
   return { fileText, exportedEventIds: new Set(eligiblePastEvents.map((e) => e.id)), eligiblePastEventsCount: eligiblePastEvents.length };
 }
@@ -1547,8 +1583,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     exportOfflineBtn.addEventListener("click", async () => {
       readStatsFromInputs();
       const { fileText, exportedEventIds, eligiblePastEventsCount } = buildOfflineDatiJsFile();
-
-      // Scarica il file dati.js pronto da caricare su GitHub
       const blob = new Blob([fileText], { type: "application/javascript;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -1561,7 +1595,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (exportedEventIds.size > 0) {
         const prune = confirm(
-          `File dati.js scaricato! Include ${eligiblePastEventsCount} raduni passati completi (con descrizione e foto+testo), numeri reali, store, vantaggi e partner.\n\nVuoi rimuovere ora dal database Cloud gli eventi passati già esportati per liberare spazio? (Carica poi dati.js su GitHub per renderli visibili offline).`
+          "File dati.js scaricato! Include " + eligiblePastEventsCount + " raduni passati completi.\n\nVuoi rimuovere ora dal database Cloud gli eventi passati già esportati per liberare spazio?"
         );
         if (prune) {
           state.eventi = (state.eventi || []).filter((e) => !exportedEventIds.has(e.id));
@@ -1570,9 +1604,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           await saveSingleSection("Pulizia Database Post-Export Offline", document.getElementById("admDirtyHint"), true);
         }
       } else {
-        alert(
-          "File dati.js scaricato!\n\nNota: nessun raduno passato è stato incluso perché per entrare nell'Albo d'Oro offline un evento deve avere stato 'Approvato · Passato', una descrizione e almeno 1 foto con testo."
-        );
+        alert("File dati.js scaricato!\n\nNota: nessun raduno passato incluso (serve stato 'Passato', descrizione e almeno 1 foto con testo).");
       }
     });
     saveBar.prepend(exportOfflineBtn);

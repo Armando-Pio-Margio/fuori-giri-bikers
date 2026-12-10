@@ -193,7 +193,27 @@ export async function syncStateToSupabaseBackup(publicState) {
     const res = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup`, {
       method: "POST",
       headers: sb.headers,
-      body: JSON.stringify([{ id: "main", updated_at: new Date().toISOString(), payload: clean }])
+      body: JSON.stringify([{ id: "main", updated_at: new Date().toISOString(), payload: { ...clean, _syncTs: clean._syncTs || Date.now() } }])
+    });
+    return res.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+
+// Svuota lo stato temporaneo di supplenza su Supabase dopo che il primario ha confermato il rientro
+export async function clearSupabaseSpilloverBuffer() {
+  const sb = getSupabaseHeaders();
+  if (!sb) return false;
+  try {
+    const res = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup?id=eq.main`, {
+      method: "PATCH",
+      headers: sb.headers,
+      body: JSON.stringify({
+        updated_at: new Date().toISOString(),
+        payload: { _spilloverClearedAt: Date.now(), _spilloverPending: false }
+      })
     });
     return res.ok;
   } catch (e) {
