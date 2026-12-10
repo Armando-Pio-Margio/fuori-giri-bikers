@@ -1,4 +1,64 @@
-import { mirrorSafeStateToFirebase, readFirebaseMirrorState, readSupabaseBackupState, syncStateToSupabaseBackup, clearSupabaseSpilloverBuffer, readSpilloverRegistrationsFromFirebase, clearSpilloverRegistrationsOnFirebase, readGranularSpilloverQueue, clearGranularSpilloverQueue, applyGranularQueueToState, mergeDeletedTombstones, applyTombstonesToMembers, saveToIndexedDbBackup, loadFromIndexedDbBackup } from "./firebase-sync.js?v=19";
+
+// ============================================================================
+// OTTIMIZZAZIONE VIEWPORT IPHONE / SAFARI / PWA HOME (SAFE AREA + SCROLL FONDO)
+// ============================================================================
+function applyMobileViewportLayoutFix() {
+  if (!document.getElementById("fgbMobileSafeAreaStyle")) {
+    const st = document.createElement("style");
+    st.id = "fgbMobileSafeAreaStyle";
+    st.textContent = `
+      html, body {
+        max-width: 100%;
+        overflow-x: hidden;
+        -webkit-text-size-adjust: 100%;
+      }
+      header, .adm-header, .topbar {
+        padding-top: max(12px, env(safe-area-inset-top)) !important;
+        position: sticky;
+        top: 0;
+        z-index: 900;
+      }
+      #admSaveBar {
+        padding-bottom: max(10px, env(safe-area-inset-bottom)) !important;
+        z-index: 950;
+      }
+      @media (max-width: 640px) {
+        #admSaveBar {
+          padding: 8px 10px max(10px, env(safe-area-inset-bottom)) 10px !important;
+          gap: 6px !important;
+        }
+        #admSaveBar button {
+          padding: 8px 8px !important;
+          font-size: 0.76rem !important;
+          line-height: 1.2 !important;
+        }
+        #admSaveFeedback {
+          font-size: 0.72rem !important;
+          line-height: 1.25 !important;
+        }
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  const syncBottomClearance = () => {
+    const saveBar = document.getElementById("admSaveBar");
+    const dash = document.getElementById("adminDashboard");
+    const barH = saveBar && !saveBar.classList.contains("hidden") ? saveBar.offsetHeight : 130;
+    const totalPad = barH + 36;
+    document.body.style.paddingBottom = `${totalPad}px`;
+    if (dash) {
+      dash.style.paddingBottom = `${totalPad}px`;
+    }
+  };
+
+  syncBottomClearance();
+  window.addEventListener("resize", syncBottomClearance);
+  setTimeout(syncBottomClearance, 400);
+  setTimeout(syncBottomClearance, 1200);
+}
+
+import { mirrorSafeStateToFirebase, readFirebaseMirrorState, readSupabaseBackupState, syncStateToSupabaseBackup, clearSupabaseSpilloverBuffer, readSpilloverRegistrationsFromFirebase, clearSpilloverRegistrationsOnFirebase, readGranularSpilloverQueue, clearGranularSpilloverQueue, applyGranularQueueToState, mergeDeletedTombstones, applyTombstonesToMembers, saveToIndexedDbBackup, loadFromIndexedDbBackup } from "./firebase-sync.js";
 
 const SESSION_KEY = "fgb_admin_session_key_v1";
 const DRAFT_KEY = "fgb_admin_local_draft_v1";
@@ -448,6 +508,7 @@ async function verifyAndUnlock(secret, fromStorage = false) {
     document.getElementById("adminDashboard").classList.remove("hidden");
     document.getElementById("admSaveBar").classList.remove("hidden");
     document.getElementById("adminHeaderStatus").textContent = "Sessione Attiva · Sync Cloud in corso...";
+    applyMobileViewportLayoutFix();
     renderAdminAll();
 
     // 2. ALLINEAMENTO SILENZIOSO IN BACKGROUND CON I 3 MOTORI + RISPETTO ELIMINAZIONI (TOMBSTONES)
