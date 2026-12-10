@@ -15,11 +15,29 @@ function esc(v) {
     .replace(/"/g, "&quot;");
 }
 
+function getStoredKey() {
+  return sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY) || "";
+}
+
+function setStoredKey(secret) {
+  try {
+    sessionStorage.setItem(SESSION_KEY, secret);
+    localStorage.setItem(SESSION_KEY, secret);
+  } catch (e) {}
+}
+
+function clearStoredKey() {
+  try {
+    sessionStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(SESSION_KEY);
+  } catch (e) {}
+}
+
 function saveLocalDraft() {
   try {
     localStorage.setItem(DRAFT_KEY, JSON.stringify(state));
   } catch (e) {
-    // Se ci sono troppe foto base64 pesanti ignora quota localStorage
+    // Se supera la quota localStorage non blocca mai l'app
   }
 }
 
@@ -57,6 +75,47 @@ function readFileAsDataUrl(file) {
   });
 }
 
+// Compressione automatica immagini per evitare blocchi Safari iOS, quota storage e timeout Cloudflare Worker
+function compressImageFile(file, maxWidth = 1080, quality = 0.78) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / (img.width || maxWidth));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = () => resolve(e.target.result);
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// Normalizza foto eventi nel formato { url, testo } mantenendo piena retrocompatibilità
+function normalizeEventPhotos(ev) {
+  if (!ev || !Array.isArray(ev.foto)) return [];
+  return ev.foto
+    .map((item) => {
+      if (typeof item === "string") {
+        return { url: item, testo: "" };
+      }
+      if (item && typeof item === "object" && (item.url || item.dataUrl || item.src)) {
+        return {
+          url: item.url || item.dataUrl || item.src,
+          testo: item.testo || item.didascalia || item.descrizione || ""
+        };
+      }
+      return null;
+    })
+    .filter(Boolean);
+}
+
 // ==================== SALVATAGGIO SINGOLA SEZIONE + SYNC CLOUD ====================
 function readStatsFromInputs() {
   const anno = document.getElementById("admAnno");
@@ -79,13 +138,16 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
     feedbackEl.style.color = "#ffbe2e";
   }
 
-  if (!syncToCloud || !adminKey) {
+  const activeKey = adminKey || getStoredKey();
+  if (!syncToCloud || !activeKey) {
     if (feedbackEl) {
       feedbackEl.textContent = `✓ ${sectionName} salvata in bozza locale!`;
       feedbackEl.style.color = "#18e07f";
     }
     return true;
   }
+
+  adminKey = activeKey;
 
   try {
     const res = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, {
@@ -98,7 +160,11 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
     });
 
     if (res.ok) {
-      await mirrorSafeStateToFirebase(state);
+      try {
+        await mirrorSafeStateToFirebase(state);
+      } catch (fbErr) {
+        console.warn("Mirror Firebase secondario non riuscito:", fbErr);
+      }
       markSaved();
       renderSmartChecklist();
       updateSidebarBadges();
@@ -107,18 +173,27 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
         feedbackEl.style.color = "#18e07f";
       }
       return true;
-    } else {
+    } else if (res.status === 401) {
       if (feedbackEl) {
-        feedbackEl.textContent = "Errore autorizzazione: rieffettua il login Admin.";
+        feedbackEl.textContent = "Sessione Admin scaduta: reinserisci la password Admin.";
         feedbackEl.style.color = "#ff4d4d";
       }
+      return false;
+    } else {
+      const errText = await res.text().catch(() => "");
+      if (feedbackEl) {
+        feedbackEl.textContent = `Errore server (${res.status}). Bozza locale al sicuro.`;
+        feedbackEl.style.color = "#ffbe2e";
+      }
+      console.error("Errore salvataggio Worker:", res.status, errText);
       return false;
     }
   } catch (err) {
     if (feedbackEl) {
-      feedbackEl.textContent = "Salvato in bozza locale (errore rete verso Cloud).";
+      feedbackEl.textContent = "Salvato in bozza locale (controlla connessione o dimensione allegati).";
       feedbackEl.style.color = "#ffbe2e";
     }
+    console.error("Errore rete salvataggio:", err);
     return false;
   }
 }
@@ -131,6 +206,7 @@ function injectSectionSaveBar(containerEl, barId, sectionLabel) {
     bar.id = barId;
     bar.style.cssText = [
       "margin-top:16px",
+      "margin-bottom:24px",
       "padding:12px 14px",
       "border-radius:12px",
       "background:rgba(24,224,127,0.08)",
@@ -166,35 +242,24 @@ function injectSectionSaveBar(containerEl, barId, sectionLabel) {
 }
 
 function ensureAllSectionSaveBars() {
-  // 1. Dati Reali del Club (Stats)
   const kmInput = document.getElementById("admKmCount");
   if (kmInput) {
     const statsWrapper = kmInput.closest(".adm-grid-3, .adm-grid-2, .card, section") || kmInput.parentElement;
     injectSectionSaveBar(statsWrapper, "secSaveBarStats", "Dati del Club");
   }
 
-  // 2. Eventi & Raduni
   injectSectionSaveBar(document.getElementById("adminEventsList"), "secSaveBarEventi", "Eventi");
-
-  // 3. Sondaggio Mete
   injectSectionSaveBar(document.getElementById("adminPollList"), "secSaveBarPoll", "Sondaggio Uscite");
-
-  // 4. Fotografi Weekend & Siti Fotografi
   injectSectionSaveBar(document.getElementById("adminPhotographersList"), "secSaveBarPhoto", "Fotografi Weekend");
   injectSectionSaveBar(document.getElementById("adminPhotoSitesList"), "secSaveBarPhotoSites", "Siti Fotografi");
-
-  // 5. News Motorsport
   injectSectionSaveBar(document.getElementById("adminNewsList"), "secSaveBarNews", "Notizie Motorsport");
-
-  // 6. Store & Mercatino
   injectSectionSaveBar(document.getElementById("adminStoreList"), "secSaveBarStore", "Prodotti Store");
   injectSectionSaveBar(document.getElementById("adminMercatinoPending"), "secSaveBarMerc", "Mercatino");
-
-  // 7. Partner Ufficiali
   injectSectionSaveBar(document.getElementById("adminPartnersList"), "secSaveBarPartners", "Partner Ufficiali");
-
-  // 8. Membri & Piloti
   injectSectionSaveBar(document.getElementById("approvedMembersAdmin"), "secSaveBarMembri", "Dati Piloti");
+
+  // Spazio sufficiente in fondo su mobile per non far coprire l'ultimo blocco dalla barra fissa
+  document.body.style.paddingBottom = "130px";
 }
 
 // ==================== NAVIGAZIONE SCHEDE ====================
@@ -231,7 +296,7 @@ async function verifyAndUnlock(secret, fromStorage = false) {
     const data = await res.json();
 
     if (!res.ok || !data.ok) {
-      sessionStorage.removeItem(SESSION_KEY);
+      clearStoredKey();
       if (!fromStorage) {
         fb.textContent = data.error || "Password Admin errata.";
       }
@@ -239,7 +304,7 @@ async function verifyAndUnlock(secret, fromStorage = false) {
     }
 
     adminKey = secret;
-    sessionStorage.setItem(SESSION_KEY, secret);
+    setStoredKey(secret);
 
     const stateRes = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, {
       headers: { "X-Admin-Key": adminKey }
@@ -249,13 +314,25 @@ async function verifyAndUnlock(secret, fromStorage = false) {
       state = { ...structuredClone(window.FGB_DEFAULT_STATE), ...loaded };
     }
 
-    // Controlla se c'era una bozza locale non ancora inviata al Cloud
+    // Normalizza eventuali foto eventi nel formato galleria { url, testo }
+    if (Array.isArray(state.eventi)) {
+      state.eventi.forEach((ev) => {
+        ev.foto = normalizeEventPhotos(ev);
+      });
+    }
+
+    // Ripristina eventuale bozza locale salvata prima di un ricaricamento pagina
     const localDraftRaw = localStorage.getItem(DRAFT_KEY);
     if (localDraftRaw) {
       try {
         const draftObj = JSON.parse(localDraftRaw);
         if (draftObj && typeof draftObj === "object") {
           state = { ...state, ...draftObj };
+          if (Array.isArray(state.eventi)) {
+            state.eventi.forEach((ev) => {
+              ev.foto = normalizeEventPhotos(ev);
+            });
+          }
           hasUnsavedChanges = true;
         }
       } catch (e) {}
@@ -270,7 +347,7 @@ async function verifyAndUnlock(secret, fromStorage = false) {
     if (hasUnsavedChanges) {
       const hint = document.getElementById("admDirtyHint");
       if (hint) {
-        hint.textContent = "Bozza locale ripristinata · Premi Salva Tutto per sincronizzare";
+        hint.textContent = "Bozza locale ripristinata · Premi Salva per inviare al Cloud";
         hint.style.color = "#ffbe2e";
       }
     } else {
@@ -291,7 +368,7 @@ async function verifyAndUnlock(secret, fromStorage = false) {
 
 function lockAdminPortal() {
   adminKey = "";
-  sessionStorage.removeItem(SESSION_KEY);
+  clearStoredKey();
   document.getElementById("adminSecretInput").value = "";
   document.getElementById("adminLoginFeedback").textContent = "Sessione chiusa.";
   document.getElementById("adminDashboard").classList.add("hidden");
@@ -603,7 +680,7 @@ function renderMembersAdmin() {
   });
 }
 
-// ==================== 2. STATS & EVENTI ====================
+// ==================== 2. STATS & EVENTI (CON GALLERIA FOTO + TESTO) ====================
 function renderStatsAdmin() {
   const s = state.clubStats || {};
   const ids = [
@@ -628,8 +705,10 @@ function renderStatsAdmin() {
 function renderEventsAdmin() {
   const list = document.getElementById("adminEventsList");
   list.innerHTML = (state.eventi || [])
-    .map(
-      (ev, i) => `
+    .map((ev, i) => {
+      ev.foto = normalizeEventPhotos(ev);
+      const photos = ev.foto;
+      return `
       <div class="adm-item">
         <div class="adm-grid-3">
           <div class="adm-field">
@@ -661,37 +740,50 @@ function renderEventsAdmin() {
         </div>
 
         <div class="adm-field">
-          <label>Descrizione / Racconto Evento</label>
-          <textarea rows="2" data-ev-f="descrizione" data-ev-i="${i}">${esc(ev.descrizione || "")}</textarea>
+          <label>Descrizione / Racconto Generale Evento</label>
+          <textarea rows="2" data-ev-f="descrizione" data-ev-i="${i}" placeholder="Racconto dell'evento visibile nella card...">${esc(ev.descrizione || "")}</textarea>
         </div>
 
-        ${
-          (ev.foto || []).length
-            ? `<div class="adm-thumb-strip">
-                ${ev.foto
-                  .map(
-                    (src, pIdx) => `
-                  <div class="adm-thumb">
-                    <img src="${esc(src)}" alt="Foto evento" />
-                    <button type="button" title="Rimuovi foto" data-ev-del-photo="${i}:${pIdx}">✕</button>
-                  </div>`
-                  )
-                  .join("")}
-              </div>`
-            : ""
-        }
+        <div style="margin-top:10px;padding:12px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.12);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <strong>📸 Galleria Evento (${photos.length} foto con testo)</strong>
+            <label class="btn-primary-sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+              + Aggiungi Foto alla Galleria
+              <input type="file" accept="image/*" multiple data-ev-photo="${i}" style="display:none;" />
+            </label>
+          </div>
 
-        <div class="adm-grid-2">
-          <label class="hint-text">Aggiungi Foto: <input type="file" accept="image/*" data-ev-photo="${i}" /></label>
-          <label class="hint-text">Aggiungi Allegato (${(ev.allegati || []).length}): <input type="file" data-ev-att="${i}" /></label>
+          ${
+            photos.length
+              ? `<div style="display:flex;flex-direction:column;gap:10px;">
+                  ${photos
+                    .map(
+                      (item, pIdx) => `
+                    <div style="display:grid;grid-template-columns:96px 1fr auto;gap:10px;align-items:start;padding:8px;border-radius:10px;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.08);">
+                      <img src="${esc(item.url)}" alt="Foto ${pIdx + 1}" style="width:96px;height:96px;object-fit:cover;border-radius:8px;" />
+                      <div class="adm-field" style="margin:0;">
+                        <label style="font-size:0.78rem;">Testo / Didascalia Foto #${pIdx + 1}</label>
+                        <textarea rows="3" data-ev-photo-text="${i}:${pIdx}" placeholder="Scrivi il racconto o la didascalia di questa foto...">${esc(item.testo || "")}</textarea>
+                      </div>
+                      <button type="button" class="btn-danger-sm" title="Rimuovi foto" data-ev-del-photo="${i}:${pIdx}">✕</button>
+                    </div>`
+                    )
+                    .join("")}
+                </div>`
+              : `<p class="hint-text">Nessuna foto in galleria. Premi "+ Aggiungi Foto alla Galleria" per caricare foto (compresse automaticamente) e aggiungere un testo per ciascuna.</p>`
+          }
         </div>
 
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+        <div style="margin-top:10px;">
+          <label class="hint-text">Aggiungi Allegato PDF/Doc (${(ev.allegati || []).length}): <input type="file" data-ev-att="${i}" /></label>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
           <button type="button" class="btn-primary-sm" data-ev-save="${i}">✓ Salva Questo Evento</button>
           <button type="button" class="btn-danger-sm" data-ev-del="${i}">Elimina Evento</button>
         </div>
-      </div>`
-    )
+      </div>`;
+    })
     .join("");
 
   list.querySelectorAll("[data-ev-f]").forEach((el) => {
@@ -711,19 +803,33 @@ function renderEventsAdmin() {
 
   list.querySelectorAll("[data-ev-photo]").forEach((el) => {
     el.addEventListener("change", async () => {
-      if (!el.files?.[0]) return;
-      const dataUrl = await readFileAsDataUrl(el.files[0]);
+      if (!el.files || !el.files.length) return;
       const idx = Number(el.dataset.evPhoto);
-      state.eventi[idx].foto = state.eventi[idx].foto || [];
-      state.eventi[idx].foto.push(dataUrl);
+      state.eventi[idx].foto = normalizeEventPhotos(state.eventi[idx]);
+      for (const file of Array.from(el.files)) {
+        const compressed = await compressImageFile(file, 1080, 0.78);
+        state.eventi[idx].foto.push({ url: compressed, testo: "" });
+      }
       markDirty();
       renderAdminAll();
+    });
+  });
+
+  list.querySelectorAll("[data-ev-photo-text]").forEach((el) => {
+    el.addEventListener("input", () => {
+      const [evIdx, pIdx] = el.dataset.evPhotoText.split(":").map(Number);
+      state.eventi[evIdx].foto = normalizeEventPhotos(state.eventi[evIdx]);
+      if (state.eventi[evIdx].foto[pIdx]) {
+        state.eventi[evIdx].foto[pIdx].testo = el.value;
+        markDirty();
+      }
     });
   });
 
   list.querySelectorAll("[data-ev-del-photo]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const [evIdx, pIdx] = btn.dataset.evDelPhoto.split(":").map(Number);
+      state.eventi[evIdx].foto = normalizeEventPhotos(state.eventi[evIdx]);
       state.eventi[evIdx].foto.splice(pIdx, 1);
       markDirty();
       renderAdminAll();
@@ -734,6 +840,10 @@ function renderEventsAdmin() {
     el.addEventListener("change", async () => {
       if (!el.files?.[0]) return;
       const file = el.files[0];
+      if (file.size > 2.5 * 1024 * 1024) {
+        alert("Allegato troppo pesante (max 2.5 MB). Comprimi il PDF prima di caricarlo.");
+        return;
+      }
       const dataUrl = await readFileAsDataUrl(file);
       const idx = Number(el.dataset.evAtt);
       state.eventi[idx].allegati = state.eventi[idx].allegati || [];
@@ -976,7 +1086,7 @@ function renderStoreAdmin() {
   el.querySelectorAll("[data-st-photo]").forEach((inp) => {
     inp.addEventListener("change", async () => {
       if (!inp.files?.[0]) return;
-      state.storeProdotti[Number(inp.dataset.stPhoto)].foto = await readFileAsDataUrl(inp.files[0]);
+      state.storeProdotti[Number(inp.dataset.stPhoto)].foto = await compressImageFile(inp.files[0], 1000, 0.8);
       markDirty();
       renderAdminAll();
     });
@@ -1083,7 +1193,7 @@ function renderPartnersAdmin() {
   el.querySelectorAll("[data-pt-logo]").forEach((inp) => {
     inp.addEventListener("change", async () => {
       if (!inp.files?.[0]) return;
-      state.partners[Number(inp.dataset.ptLogo)].logo = await readFileAsDataUrl(inp.files[0]);
+      state.partners[Number(inp.dataset.ptLogo)].logo = await compressImageFile(inp.files[0], 600, 0.82);
       markDirty();
       renderPartnersAdmin();
     });
@@ -1093,6 +1203,10 @@ function renderPartnersAdmin() {
     inp.addEventListener("change", async () => {
       if (!inp.files?.[0]) return;
       const f = inp.files[0];
+      if (f.size > 2.5 * 1024 * 1024) {
+        alert("Allegato troppo pesante (max 2.5 MB).");
+        return;
+      }
       const idx = Number(inp.dataset.ptAtt);
       const prev = state.partners[idx].allegato || {};
       state.partners[idx].allegato = {
@@ -1148,31 +1262,26 @@ function renderPartnersAdmin() {
 
 // ==================== INIT ====================
 document.addEventListener("DOMContentLoaded", async () => {
-  // Tab switching
   document.querySelectorAll(".adm-nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
-  // Login submit
   document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const secret = document.getElementById("adminSecretInput").value.trim();
     await verifyAndUnlock(secret, false);
   });
 
-  // Logout
   document.getElementById("btnAdminLogout").addEventListener("click", lockAdminPortal);
 
-  // Ripristina sessione attiva finché la scheda resta aperta o non si preme Esci
-  const savedKey = sessionStorage.getItem(SESSION_KEY);
+  // Ripristina sessione attiva anche se Safari mobile ricarica la scheda
+  const savedKey = getStoredKey();
   if (savedKey) {
     await verifyAndUnlock(savedKey, true);
   }
 
-  // Ricerca membri
   document.getElementById("memberSearchInput").addEventListener("input", renderMembersAdmin);
 
-  // Creazione manuale membro
   document.getElementById("btnToggleNewMember").addEventListener("click", () => {
     document.getElementById("newMemberBox").classList.toggle("hidden");
   });
@@ -1212,7 +1321,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderAdminAll();
   });
 
-  // Pulsanti aggiunta elementi
   document.getElementById("btnAddEvent").addEventListener("click", () => {
     state.eventi.unshift({
       id: "evt_" + Date.now(),
@@ -1289,7 +1397,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderAdminAll();
   });
 
-  // Pulsante Sync Automatico Immediato (Notizie MotoGP/Superbike/CIV/CIVS + Fotografi sui Passi)
+  // Pulsante Sync Automatico Immediato
   const saveBar = document.getElementById("admSaveBar");
   if (saveBar && !document.getElementById("btnForceAutoSync")) {
     const syncBtn = document.createElement("button");
@@ -1303,12 +1411,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       try {
         const res = await fetch(`${window.FGB_CONFIG.workerUrl}/sync-now`, {
           method: "POST",
-          headers: { "X-Admin-Key": adminKey }
+          headers: { "X-Admin-Key": adminKey || getStoredKey() }
         });
         const data = await res.json();
         if (data.ok) {
           const stRes = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, {
-            headers: { "X-Admin-Key": adminKey }
+            headers: { "X-Admin-Key": adminKey || getStoredKey() }
           });
           const loaded = await stRes.json();
           if (loaded && !loaded.empty) {
@@ -1340,8 +1448,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       renderAdminAll();
       alert("Tutte le modifiche sono state salvate e sincronizzate tra Admin e App!");
     } else {
-      alert("Sessione scaduta o non autorizzata. Rieffettua l'accesso Admin.");
-      lockAdminPortal();
+      alert("Non è stato possibile salvare sul Cloud (controlla la password Admin o la rete). La bozza locale resta al sicuro.");
     }
 
     saveBtn.disabled = false;

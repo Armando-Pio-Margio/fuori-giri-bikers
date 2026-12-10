@@ -41,6 +41,24 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
+function normalizeEventPhotos(ev) {
+  if (!ev || !Array.isArray(ev.foto)) return [];
+  return ev.foto
+    .map((item) => {
+      if (typeof item === "string") {
+        return { url: item, testo: "" };
+      }
+      if (item && typeof item === "object" && (item.url || item.dataUrl || item.src)) {
+        return {
+          url: item.url || item.dataUrl || item.src,
+          testo: item.testo || item.didascalia || item.descrizione || ""
+        };
+      }
+      return null;
+    })
+    .filter(Boolean);
+}
+
 // ==================== CONTAGIRI, STRISCIA LED CONTINUA & DOPPIO CHECK ====================
 function buildTachometerSectors() {
   const group = document.getElementById("tachoSectorsGroup");
@@ -149,7 +167,6 @@ function computeGearRpm() {
   const maxScroll = Math.max(1, docEl.scrollHeight - window.innerHeight);
   const scrollProgress = Math.max(0, Math.min(1, window.scrollY / maxScroll));
 
-  // Ogni marcia copre una fascia progressiva fino a 18.000 RPM in 6ª marcia
   const gearMinRpm = ((currentGear - 1) / 6) * 18000;
   const gearMaxRpm = (currentGear / 6) * 18000;
   const baseInGear = gearMinRpm + (gearMaxRpm - gearMinRpm) * (0.28 + scrollProgress * 0.72);
@@ -171,13 +188,11 @@ function animateGearShift(fromRpm, toRpm, gear, isUpshift) {
   function step(now) {
     const elapsed = now - start;
     if (elapsed < dropDuration) {
-      // Calo giri in cambiata (o colpo di gas in scalata)
       const p = elapsed / dropDuration;
       const ease = 1 - Math.pow(1 - p, 2);
       const curr = fromRpm + (dropRpm - fromRpm) * ease;
       updateTachoVisual(curr, gear, false);
     } else {
-      // Salita fluida fino al regime della nuova marcia
       const p = Math.min(1, (elapsed - dropDuration) / climbDuration);
       const ease = 1 - Math.pow(1 - p, 3);
       const curr = dropRpm + (toRpm - dropRpm) * ease;
@@ -196,7 +211,6 @@ function animateGearShift(fromRpm, toRpm, gear, isUpshift) {
 }
 
 function runDoubleStartupCheck() {
-  // Doppio check calibrato (lento ma non troppo) fino a 18.000 RPM e ritorno sulla 1ª marcia
   const duration = 2200;
   const start = performance.now();
 
@@ -206,22 +220,18 @@ function runDoubleStartupCheck() {
     let simGear = 1;
 
     if (t < 0.38) {
-      // Primo sweep 0 -> 18.000
       const p = t / 0.38;
       rpm = p * 18000;
       simGear = Math.min(6, Math.max(1, Math.ceil(p * 6)));
     } else if (t < 0.62) {
-      // Ritorno primo sweep 18.000 -> 2.500
       const p = (t - 0.38) / 0.24;
       rpm = 18000 - p * 15500;
       simGear = Math.min(6, Math.max(1, Math.ceil((rpm / 18000) * 6)));
     } else if (t < 0.84) {
-      // Secondo check 2.500 -> 18.000
       const p = (t - 0.62) / 0.22;
       rpm = 2500 + p * 15500;
       simGear = Math.min(6, Math.max(1, Math.ceil((rpm / 18000) * 6)));
     } else {
-      // Stabilizzazione sulla marcia corrente
       const p = (t - 0.84) / 0.16;
       const targetRpm = computeGearRpm();
       rpm = 18000 - p * (18000 - targetRpm);
@@ -315,7 +325,6 @@ async function loadCockpitState() {
     console.warn("Connessione Worker non raggiunta, uso configurazione base:", err);
   }
 
-  // Legge eventuali configurazioni pubbliche da Firestore (fgb_app/main_state) senza sovrascrivere sicurezza
   await readFirebaseConfigDoc();
   renderAll();
 }
@@ -451,7 +460,6 @@ function renderPage1Club() {
     )
     .join("");
 
-  // Eventi: prima quelli in programma, poi i passati, con evidenza in cima
   const events = [...(appState.eventi || [])].sort((a, b) => {
     if (a.stato === "programma" && b.stato !== "programma") return -1;
     if (a.stato !== "programma" && b.stato === "programma") return 1;
@@ -473,7 +481,8 @@ function renderPage1Club() {
 
   galleryEl.innerHTML = filtered
     .map((ev, index) => {
-      const cover = Array.isArray(ev.foto) && ev.foto.length ? ev.foto[0] : "";
+      const photos = normalizeEventPhotos(ev);
+      const cover = photos.length ? photos[0].url : "";
       const statoLabel = ev.stato === "programma" ? "IN PROGRAMMA" : "ALBO D'ORO · PASSATO";
       return `
       <article class="item-card ${ev.inEvidenza ? "featured-event" : ""}">
@@ -481,11 +490,12 @@ function renderPage1Club() {
         <div class="filter-pills">
           <span class="badge-tag">${statoLabel}</span>
           ${ev.inEvidenza ? `<span class="badge-tag badge-featured">★ IN EVIDENZA</span>` : ""}
+          ${photos.length ? `<span class="badge-tag">📸 ${photos.length} foto</span>` : ""}
         </div>
         <h3>${escapeHtml(ev.titolo)}</h3>
         <div class="muted-tag">${escapeHtml(ev.data || "")} ${ev.luogo ? "· " + escapeHtml(ev.luogo) : ""}</div>
         <p class="card-desc">${escapeHtml(ev.descrizione || "Dettagli evento in aggiornamento dal Portale Admin.")}</p>
-        <button type="button" class="btn-outline" data-open-event="${escapeHtml(ev.id || index)}">Apri Galleria &amp; Allegati</button>
+        <button type="button" class="btn-outline" data-open-event="${escapeHtml(ev.id || index)}">Apri Galleria &amp; Racconto</button>
       </article>`;
     })
     .join("");
@@ -495,9 +505,21 @@ function renderPage1Club() {
       const id = btn.dataset.openEvent;
       const ev = events.find((x, i) => String(x.id || i) === id);
       if (!ev) return;
-      const photosHtml = (ev.foto || [])
-        .map((src) => `<img src="${escapeHtml(src)}" alt="Foto evento" style="width:100%;border-radius:12px;" />`)
+      const photos = normalizeEventPhotos(ev);
+      const photosHtml = photos
+        .map(
+          (item, idx) => `
+          <figure style="margin:0;padding:12px;border-radius:14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);">
+            <img src="${escapeHtml(item.url)}" alt="Foto ${idx + 1}" style="width:100%;border-radius:10px;display:block;" />
+            ${
+              item.testo
+                ? `<figcaption style="margin-top:10px;font-size:0.95rem;line-height:1.45;color:#e4eaf5;white-space:pre-line;">${escapeHtml(item.testo)}</figcaption>`
+                : ""
+            }
+          </figure>`
+        )
         .join("");
+
       const attachHtml = (ev.allegati || [])
         .map(
           (att) =>
@@ -508,9 +530,9 @@ function renderPage1Club() {
         ev.titolo,
         `
         <p><strong>Data:</strong> ${escapeHtml(ev.data || "Non indicata")} · <strong>Luogo:</strong> ${escapeHtml(ev.luogo || "Non indicato")}</p>
-        <p>${escapeHtml(ev.descrizione || "Nessuna descrizione aggiuntiva inserita.")}</p>
-        ${photosHtml ? `<div class="stack-list">${photosHtml}</div>` : ""}
-        ${attachHtml ? `<div class="links-wrap">${attachHtml}</div>` : ""}
+        <p style="white-space:pre-line;">${escapeHtml(ev.descrizione || "Nessuna descrizione aggiuntiva inserita.")}</p>
+        ${photosHtml ? `<div class="stack-list" style="margin-top:14px;">${photosHtml}</div>` : ""}
+        ${attachHtml ? `<div class="links-wrap" style="margin-top:12px;">${attachHtml}</div>` : ""}
       `
       );
     });
@@ -518,7 +540,6 @@ function renderPage1Club() {
 }
 
 function renderPage2Uscite() {
-  // Abbinamento automatico fotografi sui passi -> sondaggio uscita
   const photographers = appState.fotografiWeekend || [];
   const baseOptions = [...((appState.sondaggioMeta && appState.sondaggioMeta.opzioni) || [])];
   const autoAddedPlaces = [];
@@ -600,7 +621,6 @@ function renderPage2Uscite() {
     });
   }
 
-  // Radar Fotografi Weekend
   const phListEl = document.getElementById("photographersList");
   if (!photographers.length) {
     phListEl.innerHTML = `<p class="card-desc">Nessun fotografo weekend inserito al momento da Admin.</p>`;
@@ -631,7 +651,6 @@ function renderPage2Uscite() {
         .join("")
     : `<span class="muted-tag">Nessun sito di riferimento configurato in Admin.</span>`;
 
-  // Notizie Motorsport per categoria (apertura interna)
   const allNews = appState.newsMotorsport || [];
   const filteredNews = allNews.filter((n) => currentNewsCat === "TUTTE" || String(n.categoria || "").toLowerCase() === currentNewsCat.toLowerCase());
   const newsEl = document.getElementById("newsList");
@@ -670,7 +689,6 @@ function renderPage2Uscite() {
     });
   }
 
-  // Presenze Weekend
   const days = [
     { key: "venerdi", label: "Venerdì" },
     { key: "sabato", label: "Sabato" },
@@ -757,7 +775,6 @@ function renderPage3Store() {
     });
   });
 
-  // Mercatino approvato
   const approvedMerc = (appState.mercatinoApprovati || []).filter(
     (item) => currentMercCat === "Tutti" || item.categoria === currentMercCat
   );
@@ -801,7 +818,6 @@ function renderPage4Partners() {
       const vipText = p.scontoVip || "Vantaggio VIP da configurare in Admin";
       const fgText = p.scontoFuorigiri || "Vantaggio massimo FUORIGIRI da configurare in Admin";
 
-      // Visibilità allegato mirata: tutti vedono lo sponsor, ma solo gli utenti/livelli autorizzati vedono l'allegato
       let canSeeAttachment = false;
       if (p.allegato && (p.allegato.url || p.allegato.dataUrl)) {
         const allowedUsers = Array.isArray(p.allegato.allowedUsers) ? p.allegato.allowedUsers : [];
@@ -874,7 +890,6 @@ function renderPage5Box() {
     `;
   }
 
-  // Garage Moto
   const garageEl = document.getElementById("garageContent");
   if (!sessionUser || !sessionUser.approved) {
     garageEl.innerHTML = `<p class="card-desc">Accedi come membro approvato per visualizzare e gestire i dati della tua moto e le scadenze.</p>`;
@@ -889,7 +904,6 @@ function renderPage5Box() {
     `;
   }
 
-  // Regolamento club
   const rules = appState.regolamentoClub || [];
   document.getElementById("clubRulesList").innerHTML = rules.length
     ? rules.map((r, i) => `<div class="item-card"><strong>${i + 1}. ${escapeHtml(r.titolo || "Regola")}</strong><p class="card-desc">${escapeHtml(r.testo || "")}</p></div>`).join("")
@@ -1027,14 +1041,12 @@ document.addEventListener("DOMContentLoaded", () => {
     updateTachoVisual(computeGearRpm(), currentGear);
   }, { passive: true });
 
-  // Mappe motore + Modalità 46
   document.querySelectorAll("[data-map-btn]").forEach((btn) => {
     btn.addEventListener("click", () => applyEngineMap(btn.dataset.mapBtn));
   });
   document.getElementById("btnVr46").addEventListener("click", () => applyEngineMap("46"));
   document.getElementById("btnExitVr46").addEventListener("click", () => applyEngineMap(prevNonVr46Map || "ROAD"));
 
-  // Filtri Eventi & News & Mercatino
   document.querySelectorAll("[data-event-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {
       currentEventFilter = btn.dataset.eventFilter;
@@ -1059,7 +1071,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Richiesta Partner
   document.getElementById("btnPartnerWa").addEventListener("click", () => {
     const brand = document.getElementById("inqBrand").value.trim();
     const sector = document.getElementById("inqSector").value.trim();
@@ -1082,7 +1093,6 @@ Messaggio: ${note}`);
     window.location.href = `mailto:${window.FGB_CONFIG.officialContacts.email}?subject=${subject}&body=${body}`;
   });
 
-  // Mercatino form
   document.getElementById("btnToggleMercatinoForm").addEventListener("click", () => {
     document.getElementById("mercatinoForm").classList.toggle("hidden");
   });
@@ -1108,14 +1118,12 @@ Messaggio: ${note}`);
     openReader("Annuncio Inviato", "<p>Il tuo annuncio è stato inviato al Portale Admin e sarà visibile dopo l'approvazione.</p>");
   });
 
-  // Richiesta Upgrade Staff
   document.getElementById("btnRequestUpgradeWa").addEventListener("click", () => {
     const who = sessionUser ? `${sessionUser.nome || sessionUser.username} (livello attuale: ${getUserLevel()})` : "Ospite";
     const text = encodeURIComponent(`Ciao Staff FGB! Vorrei informazioni per tessera / upgrade livello. Rider: ${who}`);
     window.open(`https://wa.me/${window.FGB_CONFIG.officialContacts.whatsappNumber}?text=${text}`, "_blank", "noopener");
   });
 
-  // Tasto + rapido
   const fabBtn = document.getElementById("btnQuickFab");
   const quickMenu = document.getElementById("quickActionMenu");
   fabBtn.addEventListener("click", () => {
@@ -1141,7 +1149,6 @@ Messaggio: ${note}`);
     });
   });
 
-  // Auth Modale
   document.getElementById("btnOpenAuth").addEventListener("click", () => openAuthModal("login"));
   document.getElementById("btnBannerAuth").addEventListener("click", () => openAuthModal("register"));
   document.querySelectorAll(".auth-tab").forEach((t) => {
