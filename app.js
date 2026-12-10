@@ -579,13 +579,13 @@ function renderPage2Uscite() {
   if (!baseOptions.length) {
     pollList.innerHTML = `<p class="card-desc">Nessuna meta inserita al momento nel sondaggio.</p>`;
   } else {
-    const guestNotice = !canVote
+    const topNotice = !canVote
       ? `<div class="info-banner" style="margin-bottom:10px;cursor:pointer;" id="pollLoginHint">🔒 Voto riservato ai membri approvati F.G.B. <strong>Tocca qui per accedere</strong> e votare la meta.</div>`
       : pollClosed
         ? `<div class="info-banner" style="margin-bottom:10px;">🏁 Sondaggio chiuso: uscita domenicale già confermata!</div>`
-        : "";
+        : `<div class="hint-text" style="margin-bottom:10px;">Tocca una meta per votarla, oppure tocca di nuovo la tua scelta per rimuovere il voto.</div>`;
 
-    pollList.innerHTML = guestNotice + baseOptions
+    pollList.innerHTML = topNotice + baseOptions
       .map((opt, idx) => {
         const optPlace = String(opt.luogo || opt.nome || "").trim();
         const optId = String(opt.id || optPlace || `meta_${idx}`);
@@ -595,11 +595,16 @@ function renderPage2Uscite() {
         const count = Number(votesMap[optId] || 0);
         const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
         const isMyVote = canVote && myVote === optId;
+        const clickable = canVote && !pollClosed;
 
         return `
-        <div class="poll-option ${isMyVote ? "voted" : ""}" data-vote-id="${escapeHtml(optId)}" style="${canVote && !pollClosed ? "cursor:pointer;" : "cursor:default;"}">
+        <div class="poll-option ${isMyVote ? "voted" : ""}"
+             role="${clickable ? "button" : "region"}"
+             tabindex="${clickable ? "0" : "-1"}"
+             data-vote-id="${escapeHtml(optId)}"
+             style="${clickable ? "cursor:pointer;user-select:none;" : "cursor:default;"}">
           <div class="card-head" style="margin-bottom:4px;">
-            <strong>${escapeHtml(opt.nome || optPlace)}</strong>
+            <strong>${isMyVote ? "✅ " : ""}${escapeHtml(opt.nome || optPlace)}</strong>
             <span>${pct}% (${count} voti)</span>
           </div>
           ${
@@ -614,11 +619,9 @@ function renderPage2Uscite() {
           }
           <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
           ${
-            canVote && !pollClosed
-              ? `<div style="margin-top:8px;display:flex;justify-content:flex-end;">
-                   <button type="button" class="${isMyVote ? "btn-accent" : "btn-outline"}" style="padding:6px 12px;font-size:0.82rem;" data-vote-btn="${escapeHtml(optId)}">
-                     ${isMyVote ? "✓ Il tuo voto" : "🗳️ Vota questa meta"}
-                   </button>
+            clickable
+              ? `<div class="hint-text" style="margin-top:6px;text-align:right;font-weight:600;color:${isMyVote ? "#ffbe2e" : "inherit"};">
+                   ${isMyVote ? "Voto registrato · Tocca di nuovo per annullare" : "Tocca qui per votare questa meta"}
                  </div>`
               : ""
           }
@@ -630,12 +633,12 @@ function renderPage2Uscite() {
 
     if (canVote && !pollClosed) {
       let voteInProgress = false;
-      const castVote = async (metaId) => {
+      const toggleVote = async (metaId) => {
         if (voteInProgress || !metaId) return;
         voteInProgress = true;
-        pollList.querySelectorAll("[data-vote-btn]").forEach((b) => {
-          b.disabled = true;
-          if (b.dataset.voteBtn === metaId) b.textContent = "Invio voto...";
+        pollList.querySelectorAll("[data-vote-id]").forEach((card) => {
+          card.style.opacity = "0.65";
+          card.style.pointerEvents = "none";
         });
         try {
           const res = await postUserAction("vote_poll", {
@@ -643,20 +646,27 @@ function renderPage2Uscite() {
             metaId
           });
           if (res && res.ok === false) {
-            alert(res.error || "Impossibile registrare il voto.");
+            alert(res.error || "Impossibile aggiornare il voto.");
           }
           await loadCockpitState();
         } catch (err) {
-          alert("Errore di rete durante l'invio del voto.");
+          alert("Errore di rete durante l'aggiornamento del voto.");
+          pollList.querySelectorAll("[data-vote-id]").forEach((card) => {
+            card.style.opacity = "1";
+            card.style.pointerEvents = "auto";
+          });
         } finally {
           voteInProgress = false;
         }
       };
 
       pollList.querySelectorAll("[data-vote-id]").forEach((el) => {
-        el.addEventListener("click", (e) => {
-          e.preventDefault();
-          castVote(el.dataset.voteId);
+        el.addEventListener("click", () => toggleVote(el.dataset.voteId));
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggleVote(el.dataset.voteId);
+          }
         });
       });
     }
