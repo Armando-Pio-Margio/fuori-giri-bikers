@@ -128,6 +128,28 @@ export async function mirrorSafeStateToFirebase(publicState) {
       }
     }
     delete clean.pendingMembers;
+    // Se un allegato o foto Base64 supera il limite di 1 MB di Firestore, rimuove solo i Base64 pesanti preservando profili, voti e testi
+    if (JSON.stringify(clean).length > 850000) {
+      if (Array.isArray(clean.eventi)) {
+        clean.eventi.forEach((ev) => {
+          if (Array.isArray(ev.foto)) {
+            ev.foto = ev.foto.filter((f) => typeof f === "string" ? !f.startsWith("data:") : !String(f?.url || "").startsWith("data:"));
+          }
+          delete ev.allegati;
+        });
+      }
+      if (Array.isArray(clean.storeProdotti)) {
+        clean.storeProdotti.forEach((p) => {
+          if (String(p?.foto || "").startsWith("data:")) p.foto = "";
+        });
+      }
+      if (Array.isArray(clean.partners)) {
+        clean.partners.forEach((p) => {
+          if (String(p?.logo || "").startsWith("data:")) p.logo = "";
+          delete p.allegato;
+        });
+      }
+    }
     await setDoc(
       doc(db, "fgb_app", "cockpit_public_mirror"),
       {
@@ -190,7 +212,7 @@ export async function syncStateToSupabaseBackup(publicState) {
       }
     }
     delete clean.pendingMembers;
-    const res = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup`, {
+    const res = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup?on_conflict=id`, {
       method: "POST",
       headers: sb.headers,
       body: JSON.stringify([{ id: "main", updated_at: new Date().toISOString(), payload: { ...clean, _syncTs: clean._syncTs || Date.now() } }])
