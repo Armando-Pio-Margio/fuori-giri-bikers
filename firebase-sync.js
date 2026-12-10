@@ -252,3 +252,250 @@ export async function clearSupabaseSpilloverBuffer() {
     return false;
   }
 }
+
+// Coda di supplenza registrazioni su Firestore quando Cloudflare Worker è saturo o non raggiungibile
+export async function pushSpilloverRegistrationToFirebase(regObj) {
+  const db = initFgbFirebase();
+  if (!db || !regObj || !regObj.username) return false;
+  try {
+    const ref = doc(db, "fgb_live", "pending_spillover");
+    const snap = await getDoc(ref).catch(() => null);
+    const currentList = snap && snap.exists() && Array.isArray(snap.data()?.items) ? snap.data().items : [];
+    const normU = String(regObj.username).trim().toLowerCase();
+    const normN = String(regObj.nome || normU).trim().toLowerCase().replace(/\s+/g, " ");
+    if (currentList.some((x) => x.username === normU || String(x.nome || "").trim().toLowerCase().replace(/\s+/g, " ") === normN)) {
+      return "DUPLICATE";
+    }
+    currentList.push({
+      id: "req_fb_" + Date.now(),
+      username: normU,
+      nome: regObj.nome || normU,
+      moto: regObj.moto || "",
+      passwordClientHash: regObj.passwordClientHash || "",
+      createdAt: new Date().toISOString()
+    });
+    await setDoc(ref, { items: currentList, updatedAt: Date.now() }, { merge: true });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+export async function readSpilloverRegistrationsFromFirebase() {
+  const db = initFgbFirebase();
+  if (!db) return [];
+  try {
+    const snap = await getDoc(doc(db, "fgb_live", "pending_spillover"));
+    return snap.exists() && Array.isArray(snap.data()?.items) ? snap.data().items : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+export async function clearSpilloverRegistrationsOnFirebase() {
+  const db = initFgbFirebase();
+  if (!db) return false;
+  try {
+    await setDoc(doc(db, "fgb_live", "pending_spillover"), { items: [], clearedAt: Date.now() });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// ============================================================================
+// SUPPLENZA GRANULARE MIRATA (COPIA SOLO IL FRAMMENTO RICHIESTO + RIENTRO/PULIZIA)
+// ============================================================================
+export async function pushGranularSpilloverToEngines(scope, itemPayload, localSliceSnapshot = null) {
+  const entry = {
+    id: "spill_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+    scope,
+    payload: itemPayload,
+    snapshot: localSliceSnapshot,
+    ts: Date.now()
+  };
+
+  const writeFbTask = async () => {
+    const db = initFgbFirebase();
+    if (!db) return false;
+    try {
+      const ref = doc(db, "fgb_live", "granular_spillover");
+      const snap = await getDoc(ref).catch(() => null);
+      const list = snap && snap.exists() && Array.isArray(snap.data()?.queue) ? snap.data().queue : [];
+      list.push(entry);
+      // Mantiene al massimo gli ultimi 120 delta granulari per non appesantire il documento
+      const trimmed = list.slice(-120);
+      await setDoc(ref, { queue: trimmed, updatedAt: Date.now() }, { merge: true });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+
+  const writeSbTask = async () => {
+    const sb = getSupabaseHeaders();
+    if (!sb) return false;
+    try {
+      const resGet = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup?id=eq.spillover_queue&select=payload`, {
+        headers: sb.headers
+      }).catch(() => null);
+      let list = [];
+      if (resGet && resGet.ok) {
+        const rows = await resGet.json().catch(() => []);
+        if (Array.isArray(rows) && Array.isArray(rows[0]?.payload?.queue)) {
+          list = rows[0].payload.queue;
+        }
+      }
+      list.push(entry);
+      const trimmed = list.slice(-120);
+      const resPost = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup?on_conflict=id`, {
+        method: "POST",
+        headers: sb.headers,
+        body: JSON.stringify([{
+          id: "spillover_queue",
+          updated_at: new Date().toISOString(),
+          payload: { queue: trimmed, updatedAt: Date.now() }
+        }])
+      });
+      return resPost.ok;
+    } catch (e) {
+      return false;
+    }
+  };
+
+  const [fbRes, sbRes] = await Promise.allSettled([writeFbTask(), writeSbTask()]);
+  return (fbRes.status === "fulfilled" && fbRes.value) || (sbRes.status === "fulfilled" && sbRes.value);
+}
+
+export async function readGranularSpilloverQueue() {
+  const readFb = async () => {
+    const db = initFgbFirebase();
+    if (!db) return [];
+    try {
+      const snap = await getDoc(doc(db, "fgb_live", "granular_spillover"));
+      return snap.exists() && Array.isArray(snap.data()?.queue) ? snap.data().queue : [];
+    } catch (e) {
+      return [];
+    }
+  };
+
+  const readSb = async () => {
+    const sb = getSupabaseHeaders();
+    if (!sb) return [];
+    try {
+      const res = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup?id=eq.spillover_queue&select=payload`, {
+        headers: sb.headers
+      });
+      if (!res.ok) return [];
+      const rows = await res.json().catch(() => []);
+      return Array.isArray(rows) && Array.isArray(rows[0]?.payload?.queue) ? rows[0].payload.queue : [];
+    } catch (e) {
+      return [];
+    }
+  };
+
+  const [fbList, sbList] = await Promise.all([readFb(), readSb()]);
+  const map = new Map();
+  [...fbList, ...sbList].forEach((item) => {
+    if (item && item.id) map.set(item.id, item);
+  });
+  return Array.from(map.values()).sort((a, b) => Number(a.ts || 0) - Number(b.ts || 0));
+}
+
+export async function clearGranularSpilloverQueue() {
+  const clearFb = async () => {
+    const db = initFgbFirebase();
+    if (!db) return false;
+    try {
+      await setDoc(doc(db, "fgb_live", "granular_spillover"), { queue: [], clearedAt: Date.now() });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+
+  const clearSb = async () => {
+    const sb = getSupabaseHeaders();
+    if (!sb) return false;
+    try {
+      const res = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup?on_conflict=id`, {
+        method: "POST",
+        headers: sb.headers,
+        body: JSON.stringify([{
+          id: "spillover_queue",
+          updated_at: new Date().toISOString(),
+          payload: { queue: [], clearedAt: Date.now() }
+        }])
+      });
+      return res.ok;
+    } catch (e) {
+      return false;
+    }
+  };
+
+  await Promise.allSettled([clearFb(), clearSb()]);
+  return true;
+}
+
+export function applyGranularQueueToState(targetState, queue) {
+  if (!targetState || !Array.isArray(queue) || queue.length === 0) return false;
+  let applied = false;
+
+  for (const item of queue) {
+    if (!item || !item.scope || !item.payload) continue;
+    const p = item.payload;
+
+    if (item.scope === "mercatino_add") {
+      targetState.mercatinoPending = targetState.mercatinoPending || [];
+      if (!targetState.mercatinoPending.some((x) => x.id === p.id || (x.titolo === p.titolo && x.autore === p.autore))) {
+        targetState.mercatinoPending.unshift({
+          id: p.id || ("merc_" + item.ts),
+          titolo: p.titolo || "",
+          categoria: p.categoria || "Accessori & Ricambi",
+          prezzo: p.prezzo || "",
+          descrizione: p.descrizione || "",
+          contatto: p.contatto || "",
+          autore: p.autore || "Membro",
+          foto: p.foto || "",
+          createdAt: p.createdAt || new Date(item.ts).toISOString()
+        });
+        applied = true;
+      }
+    } else if (item.scope === "proposal_add") {
+      targetState.proposteGiri = targetState.proposteGiri || [];
+      if (!targetState.proposteGiri.some((x) => x.titolo === p.titolo && x.autore === p.autore)) {
+        targetState.proposteGiri.unshift({
+          titolo: p.titolo || "",
+          autore: p.autore || "Rider",
+          note: p.note || "",
+          voti: 1,
+          createdAt: p.createdAt || new Date(item.ts).toISOString()
+        });
+        applied = true;
+      }
+    } else if (item.scope === "profile_update" && p.username) {
+      const u = String(p.username).trim().toLowerCase();
+      if (targetState.membri && targetState.membri[u]) {
+        Object.assign(targetState.membri[u], {
+          moto: p.moto ?? targetState.membri[u].moto,
+          motoAnno: p.motoAnno ?? targetState.membri[u].motoAnno,
+          motoGomme: p.motoGomme ?? targetState.membri[u].motoGomme,
+          motoPressioni: p.motoPressioni ?? targetState.membri[u].motoPressioni,
+          kmAttuali: p.kmAttuali ?? targetState.membri[u].kmAttuali,
+          scadenzaAssicurazione: p.scadenzaAssicurazione ?? targetState.membri[u].scadenzaAssicurazione,
+          scadenzaRevisione: p.scadenzaRevisione ?? targetState.membri[u].scadenzaRevisione
+        });
+        applied = true;
+      }
+    } else if (item.scope === "register_member" && p.username) {
+      const u = String(p.username).trim().toLowerCase();
+      targetState.pendingMembers = targetState.pendingMembers || [];
+      if (!targetState.pendingMembers.some((x) => x.username === u) && !(targetState.membri && targetState.membri[u])) {
+        targetState.pendingMembers.push(p);
+        applied = true;
+      }
+    }
+  }
+
+  return applied;
+}

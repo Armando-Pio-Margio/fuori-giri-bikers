@@ -3,8 +3,12 @@ import {
   readFirebaseMirrorState,
   readSupabaseBackupState,
   syncAtomicVoteToFirebase,
-  syncAtomicRsvpToFirebase
-} from "./firebase-sync.js?v=15";
+  syncAtomicRsvpToFirebase,
+  pushSpilloverRegistrationToFirebase,
+  pushGranularSpilloverToEngines,
+  readGranularSpilloverQueue,
+  applyGranularQueueToState
+} from "./firebase-sync.js?v=17";
 
 const SECTORS = [
   { gear: 1, label: "1ª CLUB" },
@@ -571,7 +575,12 @@ async function loadCockpitState() {
     }
   }
 
-  if (loadedFromCloud) {
+  const granQueue = await readGranularSpilloverQueue().catch(() => []);
+  if (granQueue.length > 0) {
+    applyGranularQueueToState(appState, granQueue);
+  }
+
+  if (loadedFromCloud || granQueue.length > 0) {
     saveStateToLocalCache(appState);
   }
 
@@ -580,12 +589,50 @@ async function loadCockpitState() {
 }
 
 async function postUserAction(type, payload) {
-  const res = await fetch(`${window.FGB_CONFIG.workerUrl}/action`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ type, payload })
-  });
-  return res.json();
+  // Partenza simultanea: prova il titolare (Cloudflare Worker) e prepara il frammento granulare per Firebase + Supabase
+  const workerPromise = (async () => {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 4500);
+    try {
+      const res = await fetch(`${window.FGB_CONFIG.workerUrl}/action`, {
+        method: "POST",
+        signal: ctrl.signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type, payload })
+      });
+      if (!res.ok) return { ok: false, status: res.status };
+      return await res.json();
+    } catch (e) {
+      return { ok: false, networkError: true };
+    } finally {
+      clearTimeout(tid);
+    }
+  })();
+
+  const wRes = await workerPromise;
+  if (wRes && wRes.ok) {
+    return wRes;
+  }
+
+  // Se il titolare è pieno (429) o irraggiungibile, salva solo il frammento richiesto su Firebase + Supabase
+  let sliceSnapshot = null;
+  if (type === "mercatino_add") sliceSnapshot = appState.mercatinoPending || [];
+  if (type === "proposal_add") sliceSnapshot = appState.proposteGiri || [];
+  if (type === "profile_update" && payload?.username) sliceSnapshot = appState.membri?.[payload.username] || null;
+
+  const spillOk = await pushGranularSpilloverToEngines(type, {
+    ...payload,
+    id: payload?.id || ("item_" + Date.now()),
+    createdAt: new Date().toISOString()
+  }, sliceSnapshot);
+
+  if (spillOk) {
+    applyGranularQueueToState(appState, [{ scope: type, payload, ts: Date.now() }]);
+    saveStateToLocalCache(appState);
+    return { ok: true, spillover: true };
+  }
+
+  return { ok: false, error: "Tutti i server risultano momentaneamente occupati o offline." };
 }
 
 // ==================== RENDER DELLE 6 PAGINE ====================
@@ -1473,30 +1520,81 @@ Messaggio: ${note}`);
     });
   });
 
+  
+async function computeClientPassHash(password) {
+  const enc = new TextEncoder().encode("fgb_client_v1:" + String(password));
+  const buf = await crypto.subtle.digest("SHA-256", enc);
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function saveLocalAuthVerifier(username, passHash) {
+  try {
+    const map = JSON.parse(localStorage.getItem("fgb_local_auth_verifiers_v1") || "{}");
+    map[username] = passHash;
+    localStorage.setItem("fgb_local_auth_verifiers_v1", JSON.stringify(map));
+  } catch (e) {}
+}
+
+function getLocalAuthVerifier(username) {
+  try {
+    const map = JSON.parse(localStorage.getItem("fgb_local_auth_verifiers_v1") || "{}");
+    return map[username] || "";
+  } catch (e) {
+    return "";
+  }
+}
+
   document.getElementById("loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const feedback = document.getElementById("authFeedback");
+    const uname = document.getElementById("loginUser").value.trim().toLowerCase();
+    const pass = document.getElementById("loginPass").value;
+    if (!uname || !pass) {
+      feedback.textContent = "Inserisci username e password.";
+      return;
+    }
     feedback.textContent = "Verifica credenziali...";
+    const passHash = await computeClientPassHash(pass);
+
     try {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 5000);
       const res = await fetch(`${window.FGB_CONFIG.workerUrl}/auth`, {
         method: "POST",
+        signal: ctrl.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           role: "member",
-          username: document.getElementById("loginUser").value.trim().toLowerCase(),
-          password: document.getElementById("loginPass").value
+          username: uname,
+          password: pass
         })
       });
+      clearTimeout(tid);
       const data = await res.json();
       if (!data.ok) {
         feedback.textContent = data.error || "Accesso negato.";
         return;
       }
+      saveLocalAuthVerifier(uname, passHash);
       saveRiderSession(data.member, data.token || "");
       document.getElementById("authModal").classList.add("hidden");
       renderAll();
+      return;
     } catch (err) {
-      feedback.textContent = "Errore di connessione al server.";
+      // Paracadute automatico: se il Worker è temporaneamente irraggiungibile/in timeout, verifica su Firebase/Supabase
+      const cloudMember = appState.membri && appState.membri[uname];
+      const savedVerifier = getLocalAuthVerifier(uname);
+      if (cloudMember && cloudMember.approved === true && savedVerifier && savedVerifier === passHash) {
+        saveRiderSession(cloudMember, "fallback_session");
+        document.getElementById("authModal").classList.add("hidden");
+        renderAll();
+        return;
+      }
+      if (cloudMember && cloudMember.approved === true && !savedVerifier) {
+        feedback.textContent = "Server primario momentaneamente occupato: riprova tra qualche minuto per il primo accesso da questo dispositivo.";
+        return;
+      }
+      feedback.textContent = "Connessione al server di autenticazione lenta o non disponibile. Riprova tra poco.";
     }
   });
 
@@ -1525,23 +1623,53 @@ Messaggio: ${note}`);
     }
 
     feedback.textContent = "Invio richiesta all'Admin...";
+    const regPayload = {
+      role: "register",
+      username: rawUser,
+      nome: rawName,
+      moto: document.getElementById("regMoto").value.trim(),
+      password: document.getElementById("regPass").value
+    };
+    const clientHash = await computeClientPassHash(regPayload.password);
+    saveLocalAuthVerifier(rawUser, clientHash);
+
     try {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 5000);
       const res = await fetch(`${window.FGB_CONFIG.workerUrl}/auth`, {
         method: "POST",
+        signal: ctrl.signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          role: "register",
-          username: document.getElementById("regUser").value.trim().toLowerCase(),
-          nome: document.getElementById("regName").value.trim(),
-          moto: document.getElementById("regMoto").value.trim(),
-          password: document.getElementById("regPass").value
-        })
+        body: JSON.stringify(regPayload)
       });
+      clearTimeout(tid);
       const data = await res.json();
-      feedback.textContent = data.ok ? data.message : (data.error || "Errore invio richiesta.");
-      if (data.ok) e.target.reset();
+      if (data.ok) {
+        feedback.textContent = data.message;
+        e.target.reset();
+        return;
+      }
+      if (res.status === 409 || res.status === 400) {
+        feedback.textContent = data.error || "Dati non validi o utente già registrato.";
+        return;
+      }
+      throw new Error(data.error || "Worker quota");
     } catch (err) {
-      feedback.textContent = "Errore di connessione al server.";
+      // Supplenza automatica su Firebase Firestore se il server primario è pieno o non risponde
+      const fbSpill = await pushSpilloverRegistrationToFirebase({
+        username: rawUser,
+        nome: rawName,
+        moto: regPayload.moto,
+        passwordClientHash: clientHash
+      });
+      if (fbSpill === "DUPLICATE") {
+        feedback.textContent = "Esiste già una richiesta di registrazione in attesa a tuo nome.";
+      } else if (fbSpill === true) {
+        feedback.textContent = "Richiesta inviata tramite canale di riserva! Sarà visibile all'Admin per l'approvazione.";
+        e.target.reset();
+      } else {
+        feedback.textContent = "Server temporaneamente occupato. Riprova tra qualche minuto.";
+      }
     }
   });
 

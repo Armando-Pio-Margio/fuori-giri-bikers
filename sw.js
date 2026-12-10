@@ -1,17 +1,16 @@
-const CACHE_NAME = "fgb-cockpit-v27";
-const ASSETS = [
+const CACHE_NAME = "fgb-cockpit-v17";
+const STATIC_ASSETS = [
   "./",
   "./index.html",
+  "./admin.html",
   "./style.css",
-  "./dati.js",
-  "./app.js",
-  "./firebase-sync.js",
-  "./manifest.json"
+  "./logo-fgb.png"
 ];
 
 self.addEventListener("install", (event) => {
+  self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS).catch(() => {}))
   );
 });
 
@@ -23,15 +22,21 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Strategia Network-First: scarica sempre il codice più recente dalla rete e usa la cache solo se offline
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
-  const reqUrl = new URL(event.request.url);
-  if (reqUrl.origin !== self.location.origin) return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(event.request).catch(async () => {
-      const cached = await caches.match(event.request);
-      return cached || Response.error();
-    })
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

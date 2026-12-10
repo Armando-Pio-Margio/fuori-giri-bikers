@@ -1,4 +1,4 @@
-import { mirrorSafeStateToFirebase, readFirebaseMirrorState, readSupabaseBackupState, syncStateToSupabaseBackup, clearSupabaseSpilloverBuffer } from "./firebase-sync.js?v=15";
+import { mirrorSafeStateToFirebase, readFirebaseMirrorState, readSupabaseBackupState, syncStateToSupabaseBackup, clearSupabaseSpilloverBuffer, readSpilloverRegistrationsFromFirebase, clearSpilloverRegistrationsOnFirebase, readGranularSpilloverQueue, clearGranularSpilloverQueue, applyGranularQueueToState } from "./firebase-sync.js?v=17";
 
 const SESSION_KEY = "fgb_admin_session_key_v1";
 const DRAFT_KEY = "fgb_admin_local_draft_v1";
@@ -252,11 +252,12 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
 
   if (okEngines.length > 0) {
     // Se il primario era pieno e ora ha accettato il rientro, pulisce il buffer temporaneo su Supabase e azzera la supplenza
-    if (workerResult.ok && state._spilloverPending) {
+    if (workerResult.ok) {
       state._spilloverPending = false;
       Promise.allSettled([
         mirrorSafeStateToFirebase(state),
-        clearSupabaseSpilloverBuffer()
+        clearSupabaseSpilloverBuffer(),
+        clearGranularSpilloverQueue()
       ]);
     } else if (!workerResult.ok) {
       // Il primario è pieno: marca lo stato come supplenza attiva così al rientro verrà riversato e poi pulito
@@ -267,6 +268,7 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
       ]);
     }
 
+    clearSpilloverRegistrationsOnFirebase().catch(() => {});
     markSaved();
     renderSmartChecklist();
     updateSidebarBadges();
@@ -422,10 +424,12 @@ async function verifyAndUnlock(secret, fromStorage = false) {
       }
     };
 
-    const [wState, fbState, sbState] = await Promise.all([
+    const [wState, fbState, sbState, fbSpillReqs, granQueue] = await Promise.all([
       fetchAdminWorker(),
       readFirebaseMirrorState().catch(() => null),
-      readSupabaseBackupState().catch(() => null)
+      readSupabaseBackupState().catch(() => null),
+      readSpilloverRegistrationsFromFirebase().catch(() => []),
+      readGranularSpilloverQueue().catch(() => [])
     ]);
 
     const wTs = Number(wState?._syncTs || 0);
@@ -436,16 +440,30 @@ async function verifyAndUnlock(secret, fromStorage = false) {
       .sort((a, b) => Number(b._syncTs || 0) - Number(a._syncTs || 0))[0];
 
     if (bestCloud) {
+      const mergedPending = Array.isArray(bestCloud.pendingMembers) ? [...bestCloud.pendingMembers] : [];
+      if (Array.isArray(fbSpillReqs) && fbSpillReqs.length > 0) {
+        for (const req of fbSpillReqs) {
+          if (req && req.username && !mergedPending.some((p) => p.username === req.username) && !(bestCloud.membri && bestCloud.membri[req.username])) {
+            mergedPending.push(req);
+          }
+        }
+        hasUnsavedChanges = true;
+      }
       state = {
         ...structuredClone(window.FGB_DEFAULT_STATE),
         ...(wState || {}),
         ...bestCloud,
+        pendingMembers: mergedPending,
         membri: {
           ...(wState?.membri || {}),
           ...(fbState?.membri || {}),
           ...(sbState?.membri || {})
         }
       };
+      if (Array.isArray(granQueue) && granQueue.length > 0) {
+        const mergedGran = applyGranularQueueToState(state, granQueue);
+        if (mergedGran) hasUnsavedChanges = true;
+      }
       // Se almeno uno dei 3 motori era rimasto indietro, lo riallinea silenziosamente in background
       const maxTs = Number(bestCloud._syncTs || 0);
       if (maxTs > 0 && (wTs < maxTs || fbTs < maxTs || sbTs < maxTs)) {
