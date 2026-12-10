@@ -1892,3 +1892,34 @@ label {
     grid-template-columns: 1fr;
   }
 }
+/* Fix dimensioni Logo FGB e icona VR46 */
+.brand-emblem {
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.brand-emblem img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.vr46-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+}
+
+.vr46-btn img {
+  height: 18px;
+  width: auto;
+  display: block;
+}
