@@ -1,8 +1,0 @@
-name = "fuori-giri-bikers-api"
-main = "worker.js"
-compatibility_date = "2026-01-01"
-
-# Sostituisci YOUR_KV_NAMESPACE_ID con l'ID del tuo namespace KV creato su Cloudflare
-[[kv_namespaces]]
-binding = "FGB_STATE"
-id = "YOUR_KV_NAMESPACE_ID"
