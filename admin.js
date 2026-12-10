@@ -1,7 +1,10 @@
 import { mirrorSafeStateToFirebase } from "./firebase-sync.js";
 
+const SESSION_KEY = "fgb_admin_session_key_v1";
 let adminKey = "";
 let state = structuredClone(window.FGB_DEFAULT_STATE);
+let activeTab = "tab-checklist";
+let hasUnsavedChanges = false;
 
 function esc(v) {
   return String(v ?? "")
@@ -9,6 +12,24 @@ function esc(v) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function markDirty() {
+  hasUnsavedChanges = true;
+  const hint = document.getElementById("admDirtyHint");
+  if (hint) {
+    hint.textContent = "Modifiche non ancora salvate";
+    hint.style.color = "#ffbe2e";
+  }
+}
+
+function markSaved() {
+  hasUnsavedChanges = false;
+  const hint = document.getElementById("admDirtyHint");
+  if (hint) {
+    hint.textContent = "Cloud sincronizzato";
+    hint.style.color = "#18e07f";
+  }
 }
 
 function readFileAsDataUrl(file) {
@@ -19,90 +40,191 @@ function readFileAsDataUrl(file) {
   });
 }
 
-// ==================== CHECKLIST GUIDATA E INTELLIGENTE ====================
+// ==================== NAVIGAZIONE SCHEDE ====================
+function switchTab(tabId) {
+  activeTab = tabId;
+  document.querySelectorAll(".adm-tab-pane").forEach((pane) => {
+    pane.classList.toggle("hidden", pane.id !== tabId);
+  });
+  document.querySelectorAll(".adm-nav-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.tab === tabId);
+  });
+}
+
+// ==================== AUTENTICAZIONE & SESSIONE ====================
+async function verifyAndUnlock(secret, fromStorage = false) {
+  const fb = document.getElementById("adminLoginFeedback");
+  const submitBtn = document.getElementById("btnAdminLoginSubmit");
+
+  if (!secret) return false;
+  if (!fromStorage) {
+    fb.textContent = "Verifica password sul Cloudflare Worker...";
+    submitBtn.disabled = true;
+  }
+
+  try {
+    const res = await fetch(`${window.FGB_CONFIG.workerUrl}/auth`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Admin-Key": secret
+      },
+      body: JSON.stringify({ role: "admin" })
+    });
+    const data = await res.json();
+
+    if (!res.ok || !data.ok) {
+      sessionStorage.removeItem(SESSION_KEY);
+      if (!fromStorage) {
+        fb.textContent = data.error || "Password Admin errata.";
+      }
+      return false;
+    }
+
+    adminKey = secret;
+    sessionStorage.setItem(SESSION_KEY, secret);
+
+    const stateRes = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, {
+      headers: { "X-Admin-Key": adminKey }
+    });
+    const loaded = await stateRes.json();
+    if (loaded && !loaded.empty) {
+      state = { ...structuredClone(window.FGB_DEFAULT_STATE), ...loaded };
+    }
+
+    document.getElementById("adminLoginBox").classList.add("hidden");
+    document.getElementById("adminDashboard").classList.remove("hidden");
+    document.getElementById("admSaveBar").classList.remove("hidden");
+    document.getElementById("btnAdminLogout").classList.remove("hidden");
+    document.getElementById("admSessionLabel").textContent = "Direzione Gara · Sessione Attiva";
+
+    markSaved();
+    renderAdminAll();
+    return true;
+  } catch (err) {
+    if (!fromStorage) {
+      fb.textContent = "Errore di connessione al Worker. Controlla la rete.";
+    }
+    return false;
+  } finally {
+    submitBtn.disabled = false;
+  }
+}
+
+function lockAdminPortal() {
+  adminKey = "";
+  sessionStorage.removeItem(SESSION_KEY);
+  document.getElementById("adminSecretInput").value = "";
+  document.getElementById("adminLoginFeedback").textContent = "Sessione chiusa.";
+  document.getElementById("adminDashboard").classList.add("hidden");
+  document.getElementById("admSaveBar").classList.add("hidden");
+  document.getElementById("btnAdminLogout").classList.add("hidden");
+  document.getElementById("adminLoginBox").classList.remove("hidden");
+  document.getElementById("admSessionLabel").textContent = "Accesso Bloccato · Richiesta Password";
+}
+
+// ==================== CHECKLIST COMPLETA ====================
 function renderSmartChecklist() {
-  const missing = [];
   const stats = state.clubStats || {};
-
-  if (!stats.annoFondazione || !stats.eventiRaduni || !stats.riderAttivi || !stats.kmPercorsi) {
-    missing.push({
-      title: "Completa i Numeri Reali del Club",
-      reason: "Servono per mostrare dati autentici nella vetrina iniziale senza valori vuoti o inventati.",
-      target: "sec-numeri"
-    });
-  }
-
   const incompleteEvents = (state.eventi || []).filter((e) => !e.descrizione || !(e.foto && e.foto.length));
-  if (incompleteEvents.length) {
-    missing.push({
-      title: `Completa descrizione e foto per ${incompleteEvents.length} evento/i (es. BKLF Academy)`,
-      reason: "La galleria Albo d'Oro & Eventi valorizza il club verso membri e nuovi sponsor.",
-      target: "sec-eventi"
-    });
-  }
-
   const incompletePartners = (state.partners || []).filter((p) => !p.settore || !p.scontoVip || !p.scontoFuorigiri);
-  if (incompletePartners.length) {
-    missing.push({
-      title: `Configura settore e sconti VIP / FUORIGIRI per ${incompletePartners.length} partner`,
-      reason: "Necessario affinché nella pagina Vantaggi ogni livello veda esattamente gli sconti attivi o bloccati.",
-      target: "sec-partner"
-    });
-  }
-
   const maglia = (state.storeProdotti || []).find((p) => p.id === "prod_maglia_fgb");
-  if (maglia && (!maglia.foto || !maglia.descrizione)) {
-    missing.push({
-      title: "Carica foto e descrizione della Maglia Ufficiale FGB (16€)",
-      reason: "Permette ai membri e agli ospiti di vedere il capo ufficiale prima di prenotarlo su WhatsApp.",
-      target: "sec-store"
-    });
-  }
+  const pendingCount = Array.isArray(state.pendingMembers) ? state.pendingMembers.length : 0;
+  const mercPendingCount = Array.isArray(state.mercatinoPending) ? state.mercatinoPending.length : 0;
 
-  if (Array.isArray(state.pendingMembers) && state.pendingMembers.length > 0) {
-    missing.push({
-      title: `${state.pendingMembers.length} richiesta/e account in attesa di approvazione`,
-      reason: "Gli utenti registrati non possono accedere né ricevere livello VIP/FUORIGIRI finché non li approvi.",
-      target: "sec-membri"
-    });
-  }
+  const checks = [
+    {
+      ok: Boolean(stats.annoFondazione && stats.eventiRaduni && stats.riderAttivi && stats.kmPercorsi),
+      title: "Numeri Reali del Club",
+      detail: "Anno fondazione, raduni, rider attivi e km percorsi nella vetrina.",
+      tab: "tab-eventi"
+    },
+    {
+      ok: incompleteEvents.length === 0 && (state.eventi || []).length > 0,
+      title: `Galleria & Descrizioni Eventi (${incompleteEvents.length} da completare)`,
+      detail: "Ogni evento in programma o passato dovrebbe avere testo e almeno 1 foto.",
+      tab: "tab-eventi"
+    },
+    {
+      ok: incompletePartners.length === 0 && (state.partners || []).length > 0,
+      title: `Sconti Partner VIP / FUORIGIRI (${incompletePartners.length} incompleti)`,
+      detail: "Settore, vantaggio base VIP e vantaggio massimo FUORIGIRI.",
+      tab: "tab-partner"
+    },
+    {
+      ok: !maglia || Boolean(maglia.foto && maglia.descrizione),
+      title: "Scheda Maglia Ufficiale FGB (16€)",
+      detail: "Foto prodotto e descrizione visibili nello Store.",
+      tab: "tab-store"
+    },
+    {
+      ok: pendingCount === 0,
+      title: `Richieste Account Piloti (${pendingCount} in attesa)`,
+      detail: pendingCount > 0 ? "Ci sono piloti che aspettano approvazione e assegnazione livello." : "Nessuna richiesta in sospeso.",
+      tab: "tab-membri"
+    },
+    {
+      ok: mercPendingCount === 0,
+      title: `Annunci Mercatino da Moderare (${mercPendingCount} in attesa)`,
+      detail: mercPendingCount > 0 ? "Approva o scarta gli annunci inviati dai membri." : "Nessun annuncio in coda.",
+      tab: "tab-store"
+    }
+  ];
 
-  const card = document.getElementById("smartChecklistCard");
-  const list = document.getElementById("smartChecklistItems");
+  const missingCount = checks.filter((c) => !c.ok).length;
   const badge = document.getElementById("checklistCounterBadge");
+  const navBadge = document.getElementById("navBadgeChecklist");
 
-  // Sparisce automaticamente quando tutti i campi obbligatori sono completati
-  if (missing.length === 0) {
-    card.classList.add("hidden");
-    return;
-  }
+  badge.textContent = missingCount === 0 ? "Tutto Configurato ✓" : `${missingCount} azioni consigliate`;
+  navBadge.textContent = missingCount;
+  navBadge.className = `adm-pill-count ${missingCount > 0 ? "warn" : "ok"}`;
 
-  card.classList.remove("hidden");
-  badge.textContent = `${missing.length} da completare`;
-
-  list.innerHTML = missing
+  const list = document.getElementById("smartChecklistItems");
+  list.innerHTML = checks
     .map(
-      (item) => `
-      <div class="checklist-item">
+      (c) => `
+      <div class="chk-row ${c.ok ? "done" : "missing"}">
         <div>
-          <strong>${esc(item.title)}</strong>
-          <div class="hint-text">${esc(item.reason)}</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="chk-status ${c.ok ? "done" : "missing"}">${c.ok ? "COMPLETO" : "DA COMPLETARE"}</span>
+            <strong>${esc(c.title)}</strong>
+          </div>
+          <div class="hint-text" style="margin-top:4px;">${esc(c.detail)}</div>
         </div>
-        <button type="button" class="btn-primary-sm" data-goto="${esc(item.target)}">Vai alla sezione →</button>
+        <button type="button" class="btn-primary-sm" data-open-tab="${esc(c.tab)}">Apri Scheda</button>
       </div>`
     )
     .join("");
 
-  list.querySelectorAll("[data-goto]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.getElementById(btn.dataset.goto)?.scrollIntoView({ behavior: "smooth" });
-    });
+  list.querySelectorAll("[data-open-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.openTab));
   });
 }
 
-// ==================== RENDER SEZIONI ADMIN ====================
+// ==================== CONTATORI SIDEBAR ====================
+function updateSidebarBadges() {
+  const pendingMem = (state.pendingMembers || []).length;
+  const totalMem = Object.keys(state.membri || {}).length;
+  const navMem = document.getElementById("navBadgeMembri");
+  navMem.textContent = pendingMem > 0 ? `${totalMem} (+${pendingMem})` : `${totalMem}`;
+  navMem.className = `adm-pill-count ${pendingMem > 0 ? "warn" : ""}`;
+
+  document.getElementById("navBadgeEventi").textContent = (state.eventi || []).length;
+  document.getElementById("navBadgeUscite").textContent = (state.sondaggioMeta?.opzioni || []).length;
+  document.getElementById("navBadgeNews").textContent = (state.newsMotorsport || []).length;
+
+  const mercPend = (state.mercatinoPending || []).length;
+  const navStore = document.getElementById("navBadgeStore");
+  navStore.textContent = mercPend > 0 ? `${(state.storeProdotti || []).length} (+${mercPend})` : `${(state.storeProdotti || []).length}`;
+  navStore.className = `adm-pill-count ${mercPend > 0 ? "warn" : ""}`;
+
+  document.getElementById("navBadgePartner").textContent = (state.partners || []).length;
+}
+
+// ==================== RENDER COMPLETO ====================
 function renderAdminAll() {
   renderSmartChecklist();
+  updateSidebarBadges();
   renderMembersAdmin();
   renderStatsAdmin();
   renderEventsAdmin();
@@ -112,6 +234,7 @@ function renderAdminAll() {
   renderPartnersAdmin();
 }
 
+// ==================== 1. MEMBRI (APPROVAZIONE + MODIFICA TOTALE) ====================
 function renderMembersAdmin() {
   const pendingEl = document.getElementById("pendingMembersAdmin");
   const pending = state.pendingMembers || [];
@@ -120,22 +243,24 @@ function renderMembersAdmin() {
     ? pending
         .map(
           (p, idx) => `
-        <div class="item-card">
-          <strong>@${esc(p.username)} · ${esc(p.nome || p.username)}</strong>
-          <div class="muted-tag">Moto: ${esc(p.moto || "Non indicata")} · Richiesta: ${esc(p.createdAt || "")}</div>
-          <div class="form-row">
+        <div class="adm-item" style="border-color:rgba(255,190,46,0.45);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <strong>@${esc(p.username)} · ${esc(p.nome || p.username)}</strong>
+            <span class="muted-tag">Moto: ${esc(p.moto || "Non indicata")}</span>
+          </div>
+          <div class="adm-grid-3">
             <select id="approve-lvl-${idx}">
-              <option value="VIP">Assegna Livello: VIP</option>
-              <option value="FUORIGIRI">Assegna Livello: FUORIGIRI</option>
-              <option value="Ospite">Assegna Livello: Ospite</option>
+              <option value="VIP">Livello: VIP</option>
+              <option value="FUORIGIRI">Livello: FUORIGIRI</option>
+              <option value="Ospite">Livello: Ospite</option>
             </select>
-            <button type="button" class="btn-accent" data-approve-idx="${idx}">✓ Approva Account</button>
-            <button type="button" class="btn-outline" data-reject-idx="${idx}">✕ Rifiuta</button>
+            <button type="button" class="btn-accent" data-approve-idx="${idx}">Approva Pilota</button>
+            <button type="button" class="btn-danger-sm" data-reject-idx="${idx}">Rifiuta Richiesta</button>
           </div>
         </div>`
         )
         .join("")
-    : `<p class="hint-text">Nessuna richiesta account in attesa.</p>`;
+    : `<p class="hint-text">Nessuna richiesta di registrazione in attesa.</p>`;
 
   pendingEl.querySelectorAll("[data-approve-idx]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -148,65 +273,140 @@ function renderMembersAdmin() {
         username: req.username,
         nome: req.nome || req.username,
         moto: req.moto || "",
+        motoAnno: "",
+        motoGomme: "",
+        motoPressioni: "",
+        kmAttuali: "",
+        scadenzaAssicurazione: "",
+        scadenzaRevisione: "",
+        noteAdmin: "",
         livello: lvl,
         approved: true
       };
       state.pendingMembers.splice(idx, 1);
+      markDirty();
       renderAdminAll();
     });
   });
 
   pendingEl.querySelectorAll("[data-reject-idx]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const idx = Number(btn.dataset.rejectIdx);
-      state.pendingMembers.splice(idx, 1);
+      state.pendingMembers.splice(Number(btn.dataset.rejectIdx), 1);
+      markDirty();
       renderAdminAll();
     });
   });
 
   const approvedEl = document.getElementById("approvedMembersAdmin");
-  const usernames = Object.keys(state.membri || {});
+  const query = (document.getElementById("memberSearchInput")?.value || "").trim().toLowerCase();
+  const usernames = Object.keys(state.membri || {}).filter((u) => {
+    if (!query) return true;
+    const m = state.membri[u];
+    return (
+      u.toLowerCase().includes(query) ||
+      String(m.nome || "").toLowerCase().includes(query) ||
+      String(m.livello || "").toLowerCase().includes(query) ||
+      String(m.moto || "").toLowerCase().includes(query)
+    );
+  });
+
   approvedEl.innerHTML = usernames.length
     ? usernames
         .map((u) => {
           const m = state.membri[u];
           return `
-          <div class="item-card">
-            <div class="card-head" style="margin-bottom:4px;">
-              <strong>@${esc(u)}</strong>
-              <button type="button" class="btn-outline" data-del-member="${esc(u)}">Elimina</button>
+          <div class="adm-item">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <strong style="font-size:1rem;">@${esc(u)}</strong>
+                <span class="badge-tag" style="margin-left:6px;">${esc(m.livello || "Ospite")}</span>
+              </div>
+              <button type="button" class="btn-danger-sm" data-del-member="${esc(u)}">Elimina Account</button>
             </div>
-            <div class="form-row">
-              <input type="text" data-m-field="nome" data-m-user="${esc(u)}" value="${esc(m.nome || "")}" placeholder="Nome / Nickname" />
-              <select data-m-field="livello" data-m-user="${esc(u)}">
-                <option value="Ospite" ${m.livello === "Ospite" ? "selected" : ""}>Ospite</option>
-                <option value="VIP" ${m.livello === "VIP" ? "selected" : ""}>VIP</option>
-                <option value="FUORIGIRI" ${m.livello === "FUORIGIRI" ? "selected" : ""}>FUORIGIRI</option>
-              </select>
-              <input type="text" data-m-field="moto" data-m-user="${esc(u)}" value="${esc(m.moto || "")}" placeholder="Moto" />
-              <input type="password" data-m-field="newPassword" data-m-user="${esc(u)}" placeholder="Imposta nuova password (opzionale)" />
+
+            <div class="adm-grid-3">
+              <div class="adm-field">
+                <label>Nome / Nickname</label>
+                <input type="text" data-m-field="nome" data-m-user="${esc(u)}" value="${esc(m.nome || "")}" />
+              </div>
+              <div class="adm-field">
+                <label>Livello Accesso</label>
+                <select data-m-field="livello" data-m-user="${esc(u)}">
+                  <option value="Ospite" ${m.livello === "Ospite" ? "selected" : ""}>Ospite</option>
+                  <option value="VIP" ${m.livello === "VIP" ? "selected" : ""}>VIP</option>
+                  <option value="FUORIGIRI" ${m.livello === "FUORIGIRI" ? "selected" : ""}>FUORIGIRI</option>
+                </select>
+              </div>
+              <div class="adm-field">
+                <label>Reset Password (opzionale)</label>
+                <input type="password" data-m-field="newPassword" data-m-user="${esc(u)}" placeholder="Lascia vuoto per non cambiare" />
+              </div>
+            </div>
+
+            <div class="adm-grid-3">
+              <div class="adm-field">
+                <label>Modello Moto</label>
+                <input type="text" data-m-field="moto" data-m-user="${esc(u)}" value="${esc(m.moto || "")}" placeholder="es. Kawasaki Z800e" />
+              </div>
+              <div class="adm-field">
+                <label>Anno Moto</label>
+                <input type="text" data-m-field="motoAnno" data-m-user="${esc(u)}" value="${esc(m.motoAnno || "")}" placeholder="es. 2013" />
+              </div>
+              <div class="adm-field">
+                <label>Km Attuali</label>
+                <input type="text" data-m-field="kmAttuali" data-m-user="${esc(u)}" value="${esc(m.kmAttuali || "")}" placeholder="es. 24.500" />
+              </div>
+              <div class="adm-field">
+                <label>Pneumatici Montati</label>
+                <input type="text" data-m-field="motoGomme" data-m-user="${esc(u)}" value="${esc(m.motoGomme || "")}" placeholder="es. Metzeler M5" />
+              </div>
+              <div class="adm-field">
+                <label>Pressioni (Ant / Post)</label>
+                <input type="text" data-m-field="motoPressioni" data-m-user="${esc(u)}" value="${esc(m.motoPressioni || "")}" placeholder="es. 2.3 / 2.5 bar" />
+              </div>
+              <div class="adm-field">
+                <label>Scadenza Assicurazione</label>
+                <input type="text" data-m-field="scadenzaAssicurazione" data-m-user="${esc(u)}" value="${esc(m.scadenzaAssicurazione || "")}" placeholder="es. 15/06/2027" />
+              </div>
+              <div class="adm-field">
+                <label>Scadenza Revisione</label>
+                <input type="text" data-m-field="scadenzaRevisione" data-m-user="${esc(u)}" value="${esc(m.scadenzaRevisione || "")}" placeholder="es. 09/2027" />
+              </div>
+              <div class="adm-field">
+                <label>Note Direzione Gara / Ruolo</label>
+                <input type="text" data-m-field="noteAdmin" data-m-user="${esc(u)}" value="${esc(m.noteAdmin || "")}" placeholder="es. Staff / Apripista" />
+              </div>
             </div>
           </div>`;
         })
         .join("")
-    : `<p class="hint-text">Nessun membro approvato al momento.</p>`;
+    : `<p class="hint-text">Nessun pilota trovato.</p>`;
 
   approvedEl.querySelectorAll("[data-m-field]").forEach((inp) => {
-    inp.addEventListener("input", () => {
+    const handler = () => {
       const u = inp.dataset.mUser;
       const f = inp.dataset.mField;
-      if (state.membri[u]) state.membri[u][f] = inp.value;
-    });
+      if (state.membri[u]) {
+        state.membri[u][f] = inp.value;
+        markDirty();
+      }
+    };
+    inp.addEventListener("input", handler);
+    inp.addEventListener("change", handler);
   });
 
   approvedEl.querySelectorAll("[data-del-member]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      delete state.membri[btn.dataset.delMember];
+      const u = btn.dataset.delMember;
+      if (!confirm(`Eliminare definitivamente l'account @${u}?`)) return;
+      delete state.membri[u];
+      markDirty();
       renderAdminAll();
     });
   });
 }
 
+// ==================== 2. STATS & EVENTI ====================
 function renderStatsAdmin() {
   const s = state.clubStats || {};
   document.getElementById("admAnno").value = s.annoFondazione || "";
@@ -221,25 +421,65 @@ function renderEventsAdmin() {
   list.innerHTML = (state.eventi || [])
     .map(
       (ev, i) => `
-      <div class="item-card">
-        <div class="form-row">
-          <input type="text" data-ev-f="titolo" data-ev-i="${i}" value="${esc(ev.titolo)}" placeholder="Titolo evento" />
-          <input type="date" data-ev-f="data" data-ev-i="${i}" value="${esc(ev.data)}" />
-          <select data-ev-f="stato" data-ev-i="${i}">
-            <option value="programma" ${ev.stato === "programma" ? "selected" : ""}>In Programma (prima)</option>
-            <option value="passato" ${ev.stato === "passato" ? "selected" : ""}>Passato (Albo d'Oro)</option>
-          </select>
-          <label style="display:flex;align-items:center;gap:6px;">
-            <input type="checkbox" style="width:auto;" data-ev-chk="${i}" ${ev.inEvidenza ? "checked" : ""} /> In Evidenza
+      <div class="adm-item">
+        <div class="adm-grid-3">
+          <div class="adm-field">
+            <label>Titolo Evento</label>
+            <input type="text" data-ev-f="titolo" data-ev-i="${i}" value="${esc(ev.titolo)}" />
+          </div>
+          <div class="adm-field">
+            <label>Data</label>
+            <input type="date" data-ev-f="data" data-ev-i="${i}" value="${esc(ev.data)}" />
+          </div>
+          <div class="adm-field">
+            <label>Stato</label>
+            <select data-ev-f="stato" data-ev-i="${i}">
+              <option value="programma" ${ev.stato === "programma" ? "selected" : ""}>In Programma</option>
+              <option value="passato" ${ev.stato === "passato" ? "selected" : ""}>Passato (Albo d'Oro)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="adm-grid-2">
+          <div class="adm-field">
+            <label>Luogo</label>
+            <input type="text" data-ev-f="luogo" data-ev-i="${i}" value="${esc(ev.luogo || "")}" />
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;padding-top:18px;cursor:pointer;">
+            <input type="checkbox" style="width:auto;" data-ev-chk="${i}" ${ev.inEvidenza ? "checked" : ""} />
+            <span>Metti in Evidenza nella Vetrina</span>
           </label>
         </div>
-        <input type="text" data-ev-f="luogo" data-ev-i="${i}" value="${esc(ev.luogo || "")}" placeholder="Luogo" />
-        <textarea rows="2" data-ev-f="descrizione" data-ev-i="${i}" placeholder="Testo / racconto evento">${esc(ev.descrizione || "")}</textarea>
-        <div class="form-row">
-          <label class="hint-text">Aggiungi Foto Galleria: <input type="file" accept="image/*" data-ev-photo="${i}" /></label>
-          <label class="hint-text">Aggiungi Allegato: <input type="file" data-ev-att="${i}" /></label>
+
+        <div class="adm-field">
+          <label>Descrizione / Racconto Evento</label>
+          <textarea rows="2" data-ev-f="descrizione" data-ev-i="${i}">${esc(ev.descrizione || "")}</textarea>
         </div>
-        <button type="button" class="btn-outline" data-ev-del="${i}">Rimuovi Evento</button>
+
+        ${
+          (ev.foto || []).length
+            ? `<div class="adm-thumb-strip">
+                ${ev.foto
+                  .map(
+                    (src, pIdx) => `
+                  <div class="adm-thumb">
+                    <img src="${esc(src)}" alt="Foto evento" />
+                    <button type="button" title="Rimuovi foto" data-ev-del-photo="${i}:${pIdx}">✕</button>
+                  </div>`
+                  )
+                  .join("")}
+              </div>`
+            : ""
+        }
+
+        <div class="adm-grid-2">
+          <label class="hint-text">Aggiungi Foto: <input type="file" accept="image/*" data-ev-photo="${i}" /></label>
+          <label class="hint-text">Aggiungi Allegato (${(ev.allegati || []).length}): <input type="file" data-ev-att="${i}" /></label>
+        </div>
+
+        <div>
+          <button type="button" class="btn-danger-sm" data-ev-del="${i}">Elimina Evento</button>
+        </div>
       </div>`
     )
     .join("");
@@ -247,6 +487,7 @@ function renderEventsAdmin() {
   list.querySelectorAll("[data-ev-f]").forEach((el) => {
     el.addEventListener("input", () => {
       state.eventi[Number(el.dataset.evI)][el.dataset.evF] = el.value;
+      markDirty();
       renderSmartChecklist();
     });
   });
@@ -254,6 +495,7 @@ function renderEventsAdmin() {
   list.querySelectorAll("[data-ev-chk]").forEach((el) => {
     el.addEventListener("change", () => {
       state.eventi[Number(el.dataset.evChk)].inEvidenza = el.checked;
+      markDirty();
     });
   });
 
@@ -264,6 +506,16 @@ function renderEventsAdmin() {
       const idx = Number(el.dataset.evPhoto);
       state.eventi[idx].foto = state.eventi[idx].foto || [];
       state.eventi[idx].foto.push(dataUrl);
+      markDirty();
+      renderAdminAll();
+    });
+  });
+
+  list.querySelectorAll("[data-ev-del-photo]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const [evIdx, pIdx] = btn.dataset.evDelPhoto.split(":").map(Number);
+      state.eventi[evIdx].foto.splice(pIdx, 1);
+      markDirty();
       renderAdminAll();
     });
   });
@@ -276,6 +528,7 @@ function renderEventsAdmin() {
       const idx = Number(el.dataset.evAtt);
       state.eventi[idx].allegati = state.eventi[idx].allegati || [];
       state.eventi[idx].allegati.push({ nome: file.name, dataUrl });
+      markDirty();
       renderAdminAll();
     });
   });
@@ -283,20 +536,39 @@ function renderEventsAdmin() {
   list.querySelectorAll("[data-ev-del]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.eventi.splice(Number(btn.dataset.evDel), 1);
+      markDirty();
       renderAdminAll();
     });
   });
 }
 
+// ==================== 3. USCITE & FOTOGRAFI ====================
 function renderFotografiAdmin() {
+  const titleInp = document.getElementById("admPollTitle");
+  if (titleInp) {
+    titleInp.value = state.sondaggioMeta?.titolo || "";
+    titleInp.oninput = () => {
+      state.sondaggioMeta = state.sondaggioMeta || { titolo: "", opzioni: [] };
+      state.sondaggioMeta.titolo = titleInp.value;
+      markDirty();
+    };
+  }
+
   const pollEl = document.getElementById("adminPollList");
   const opts = (state.sondaggioMeta && state.sondaggioMeta.opzioni) || [];
+  const voti = state.votiDomenica || {};
+
   pollEl.innerHTML = opts
     .map(
       (o, i) => `
-      <div class="form-row">
-        <input type="text" data-opt-i="${i}" value="${esc(o.nome || o.luogo)}" placeholder="Meta / Passo sondaggio" />
-        <button type="button" class="btn-outline" data-opt-del="${i}">Elimina Meta</button>
+      <div class="adm-item">
+        <div class="adm-grid-2">
+          <input type="text" data-opt-i="${i}" value="${esc(o.nome || o.luogo)}" placeholder="Meta / Passo (es. Forca d'Acero)" />
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span class="badge-tag">Voti attuali: ${Number(voti[o.id] || 0)}</span>
+            <button type="button" class="btn-danger-sm" data-opt-del="${i}">Elimina Meta</button>
+          </div>
+        </div>
       </div>`
     )
     .join("");
@@ -306,12 +578,15 @@ function renderFotografiAdmin() {
       const idx = Number(inp.dataset.optI);
       state.sondaggioMeta.opzioni[idx].nome = inp.value;
       state.sondaggioMeta.opzioni[idx].luogo = inp.value;
+      markDirty();
     });
   });
+
   pollEl.querySelectorAll("[data-opt-del]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.sondaggioMeta.opzioni.splice(Number(btn.dataset.optDel), 1);
-      renderFotografiAdmin();
+      markDirty();
+      renderAdminAll();
     });
   });
 
@@ -319,14 +594,14 @@ function renderFotografiAdmin() {
   phEl.innerHTML = (state.fotografiWeekend || [])
     .map(
       (ph, i) => `
-      <div class="item-card">
-        <div class="form-row">
-          <input type="text" data-ph-f="luogo" data-ph-i="${i}" value="${esc(ph.luogo)}" placeholder="Luogo / Passo (deve combaciare col sondaggio)" />
-          <input type="text" data-ph-f="orario" data-ph-i="${i}" value="${esc(ph.orario || "")}" placeholder="Fascia oraria" />
+      <div class="adm-item">
+        <div class="adm-grid-2">
+          <input type="text" data-ph-f="luogo" data-ph-i="${i}" value="${esc(ph.luogo)}" placeholder="Luogo / Passo" />
+          <input type="text" data-ph-f="orario" data-ph-i="${i}" value="${esc(ph.orario || "")}" placeholder="Fascia oraria (es. 09:30 - 13:00)" />
           <input type="text" data-ph-f="nome" data-ph-i="${i}" value="${esc(ph.nome || "")}" placeholder="Nome Fotografo / Pagina" />
-          <input type="url" data-ph-f="link" data-ph-i="${i}" value="${esc(ph.link || "")}" placeholder="Link profilo/galleria" />
+          <input type="url" data-ph-f="link" data-ph-i="${i}" value="${esc(ph.link || "")}" placeholder="Link Instagram / Sito" />
         </div>
-        <button type="button" class="btn-outline" data-ph-del="${i}">Rimuovi</button>
+        <div><button type="button" class="btn-danger-sm" data-ph-del="${i}">Rimuovi Fotografo</button></div>
       </div>`
     )
     .join("");
@@ -334,11 +609,13 @@ function renderFotografiAdmin() {
   phEl.querySelectorAll("[data-ph-f]").forEach((inp) => {
     inp.addEventListener("input", () => {
       state.fotografiWeekend[Number(inp.dataset.phI)][inp.dataset.phF] = inp.value;
+      markDirty();
     });
   });
   phEl.querySelectorAll("[data-ph-del]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.fotografiWeekend.splice(Number(btn.dataset.phDel), 1);
+      markDirty();
       renderFotografiAdmin();
     });
   });
@@ -347,10 +624,12 @@ function renderFotografiAdmin() {
   sitesEl.innerHTML = (state.sitiFotografi || [])
     .map(
       (s, i) => `
-      <div class="form-row">
-        <input type="text" data-site-f="nome" data-site-i="${i}" value="${esc(s.nome)}" placeholder="Nome sito / pagina" />
-        <input type="url" data-site-f="url" data-site-i="${i}" value="${esc(s.url)}" placeholder="https://..." />
-        <button type="button" class="btn-outline" data-site-del="${i}">Elimina</button>
+      <div class="adm-item">
+        <div class="adm-grid-2">
+          <input type="text" data-site-f="nome" data-site-i="${i}" value="${esc(s.nome)}" placeholder="Nome sito / pagina" />
+          <input type="url" data-site-f="url" data-site-i="${i}" value="${esc(s.url)}" placeholder="https://..." />
+        </div>
+        <div><button type="button" class="btn-danger-sm" data-site-del="${i}">Elimina Sito</button></div>
       </div>`
     )
     .join("");
@@ -358,23 +637,26 @@ function renderFotografiAdmin() {
   sitesEl.querySelectorAll("[data-site-f]").forEach((inp) => {
     inp.addEventListener("input", () => {
       state.sitiFotografi[Number(inp.dataset.siteI)][inp.dataset.siteF] = inp.value;
+      markDirty();
     });
   });
   sitesEl.querySelectorAll("[data-site-del]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.sitiFotografi.splice(Number(btn.dataset.siteDel), 1);
+      markDirty();
       renderFotografiAdmin();
     });
   });
 }
 
+// ==================== 4. NEWS MOTORSPORT ====================
 function renderNewsAdmin() {
   const el = document.getElementById("adminNewsList");
   el.innerHTML = (state.newsMotorsport || [])
     .map(
       (n, i) => `
-      <div class="item-card">
-        <div class="form-row">
+      <div class="adm-item">
+        <div class="adm-grid-3">
           <input type="text" data-nw-f="titolo" data-nw-i="${i}" value="${esc(n.titolo)}" placeholder="Titolo notizia" />
           <select data-nw-f="categoria" data-nw-i="${i}">
             <option value="MotoGP" ${n.categoria === "MotoGP" ? "selected" : ""}>MotoGP</option>
@@ -384,8 +666,8 @@ function renderNewsAdmin() {
           </select>
           <input type="date" data-nw-f="data" data-nw-i="${i}" value="${esc(n.data || "")}" />
         </div>
-        <textarea rows="3" data-nw-f="contenuto" data-nw-i="${i}" placeholder="Testo integrale notizia (aperto internamente nell'app)">${esc(n.contenuto || "")}</textarea>
-        <button type="button" class="btn-outline" data-nw-del="${i}">Elimina Notizia</button>
+        <textarea rows="3" data-nw-f="contenuto" data-nw-i="${i}" placeholder="Testo integrale notizia">${esc(n.contenuto || "")}</textarea>
+        <div><button type="button" class="btn-danger-sm" data-nw-del="${i}">Elimina Notizia</button></div>
       </div>`
     )
     .join("");
@@ -393,30 +675,38 @@ function renderNewsAdmin() {
   el.querySelectorAll("[data-nw-f]").forEach((inp) => {
     inp.addEventListener("input", () => {
       state.newsMotorsport[Number(inp.dataset.nwI)][inp.dataset.nwF] = inp.value;
+      markDirty();
     });
   });
   el.querySelectorAll("[data-nw-del]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.newsMotorsport.splice(Number(btn.dataset.nwDel), 1);
-      renderNewsAdmin();
+      markDirty();
+      renderAdminAll();
     });
   });
 }
 
+// ==================== 5. STORE & MERCATINO ====================
 function renderStoreAdmin() {
   const el = document.getElementById("adminStoreList");
   el.innerHTML = (state.storeProdotti || [])
     .map(
       (p, i) => `
-      <div class="item-card">
-        <div class="form-row">
+      <div class="adm-item">
+        <div class="adm-grid-3">
           <input type="text" data-st-f="nome" data-st-i="${i}" value="${esc(p.nome)}" placeholder="Nome prodotto" />
           <input type="text" data-st-f="prezzo" data-st-i="${i}" value="${esc(p.prezzo)}" placeholder="Prezzo (es. 16€)" />
-          <input type="text" data-st-sizes="${i}" value="${esc((p.taglie || []).join(", "))}" placeholder="Taglie (es. S, M, L, XL, XXL)" />
+          <input type="text" data-st-sizes="${i}" value="${esc((p.taglie || []).join(", "))}" placeholder="Taglie (S, M, L, XL, XXL)" />
         </div>
         <textarea rows="2" data-st-f="descrizione" data-st-i="${i}" placeholder="Descrizione prodotto">${esc(p.descrizione || "")}</textarea>
-        <label class="hint-text">Carica Foto Prodotto: <input type="file" accept="image/*" data-st-photo="${i}" /></label>
-        <button type="button" class="btn-outline" data-st-del="${i}">Elimina Prodotto</button>
+        ${
+          p.foto
+            ? `<div class="adm-thumb-strip"><div class="adm-thumb"><img src="${esc(p.foto)}" alt="Prodotto" /></div></div>`
+            : ""
+        }
+        <label class="hint-text">Foto Prodotto: <input type="file" accept="image/*" data-st-photo="${i}" /></label>
+        <div><button type="button" class="btn-danger-sm" data-st-del="${i}">Elimina Prodotto</button></div>
       </div>`
     )
     .join("");
@@ -424,6 +714,7 @@ function renderStoreAdmin() {
   el.querySelectorAll("[data-st-f]").forEach((inp) => {
     inp.addEventListener("input", () => {
       state.storeProdotti[Number(inp.dataset.stI)][inp.dataset.stF] = inp.value;
+      markDirty();
       renderSmartChecklist();
     });
   });
@@ -433,36 +724,38 @@ function renderStoreAdmin() {
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean);
+      markDirty();
     });
   });
   el.querySelectorAll("[data-st-photo]").forEach((inp) => {
     inp.addEventListener("change", async () => {
       if (!inp.files?.[0]) return;
       state.storeProdotti[Number(inp.dataset.stPhoto)].foto = await readFileAsDataUrl(inp.files[0]);
+      markDirty();
       renderAdminAll();
     });
   });
   el.querySelectorAll("[data-st-del]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.storeProdotti.splice(Number(btn.dataset.stDel), 1);
+      markDirty();
       renderAdminAll();
     });
   });
 
-  // Moderazione Mercatino
   const mercEl = document.getElementById("adminMercatinoPending");
   const pend = state.mercatinoPending || [];
   mercEl.innerHTML = pend.length
     ? pend
         .map(
           (m, i) => `
-        <div class="item-card">
+        <div class="adm-item" style="border-color:rgba(255,190,46,0.45);">
           <strong>${esc(m.titolo)} · ${esc(m.prezzo)}</strong>
           <div class="muted-tag">${esc(m.categoria)} · Di ${esc(m.autore)} (${esc(m.contatto)})</div>
           <p class="card-desc">${esc(m.descrizione)}</p>
           <div class="btn-row">
-            <button type="button" class="btn-accent" data-merc-ok="${i}">✓ Approva e Pubblica</button>
-            <button type="button" class="btn-outline" data-merc-no="${i}">✕ Scarta</button>
+            <button type="button" class="btn-accent" data-merc-ok="${i}">Approva e Pubblica</button>
+            <button type="button" class="btn-danger-sm" data-merc-no="${i}">Scarta</button>
           </div>
         </div>`
         )
@@ -475,40 +768,44 @@ function renderStoreAdmin() {
       const item = state.mercatinoPending.splice(idx, 1)[0];
       state.mercatinoApprovati = state.mercatinoApprovati || [];
       state.mercatinoApprovati.unshift(item);
-      renderStoreAdmin();
+      markDirty();
+      renderAdminAll();
     });
   });
   mercEl.querySelectorAll("[data-merc-no]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.mercatinoPending.splice(Number(btn.dataset.mercNo), 1);
-      renderStoreAdmin();
+      markDirty();
+      renderAdminAll();
     });
   });
 }
 
+// ==================== 6. PARTNER ====================
 function renderPartnersAdmin() {
   const el = document.getElementById("adminPartnersList");
   el.innerHTML = (state.partners || [])
     .map(
       (p, i) => `
-      <div class="item-card">
-        <div class="form-row">
+      <div class="adm-item">
+        <div class="adm-grid-2">
           <input type="text" data-pt-f="nome" data-pt-i="${i}" value="${esc(p.nome)}" placeholder="Nome Partner" />
-          <input type="text" data-pt-f="settore" data-pt-i="${i}" value="${esc(p.settore || "")}" placeholder="Di cosa si occupa (Settore)" />
+          <input type="text" data-pt-f="settore" data-pt-i="${i}" value="${esc(p.settore || "")}" placeholder="Settore (es. Selleria / Ricambi)" />
         </div>
         <textarea rows="2" data-pt-f="descrizione" data-pt-i="${i}" placeholder="Descrizione attività">${esc(p.descrizione || "")}</textarea>
-        <div class="form-row">
-          <input type="text" data-pt-f="scontoVip" data-pt-i="${i}" value="${esc(p.scontoVip || "")}" placeholder="Sconto / Vantaggio Base VIP" />
-          <input type="text" data-pt-f="scontoFuorigiri" data-pt-i="${i}" value="${esc(p.scontoFuorigiri || "")}" placeholder="Sconto / Vantaggio Massimo FUORIGIRI" />
+        <div class="adm-grid-2">
+          <input type="text" data-pt-f="scontoVip" data-pt-i="${i}" value="${esc(p.scontoVip || "")}" placeholder="Vantaggio Base VIP" />
+          <input type="text" data-pt-f="scontoFuorigiri" data-pt-i="${i}" value="${esc(p.scontoFuorigiri || "")}" placeholder="Vantaggio Massimo FUORIGIRI" />
         </div>
-        <div class="form-row">
-          <label class="hint-text">Logo Dedicato Partner: <input type="file" accept="image/*" data-pt-logo="${i}" /></label>
-          <label class="hint-text">Allegato Selettivo: <input type="file" data-pt-att="${i}" /></label>
+        <div class="adm-grid-2">
+          <label class="hint-text">Logo Partner: <input type="file" accept="image/*" data-pt-logo="${i}" /></label>
+          <label class="hint-text">Allegato Selettivo ${p.allegato?.nome ? `(${esc(p.allegato.nome)})` : ""}: <input type="file" data-pt-att="${i}" /></label>
         </div>
-        <div class="form-row">
-          <input type="text" data-pt-att-levels="${i}" value="${esc((p.allegato?.allowedLevels || []).join(", "))}" placeholder="Livelli autorizzati a vedere l'allegato (es. VIP, FUORIGIRI)" />
-          <input type="text" data-pt-att-users="${i}" value="${esc((p.allegato?.allowedUsers || []).join(", "))}" placeholder="Username specifici autorizzati (es. rossi46, marco)" />
+        <div class="adm-grid-2">
+          <input type="text" data-pt-att-levels="${i}" value="${esc((p.allegato?.allowedLevels || []).join(", "))}" placeholder="Livelli autorizzati (es. VIP, FUORIGIRI)" />
+          <input type="text" data-pt-att-users="${i}" value="${esc((p.allegato?.allowedUsers || []).join(", "))}" placeholder="Username autorizzati (es. rossi46)" />
         </div>
+        <div><button type="button" class="btn-danger-sm" data-pt-del="${i}">Elimina Partner</button></div>
       </div>`
     )
     .join("");
@@ -516,6 +813,7 @@ function renderPartnersAdmin() {
   el.querySelectorAll("[data-pt-f]").forEach((inp) => {
     inp.addEventListener("input", () => {
       state.partners[Number(inp.dataset.ptI)][inp.dataset.ptF] = inp.value;
+      markDirty();
       renderSmartChecklist();
     });
   });
@@ -524,6 +822,7 @@ function renderPartnersAdmin() {
     inp.addEventListener("change", async () => {
       if (!inp.files?.[0]) return;
       state.partners[Number(inp.dataset.ptLogo)].logo = await readFileAsDataUrl(inp.files[0]);
+      markDirty();
       renderPartnersAdmin();
     });
   });
@@ -539,6 +838,7 @@ function renderPartnersAdmin() {
         nome: f.name,
         dataUrl: await readFileAsDataUrl(f)
       };
+      markDirty();
       renderPartnersAdmin();
     });
   });
@@ -548,6 +848,7 @@ function renderPartnersAdmin() {
       const idx = Number(inp.dataset.ptAttLevels);
       state.partners[idx].allegato = state.partners[idx].allegato || {};
       state.partners[idx].allegato.allowedLevels = inp.value.split(",").map((x) => x.trim()).filter(Boolean);
+      markDirty();
     });
   });
 
@@ -556,49 +857,83 @@ function renderPartnersAdmin() {
       const idx = Number(inp.dataset.ptAttUsers);
       state.partners[idx].allegato = state.partners[idx].allegato || {};
       state.partners[idx].allegato.allowedUsers = inp.value.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+      markDirty();
+    });
+  });
+
+  el.querySelectorAll("[data-pt-del]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.partners.splice(Number(btn.dataset.ptDel), 1);
+      markDirty();
+      renderAdminAll();
     });
   });
 }
 
-// ==================== LOGIN & SALVATAGGIO CLOUD ====================
-document.addEventListener("DOMContentLoaded", () => {
+// ==================== INIT ====================
+document.addEventListener("DOMContentLoaded", async () => {
+  // Tab switching
+  document.querySelectorAll(".adm-nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  // Login submit
   document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const secret = document.getElementById("adminSecretInput").value.trim();
-    const fb = document.getElementById("adminLoginFeedback");
-    fb.textContent = "Verifica chiave Admin sul Worker...";
+    await verifyAndUnlock(secret, false);
+  });
 
-    try {
-      const res = await fetch(`${window.FGB_CONFIG.workerUrl}/auth`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Admin-Key": secret
-        },
-        body: JSON.stringify({ role: "admin" })
-      });
-      const data = await res.json();
-      if (!data.ok) {
-        fb.textContent = data.error || "Password Admin non valida.";
-        return;
-      }
+  // Logout
+  document.getElementById("btnAdminLogout").addEventListener("click", lockAdminPortal);
 
-      adminKey = secret;
-      const stateRes = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, {
-        headers: { "X-Admin-Key": adminKey }
-      });
-      const loaded = await stateRes.json();
-      if (loaded && !loaded.empty) {
-        state = { ...structuredClone(window.FGB_DEFAULT_STATE), ...loaded };
-      }
+  // Ripristina sessione attiva finché la scheda resta aperta o non si preme Esci
+  const savedKey = sessionStorage.getItem(SESSION_KEY);
+  if (savedKey) {
+    await verifyAndUnlock(savedKey, true);
+  }
 
-      document.getElementById("adminLoginBox").classList.add("hidden");
-      document.getElementById("adminDashboard").classList.remove("hidden");
-      document.getElementById("btnSaveAllAdmin").classList.remove("hidden");
-      renderAdminAll();
-    } catch (err) {
-      fb.textContent = "Errore di connessione al Worker.";
+  // Ricerca membri
+  document.getElementById("memberSearchInput").addEventListener("input", renderMembersAdmin);
+
+  // Creazione manuale membro
+  document.getElementById("btnToggleNewMember").addEventListener("click", () => {
+    document.getElementById("newMemberBox").classList.toggle("hidden");
+  });
+  document.getElementById("btnCancelNewMember").addEventListener("click", () => {
+    document.getElementById("newMemberBox").classList.add("hidden");
+  });
+  document.getElementById("btnCreateMemberConfirm").addEventListener("click", () => {
+    const uname = document.getElementById("newMemUser").value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+    const nome = document.getElementById("newMemNome").value.trim() || uname;
+    const livello = document.getElementById("newMemLivello").value;
+    const moto = document.getElementById("newMemMoto").value.trim();
+    const pass = document.getElementById("newMemPass").value.trim();
+
+    if (!uname || uname.length < 3) {
+      alert("Inserisci uno username valido (minimo 3 caratteri).");
+      return;
     }
+    if (!pass || pass.length < 4) {
+      alert("Inserisci una password iniziale di almeno 4 caratteri.");
+      return;
+    }
+    state.membri = state.membri || {};
+    state.membri[uname] = {
+      username: uname,
+      nome,
+      livello,
+      moto,
+      newPassword: pass,
+      approved: true
+    };
+    document.getElementById("newMemUser").value = "";
+    document.getElementById("newMemNome").value = "";
+    document.getElementById("newMemMoto").value = "";
+    document.getElementById("newMemPass").value = "";
+    document.getElementById("newMemberBox").classList.add("hidden");
+    markDirty();
+    renderAdminAll();
   });
 
   // Pulsanti aggiunta elementi
@@ -614,22 +949,26 @@ document.addEventListener("DOMContentLoaded", () => {
       foto: [],
       allegati: []
     });
+    markDirty();
     renderAdminAll();
   });
 
   document.getElementById("btnAddPollOpt").addEventListener("click", () => {
     state.sondaggioMeta = state.sondaggioMeta || { titolo: "Uscita Domenicale", opzioni: [] };
     state.sondaggioMeta.opzioni.push({ id: "meta_" + Date.now(), nome: "", luogo: "" });
-    renderFotografiAdmin();
+    markDirty();
+    renderAdminAll();
   });
 
   document.getElementById("btnAddPhotoSpot").addEventListener("click", () => {
     state.fotografiWeekend.push({ luogo: "", orario: "", nome: "", link: "" });
+    markDirty();
     renderFotografiAdmin();
   });
 
   document.getElementById("btnAddPhotoSite").addEventListener("click", () => {
     state.sitiFotografi.push({ nome: "", url: "" });
+    markDirty();
     renderFotografiAdmin();
   });
 
@@ -641,7 +980,8 @@ document.addEventListener("DOMContentLoaded", () => {
       data: new Date().toISOString().slice(0, 10),
       contenuto: ""
     });
-    renderNewsAdmin();
+    markDirty();
+    renderAdminAll();
   });
 
   document.getElementById("btnAddStoreProd").addEventListener("click", () => {
@@ -654,6 +994,7 @@ document.addEventListener("DOMContentLoaded", () => {
       disponibile: true,
       foto: ""
     });
+    markDirty();
     renderAdminAll();
   });
 
@@ -668,11 +1009,16 @@ document.addEventListener("DOMContentLoaded", () => {
       scontoFuorigiri: "",
       allegato: null
     });
+    markDirty();
     renderAdminAll();
   });
 
-  // Salvataggio completo su Cloudflare Worker + mirror pubblico sicuro su Firebase Firestore
+  // Salvataggio completo sul Cloud
   document.getElementById("btnSaveAllAdmin").addEventListener("click", async () => {
+    const saveBtn = document.getElementById("btnSaveAllAdmin");
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Salvataggio...";
+
     state.clubStats = {
       annoFondazione: document.getElementById("admAnno").value.trim(),
       eventiRaduni: document.getElementById("admEventiCount").value.trim(),
@@ -681,21 +1027,28 @@ document.addEventListener("DOMContentLoaded", () => {
       kmPercorsi: document.getElementById("admKmCount").value.trim()
     };
 
-    const res = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Admin-Key": adminKey
-      },
-      body: JSON.stringify(state)
-    });
+    try {
+      const res = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Admin-Key": adminKey
+        },
+        body: JSON.stringify(state)
+      });
 
-    if (res.ok) {
-      await mirrorSafeStateToFirebase(state);
-      alert("Salvataggio completato con successo!");
-      renderAdminAll();
-    } else {
-      alert("Errore durante il salvataggio. Verifica la sessione Admin.");
+      if (res.ok) {
+        await mirrorSafeStateToFirebase(state);
+        markSaved();
+        renderAdminAll();
+        alert("Tutte le modifiche sono state salvate sul Cloud!");
+      } else {
+        alert("Sessione scaduta o non autorizzata. Rieffettua l'accesso Admin.");
+        lockAdminPortal();
+      }
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Salva Tutto sul Cloud";
     }
   });
 });
