@@ -3,210 +3,152 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#ff2a2a" />
-  <title>FGB Cockpit · Pannello Admin (v25.0)</title>
-  <link rel="manifest" href="./manifest-admin.json" />
+  <title>Portale Admin · Fuori Giri Bikers</title>
+  <link rel="manifest" href="manifest-admin.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Orbitron:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    body { padding-bottom: 48px; }
+    .admin-wrap { max-width: 1120px; margin: 0 auto; padding: 18px 16px; display: flex; flex-direction: column; gap: 16px; }
+    .checklist-card { border: 1px solid #ffd54f; background: rgba(38, 28, 8, 0.78); }
+    .checklist-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 213, 79, 0.3); }
+    .admin-section { scroll-margin-top: 84px; }
+  </style>
 </head>
-<body data-map="RACE">
-  <div class="ambient-bg"></div>
-  <div id="adminToast" class="toast"></div>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
 
-  <header class="topbar">
+  <header class="topbar glass-panel">
     <div class="brand-cluster">
-      <div class="brand-mark">ADM</div>
-      <div class="brand-titles">
-        <div class="brand-title">Pannello Admin · Fuori Giri Bikers</div>
-        <div class="brand-sub">Controllo Club, Checklist Intelligente & Moderazione</div>
+      <div class="brand-emblem">ADM</div>
+      <div>
+        <div class="brand-title">DIREZIONE GARA · ADMIN PORTAL</div>
+        <div class="brand-sub">Fuori Giri Bikers · Controllo Totale &amp; Sicurezza</div>
       </div>
     </div>
-    <a class="btn btn-ghost btn-sm" href="./index.html">← Torna al Cockpit</a>
+    <div class="topbar-controls">
+      <a href="index.html" class="btn-outline" style="text-decoration:none;">Apri App Piloti</a>
+      <button type="button" class="btn-accent hidden" id="btnSaveAllAdmin">💾 Salva Tutto sul Cloud</button>
+    </div>
   </header>
 
-  <main class="cockpit-main" style="padding-bottom:70px;">
-
-    <!-- Checklist Intelligente di Configurazione (scompare da sola al completamento) -->
-    <section id="smartChecklistCard" class="glass-card" style="border-color:rgba(255,184,0,0.5);">
-      <div class="section-head">
-        <h2 class="section-title">Checklist Intelligente di Configurazione</h2>
-        <span class="chip chip-warn">Parametri da Completare</span>
+  <!-- LOGIN ADMIN (nessuna password scritta nel codice sorgente) -->
+  <main class="admin-wrap">
+    <section class="glass-card" id="adminLoginBox" style="max-width:440px;margin:30px auto;width:100%;">
+      <div class="card-head">
+        <h2>Accesso Portale Admin</h2>
+        <span class="muted-tag">Verifica lato Worker</span>
       </div>
-      <p style="font-size:0.86rem; color:var(--text-muted); margin-top:0;">
-        Questa checklist elenca solo i parametri reali ancora mancanti e scompare automaticamente una volta completati tutti i campi.
-      </p>
-      <ul id="smartChecklistItems" style="padding-left:18px; margin:0;"></ul>
-    </section>
-
-    <!-- Numeri Club & Foto BKLF Academy -->
-    <section class="glass-card">
-      <div class="section-head">
-        <h2 class="section-title">Numeri Reali del Club & Albo d'Oro</h2>
-        <span class="chip">Vetrina Club</span>
-      </div>
-      <form onsubmit="saveClubStatsAdmin(event)" class="form-grid" style="margin-bottom:16px;">
-        <div class="field">
-          <label for="admAnno">Anno Fondazione</label>
-          <input id="admAnno" type="number" />
-        </div>
-        <div class="field">
-          <label for="admEventi">Eventi & Raduni</label>
-          <input id="admEventi" type="number" min="0" />
-        </div>
-        <div class="field">
-          <label for="admRider">Rider Attivi</label>
-          <input id="admRider" type="number" min="0" />
-        </div>
-        <div class="field">
-          <label for="admPartnerCount">Partner Ufficiali</label>
-          <input id="admPartnerCount" type="number" min="0" />
-        </div>
-        <div class="field">
-          <label for="admKm">Km Percorsi Insieme</label>
-          <input id="admKm" type="number" min="0" />
-        </div>
-        <div style="grid-column:1 / -1;">
-          <button type="submit" class="btn btn-primary btn-sm">Salva Numeri Club</button>
-        </div>
+      <p class="card-desc">Inserisci la password amministratore configurata nel secret del Cloudflare Worker.</p>
+      <form id="adminLoginForm" class="stack-form">
+        <input type="password" id="adminSecretInput" placeholder="Password Admin *" required />
+        <button type="submit" class="btn-accent">Sblocca Portale Admin</button>
       </form>
-
-      <form onsubmit="addBklfPhotosAdmin(event)" style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
-        <div class="field" style="flex:1; min-width:220px;">
-          <label for="admBklfPhotos">Carica Foto Raduno BKLF Academy (7 Giugno 2026)</label>
-          <input id="admBklfPhotos" type="file" accept="image/*" multiple />
-        </div>
-        <button type="submit" class="btn btn-ghost btn-sm">Aggiungi Foto Galleria</button>
-      </form>
+      <div id="adminLoginFeedback" class="feedback-msg"></div>
     </section>
 
-    <!-- Sponsor & Regole Sconti -->
-    <section class="glass-card">
-      <div class="section-head">
-        <h2 class="section-title">Partner & Regole Vantaggi per Livello</h2>
-        <span class="chip">Ospite · Platino · FUORIGIRI</span>
-      </div>
-      <form onsubmit="savePartnersAdmin(event)">
-        <div id="admPartnersEditor"></div>
-        <button type="submit" class="btn btn-primary btn-sm">Salva Regole Partner</button>
-      </form>
-    </section>
+    <!-- CONTENUTO PORTALE ADMIN -->
+    <div id="adminDashboard" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
 
-    <!-- Radar Fotografi -->
-    <section class="glass-card">
-      <div class="section-head">
-        <h2 class="section-title">Radar Fotografi sui Passi</h2>
-        <span class="chip chip-ok">Sync Sondaggio</span>
-      </div>
-      <form onsubmit="addPhotographerAdmin(event)" class="form-grid" style="margin-bottom:14px;">
-        <div class="field">
-          <label for="phNome">Nome Fotografo</label>
-          <input id="phNome" type="text" required placeholder="Nome o studio" />
+      <!-- CHECKLIST GUIDATA E INTELLIGENTE (sparisce automaticamente quando tutto è completo) -->
+      <section class="glass-card checklist-card" id="smartChecklistCard">
+        <div class="card-head">
+          <h2>🧭 Checklist Guidata &amp; Intelligente</h2>
+          <span class="badge-tag badge-featured" id="checklistCounterBadge">0 elementi mancanti</span>
         </div>
-        <div class="field">
-          <label for="phMeta">Passo / Meta</label>
-          <input id="phMeta" type="text" required placeholder="Es. Passo del Matese" />
-        </div>
-        <div class="field">
-          <label for="phCurva">Curva / Spot</label>
-          <input id="phCurva" type="text" placeholder="Es. Tornante / Quota" />
-        </div>
-        <div class="field">
-          <label for="phOrario">Fascia Oraria</label>
-          <input id="phOrario" type="text" placeholder="Es. 09:00 - 13:00" />
-        </div>
-        <div style="grid-column:1 / -1;">
-          <button type="submit" class="btn btn-primary btn-sm">Aggiungi Fotografo</button>
-        </div>
-      </form>
-      <div id="admPhotographersList"></div>
-    </section>
+        <p class="card-desc">Elenca solo ciò che manca realmente da configurare, spiega perché serve e ti porta direttamente alla sezione da compilare. Sparisce automaticamente quando tutti i campi obbligatori sono completi.</p>
+        <div id="smartChecklistItems" class="stack-list"></div>
+      </section>
 
-    <!-- Membri & Livelli -->
-    <section class="glass-card">
-      <div class="section-head">
-        <h2 class="section-title">Roster Membri & Assegnazione Livelli</h2>
-        <span class="chip">Controllo Admin</span>
-      </div>
-      <form onsubmit="addMemberAdmin(event)" class="form-grid" style="margin-bottom:14px;">
-        <div class="field">
-          <label for="memNome">Nome Membro</label>
-          <input id="memNome" type="text" required placeholder="Nome e cognome" />
+      <!-- 1. APPROVAZIONE ACCOUNT & GESTIONE MEMBRI / LIVELLI -->
+      <section class="glass-card admin-section" id="sec-membri">
+        <div class="card-head">
+          <h2>1. Richieste Account &amp; Gestione Membri / Livelli</h2>
+          <span class="muted-tag">Solo Admin assegna VIP o FUORIGIRI</span>
         </div>
-        <div class="field">
-          <label for="memNick">Nickname</label>
-          <input id="memNick" type="text" placeholder="Soprannome" />
-        </div>
-        <div class="field">
-          <label for="memLivello">Livello</label>
-          <select id="memLivello">
-            <option value="Ospite">Ospite</option>
-            <option value="Platino">Platino</option>
-            <option value="FUORIGIRI">FUORIGIRI</option>
-          </select>
-        </div>
-        <div style="grid-column:1 / -1;">
-          <button type="submit" class="btn btn-primary btn-sm">Aggiungi Membro</button>
-        </div>
-      </form>
-      <div id="admMembersList"></div>
-    </section>
+        <h3>Richieste in Attesa di Approvazione</h3>
+        <div id="pendingMembersAdmin" class="stack-list" style="margin-bottom:14px;"></div>
 
-    <!-- Moderazione Mercatino & Store -->
-    <section class="glass-card">
-      <div class="section-head">
-        <h2 class="section-title">Moderazione Annunci Mercatino</h2>
-        <span class="chip">Approvazione Obbligatoria</span>
-      </div>
-      <div id="admMercatinoPending"></div>
-    </section>
+        <h3>Membri Approvati (Modifica Livello, Password, Moto, Dati)</h3>
+        <div id="approvedMembersAdmin" class="stack-list"></div>
+      </section>
 
-    <section class="glass-card">
-      <div class="section-head">
-        <h2 class="section-title">Gestione Store Ufficiale</h2>
-        <span class="chip">Catalogo Club</span>
-      </div>
-      <form onsubmit="addStoreItemAdmin(event)" class="form-grid" style="margin-bottom:14px;">
-        <div class="field">
-          <label for="stNome">Nome Articolo</label>
-          <input id="stNome" type="text" required placeholder="Es. Felpa FGB" />
+      <!-- 2. NUMERI DEL CLUB -->
+      <section class="glass-card admin-section" id="sec-numeri">
+        <div class="card-head">
+          <h2>2. Numeri Reali del Club</h2>
+          <span class="muted-tag">Zero dati inventati</span>
         </div>
-        <div class="field">
-          <label for="stPrezzo">Prezzo (€)</label>
-          <input id="stPrezzo" type="number" min="1" required placeholder="16" />
+        <div class="form-row">
+          <input type="text" id="admAnno" placeholder="Anno Fondazione (es. 2024)" />
+          <input type="text" id="admEventiCount" placeholder="Eventi & Raduni" />
+          <input type="text" id="admRiderCount" placeholder="Rider Attivi" />
+          <input type="text" id="admPartnerCount" placeholder="Partner Ufficiali" />
+          <input type="text" id="admKmCount" placeholder="Km Percorsi" />
         </div>
-        <div class="field">
-          <label for="stCat">Categoria</label>
-          <input id="stCat" type="text" value="Abbigliamento Ufficiale" />
-        </div>
-        <div class="field" style="grid-column:1 / -1;">
-          <label for="stDesc">Descrizione</label>
-          <input id="stDesc" type="text" placeholder="Dettagli articolo" />
-        </div>
-        <div style="grid-column:1 / -1;">
-          <button type="submit" class="btn btn-primary btn-sm">Aggiungi allo Store</button>
-        </div>
-      </form>
-      <div id="admStoreList"></div>
-    </section>
+      </section>
 
-    <!-- Backup & Ripristino JSON -->
-    <section class="glass-card">
-      <div class="section-head">
-        <h2 class="section-title">Backup & Ripristino JSON</h2>
-        <span class="chip">Sicurezza Dati</span>
-      </div>
-      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-        <button type="button" class="btn btn-primary btn-sm" onclick="exportBackupJson()">Esporta Backup JSON</button>
-        <label class="btn btn-ghost btn-sm" style="cursor:pointer;">
-          Ripristina da JSON
-          <input type="file" accept="application/json" style="display:none;" onchange="importBackupJson(event)" />
-        </label>
-      </div>
-    </section>
+      <!-- 3. ALBO D'ORO & EVENTI (IN PROGRAMMA + PASSATI, FOTO, ALLEGATI, IN EVIDENZA) -->
+      <section class="glass-card admin-section" id="sec-eventi">
+        <div class="card-head">
+          <h2>3. Albo d'Oro &amp; Eventi (Galleria, Foto, Testo, Allegati)</h2>
+          <button type="button" class="btn-primary-sm" id="btnAddEvent">+ Nuovo Evento</button>
+        </div>
+        <div id="adminEventsList" class="stack-list"></div>
+      </section>
 
+      <!-- 4. SONDAGGIO USCITE & FOTOGRAFI SUI PASSI -->
+      <section class="glass-card admin-section" id="sec-fotografi">
+        <div class="card-head">
+          <h2>4. Sondaggio Weekend &amp; Fotografi sui Passi</h2>
+          <div class="btn-row">
+            <button type="button" class="btn-primary-sm" id="btnAddPollOpt">+ Meta Sondaggio</button>
+            <button type="button" class="btn-primary-sm" id="btnAddPhotoSpot">+ Fotografo Weekend</button>
+            <button type="button" class="btn-primary-sm" id="btnAddPhotoSite">+ Sito Riferimento</button>
+          </div>
+        </div>
+        <div id="adminPollList" class="stack-list" style="margin-bottom:12px;"></div>
+        <h3>Fotografi nel Weekend (abbinati per luogo al sondaggio)</h3>
+        <div id="adminPhotographersList" class="stack-list" style="margin-bottom:12px;"></div>
+        <h3>Siti &amp; Pagine di Riferimento Fotografi</h3>
+        <div id="adminPhotoSitesList" class="stack-list"></div>
+      </section>
+
+      <!-- 5. NOTIZIE MOTORSPORT -->
+      <section class="glass-card admin-section" id="sec-news">
+        <div class="card-head">
+          <h2>5. Notizie Motorsport (MotoGP, CIV, Superbike...)</h2>
+          <button type="button" class="btn-primary-sm" id="btnAddNews">+ Nuova Notizia</button>
+        </div>
+        <div id="adminNewsList" class="stack-list"></div>
+      </section>
+
+      <!-- 6. STORE UFFICIALE & MERCATINO -->
+      <section class="glass-card admin-section" id="sec-store">
+        <div class="card-head">
+          <h2>6. Store Ufficiale (Maglia 16€ &amp; Prodotti) &amp; Mercatino</h2>
+          <button type="button" class="btn-primary-sm" id="btnAddStoreProd">+ Nuovo Prodotto Store</button>
+        </div>
+        <div id="adminStoreList" class="stack-list" style="margin-bottom:14px;"></div>
+        <h3>Annunci Mercatino in Attesa di Approvazione</h3>
+        <div id="adminMercatinoPending" class="stack-list"></div>
+      </section>
+
+      <!-- 7. PARTNER UFFICIALI, SCONTI & ALLEGATI MIRATI -->
+      <section class="glass-card admin-section" id="sec-partner">
+        <div class="card-head">
+          <h2>7. Partner Ufficiali, Sconti VIP / FUORIGIRI &amp; Allegati Selettivi</h2>
+          <button type="button" class="btn-primary-sm" id="btnAddPartner">+ Nuovo Partner</button>
+        </div>
+        <div id="adminPartnersList" class="stack-list"></div>
+      </section>
+
+    </div>
   </main>
 
-  <script src="./dati.js"></script>
-  <script src="./admin.js"></script>
+  <script src="dati.js"></script>
+  <script type="module" src="admin.js"></script>
 </body>
 </html>

@@ -1,108 +1,53 @@
-(function () {
-  const DOC_COLLECTION = "fgb_app";
-  const DOC_ID = "main_state";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
-  let db = null;
-  let ready = false;
+let dbInstance = null;
 
+export function initFgbFirebase() {
   try {
-    if (
-      typeof firebase !== "undefined" &&
-      typeof FGB_CONFIG !== "undefined" &&
-      FGB_CONFIG.firebase &&
-      FGB_CONFIG.firebase.apiKey &&
-      !FGB_CONFIG.firebase.apiKey.includes("INSERISCI_")
-    ) {
-      const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FGB_CONFIG.firebase);
-      db = firebase.firestore(app);
-      ready = true;
+    if (!window.FGB_CONFIG || !window.FGB_CONFIG.firebaseConfig) return null;
+    if (!dbInstance) {
+      const app = initializeApp(window.FGB_CONFIG.firebaseConfig);
+      dbInstance = getFirestore(app);
     }
+    return dbInstance;
   } catch (err) {
-    console.warn("Firebase init non attivo:", err);
-    ready = false;
+    console.warn("Firebase non disponibile in questo contesto:", err);
+    return null;
   }
+}
 
-  function docRef() {
-    return db.collection(DOC_COLLECTION).doc(DOC_ID);
+export async function readFirebaseConfigDoc() {
+  const db = initFgbFirebase();
+  if (!db) return null;
+  try {
+    const snap = await getDoc(doc(db, "fgb_app", "main_state"));
+    return snap.exists() ? snap.data() : null;
+  } catch (err) {
+    console.warn("Lettura Firestore saltata:", err);
+    return null;
   }
+}
 
-  function normalizeRemoteData(raw) {
-    if (!raw || typeof raw !== "object") return null;
-    const out = { ...raw };
-
-    if (!out.weeklyRsvp && raw.rsvp && typeof raw.rsvp === "object") {
-      const days = ["venerdi", "sabato", "domenica"];
-      const mapped = {};
-      days.forEach((day) => {
-        if (raw.rsvp[day] && typeof raw.rsvp[day] === "object") {
-          mapped[day] = {};
-          if (raw.rsvp[day].yes && typeof raw.rsvp[day].yes === "object") {
-            Object.keys(raw.rsvp[day].yes).forEach((k) => {
-              mapped[day][k] = "ci_saro";
-            });
-          }
-          if (raw.rsvp[day].no && typeof raw.rsvp[day].no === "object") {
-            Object.keys(raw.rsvp[day].no).forEach((k) => {
-              mapped[day][k] = "non_ci_saro";
-            });
-          }
-        }
-      });
-      out.weeklyRsvp = mapped;
-    }
-
-    return out;
+export async function mirrorSafeStateToFirebase(publicState) {
+  const db = initFgbFirebase();
+  if (!db || !publicState) return false;
+  try {
+    // Non salviamo mai dati sensibili o password su documenti pubblici Firestore
+    const clean = JSON.parse(JSON.stringify(publicState));
+    delete clean.membri;
+    delete clean.pendingMembers;
+    await setDoc(
+      doc(db, "fgb_app", "cockpit_public_mirror"),
+      {
+        updatedAt: Date.now(),
+        payload: clean
+      },
+      { merge: true }
+    );
+    return true;
+  } catch (err) {
+    console.warn("Mirror Firestore non riuscito (verifica regole Firestore):", err);
+    return false;
   }
-
-  window.FGB_CLOUD = {
-    collection: DOC_COLLECTION,
-    docId: DOC_ID,
-
-    isReady() {
-      return ready && !!db;
-    },
-
-    async pullState() {
-      if (!this.isReady()) return null;
-      try {
-        const snap = await docRef().get();
-        if (!snap.exists) return null;
-        return normalizeRemoteData(snap.data());
-      } catch (err) {
-        console.warn("Errore pullState Firestore:", err);
-        return null;
-      }
-    },
-
-    async pushState(payload) {
-      if (!this.isReady() || !payload || typeof payload !== "object") return false;
-      try {
-        await docRef().set(
-          {
-            ...payload,
-            updatedAt: Date.now()
-          },
-          { merge: true }
-        );
-        return true;
-      } catch (err) {
-        console.warn("Errore pushState Firestore:", err);
-        return false;
-      }
-    },
-
-    listenState(callback) {
-      if (!this.isReady() || typeof callback !== "function") return null;
-      return docRef().onSnapshot(
-        (snap) => {
-          if (snap.exists) {
-            callback(normalizeRemoteData(snap.data()));
-          }
-        },
-        (err) => {
-          console.warn("Errore listener Firestore:", err);
-        }
-      );
-    }
-  };
-})();
+}
