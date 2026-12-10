@@ -1,4 +1,4 @@
-import { mirrorSafeStateToFirebase, readFirebaseMirrorState, readSupabaseBackupState, syncStateToSupabaseBackup, clearSupabaseSpilloverBuffer } from "./firebase-sync.js?v=14";
+import { mirrorSafeStateToFirebase, readFirebaseMirrorState, readSupabaseBackupState, syncStateToSupabaseBackup, clearSupabaseSpilloverBuffer } from "./firebase-sync.js?v=15";
 
 const SESSION_KEY = "fgb_admin_session_key_v1";
 const DRAFT_KEY = "fgb_admin_local_draft_v1";
@@ -159,9 +159,30 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
   state._syncTs = Date.now();
   saveLocalDraft();
 
+  // Prepara un payload compatto per la rete mobile: se ci sono foto Base64 pesanti (>350KB totali) le alleggerisce
+  let cloudPayload = state;
+  if (JSON.stringify(state).length > 350000) {
+    cloudPayload = JSON.parse(JSON.stringify(state));
+    if (Array.isArray(cloudPayload.eventi)) {
+      cloudPayload.eventi.forEach((ev) => {
+        if (Array.isArray(ev.foto)) {
+          ev.foto = ev.foto.filter((f) => typeof f === "string" ? !f.startsWith("data:") : !String(f?.url || "").startsWith("data:"));
+        }
+        delete ev.allegati;
+      });
+    }
+    if (Array.isArray(cloudPayload.storeProdotti)) {
+      cloudPayload.storeProdotti.forEach((p) => {
+        if (String(p?.foto || "").startsWith("data:")) p.foto = "";
+      });
+    }
+  }
+
+  window._fgbEngineDiag = { firebase: "avviato", supabase: "avviato" };
+
   const saveWorkerTask = async () => {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5500);
+    const timer = setTimeout(() => controller.abort(), 12000);
     try {
       const res = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, {
         method: "PUT",
@@ -170,7 +191,7 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
           "Content-Type": "application/json",
           "X-Admin-Key": adminKey
         },
-        body: JSON.stringify(state)
+        body: JSON.stringify(cloudPayload)
       });
       if (res.status === 401) return { ok: false, authError: true, statusLabel: "401 Auth" };
       const data = await res.json().catch(() => ({}));
@@ -182,17 +203,37 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
         writesToday: data.writesToday || 0
       };
     } catch (e) {
-      return { ok: false, statusLabel: e?.name === "AbortError" ? "Timeout" : "Errore rete" };
+      return { ok: false, statusLabel: e?.name === "AbortError" ? "Timeout 12s" : "Errore rete" };
     } finally {
       clearTimeout(timer);
+    }
+  };
+
+  const saveFbTask = async () => {
+    try {
+      const ok = await withTimeout(mirrorSafeStateToFirebase(cloudPayload), 10000);
+      return { ok: Boolean(ok) };
+    } catch (e) {
+      window._fgbEngineDiag.firebase = e?.message || "Timeout FB";
+      return { ok: false };
+    }
+  };
+
+  const saveSbTask = async () => {
+    try {
+      const ok = await withTimeout(syncStateToSupabaseBackup(cloudPayload), 10000);
+      return { ok: Boolean(ok) };
+    } catch (e) {
+      window._fgbEngineDiag.supabase = e?.message || "Timeout SB";
+      return { ok: false };
     }
   };
 
   // Esegue i 3 salvataggi in parallelo e in modo totalmente indipendente
   const [wOut, fbOut, sbOut] = await Promise.allSettled([
     saveWorkerTask(),
-    withTimeout(mirrorSafeStateToFirebase(state), 5000).then((v) => ({ ok: Boolean(v) })).catch(() => ({ ok: false })),
-    withTimeout(syncStateToSupabaseBackup(state), 5000).then((v) => ({ ok: Boolean(v) })).catch(() => ({ ok: false }))
+    saveFbTask(),
+    saveSbTask()
   ]);
 
   const workerResult = wOut.status === "fulfilled" ? wOut.value : { ok: false };

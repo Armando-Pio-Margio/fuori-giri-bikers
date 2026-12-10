@@ -4,7 +4,7 @@ import {
   readSupabaseBackupState,
   syncAtomicVoteToFirebase,
   syncAtomicRsvpToFirebase
-} from "./firebase-sync.js?v=14";
+} from "./firebase-sync.js?v=15";
 
 const SECTORS = [
   { gear: 1, label: "1ª CLUB" },
