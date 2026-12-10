@@ -538,7 +538,6 @@ function renderPage1Club() {
     });
   });
 }
-
 function renderPage2Uscite() {
   const photographers = appState.fotografiWeekend || [];
   const baseOptions = [...((appState.sondaggioMeta && appState.sondaggioMeta.opzioni) || [])];
@@ -573,26 +572,32 @@ function renderPage2Uscite() {
   const pollList = document.getElementById("pollOptionsList");
   const votesMap = appState.votiDomenica || {};
   const totalVotes = Object.values(votesMap).reduce((acc, n) => acc + (Number(n) || 0), 0);
-  const voterId = sessionUser ? sessionUser.username : localStorage.getItem("fgb_guest_voter") || (() => {
-    const id = "ospite_" + Math.random().toString(36).slice(2, 9);
-    localStorage.setItem("fgb_guest_voter", id);
-    return id;
-  })();
-  const myVote = (appState.votiPerUtente || {})[voterId];
+  const canVote = Boolean(sessionUser && sessionUser.approved);
+  const pollClosed = Boolean(appState.avvisoUscitaUfficiale && appState.avvisoUscitaUfficiale.attivo);
+  const myVote = canVote ? (appState.votiPerUtente || {})[sessionUser.username] : null;
 
   if (!baseOptions.length) {
     pollList.innerHTML = `<p class="card-desc">Nessuna meta inserita al momento nel sondaggio.</p>`;
   } else {
-    pollList.innerHTML = baseOptions
-      .map((opt) => {
+    const guestNotice = !canVote
+      ? `<div class="info-banner" style="margin-bottom:10px;cursor:pointer;" id="pollLoginHint">🔒 Voto riservato ai membri approvati F.G.B. <strong>Tocca qui per accedere</strong> e votare la meta.</div>`
+      : pollClosed
+        ? `<div class="info-banner" style="margin-bottom:10px;">🏁 Sondaggio chiuso: uscita domenicale già confermata!</div>`
+        : "";
+
+    pollList.innerHTML = guestNotice + baseOptions
+      .map((opt, idx) => {
         const optPlace = String(opt.luogo || opt.nome || "").trim();
+        const optId = String(opt.id || optPlace || `meta_${idx}`);
         const matchingPhoto = photographers.find(
           (ph) => String(ph.luogo || "").trim().toLowerCase() === optPlace.toLowerCase()
         );
-        const count = Number(votesMap[opt.id] || 0);
+        const count = Number(votesMap[optId] || 0);
         const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+        const isMyVote = canVote && myVote === optId;
+
         return `
-        <div class="poll-option ${myVote === opt.id ? "voted" : ""}" data-vote-id="${escapeHtml(opt.id)}">
+        <div class="poll-option ${isMyVote ? "voted" : ""}" data-vote-id="${escapeHtml(optId)}" style="${canVote && !pollClosed ? "cursor:pointer;" : "cursor:default;"}">
           <div class="card-head" style="margin-bottom:4px;">
             <strong>${escapeHtml(opt.nome || optPlace)}</strong>
             <span>${pct}% (${count} voti)</span>
@@ -608,17 +613,53 @@ function renderPage2Uscite() {
               : ""
           }
           <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
+          ${
+            canVote && !pollClosed
+              ? `<div style="margin-top:8px;display:flex;justify-content:flex-end;">
+                   <button type="button" class="${isMyVote ? "btn-accent" : "btn-outline"}" style="padding:6px 12px;font-size:0.82rem;" data-vote-btn="${escapeHtml(optId)}">
+                     ${isMyVote ? "✓ Il tuo voto" : "🗳️ Vota questa meta"}
+                   </button>
+                 </div>`
+              : ""
+          }
         </div>`;
       })
       .join("");
 
-    pollList.querySelectorAll("[data-vote-id]").forEach((el) => {
-      el.addEventListener("click", async () => {
-        const metaId = el.dataset.voteId;
-        await postUserAction("vote_poll", { voterId, metaId });
-        await loadCockpitState();
+    document.getElementById("pollLoginHint")?.addEventListener("click", () => openAuthModal("login"));
+
+    if (canVote && !pollClosed) {
+      let voteInProgress = false;
+      const castVote = async (metaId) => {
+        if (voteInProgress || !metaId) return;
+        voteInProgress = true;
+        pollList.querySelectorAll("[data-vote-btn]").forEach((b) => {
+          b.disabled = true;
+          if (b.dataset.voteBtn === metaId) b.textContent = "Invio voto...";
+        });
+        try {
+          const res = await postUserAction("vote_poll", {
+            voterId: sessionUser.username,
+            metaId
+          });
+          if (res && res.ok === false) {
+            alert(res.error || "Impossibile registrare il voto.");
+          }
+          await loadCockpitState();
+        } catch (err) {
+          alert("Errore di rete durante l'invio del voto.");
+        } finally {
+          voteInProgress = false;
+        }
+      };
+
+      pollList.querySelectorAll("[data-vote-id]").forEach((el) => {
+        el.addEventListener("click", (e) => {
+          e.preventDefault();
+          castVote(el.dataset.voteId);
+        });
       });
-    });
+    }
   }
 
   const phListEl = document.getElementById("photographersList");
@@ -735,7 +776,6 @@ function renderPage2Uscite() {
         .join("")}</div>`
     : "";
 }
-
 function renderPage3Store() {
   const products = appState.storeProdotti || [];
   const storeGrid = document.getElementById("storeGrid");
