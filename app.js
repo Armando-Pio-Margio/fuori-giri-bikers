@@ -7,8 +7,12 @@ import {
   pushSpilloverRegistrationToFirebase,
   pushGranularSpilloverToEngines,
   readGranularSpilloverQueue,
-  applyGranularQueueToState
-} from "./firebase-sync.js?v=17";
+  applyGranularQueueToState,
+  mergeDeletedTombstones,
+  applyTombstonesToMembers,
+  saveToIndexedDbBackup,
+  loadFromIndexedDbBackup
+} from "./firebase-sync.js?v=19";
 
 const SECTORS = [
   { gear: 1, label: "1ª CLUB" },
@@ -220,11 +224,31 @@ async function flushPendingQueue(useKeepalive = false) {
   }
 }
 
+function updatePendingSyncBanner(isPending, emergencyHold = false) {
+  let banner = document.getElementById("fgbSyncQueueBanner");
+  if (!isPending && !emergencyHold) {
+    if (banner) banner.remove();
+    return;
+  }
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.id = "fgbSyncQueueBanner";
+    banner.style.cssText = "position:fixed;bottom:14px;left:14px;right:14px;z-index:9998;background:#101726;border:1px solid #ffbe2e;color:#fff;padding:10px 14px;border-radius:12px;font-size:0.84rem;box-shadow:0 8px 24px rgba(0,0,0,0.5);text-align:center;";
+    document.body.appendChild(banner);
+  }
+  banner.innerHTML = emergencyHold
+    ? "⏳ <strong>Salvato sul tuo dispositivo!</strong> Per garantire stabilità durante l'alta affluenza, verrà inviato al cloud automaticamente appena la linea si libera: <u>non chiudere o svuotare i dati del browser</u> finché non vedi la spunta verde."
+    : "🔄 <strong>Modifiche salvate sul dispositivo:</strong> invio automatico al cloud tra pochi secondi (o appena esci dall'app)...";
+}
+
 function scheduleQueueFlush() {
+  saveStateToLocalCache(appState);
+  saveToIndexedDbBackup("fgb_app_state_cache_v1", appState);
+  updatePendingSyncBanner(true, Boolean(appState.emergencyProtocol?.active));
   if (flushTimer) clearTimeout(flushTimer);
   flushTimer = setTimeout(() => {
-    flushPendingQueue(false);
-  }, 1200);
+    flushPendingQueue(false).then(() => updatePendingSyncBanner(false, false));
+  }, 10000);
 }
 
 // Intercetta ritorno alla Home (iOS/Android) e cambio scheda per salvare subito l'ultima scelta
@@ -561,9 +585,14 @@ async function loadCockpitState() {
   ].filter((x) => x && typeof x === "object");
 
   if (candidates.length > 0) {
-    // Sceglie automaticamente lo stato più recente (_syncTs più alto) così non si perde mai nessun aggiornamento
     candidates.sort((a, b) => Number(b._syncTs || 0) - Number(a._syncTs || 0));
-    appState = mergeOfflineAndCloudState(candidates[0]);
+    const mergedTombstones = mergeDeletedTombstones(...candidates);
+    const mergedObj = mergeOfflineAndCloudState(candidates[0]);
+    const filtered = applyTombstonesToMembers(mergedObj.membri, mergedObj.pendingMembers, mergedTombstones);
+    mergedObj.membri = filtered.membri;
+    mergedObj.pendingMembers = filtered.pendingMembers;
+    mergedObj._deletedTombstones = mergedTombstones;
+    appState = mergedObj;
     loadedFromCloud = true;
   }
 

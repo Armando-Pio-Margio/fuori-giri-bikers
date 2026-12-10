@@ -1,4 +1,4 @@
-import { mirrorSafeStateToFirebase, readFirebaseMirrorState, readSupabaseBackupState, syncStateToSupabaseBackup, clearSupabaseSpilloverBuffer, readSpilloverRegistrationsFromFirebase, clearSpilloverRegistrationsOnFirebase, readGranularSpilloverQueue, clearGranularSpilloverQueue, applyGranularQueueToState } from "./firebase-sync.js?v=17";
+import { mirrorSafeStateToFirebase, readFirebaseMirrorState, readSupabaseBackupState, syncStateToSupabaseBackup, clearSupabaseSpilloverBuffer, readSpilloverRegistrationsFromFirebase, clearSpilloverRegistrationsOnFirebase, readGranularSpilloverQueue, clearGranularSpilloverQueue, applyGranularQueueToState, mergeDeletedTombstones, applyTombstonesToMembers, saveToIndexedDbBackup, loadFromIndexedDbBackup } from "./firebase-sync.js?v=19";
 
 const SESSION_KEY = "fgb_admin_session_key_v1";
 const DRAFT_KEY = "fgb_admin_local_draft_v1";
@@ -36,6 +36,7 @@ function clearStoredKey() {
 function saveLocalDraft() {
   try {
     localStorage.setItem(DRAFT_KEY, JSON.stringify(state));
+    saveToIndexedDbBackup(DRAFT_KEY, state);
   } catch (e) {
     // Se supera la quota localStorage non blocca mai l'app
   }
@@ -129,6 +130,27 @@ function readStatsFromInputs() {
   };
 }
 
+
+function stripHeavyBase64Deep(obj, maxStrLen = 25000) {
+  if (typeof obj === "string") {
+    if (obj.startsWith("data:") && obj.length > maxStrLen) {
+      return "";
+    }
+    return obj;
+  }
+  if (Array.isArray(obj)) {
+    return obj.map((item) => stripHeavyBase64Deep(item, maxStrLen));
+  }
+  if (obj && typeof obj === "object") {
+    const out = {};
+    for (const k of Object.keys(obj)) {
+      out[k] = stripHeavyBase64Deep(obj[k], maxStrLen);
+    }
+    return out;
+  }
+  return obj;
+}
+
 async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = true) {
   readStatsFromInputs();
   saveLocalDraft();
@@ -159,30 +181,18 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
   state._syncTs = Date.now();
   saveLocalDraft();
 
-  // Prepara un payload compatto per la rete mobile: se ci sono foto Base64 pesanti (>350KB totali) le alleggerisce
+  // Alleggerimento profondo automatico per upload istantaneo anche su 4G lento (rimuove eventuali Base64 > 25KB ovunque)
   let cloudPayload = state;
-  if (JSON.stringify(state).length > 350000) {
-    cloudPayload = JSON.parse(JSON.stringify(state));
-    if (Array.isArray(cloudPayload.eventi)) {
-      cloudPayload.eventi.forEach((ev) => {
-        if (Array.isArray(ev.foto)) {
-          ev.foto = ev.foto.filter((f) => typeof f === "string" ? !f.startsWith("data:") : !String(f?.url || "").startsWith("data:"));
-        }
-        delete ev.allegati;
-      });
-    }
-    if (Array.isArray(cloudPayload.storeProdotti)) {
-      cloudPayload.storeProdotti.forEach((p) => {
-        if (String(p?.foto || "").startsWith("data:")) p.foto = "";
-      });
-    }
+  if (JSON.stringify(state).length > 120000) {
+    cloudPayload = stripHeavyBase64Deep(state, 25000);
   }
+  const payloadKbNow = Math.max(1, Math.round(JSON.stringify(cloudPayload).length / 1024));
 
   window._fgbEngineDiag = { firebase: "avviato", supabase: "avviato" };
 
   const saveWorkerTask = async () => {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
+    const timer = setTimeout(() => controller.abort(), 20000);
     try {
       const res = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, {
         method: "PUT",
@@ -203,7 +213,7 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
         writesToday: data.writesToday || 0
       };
     } catch (e) {
-      return { ok: false, statusLabel: e?.name === "AbortError" ? "Timeout 12s" : "Errore rete" };
+      return { ok: false, statusLabel: e?.name === "AbortError" ? "Timeout 20s" : "Errore rete" };
     } finally {
       clearTimeout(timer);
     }
@@ -211,7 +221,7 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
 
   const saveFbTask = async () => {
     try {
-      const ok = await withTimeout(mirrorSafeStateToFirebase(cloudPayload), 10000);
+      const ok = await withTimeout(mirrorSafeStateToFirebase(cloudPayload), 20000);
       return { ok: Boolean(ok) };
     } catch (e) {
       window._fgbEngineDiag.firebase = e?.message || "Timeout FB";
@@ -221,7 +231,7 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
 
   const saveSbTask = async () => {
     try {
-      const ok = await withTimeout(syncStateToSupabaseBackup(cloudPayload), 10000);
+      const ok = await withTimeout(syncStateToSupabaseBackup(cloudPayload), 20000);
       return { ok: Boolean(ok) };
     } catch (e) {
       window._fgbEngineDiag.supabase = e?.message || "Timeout SB";
@@ -270,7 +280,8 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
 
     clearSpilloverRegistrationsOnFirebase().catch(() => {});
     markSaved();
-    renderSmartChecklist();
+    renderHealthAndEmergencyBox();
+  renderSmartChecklist();
     updateSidebarBadges();
     const preAlertNote = workerResult.preWarmSpillover ? " [Pre-allerta 80%: replica calda attiva]" : "";
     const statusLabel =
@@ -290,7 +301,7 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
   }
 
   const diag = window._fgbEngineDiag || {};
-  const detailMsg = `Bozza locale salvata · Stato motori: CF=${workerResult.statusLabel || "NO"} | FB=${diag.firebase || "NO"} | SB=${diag.supabase || "NO"}`;
+  const detailMsg = `Bozza locale (${payloadKbNow} KB) · CF=${workerResult.statusLabel || "NO"} | FB=${diag.firebase || "NO"} | SB=${diag.supabase || "NO"}`;
   if (feedbackEl) {
     feedbackEl.textContent = detailMsg;
     feedbackEl.style.color = "#ffbe2e";
@@ -385,19 +396,23 @@ async function verifyAndUnlock(secret, fromStorage = false) {
 
   if (!secret) return false;
   if (!fromStorage) {
-    fb.textContent = "Verifica password sul Cloudflare Worker...";
+    fb.textContent = "Accesso rapido in corso...";
     submitBtn.disabled = true;
   }
 
   try {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 5000);
     const res = await fetch(`${window.FGB_CONFIG.workerUrl}/auth`, {
       method: "POST",
+      signal: ctrl.signal,
       headers: {
         "Content-Type": "application/json",
         "X-Admin-Key": secret
       },
       body: JSON.stringify({ role: "admin" })
     });
+    clearTimeout(tid);
     const data = await res.json();
 
     if (!res.ok || !data.ok) {
@@ -411,111 +426,122 @@ async function verifyAndUnlock(secret, fromStorage = false) {
     adminKey = secret;
     setStoredKey(secret);
 
-    const fetchAdminWorker = async () => {
-      try {
-        const r = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, {
-          headers: { "X-Admin-Key": adminKey }
-        });
-        if (!r.ok) return null;
-        const d = await r.json();
-        return d && !d.empty ? d : null;
-      } catch (e) {
-        return null;
-      }
-    };
-
-    const [wState, fbState, sbState, fbSpillReqs, granQueue] = await Promise.all([
-      fetchAdminWorker(),
-      readFirebaseMirrorState().catch(() => null),
-      readSupabaseBackupState().catch(() => null),
-      readSpilloverRegistrationsFromFirebase().catch(() => []),
-      readGranularSpilloverQueue().catch(() => [])
-    ]);
-
-    const wTs = Number(wState?._syncTs || 0);
-    const fbTs = Number(fbState?._syncTs || 0);
-    const sbTs = Number(sbState?._syncTs || 0);
-    const bestCloud = [wState, fbState, sbState]
-      .filter(Boolean)
-      .sort((a, b) => Number(b._syncTs || 0) - Number(a._syncTs || 0))[0];
-
-    if (bestCloud) {
-      const mergedPending = Array.isArray(bestCloud.pendingMembers) ? [...bestCloud.pendingMembers] : [];
-      if (Array.isArray(fbSpillReqs) && fbSpillReqs.length > 0) {
-        for (const req of fbSpillReqs) {
-          if (req && req.username && !mergedPending.some((p) => p.username === req.username) && !(bestCloud.membri && bestCloud.membri[req.username])) {
-            mergedPending.push(req);
-          }
-        }
-        hasUnsavedChanges = true;
-      }
-      state = {
-        ...structuredClone(window.FGB_DEFAULT_STATE),
-        ...(wState || {}),
-        ...bestCloud,
-        pendingMembers: mergedPending,
-        membri: {
-          ...(wState?.membri || {}),
-          ...(fbState?.membri || {}),
-          ...(sbState?.membri || {})
-        }
-      };
-      if (Array.isArray(granQueue) && granQueue.length > 0) {
-        const mergedGran = applyGranularQueueToState(state, granQueue);
-        if (mergedGran) hasUnsavedChanges = true;
-      }
-      // Se almeno uno dei 3 motori era rimasto indietro, lo riallinea silenziosamente in background
-      const maxTs = Number(bestCloud._syncTs || 0);
-      if (maxTs > 0 && (wTs < maxTs || fbTs < maxTs || sbTs < maxTs)) {
-        setTimeout(() => {
-          saveSingleSection("Riallineamento Automatico", null, true);
-        }, 800);
-      }
+    // 1. APERTURA ISTANTANEA: carica subito bozza locale (localStorage o IndexedDB) senza attendere la rete
+    let localDraftObj = null;
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (raw) localDraftObj = JSON.parse(raw);
+    } catch (e) {}
+    if (!localDraftObj) {
+      localDraftObj = await loadFromIndexedDbBackup(DRAFT_KEY);
     }
 
-    // Normalizza eventuali foto eventi nel formato galleria { url, testo }
-    if (Array.isArray(state.eventi)) {
-      state.eventi.forEach((ev) => {
-        ev.foto = normalizeEventPhotos(ev);
-      });
-    }
-
-    // Ripristina eventuale bozza locale salvata prima di un ricaricamento pagina
-    const localDraftRaw = localStorage.getItem(DRAFT_KEY);
-    if (localDraftRaw) {
-      try {
-        const draftObj = JSON.parse(localDraftRaw);
-        if (draftObj && typeof draftObj === "object") {
-          state = { ...state, ...draftObj };
-          if (Array.isArray(state.eventi)) {
-            state.eventi.forEach((ev) => {
-              ev.foto = normalizeEventPhotos(ev);
-            });
-          }
-          hasUnsavedChanges = true;
-        }
-      } catch (e) {}
+    if (localDraftObj && typeof localDraftObj === "object") {
+      state = { ...structuredClone(window.FGB_DEFAULT_STATE), ...localDraftObj };
+      if (Array.isArray(state.eventi)) {
+        state.eventi.forEach((ev) => { ev.foto = normalizeEventPhotos(ev); });
+      }
+      hasUnsavedChanges = true;
     }
 
     document.getElementById("adminLoginBox").classList.add("hidden");
     document.getElementById("adminDashboard").classList.remove("hidden");
     document.getElementById("admSaveBar").classList.remove("hidden");
-    document.getElementById("btnAdminLogout").classList.remove("hidden");
-    document.getElementById("admSessionLabel").textContent = "Direzione Gara · Sessione Attiva";
-
-    if (hasUnsavedChanges) {
-      const hint = document.getElementById("admDirtyHint");
-      if (hint) {
-        hint.textContent = "Bozza locale ripristinata · Premi Salva per inviare al Cloud";
-        hint.style.color = "#ffbe2e";
-      }
-    } else {
-      markSaved();
-    }
-
+    document.getElementById("adminHeaderStatus").textContent = "Sessione Attiva · Sync Cloud in corso...";
     renderAdminAll();
+
+    // 2. ALLINEAMENTO SILENZIOSO IN BACKGROUND CON I 3 MOTORI + RISPETTO ELIMINAZIONI (TOMBSTONES)
+    (async () => {
+      const fetchAdminWorker = async () => {
+        try {
+          const c = new AbortController();
+          const t = setTimeout(() => c.abort(), 6000);
+          const r = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, {
+            signal: c.signal,
+            headers: { "X-Admin-Key": adminKey }
+          });
+          clearTimeout(t);
+          if (!r.ok) return null;
+          const d = await r.json();
+          return d && !d.empty ? d : null;
+        } catch (e) {
+          return null;
+        }
+      };
+
+      const [wState, fbState, sbState, fbSpillReqs, granQueue] = await Promise.all([
+        fetchAdminWorker(),
+        readFirebaseMirrorState().catch(() => null),
+        readSupabaseBackupState().catch(() => null),
+        readSpilloverRegistrationsFromFirebase().catch(() => []),
+        readGranularSpilloverQueue().catch(() => [])
+      ]);
+
+      const allClouds = [wState, fbState, sbState, localDraftObj].filter(Boolean);
+      const mergedTombstones = mergeDeletedTombstones(...allClouds);
+
+      const bestCloud = [wState, fbState, sbState]
+        .filter(Boolean)
+        .sort((a, b) => Number(b._syncTs || 0) - Number(a._syncTs || 0))[0];
+
+      if (bestCloud) {
+        const localTs = Number(localDraftObj?._syncTs || 0);
+        const cloudTs = Number(bestCloud._syncTs || 0);
+        const winner = localTs > cloudTs ? localDraftObj : bestCloud;
+
+        // Unisce gli utenti approvati dai motori ma RIMUOVE definitivamente quelli presenti nei tombstones
+        const rawCombinedMembers = {
+          ...(wState?.membri || {}),
+          ...(fbState?.membri || {}),
+          ...(sbState?.membri || {}),
+          ...(localDraftObj?.membri || {})
+        };
+        const rawCombinedPending = Array.isArray(winner.pendingMembers) ? [...winner.pendingMembers] : [];
+        if (Array.isArray(fbSpillReqs)) {
+          for (const req of fbSpillReqs) {
+            if (req && req.username && !rawCombinedPending.some((p) => p.username === req.username)) {
+              rawCombinedPending.push(req);
+            }
+          }
+        }
+
+        const filtered = applyTombstonesToMembers(rawCombinedMembers, rawCombinedPending, mergedTombstones);
+
+        state = {
+          ...structuredClone(window.FGB_DEFAULT_STATE),
+          ...winner,
+          _deletedTombstones: mergedTombstones,
+          membri: filtered.membri,
+          pendingMembers: filtered.pendingMembers
+        };
+
+        if (Array.isArray(granQueue) && granQueue.length > 0) {
+          const mergedGran = applyGranularQueueToState(state, granQueue);
+          if (mergedGran) hasUnsavedChanges = true;
+        }
+
+        if (Array.isArray(state.eventi)) {
+          state.eventi.forEach((ev) => { ev.foto = normalizeEventPhotos(ev); });
+        }
+
+        renderAdminAll();
+        renderHealthAndEmergencyBox();
+
+        // Se un motore era rimasto indietro con vecchi doppioni, lo riallinea silenziosamente
+        const wTs = Number(wState?._syncTs || 0);
+        const fbTs = Number(fbState?._syncTs || 0);
+        const sbTs = Number(sbState?._syncTs || 0);
+        const maxTs = Math.max(wTs, fbTs, sbTs, localTs);
+        if (maxTs > 0 && (wTs < maxTs || fbTs < maxTs || sbTs < maxTs)) {
+          setTimeout(() => saveSingleSection("Riallineamento Automatico", null, true), 600);
+        }
+      }
+
+      document.getElementById("adminHeaderStatus").textContent = "Direzione Gara · Sessione Attiva";
+    })();
+
     return true;
-  } catch (err) {
+} catch (err) {
     if (!fromStorage) {
       fb.textContent = "Errore di connessione al Worker. Controlla la rete.";
     }
@@ -538,6 +564,121 @@ function lockAdminPortal() {
 }
 
 // ==================== CHECKLIST COMPLETA ====================
+
+function evaluateSystemHealthAndEmergency() {
+  const activeMembersCount = Object.keys(state.membri || {}).length || 1;
+  // Stima ospiti/sponsor: 1.5x membri attivi nei weekend
+  const estimatedGuests = Math.ceil(activeMembersCount * 1.5);
+
+  // Calibrazione: primi 7 giorni usa ipotesi peggiore (25 scritture/membro/giorno), poi media osservata
+  const firstSeenTs = Number(state._firstTelemetryTs || Date.now());
+  if (!state._firstTelemetryTs) state._firstTelemetryTs = firstSeenTs;
+  const daysElapsed = Math.floor((Date.now() - firstSeenTs) / 86400000);
+  const isCalibrated = daysElapsed >= 7 && Number(state._avgWritesPerMember || 0) > 0;
+  const writesPerMemberWorstCase = isCalibrated ? Number(state._avgWritesPerMember) : 25;
+
+  const projectedDailyWrites = activeMembersCount * writesPerMemberWorstCase;
+  const kvWritesUsed = Number(state._kvQuotaMeta?.writes || 0);
+  const kvRemaining = Math.max(0, 1000 - kvWritesUsed);
+
+  const payloadBytes = JSON.stringify(state).length;
+  const payloadKb = Math.round(payloadBytes / 1024);
+  const firestorePct = Math.min(100, Math.round((payloadBytes / 1000000) * 100));
+  const kvPct = Math.min(100, Math.round(((kvWritesUsed + projectedDailyWrites * 0.35) / 1000) * 100));
+
+  const overallRiskPct = Math.max(firestorePct, kvPct);
+  let level = "VERDE";
+  if (overallRiskPct >= 85 || kvRemaining < 120 || payloadKb >= 750) {
+    level = "ROSSO";
+  } else if (overallRiskPct >= 65 || kvRemaining < 280 || payloadKb >= 450) {
+    level = "GIALLO";
+  }
+
+  // Attivazione automatica del Protocollo di Emergenza se siamo in Zona Rossa (a meno che l'Admin non l'abbia forzato OFF)
+  state.emergencyProtocol = state.emergencyProtocol || { manualOverride: "auto", active: false };
+  if (state.emergencyProtocol.manualOverride === "on") {
+    state.emergencyProtocol.active = true;
+  } else if (state.emergencyProtocol.manualOverride === "off") {
+    state.emergencyProtocol.active = false;
+  } else {
+    state.emergencyProtocol.active = level === "ROSSO";
+  }
+
+  return {
+    activeMembersCount,
+    estimatedGuests,
+    isCalibrated,
+    writesPerMemberWorstCase,
+    projectedDailyWrites,
+    kvWritesUsed,
+    kvRemaining,
+    payloadKb,
+    firestorePct,
+    kvPct,
+    overallRiskPct,
+    level,
+    emergencyActive: Boolean(state.emergencyProtocol.active),
+    overrideMode: state.emergencyProtocol.manualOverride || "auto"
+  };
+}
+
+function renderHealthAndEmergencyBox() {
+  const host = document.getElementById("admSmartChecklist");
+  if (!host) return;
+  const h = evaluateSystemHealthAndEmergency();
+  const colorMap = { VERDE: "#18e07f", GIALLO: "#ffbe2e", ROSSO: "#ff4d4d" };
+  const badgeColor = colorMap[h.level] || "#18e07f";
+
+  let box = document.getElementById("fgbHealthEmergencyPanel");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "fgbHealthEmergencyPanel";
+    box.className = "adm-item";
+    box.style.marginBottom = "14px";
+    host.parentNode.insertBefore(box, host);
+  }
+
+  box.style.borderColor = badgeColor;
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+      <strong>🛡️ Salute Motori & Capacità Complessiva</strong>
+      <span style="background:${badgeColor};color:#080c14;font-weight:800;padding:3px 10px;border-radius:999px;font-size:0.78rem;">
+        STATO ${h.level} (${h.overallRiskPct}% carico stimato)
+      </span>
+    </div>
+    <p class="hint-text" style="margin:0 0 8px 0;">
+      Piloti attivi: <strong>${h.activeMembersCount}</strong> · Ospiti/Sponsor stimati: <strong>~${h.estimatedGuests}</strong> ·
+      Stima: <strong>${h.isCalibrated ? "Calibrata su storico 7gg" : "Ipotesi peggiore (" + h.writesPerMemberWorstCase + " azioni/pilota)"}</strong><br>
+      Quota CF KV oggi: <strong>${h.kvWritesUsed}/1000</strong> (residue: ${h.kvRemaining}) ·
+      Peso DB Firestore: <strong>${h.payloadKb} KB / 1000 KB</strong> (${h.firestorePct}%)
+    </p>
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">
+      <div>
+        <strong>🚨 Protocollo di Emergenza (Salva-Faccia):</strong>
+        <span style="color:${h.emergencyActive ? "#ff4d4d" : "#18e07f"};font-weight:700;">
+          ${h.emergencyActive ? "ATTIVO (Coda locale + priorità voti/login)" : "IN STANDBY (Normale)"}
+        </span>
+      </div>
+      <select id="admEmergencyOverrideSel" style="max-width:210px;">
+        <option value="auto" ${h.overrideMode === "auto" ? "selected" : ""}>Automatico (Consigliato)</option>
+        <option value="on" ${h.overrideMode === "on" ? "selected" : ""}>Forza ATTIVO Ora</option>
+        <option value="off" ${h.overrideMode === "off" ? "selected" : ""}>Forza DISATTIVO</option>
+      </select>
+    </div>
+  `;
+
+  const sel = document.getElementById("admEmergencyOverrideSel");
+  if (sel) {
+    sel.onchange = () => {
+      state.emergencyProtocol = state.emergencyProtocol || {};
+      state.emergencyProtocol.manualOverride = sel.value;
+      evaluateSystemHealthAndEmergency();
+      markDirty();
+      renderHealthAndEmergencyBox();
+    };
+  }
+}
+
 function renderSmartChecklist() {
   const stats = state.clubStats || {};
   const incompleteEvents = (state.eventi || []).filter((e) => !e.descrizione || !(e.foto && e.foto.length));
@@ -637,6 +778,7 @@ function updateSidebarBadges() {
 
 // ==================== RENDER COMPLETO ====================
 function renderAdminAll() {
+  renderHealthAndEmergencyBox();
   renderSmartChecklist();
   updateSidebarBadges();
   renderMembersAdmin();
@@ -684,6 +826,7 @@ function renderMembersAdmin() {
       if (!req) return;
       const lvl = document.getElementById(`approve-lvl-${idx}`).value;
       state.membri = state.membri || {};
+      const nowTs = Date.now();
       state.membri[req.username] = {
         username: req.username,
         nome: req.nome || req.username,
@@ -696,8 +839,13 @@ function renderMembersAdmin() {
         scadenzaRevisione: "",
         noteAdmin: "",
         livello: lvl,
-        approved: true
+        approved: true,
+        approvedAt: nowTs,
+        passwordClientHash: req.passwordClientHash || undefined
       };
+      if (state._deletedTombstones?.membri?.[req.username]) {
+        delete state._deletedTombstones.membri[req.username];
+      }
       state.pendingMembers.splice(idx, 1);
       markDirty();
       renderAdminAll();
@@ -706,7 +854,13 @@ function renderMembersAdmin() {
 
   pendingEl.querySelectorAll("[data-reject-idx]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      state.pendingMembers.splice(Number(btn.dataset.rejectIdx), 1);
+      const idx = Number(btn.dataset.rejectIdx);
+      const req = state.pendingMembers[idx];
+      if (req && req.username) {
+        state._deletedTombstones = state._deletedTombstones || { membri: {}, pending: {} };
+        state._deletedTombstones.pending[req.username] = Date.now();
+      }
+      state.pendingMembers.splice(idx, 1);
       markDirty();
       renderAdminAll();
     });
@@ -832,6 +986,8 @@ function renderMembersAdmin() {
     btn.addEventListener("click", () => {
       const u = btn.dataset.delMember;
       if (!confirm(`Eliminare definitivamente l'account @${u}?`)) return;
+      state._deletedTombstones = state._deletedTombstones || { membri: {}, pending: {} };
+      state._deletedTombstones.membri[u] = Date.now();
       delete state.membri[u];
       markDirty();
       renderAdminAll();
@@ -950,7 +1106,8 @@ function renderEventsAdmin() {
     el.addEventListener("input", () => {
       state.eventi[Number(el.dataset.evI)][el.dataset.evF] = el.value;
       markDirty();
-      renderSmartChecklist();
+      renderHealthAndEmergencyBox();
+  renderSmartChecklist();
     });
   });
 
@@ -1231,7 +1388,8 @@ function renderStoreAdmin() {
     inp.addEventListener("input", () => {
       state.storeProdotti[Number(inp.dataset.stI)][inp.dataset.stF] = inp.value;
       markDirty();
-      renderSmartChecklist();
+      renderHealthAndEmergencyBox();
+  renderSmartChecklist();
     });
   });
   el.querySelectorAll("[data-st-sizes]").forEach((inp) => {
@@ -1346,7 +1504,8 @@ function renderPartnersAdmin() {
     inp.addEventListener("input", () => {
       state.partners[Number(inp.dataset.ptI)][inp.dataset.ptF] = inp.value;
       markDirty();
-      renderSmartChecklist();
+      renderHealthAndEmergencyBox();
+  renderSmartChecklist();
     });
   });
 

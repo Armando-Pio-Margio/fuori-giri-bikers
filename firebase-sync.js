@@ -499,3 +499,95 @@ export function applyGranularQueueToState(targetState, queue) {
 
   return applied;
 }
+
+// ============================================================================
+// TOMBSTONE FILTER (IMPEDISCE LA RESURREZIONE DI ACCOUNT/DATI ELIMINATI)
+// ============================================================================
+export function mergeDeletedTombstones(...states) {
+  const merged = { membri: {}, pending: {} };
+  for (const st of states) {
+    if (!st || !st._deletedTombstones) continue;
+    const m = st._deletedTombstones.membri || {};
+    const p = st._deletedTombstones.pending || {};
+    for (const k of Object.keys(m)) {
+      merged.membri[k] = Math.max(Number(merged.membri[k] || 0), Number(m[k] || 0));
+    }
+    for (const k of Object.keys(p)) {
+      merged.pending[k] = Math.max(Number(merged.pending[k] || 0), Number(p[k] || 0));
+    }
+  }
+  return merged;
+}
+
+export function applyTombstonesToMembers(membersMap, pendingList, tombstones) {
+  const cleanMembers = { ...(membersMap || {}) };
+  const delM = tombstones?.membri || {};
+  for (const u of Object.keys(delM)) {
+    const delTs = Number(delM[u] || 0);
+    const addTs = Number(cleanMembers[u]?.approvedAt || 0);
+    if (cleanMembers[u] && delTs >= addTs) {
+      delete cleanMembers[u];
+    }
+  }
+  const delP = tombstones?.pending || {};
+  const cleanPending = (Array.isArray(pendingList) ? pendingList : []).filter((item) => {
+    if (!item || !item.username) return false;
+    const u = String(item.username).trim().toLowerCase();
+    const delTs = Number(delP[u] || delM[u] || 0);
+    const reqTs = item.createdAt ? Date.parse(item.createdAt) || 0 : 0;
+    return delTs === 0 || reqTs > delTs;
+  });
+  return { membri: cleanMembers, pendingMembers: cleanPending };
+}
+
+// ============================================================================
+// DOPPIA MEMORIA LOCALE (localStorage + IndexedDB) PER ZERO PERDITE SU MOBILE
+// ============================================================================
+export function saveToIndexedDbBackup(key, payloadObj) {
+  try {
+    if (typeof indexedDB === "undefined") return;
+    const req = indexedDB.open("fgb_cockpit_resilience_db", 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains("kv_store")) {
+        db.createObjectStore("kv_store");
+      }
+    };
+    req.onsuccess = (e) => {
+      const db = e.target.result;
+      const tx = db.transaction("kv_store", "readwrite");
+      tx.objectStore("kv_store").put(JSON.stringify(payloadObj), key);
+    };
+  } catch (e) {}
+}
+
+export function loadFromIndexedDbBackup(key) {
+  return new Promise((resolve) => {
+    try {
+      if (typeof indexedDB === "undefined") return resolve(null);
+      const req = indexedDB.open("fgb_cockpit_resilience_db", 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains("kv_store")) {
+          db.createObjectStore("kv_store");
+        }
+      };
+      req.onsuccess = (e) => {
+        const db = e.target.result;
+        const tx = db.transaction("kv_store", "readonly");
+        const getReq = tx.objectStore("kv_store").get(key);
+        getReq.onsuccess = () => {
+          try {
+            resolve(getReq.result ? JSON.parse(getReq.result) : null);
+          } catch (err) {
+            resolve(null);
+          }
+        };
+        getReq.onerror = () => resolve(null);
+      };
+      req.onerror = () => resolve(null);
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
