@@ -1564,8 +1564,7 @@ function triggerSosGps() {
     (pos) => {
       const { latitude, longitude } = pos.coords;
       const mapsLink = `https://maps.google.com/?q=${latitude},${longitude}`;
-      const msg = encodeURIComponent(`🆘 SOS STRADA FGB · Rider: ${who}
-Posizione GPS: ${mapsLink}`);
+      const msg = encodeURIComponent(`🆘 SOS STRADA FGB · Rider: ${who}\nPosizione GPS: ${mapsLink}`);
       window.open(`https://wa.me/${waNum}?text=${msg}`, "_blank", "noopener");
     },
     () => {
@@ -1621,10 +1620,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const brand = document.getElementById("inqBrand").value.trim();
     const sector = document.getElementById("inqSector").value.trim();
     const note = document.getElementById("inqNote").value.trim();
-    const text = encodeURIComponent(`Richiesta Partnership FGB
-Azienda: ${brand}
-Settore: ${sector}
-Note: ${note}`);
+    const text = encodeURIComponent(`Richiesta Partnership FGB\nAzienda: ${brand}\nSettore: ${sector}\nNote: ${note}`);
     window.open(`https://wa.me/${window.FGB_CONFIG.officialContacts.whatsappNumber}?text=${text}`, "_blank", "noopener");
   });
 
@@ -1633,9 +1629,7 @@ Note: ${note}`);
     const sector = document.getElementById("inqSector").value.trim();
     const note = document.getElementById("inqNote").value.trim();
     const subject = encodeURIComponent(`Richiesta Partnership FGB · ${brand}`);
-    const body = encodeURIComponent(`Azienda: ${brand}
-Settore: ${sector}
-Messaggio: ${note}`);
+    const body = encodeURIComponent(`Azienda: ${brand}\nSettore: ${sector}\nMessaggio: ${note}`);
     window.location.href = `mailto:${window.FGB_CONFIG.officialContacts.email}?subject=${subject}&body=${body}`;
   });
 

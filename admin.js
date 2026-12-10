@@ -2364,13 +2364,11 @@ function renderSpecialInitiativesAdmin() {
         })
       ];
       try {
-        await navigator.clipboard.writeText(lines.join("
-"));
+        await navigator.clipboard.writeText(lines.join("\n"));
         btn.textContent = "✓ Lista Copiata!";
         setTimeout(() => { btn.textContent = "📋 Copia Lista per WhatsApp"; }, 1800);
       } catch (e) {
-        alert(lines.join("
-"));
+        alert(lines.join("\n"));
       }
     });
   });
