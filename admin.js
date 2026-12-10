@@ -684,7 +684,7 @@ function evaluateSystemHealthAndEmergency() {
 }
 
 function renderHealthAndEmergencyBox() {
-  const host = document.getElementById("admSmartChecklist");
+  const host = document.getElementById("smartChecklistItems") || document.getElementById("admSmartChecklist");
   if (!host) return;
   const h = evaluateSystemHealthAndEmergency();
   const colorMap = { VERDE: "#18e07f", GIALLO: "#ffbe2e", ROSSO: "#ff4d4d" };
@@ -891,6 +891,7 @@ function renderMembersAdmin() {
       state.membri[req.username] = {
         username: req.username,
         nome: req.nome || req.username,
+        email: req.email || "",
         moto: req.moto || "",
         motoAnno: "",
         motoGomme: "",
@@ -961,6 +962,10 @@ function renderMembersAdmin() {
               <div class="adm-field">
                 <label>Nome / Nickname</label>
                 <input type="text" data-m-field="nome" data-m-user="${esc(u)}" value="${esc(m.nome || "")}" />
+              </div>
+              <div class="adm-field">
+                <label>Email Pilota</label>
+                <input type="email" data-m-field="email" data-m-user="${esc(u)}" value="${esc(m.email || "")}" placeholder="pilota@email.it" />
               </div>
               <div class="adm-field">
                 <label>Livello Accesso</label>

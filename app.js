@@ -674,7 +674,111 @@ function renderAll() {
   renderPage5Box();
   renderPage6Fuorigiri();
   renderOfficialSundayNotice();
+  renderMandatoryProfileCompletionPrompt();
   updateTachoVisual(computeGearRpm(), currentGear);
+}
+
+function renderMandatoryProfileCompletionPrompt() {
+  let overlay = document.getElementById("fgbMandatoryProfileOverlay");
+  if (!sessionUser || !sessionUser.approved) {
+    if (overlay) overlay.remove();
+    return;
+  }
+
+  const cloudProfile = (appState.membri && appState.membri[sessionUser.username]) || {};
+  const mergedProfile = { ...sessionUser, ...cloudProfile };
+  const hasValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(mergedProfile.email || "").trim());
+
+  if (hasValidEmail) {
+    if (overlay) overlay.remove();
+    return;
+  }
+
+  if (!overlay) {
+    overlay = document.createElement("div");
+    overlay.id = "fgbMandatoryProfileOverlay";
+    overlay.style.cssText = [
+      "position:fixed",
+      "inset:0",
+      "z-index:99997",
+      "background:rgba(6,9,18,0.92)",
+      "backdrop-filter:blur(10px)",
+      "display:flex",
+      "align-items:center",
+      "justify-content:center",
+      "padding:20px"
+    ].join(";");
+    document.body.appendChild(overlay);
+  }
+
+  overlay.innerHTML = `
+    <div style="max-width:430px;width:100%;background:#111827;border:1.5px solid var(--accent, #00e5ff);border-radius:18px;padding:22px;box-shadow:0 20px 55px rgba(0,0,0,0.8);color:#fff;">
+      <div style="display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(0,229,255,0.16);color:#00e5ff;font-weight:800;font-size:0.74rem;letter-spacing:0.6px;margin-bottom:10px;">
+        AGGIORNAMENTO PROFILO RIDER
+      </div>
+      <h2 style="margin:0 0 8px;font-size:1.25rem;">Completa la tua scheda pilota</h2>
+      <p style="margin:0 0 14px;color:#b8c2d8;font-size:0.9rem;line-height:1.45;">
+        Ciao <strong>${escapeHtml(mergedProfile.nome || mergedProfile.username)}</strong>, il tuo account <strong>${escapeHtml(getUserLevel())}</strong> e tutti i tuoi dati sono già attivi. Inserisci la tua <strong>email</strong> per rendere univoco il tuo profilo e ricevere gli aggiornamenti del club.
+      </p>
+      <form id="fgbCompleteProfileForm" class="stack-form">
+        <input type="text" id="fgbCompNome" value="${escapeHtml(mergedProfile.nome || "")}" placeholder="Nome o Nickname *" required />
+        <input type="email" id="fgbCompEmail" placeholder="La tua Email (es. nome@email.it) *" required autocomplete="email" />
+        <button type="submit" class="btn-accent" id="fgbCompSubmitBtn" style="width:100%;padding:12px;font-weight:800;">
+          Salva &amp; Continua nel Cockpit
+        </button>
+      </form>
+      <div id="fgbCompFeedback" class="feedback-msg" style="margin-top:10px;"></div>
+    </div>
+  `;
+
+  document.getElementById("fgbCompleteProfileForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const fb = document.getElementById("fgbCompFeedback");
+    const btn = document.getElementById("fgbCompSubmitBtn");
+    const emailVal = document.getElementById("fgbCompEmail").value.trim().toLowerCase();
+    const nomeVal = document.getElementById("fgbCompNome").value.trim();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+      fb.textContent = "Inserisci un indirizzo email valido.";
+      return;
+    }
+
+    const emailDuplicate = Object.entries(appState.membri || {}).some(
+      ([u, m]) => u !== sessionUser.username && m && String(m.email || "").trim().toLowerCase() === emailVal
+    );
+    if (emailDuplicate) {
+      fb.textContent = "Questa email risulta già collegata a un altro pilota.";
+      return;
+    }
+
+    btn.disabled = true;
+    fb.textContent = "Aggiornamento scheda in corso...";
+
+    const res = await postUserAction("profile_complete_required", {
+      username: sessionUser.username,
+      email: emailVal,
+      nome: nomeVal || mergedProfile.nome || sessionUser.username
+    });
+
+    if (!res || !res.ok) {
+      fb.textContent = (res && res.error) || "Errore durante il salvataggio. Riprova.";
+      btn.disabled = false;
+      return;
+    }
+
+    const updatedMember = {
+      ...mergedProfile,
+      email: emailVal,
+      nome: nomeVal || mergedProfile.nome || sessionUser.username
+    };
+    appState.membri = appState.membri || {};
+    appState.membri[sessionUser.username] = updatedMember;
+    saveRiderSession(updatedMember, sessionToken);
+    saveStateToLocalCache(appState);
+    overlay.remove();
+    showCockpitToast("✓ Profilo aggiornato! Tutti i tuoi dati sono al sicuro.", false);
+    renderAll();
+  };
 }
 
 function renderOfficialSundayNotice() {
@@ -1537,6 +1641,19 @@ Messaggio: ${note}`);
     });
   });
 
+  // Inserisce dinamicamente il campo Email obbligatorio nel form di registrazione
+  const regFormEl = document.getElementById("registerForm");
+  const regMotoEl = document.getElementById("regMoto");
+  if (regFormEl && regMotoEl && !document.getElementById("regEmail")) {
+    const emailInp = document.createElement("input");
+    emailInp.type = "email";
+    emailInp.id = "regEmail";
+    emailInp.placeholder = "La tua Email (obbligatoria e univoca) *";
+    emailInp.required = true;
+    emailInp.autocomplete = "email";
+    regFormEl.insertBefore(emailInp, regMotoEl);
+  }
+
   document.getElementById("btnOpenAuth").addEventListener("click", () => openAuthModal("login"));
   document.getElementById("btnBannerAuth").addEventListener("click", () => openAuthModal("register"));
   document.querySelectorAll(".auth-tab").forEach((t) => {
@@ -1632,22 +1749,30 @@ function getLocalAuthVerifier(username) {
     const feedback = document.getElementById("authFeedback");
     const rawUser = document.getElementById("regUser").value.trim().toLowerCase();
     const rawName = document.getElementById("regName").value.trim();
+    const rawEmail = (document.getElementById("regEmail")?.value || "").trim().toLowerCase();
     const normName = (rawName || rawUser).toLowerCase().replace(/\s+/g, " ");
+
+    if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      feedback.textContent = "Inserisci un indirizzo email valido.";
+      return;
+    }
 
     const alreadyExists = Object.values(appState.membri || {}).some((m) => {
       if (!m) return false;
       const mUser = String(m.username || "").trim().toLowerCase();
       const mName = String(m.nome || "").trim().toLowerCase().replace(/\s+/g, " ");
-      return mUser === rawUser || (normName.length >= 3 && (mName === normName || mUser === normName));
+      const mEmail = String(m.email || "").trim().toLowerCase();
+      return mUser === rawUser || (rawEmail && mEmail === rawEmail) || (normName.length >= 3 && (mName === normName || mUser === normName));
     }) || (appState.pendingMembers || []).some((p) => {
       if (!p) return false;
       const pUser = String(p.username || "").trim().toLowerCase();
       const pName = String(p.nome || "").trim().toLowerCase().replace(/\s+/g, " ");
-      return pUser === rawUser || (normName.length >= 3 && (pName === normName || pUser === normName));
+      const pEmail = String(p.email || "").trim().toLowerCase();
+      return pUser === rawUser || (rawEmail && pEmail === rawEmail) || (normName.length >= 3 && (pName === normName || pUser === normName));
     });
 
     if (alreadyExists) {
-      feedback.textContent = "Esiste già un account attivo o una richiesta in attesa con questo nome o username.";
+      feedback.textContent = "Esiste già un account attivo o una richiesta in attesa con questo nome, username o email.";
       return;
     }
 
@@ -1656,6 +1781,7 @@ function getLocalAuthVerifier(username) {
       role: "register",
       username: rawUser,
       nome: rawName,
+      email: rawEmail,
       moto: document.getElementById("regMoto").value.trim(),
       password: document.getElementById("regPass").value
     };
