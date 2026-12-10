@@ -8,6 +8,7 @@ window.FGB_CONFIG = {
     email: "fuorigiribikers@gmail.com",
     phoneDisplay: "3336614845",
     whatsappNumber: "393336614845",
+    whatsappGroupUrl: "https://chat.whatsapp.com/BSJu4Nxtct177UZXEaVQyP",
     whatsappGroupUrl: "https://chat.whatsapp.com/I89xI1dN8C73z300dD4cG0?mode=gi_t",
     instagramUrl: "https://www.instagram.com/fuori.giri.bikers?igsh=dW90dzU4YmlzbGts",
     instagramHandle: "@fuori.giri.bikers"
