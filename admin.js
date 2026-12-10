@@ -1,4 +1,4 @@
-import { mirrorSafeStateToFirebase, readFirebaseMirrorState, readSupabaseBackupState, syncStateToSupabaseBackup, clearSupabaseSpilloverBuffer } from "./firebase-sync.js";
+import { mirrorSafeStateToFirebase, readFirebaseMirrorState, readSupabaseBackupState, syncStateToSupabaseBackup, clearSupabaseSpilloverBuffer } from "./firebase-sync.js?v=14";
 
 const SESSION_KEY = "fgb_admin_session_key_v1";
 const DRAFT_KEY = "fgb_admin_local_draft_v1";
@@ -172,16 +172,17 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
         },
         body: JSON.stringify(state)
       });
-      if (res.status === 401) return { ok: false, authError: true };
+      if (res.status === 401) return { ok: false, authError: true, statusLabel: "401 Auth" };
       const data = await res.json().catch(() => ({}));
       return {
         ok: res.ok,
+        statusLabel: res.ok ? "OK" : `HTTP ${res.status}`,
         quotaExceeded: res.status === 429 || Boolean(data.quotaExceeded),
         preWarmSpillover: Boolean(data.preWarmSpillover),
         writesToday: data.writesToday || 0
       };
     } catch (e) {
-      return { ok: false };
+      return { ok: false, statusLabel: e?.name === "AbortError" ? "Timeout" : "Errore rete" };
     } finally {
       clearTimeout(timer);
     }
@@ -245,9 +246,16 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
     return true;
   }
 
+  const diag = window._fgbEngineDiag || {};
+  const detailMsg = `Bozza locale salvata · Stato motori: CF=${workerResult.statusLabel || "NO"} | FB=${diag.firebase || "NO"} | SB=${diag.supabase || "NO"}`;
   if (feedbackEl) {
-    feedbackEl.textContent = "Nessun motore raggiungibile ora: bozza locale salvata al sicuro sul telefono.";
+    feedbackEl.textContent = detailMsg;
     feedbackEl.style.color = "#ffbe2e";
+  }
+  const hint = document.getElementById("admDirtyHint");
+  if (hint) {
+    hint.textContent = detailMsg;
+    hint.style.color = "#ffbe2e";
   }
   return false;
 }

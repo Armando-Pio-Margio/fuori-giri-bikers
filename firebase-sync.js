@@ -1,3 +1,4 @@
+window._fgbEngineDiag = window._fgbEngineDiag || { firebase: "non chiamato", supabase: "non chiamato" };
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
@@ -158,9 +159,11 @@ export async function mirrorSafeStateToFirebase(publicState) {
       },
       { merge: true }
     );
+    window._fgbEngineDiag.firebase = "OK";
     return true;
   } catch (err) {
-    console.warn("Mirror Firestore non riuscito (verifica regole Firestore):", err);
+    window._fgbEngineDiag.firebase = err?.code || err?.message || "Errore Firestore";
+    console.warn("Mirror Firestore non riuscito:", err);
     return false;
   }
 }
@@ -172,14 +175,19 @@ export async function mirrorSafeStateToFirebase(publicState) {
 function getSupabaseHeaders() {
   const cfg = window.FGB_CONFIG?.supabaseConfig;
   if (!cfg || !cfg.url || !cfg.anonKey) return null;
+  const key = String(cfg.anonKey).trim();
+  const headers = {
+    "apikey": key,
+    "Content-Type": "application/json",
+    "Prefer": "resolution=merge-duplicates,return=minimal"
+  };
+  // Solo le chiavi legacy JWT (eyJ...) vanno messe in Authorization: Bearer
+  if (key.startsWith("eyJ")) {
+    headers["Authorization"] = `Bearer ${key}`;
+  }
   return {
     baseUrl: cfg.url.replace(/\/$/, ""),
-    headers: {
-      "apikey": cfg.anonKey,
-      "Authorization": `Bearer ${cfg.anonKey}`,
-      "Content-Type": "application/json",
-      "Prefer": "resolution=merge-duplicates"
-    }
+    headers
   };
 }
 
@@ -217,8 +225,10 @@ export async function syncStateToSupabaseBackup(publicState) {
       headers: sb.headers,
       body: JSON.stringify([{ id: "main", updated_at: new Date().toISOString(), payload: { ...clean, _syncTs: clean._syncTs || Date.now() } }])
     });
+    window._fgbEngineDiag.supabase = res.ok ? "OK" : `HTTP ${res.status}`;
     return res.ok;
   } catch (e) {
+    window._fgbEngineDiag.supabase = e?.message || "Errore rete";
     return false;
   }
 }
