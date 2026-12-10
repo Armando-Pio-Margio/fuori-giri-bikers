@@ -1,4 +1,4 @@
-const CACHE_NAME = "fgb-cockpit-v26";
+const CACHE_NAME = "fgb-cockpit-v27";
 const ASSETS = [
   "./",
   "./index.html",
@@ -25,7 +25,13 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.origin !== self.location.origin) return;
+
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    fetch(event.request).catch(async () => {
+      const cached = await caches.match(event.request);
+      return cached || Response.error();
+    })
   );
 });
