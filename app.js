@@ -1191,6 +1191,10 @@ Messaggio: ${note}`);
     window.open(`https://wa.me/${window.FGB_CONFIG.officialContacts.whatsappNumber}`, "_blank", "noopener");
   });
 
+  document.getElementById("btnQuickWaGroup")?.addEventListener("click", () => {
+    window.open("https://chat.whatsapp.com/BSJu4Nxtct177UZXEaVQyP", "_blank", "noopener");
+  });
+
   document.querySelectorAll("[data-jump-page]").forEach((btn) => {
     btn.addEventListener("click", () => {
       fabBtn.classList.remove("open");
