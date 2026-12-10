@@ -338,7 +338,76 @@ function renderAll() {
   renderPage4Partners();
   renderPage5Box();
   renderPage6Fuorigiri();
+  renderOfficialSundayNotice();
   updateTachoVisual(computeGearRpm(), currentGear);
+}
+
+function renderOfficialSundayNotice() {
+  const notice = appState.avvisoUscitaUfficiale;
+  let overlay = document.getElementById("fgbSundayMandatoryOverlay");
+
+  if (!notice || !notice.attivo || !notice.id) {
+    if (overlay) overlay.remove();
+    return;
+  }
+
+  const ackKey = `fgb_ack_sunday_${notice.id}`;
+  if (localStorage.getItem(ackKey) === "1") {
+    return;
+  }
+
+  if (!overlay) {
+    overlay = document.createElement("div");
+    overlay.id = "fgbSundayMandatoryOverlay";
+    overlay.style.cssText = [
+      "position:fixed",
+      "inset:0",
+      "z-index:99999",
+      "background:rgba(8,10,15,0.94)",
+      "backdrop-filter:blur(10px)",
+      "display:flex",
+      "align-items:center",
+      "justify-content:center",
+      "padding:20px"
+    ].join(";");
+    document.body.appendChild(overlay);
+  }
+
+  const photoInfo = Array.isArray(notice.fotografi) && notice.fotografi.length
+    ? `<p style="margin:10px 0;padding:10px;border-radius:10px;background:rgba(255,190,46,0.14);border:1px solid rgba(255,190,46,0.45);color:#ffbe2e;">📸 <strong>Fotografi confermati in zona:</strong> ${notice.fotografi.map((f) => escapeHtml(f.nome)).join(", ")}</p>`
+    : "";
+
+  overlay.innerHTML = `
+    <div style="max-width:460px;width:100%;background:#131722;border:2px solid #ff3b3b;border-radius:18px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,0.8);color:#fff;text-align:center;">
+      <div style="display:inline-block;padding:4px 12px;border-radius:999px;background:#ff3b3b;color:#fff;font-weight:800;font-size:0.78rem;letter-spacing:1px;margin-bottom:12px;">
+        AVVISO UFFICIALE DIREZIONE GARA
+      </div>
+      <h2 style="margin:0 0 8px;font-size:1.45rem;">${escapeHtml(notice.titolo)}</h2>
+      <p style="margin:0 0 12px;color:#b8c2d8;">
+        Sondaggio chiuso! Il gruppo ha scelto <strong>${escapeHtml(notice.meta)}</strong> per domenica <strong>${escapeHtml(notice.data)}</strong> (${Number(notice.voti || 0)} voti).
+      </p>
+      ${photoInfo}
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:18px;">
+        <button type="button" id="btnAckSundayGo" class="btn-accent" style="width:100%;padding:12px;font-weight:800;">
+          Ho capito · Vai all'Evento e Conferma Presenza
+        </button>
+        <button type="button" id="btnAckSundayDismiss" class="btn-outline" style="width:100%;padding:10px;">
+          Ho letto l'avviso, chiudi
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("btnAckSundayGo").onclick = () => {
+    localStorage.setItem(ackKey, "1");
+    overlay.remove();
+    navigateToGear(2);
+  };
+
+  document.getElementById("btnAckSundayDismiss").onclick = () => {
+    localStorage.setItem(ackKey, "1");
+    overlay.remove();
+  };
 }
 
 function renderHeaderAndAccess() {

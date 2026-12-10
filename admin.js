@@ -660,8 +660,9 @@ function renderNewsAdmin() {
           <input type="text" data-nw-f="titolo" data-nw-i="${i}" value="${esc(n.titolo)}" placeholder="Titolo notizia" />
           <select data-nw-f="categoria" data-nw-i="${i}">
             <option value="MotoGP" ${n.categoria === "MotoGP" ? "selected" : ""}>MotoGP</option>
-            <option value="CIV" ${n.categoria === "CIV" ? "selected" : ""}>CIV</option>
             <option value="Superbike" ${n.categoria === "Superbike" ? "selected" : ""}>Superbike</option>
+            <option value="CIV" ${n.categoria === "CIV" ? "selected" : ""}>CIV</option>
+            <option value="CIVS" ${n.categoria === "CIVS" ? "selected" : ""}>CIVS</option>
             <option value="Altro" ${n.categoria === "Altro" ? "selected" : ""}>Altro</option>
           </select>
           <input type="date" data-nw-f="data" data-nw-i="${i}" value="${esc(n.data || "")}" />
@@ -1012,6 +1013,46 @@ document.addEventListener("DOMContentLoaded", async () => {
     markDirty();
     renderAdminAll();
   });
+
+  // Pulsante Sync Automatico Immediato (Notizie MotoGP/Superbike/CIV/CIVS + Fotografi sui Passi)
+  const saveBar = document.getElementById("admSaveBar");
+  if (saveBar && !document.getElementById("btnForceAutoSync")) {
+    const syncBtn = document.createElement("button");
+    syncBtn.type = "button";
+    syncBtn.id = "btnForceAutoSync";
+    syncBtn.className = "btn-outline";
+    syncBtn.textContent = "🔄 Sincronizza News & Fotografi Ora";
+    syncBtn.addEventListener("click", async () => {
+      syncBtn.disabled = true;
+      syncBtn.textContent = "Sincronizzazione in corso...";
+      try {
+        const res = await fetch(`${window.FGB_CONFIG.workerUrl}/sync-now`, {
+          method: "POST",
+          headers: { "X-Admin-Key": adminKey }
+        });
+        const data = await res.json();
+        if (data.ok) {
+          const stRes = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, {
+            headers: { "X-Admin-Key": adminKey }
+          });
+          const loaded = await stRes.json();
+          if (loaded && !loaded.empty) {
+            state = { ...structuredClone(window.FGB_DEFAULT_STATE), ...loaded };
+            renderAdminAll();
+          }
+          alert(`Sincronizzazione completata! Trovate ${data.newsCount} notizie e ${data.photographersCount} postazioni fotografi.`);
+        } else {
+          alert(data.error || "Errore durante la sincronizzazione.");
+        }
+      } catch (err) {
+        alert("Errore di rete verso il Worker.");
+      } finally {
+        syncBtn.disabled = false;
+        syncBtn.textContent = "🔄 Sincronizza News & Fotografi Ora";
+      }
+    });
+    saveBar.prepend(syncBtn);
+  }
 
   // Salvataggio completo sul Cloud
   document.getElementById("btnSaveAllAdmin").addEventListener("click", async () => {
