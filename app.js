@@ -17,6 +17,8 @@ const LEVEL_RANK = {
 
 let appState = structuredClone(window.FGB_DEFAULT_STATE);
 let currentGear = 1;
+let displayedRpm = 0;
+let gearAnimFrame = null;
 let currentEventFilter = "all";
 let currentNewsCat = "TUTTE";
 let currentMercCat = "Tutti";
@@ -99,8 +101,9 @@ function buildTachometerSectors() {
   });
 }
 
-function updateTachoVisual(rpmValue, gearOverride = null) {
+function updateTachoVisual(rpmValue, gearOverride = null, forceLimiter = null) {
   const clampedRpm = Math.max(0, Math.min(18000, Math.round(rpmValue)));
+  displayedRpm = clampedRpm;
   const ratio = clampedRpm / 18000;
 
   const ledPath = document.getElementById("ledStripActive");
@@ -108,6 +111,9 @@ function updateTachoVisual(rpmValue, gearOverride = null) {
   const rpmDisplay = document.getElementById("rpmNumberDisplay");
   const gearDisplay = document.getElementById("gearNumberDisplay");
   const hud = document.getElementById("tachometerHud");
+
+  const activeGear = gearOverride ?? currentGear;
+  const isLimiter = forceLimiter !== null ? forceLimiter : (activeGear === 6 && clampedRpm >= 17400);
 
   if (ledPath) {
     const totalLen = ledPath.getTotalLength();
@@ -117,20 +123,20 @@ function updateTachoVisual(rpmValue, gearOverride = null) {
 
   if (needleGroup) {
     const angle = -82 + ratio * 164;
-    needleGroup.setAttribute("transform", `rotate(${angle.toFixed(1)} 210 196)`);
+    needleGroup.removeAttribute("transform");
+    needleGroup.style.transform = `rotate(${angle.toFixed(1)}deg)`;
   }
 
   if (rpmDisplay) {
     rpmDisplay.textContent = `${clampedRpm.toLocaleString("it-IT")} RPM`;
   }
 
-  const activeGear = gearOverride ?? currentGear;
   if (gearDisplay) {
     gearDisplay.textContent = String(activeGear);
   }
 
   if (hud) {
-    if (activeGear === 6 && clampedRpm >= 16500) {
+    if (isLimiter) {
       hud.classList.add("rev-limiter");
     } else {
       hud.classList.remove("rev-limiter");
@@ -147,7 +153,46 @@ function computeGearRpm() {
   const gearMinRpm = ((currentGear - 1) / 6) * 18000;
   const gearMaxRpm = (currentGear / 6) * 18000;
   const baseInGear = gearMinRpm + (gearMaxRpm - gearMinRpm) * (0.28 + scrollProgress * 0.72);
-  return currentGear === 6 ? Math.max(16800, baseInGear) : baseInGear;
+  return currentGear === 6 ? 17850 : baseInGear;
+}
+
+function animateGearShift(fromRpm, toRpm, gear, isUpshift) {
+  if (gearAnimFrame) cancelAnimationFrame(gearAnimFrame);
+
+  const dropRpm = isUpshift
+    ? Math.max(1800, Math.min(fromRpm, toRpm) - 2400)
+    : Math.min(17600, Math.max(fromRpm, toRpm) + 2200);
+
+  const dropDuration = 140;
+  const climbDuration = 460;
+  const totalDuration = dropDuration + climbDuration;
+  const start = performance.now();
+
+  function step(now) {
+    const elapsed = now - start;
+    if (elapsed < dropDuration) {
+      // Calo giri in cambiata (o colpo di gas in scalata)
+      const p = elapsed / dropDuration;
+      const ease = 1 - Math.pow(1 - p, 2);
+      const curr = fromRpm + (dropRpm - fromRpm) * ease;
+      updateTachoVisual(curr, gear, false);
+    } else {
+      // Salita fluida fino al regime della nuova marcia
+      const p = Math.min(1, (elapsed - dropDuration) / climbDuration);
+      const ease = 1 - Math.pow(1 - p, 3);
+      const curr = dropRpm + (toRpm - dropRpm) * ease;
+      updateTachoVisual(curr, gear, p >= 1 && gear === 6);
+    }
+
+    if (elapsed < totalDuration) {
+      gearAnimFrame = requestAnimationFrame(step);
+    } else {
+      gearAnimFrame = null;
+      updateTachoVisual(toRpm, gear, gear === 6);
+    }
+  }
+
+  gearAnimFrame = requestAnimationFrame(step);
 }
 
 function runDoubleStartupCheck() {
@@ -183,7 +228,7 @@ function runDoubleStartupCheck() {
       simGear = currentGear;
     }
 
-    updateTachoVisual(rpm, simGear);
+    updateTachoVisual(rpm, simGear, false);
 
     if (t < 1) {
       requestAnimationFrame(frame);
@@ -196,6 +241,8 @@ function runDoubleStartupCheck() {
 }
 
 function navigateToGear(gear) {
+  const prevGear = currentGear;
+  const startRpm = displayedRpm || computeGearRpm();
   currentGear = gear;
   document.querySelectorAll(".cockpit-page").forEach((sec) => {
     sec.classList.toggle("active", Number(sec.dataset.gear) === gear);
@@ -204,7 +251,7 @@ function navigateToGear(gear) {
     w.classList.toggle("active", Number(w.dataset.gear) === gear);
   });
   window.scrollTo({ top: 0, behavior: "smooth" });
-  updateTachoVisual(computeGearRpm(), currentGear);
+  animateGearShift(startRpm, computeGearRpm(), currentGear, gear >= prevGear);
 }
 
 // ==================== MAPPE MOTORE & MODALITÀ VR46 ====================
@@ -888,7 +935,8 @@ function triggerSosGps() {
     (pos) => {
       const { latitude, longitude } = pos.coords;
       const mapsLink = `https://maps.google.com/?q=${latitude},${longitude}`;
-      const msg = encodeURIComponent(`🆘 SOS STRADA FGB · Rider: ${who}\nPosizione GPS: ${mapsLink}`);
+      const msg = encodeURIComponent(`🆘 SOS STRADA FGB · Rider: ${who}
+Posizione GPS: ${mapsLink}`);
       window.open(`https://wa.me/${waNum}?text=${msg}`, "_blank", "noopener");
     },
     () => {
@@ -947,7 +995,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const brand = document.getElementById("inqBrand").value.trim();
     const sector = document.getElementById("inqSector").value.trim();
     const note = document.getElementById("inqNote").value.trim();
-    const text = encodeURIComponent(`Richiesta Partnership FGB\nAzienda: ${brand}\nSettore: ${sector}\nNote: ${note}`);
+    const text = encodeURIComponent(`Richiesta Partnership FGB
+Azienda: ${brand}
+Settore: ${sector}
+Note: ${note}`);
     window.open(`https://wa.me/${window.FGB_CONFIG.officialContacts.whatsappNumber}?text=${text}`, "_blank", "noopener");
   });
 
@@ -956,7 +1007,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const sector = document.getElementById("inqSector").value.trim();
     const note = document.getElementById("inqNote").value.trim();
     const subject = encodeURIComponent(`Richiesta Partnership FGB · ${brand}`);
-    const body = encodeURIComponent(`Azienda: ${brand}\nSettore: ${sector}\nMessaggio: ${note}`);
+    const body = encodeURIComponent(`Azienda: ${brand}
+Settore: ${sector}
+Messaggio: ${note}`);
     window.location.href = `mailto:${window.FGB_CONFIG.officialContacts.email}?subject=${subject}&body=${body}`;
   });
 

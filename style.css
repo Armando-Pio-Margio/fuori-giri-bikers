@@ -646,6 +646,7 @@ textarea {
   width: 100%;
   height: 100%;
   display: block;
+  overflow: visible;
 }
 
 .led-track-bg {
@@ -661,10 +662,14 @@ textarea {
   stroke-width: 10;
   stroke-linecap: round;
   filter: drop-shadow(0 0 8px var(--accent-glow));
-  transition: stroke-dashoffset 0.22s ease-out;
 }
 
-/* Effetto Fuorigiri in 6ª marcia: striscia LED rossa lampeggiante + vibrazione lancetta */
+#tachoNeedleGroup {
+  transform-box: view-box;
+  transform-origin: 210px 196px;
+}
+
+/* Effetto Fuorigiri in 6ª marcia: striscia LED rossa lampeggiante + vibrazione lancetta sul perno centrale */
 .tachometer-hud.rev-limiter .led-strip-active {
   stroke: #ff1744;
   animation: limiterFlash 0.16s infinite alternate;
@@ -686,8 +691,8 @@ textarea {
 }
 
 @keyframes needleLimiterShake {
-  from { transform: rotate(80deg); }
-  to { transform: rotate(83deg); }
+  from { transform: rotate(78.5deg); }
+  to { transform: rotate(82deg); }
 }
 
 .sector-wedge {
