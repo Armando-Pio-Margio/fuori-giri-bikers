@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#070b14" />
   <title>Fuori Giri Bikers · Digital Cockpit</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="logo-fgb.png" />
+  <link rel="apple-touch-icon" href="logo-fgb.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -17,7 +19,9 @@
   <!-- TOPBAR TELEMETRIA -->
   <header class="topbar glass-panel">
     <div class="brand-cluster">
-      <div class="brand-emblem">FGB</div>
+      <div class="brand-emblem">
+        <img src="logo-fgb.png" alt="Logo FGB" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit;" />
+      </div>
       <div>
         <div class="brand-title">FUORI GIRI BIKERS</div>
         <div class="brand-sub" id="userGreeting">Ospite · Digital Cockpit</div>
@@ -29,7 +33,10 @@
         <button type="button" class="map-btn active" data-map-btn="ROAD">ROAD</button>
         <button type="button" class="map-btn" data-map-btn="SPORT">SPORT</button>
         <button type="button" class="map-btn" data-map-btn="RACE">RACE</button>
-        <button type="button" class="map-btn vr46-btn" id="btnVr46" title="Modalità VR46">46</button>
+        <button type="button" class="map-btn vr46-btn" id="btnVr46" title="Modalità VR46" style="display: inline-flex; align-items: center; justify-content: center; gap: 4px;">
+          <img src="vr46.png" alt="VR46" style="height: 16px; width: auto; object-fit: contain;" />
+          <span>46</span>
+        </button>
       </div>
 
       <span class="level-pill level-ospite" id="userLevelBadge">Ospite</span>
@@ -39,7 +46,10 @@
 
   <!-- BANNER VR46 (visibile solo quando Modalità 46 è attiva) -->
   <div class="vr46-banner hidden" id="vr46Banner">
-    <div class="vr46-tag">VR46 SPECIAL MODE · #46</div>
+    <div class="vr46-tag" style="display: inline-flex; align-items: center; gap: 6px;">
+      <img src="vr46.png" alt="VR46" style="height: 18px; width: auto; object-fit: contain;" />
+      <span>VR46 SPECIAL MODE · #46</span>
+    </div>
     <div class="vr46-quote" id="vr46QuoteText">The Doctor · #46 — Tavullia Heritage Edition</div>
     <button type="button" class="btn-vr46-exit" id="btnExitVr46">Torna alle mappe standard</button>
   </div>
