@@ -1,154 +1,645 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" data-map="RACE">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portale Admin · Fuori Giri Bikers</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b14" />
+  <title>Direzione Gara · Admin Portal · Fuori Giri Bikers</title>
   <link rel="manifest" href="manifest-admin.json" />
+  <link rel="icon" type="image/png" href="logo-fgb.png?v=3" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Orbitron:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=3" />
   <style>
-    body { padding-bottom: 48px; }
-    .admin-wrap { max-width: 1120px; margin: 0 auto; padding: 18px 16px; display: flex; flex-direction: column; gap: 16px; }
-    .checklist-card { border: 1px solid #ffd54f; background: rgba(38, 28, 8, 0.78); }
-    .checklist-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 213, 79, 0.3); }
-    .admin-section { scroll-margin-top: 84px; }
+    :root {
+      --adm-cyan: #00e5ff;
+      --adm-red: #ff2a3c;
+      --adm-amber: #ffbe2e;
+      --adm-green: #18e07f;
+      --adm-surface: rgba(11, 17, 30, 0.84);
+      --adm-card: rgba(16, 24, 42, 0.78);
+      --adm-border: rgba(0, 229, 255, 0.22);
+    }
+
+    body {
+      min-height: 100vh;
+      padding-bottom: 56px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* TOPBAR */
+    .adm-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: rgba(7, 11, 20, 0.9);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--adm-border);
+    }
+
+    .adm-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .adm-logo-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      padding: 4px;
+      background: rgba(0, 229, 255, 0.08);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .adm-logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .adm-title {
+      font-family: "Orbitron", sans-serif;
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #fff;
+    }
+
+    .adm-sub {
+      font-family: "Chakra Petch", sans-serif;
+      font-size: 0.78rem;
+      color: var(--adm-cyan);
+      letter-spacing: 0.04em;
+    }
+
+    .adm-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* LOGIN GATE */
+    .adm-gate-wrap {
+      min-height: calc(100vh - 80px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+    }
+
+    .adm-gate-card {
+      width: 100%;
+      max-width: 430px;
+      padding: 28px 24px;
+      border-radius: 20px;
+      background: var(--adm-surface);
+      border: 1px solid rgba(255, 42, 60, 0.45);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 32px rgba(255, 42, 60, 0.14);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .adm-gate-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: "Chakra Petch", sans-serif;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--adm-red);
+      background: rgba(255, 42, 60, 0.12);
+      border: 1px solid rgba(255, 42, 60, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .adm-gate-card h1 {
+      font-family: "Orbitron", sans-serif;
+      font-size: 1.25rem;
+      margin: 0 0 8px;
+      color: #fff;
+    }
+
+    /* WORKSPACE LAYOUT */
+    .adm-shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 16px;
+      display: grid;
+      grid-template-columns: 250px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .adm-sidebar {
+      position: sticky;
+      top: 78px;
+      background: var(--adm-surface);
+      border: 1px solid var(--adm-border);
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      backdrop-filter: blur(16px);
+    }
+
+    .adm-nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #c7d4ea;
+      font-family: "Chakra Petch", sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .adm-nav-btn:hover {
+      background: rgba(0, 229, 255, 0.08);
+      color: #fff;
+    }
+
+    .adm-nav-btn.active {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.18), rgba(255, 42, 60, 0.16));
+      border-color: rgba(0, 229, 255, 0.48);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.12);
+    }
+
+    .adm-pill-count {
+      font-family: "Orbitron", sans-serif;
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      color: #e6f1ff;
+    }
+
+    .adm-pill-count.warn {
+      background: rgba(255, 190, 46, 0.2);
+      color: var(--adm-amber);
+      border: 1px solid rgba(255, 190, 46, 0.45);
+    }
+
+    .adm-pill-count.ok {
+      background: rgba(24, 224, 127, 0.18);
+      color: var(--adm-green);
+    }
+
+    .adm-main {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .adm-panel {
+      background: var(--adm-surface);
+      border: 1px solid var(--adm-border);
+      border-radius: 18px;
+      padding: 18px;
+      backdrop-filter: blur(16px);
+    }
+
+    .adm-panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .adm-panel-head h2 {
+      font-family: "Orbitron", sans-serif;
+      font-size: 1.02rem;
+      margin: 0;
+      color: #fff;
+      letter-spacing: 0.03em;
+    }
+
+    .adm-subhead {
+      font-family: "Chakra Petch", sans-serif;
+      font-size: 0.9rem;
+      color: var(--adm-cyan);
+      margin: 16px 0 8px;
+      letter-spacing: 0.03em;
+    }
+
+    /* CHECKLIST */
+    .chk-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(8, 13, 24, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .chk-row.missing {
+      border-color: rgba(255, 190, 46, 0.45);
+      background: rgba(42, 30, 8, 0.45);
+    }
+
+    .chk-row.done {
+      border-color: rgba(24, 224, 127, 0.32);
+    }
+
+    .chk-status {
+      font-family: "Chakra Petch", sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .chk-status.missing {
+      background: rgba(255, 190, 46, 0.18);
+      color: var(--adm-amber);
+    }
+
+    .chk-status.done {
+      background: rgba(24, 224, 127, 0.16);
+      color: var(--adm-green);
+    }
+
+    /* CARDS & INPUTS */
+    .adm-item {
+      background: var(--adm-card);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .adm-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+
+    .adm-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+    }
+
+    .adm-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .adm-field label {
+      font-family: "Chakra Petch", sans-serif;
+      font-size: 0.74rem;
+      color: #8fa6c9;
+      letter-spacing: 0.03em;
+    }
+
+    .adm-thumb-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .adm-thumb {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 229, 255, 0.35);
+    }
+
+    .adm-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .adm-thumb button {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 42, 60, 0.92);
+      color: #fff;
+      font-size: 11px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .btn-danger-sm {
+      background: rgba(255, 42, 60, 0.14);
+      border: 1px solid rgba(255, 42, 60, 0.45);
+      color: #ff7b87;
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-family: "Chakra Petch", sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-danger-sm:hover {
+      background: rgba(255, 42, 60, 0.28);
+      color: #fff;
+    }
+
+    .adm-save-bar {
+      position: fixed;
+      bottom: 14px;
+      right: 16px;
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: rgba(7, 11, 20, 0.94);
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(16px);
+    }
+
+    @media (max-width: 860px) {
+      .adm-shell {
+        grid-template-columns: 1fr;
+      }
+      .adm-sidebar {
+        position: static;
+        flex-direction: row;
+        overflow-x: auto;
+        padding: 8px;
+      }
+      .adm-nav-btn {
+        width: auto;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+    }
   </style>
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
 
-  <header class="topbar glass-panel">
-    <div class="brand-cluster">
-      <div class="brand-emblem">ADM</div>
+  <!-- TOPBAR -->
+  <header class="adm-topbar">
+    <div class="adm-brand">
+      <div class="adm-logo-box">
+        <img src="logo-fgb.png?v=3" alt="FGB" />
+      </div>
       <div>
-        <div class="brand-title">DIREZIONE GARA · ADMIN PORTAL</div>
-        <div class="brand-sub">Fuori Giri Bikers · Controllo Totale &amp; Sicurezza</div>
+        <div class="adm-title">DIREZIONE GARA · ADMIN</div>
+        <div class="adm-sub" id="admSessionLabel">Accesso Bloccato · Richiesta Password</div>
       </div>
     </div>
-    <div class="topbar-controls">
-      <a href="index.html" class="btn-outline" style="text-decoration:none;">Apri App Piloti</a>
-      <button type="button" class="btn-accent hidden" id="btnSaveAllAdmin">💾 Salva Tutto sul Cloud</button>
+    <div class="adm-actions">
+      <a href="index.html" class="btn-outline" style="text-decoration:none;">App Piloti</a>
+      <button type="button" class="btn-danger-sm hidden" id="btnAdminLogout">Esci</button>
     </div>
   </header>
 
-  <!-- LOGIN ADMIN (nessuna password scritta nel codice sorgente) -->
-  <main class="admin-wrap">
-    <section class="glass-card" id="adminLoginBox" style="max-width:440px;margin:30px auto;width:100%;">
-      <div class="card-head">
-        <h2>Accesso Portale Admin</h2>
-        <span class="muted-tag">Verifica lato Worker</span>
-      </div>
-      <p class="card-desc">Inserisci la password amministratore configurata nel secret del Cloudflare Worker.</p>
-      <form id="adminLoginForm" class="stack-form">
-        <input type="password" id="adminSecretInput" placeholder="Password Admin *" required />
-        <button type="submit" class="btn-accent">Sblocca Portale Admin</button>
+  <!-- SCHERMATA DI BLOCCO: OBBLIGATORIA PRIMA DI MOSTRARE QUALSIASI DATO -->
+  <main class="adm-gate-wrap" id="adminLoginBox">
+    <section class="adm-gate-card">
+      <span class="adm-gate-badge">Area Riservata Direzione Gara</span>
+      <h1>Sblocca Portale Admin</h1>
+      <p class="card-desc">Inserisci la password amministratore. La sessione resta attiva finché non chiudi la scheda o premi <strong>Esci</strong>.</p>
+      <form id="adminLoginForm" class="stack-form" style="margin-top:14px;">
+        <input type="password" id="adminSecretInput" placeholder="Password Admin *" autocomplete="current-password" required />
+        <button type="submit" class="btn-accent" id="btnAdminLoginSubmit">Verifica &amp; Entra</button>
       </form>
-      <div id="adminLoginFeedback" class="feedback-msg"></div>
+      <div id="adminLoginFeedback" class="feedback-msg" style="margin-top:10px;"></div>
     </section>
+  </main>
 
-    <!-- CONTENUTO PORTALE ADMIN -->
-    <div id="adminDashboard" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+  <!-- DASHBOARD COCKPIT (NASCOSTA CON !important FINO A VERIFICA WORKER) -->
+  <div id="adminDashboard" class="adm-shell hidden">
+    <!-- SIDEBAR A SCHEDE -->
+    <aside class="adm-sidebar" role="tablist" aria-label="Sezioni Admin">
+      <button type="button" class="adm-nav-btn active" data-tab="tab-checklist">
+        <span>Checklist &amp; Stato</span>
+        <span class="adm-pill-count warn" id="navBadgeChecklist">0</span>
+      </button>
+      <button type="button" class="adm-nav-btn" data-tab="tab-membri">
+        <span>Membri &amp; Livelli</span>
+        <span class="adm-pill-count" id="navBadgeMembri">0</span>
+      </button>
+      <button type="button" class="adm-nav-btn" data-tab="tab-eventi">
+        <span>Club &amp; Eventi</span>
+        <span class="adm-pill-count" id="navBadgeEventi">0</span>
+      </button>
+      <button type="button" class="adm-nav-btn" data-tab="tab-uscite">
+        <span>Uscite &amp; Fotografi</span>
+        <span class="adm-pill-count" id="navBadgeUscite">0</span>
+      </button>
+      <button type="button" class="adm-nav-btn" data-tab="tab-news">
+        <span>News Motorsport</span>
+        <span class="adm-pill-count" id="navBadgeNews">0</span>
+      </button>
+      <button type="button" class="adm-nav-btn" data-tab="tab-store">
+        <span>Store &amp; Mercatino</span>
+        <span class="adm-pill-count" id="navBadgeStore">0</span>
+      </button>
+      <button type="button" class="adm-nav-btn" data-tab="tab-partner">
+        <span>Partner &amp; Allegati</span>
+        <span class="adm-pill-count" id="navBadgePartner">0</span>
+      </button>
+    </aside>
 
-      <!-- CHECKLIST GUIDATA E INTELLIGENTE (sparisce automaticamente quando tutto è completo) -->
-      <section class="glass-card checklist-card" id="smartChecklistCard">
-        <div class="card-head">
-          <h2>🧭 Checklist Guidata &amp; Intelligente</h2>
-          <span class="badge-tag badge-featured" id="checklistCounterBadge">0 elementi mancanti</span>
+    <!-- CONTENUTO SCHEDA ATTIVA -->
+    <section class="adm-main">
+
+      <!-- SCHEDA 1: CHECKLIST GUIDATA -->
+      <div class="adm-panel adm-tab-pane" id="tab-checklist">
+        <div class="adm-panel-head">
+          <h2>Checklist Configurazione &amp; Stato App</h2>
+          <span class="badge-tag badge-featured" id="checklistCounterBadge">Controllo...</span>
         </div>
-        <p class="card-desc">Elenca solo ciò che manca realmente da configurare, spiega perché serve e ti porta direttamente alla sezione da compilare. Sparisce automaticamente quando tutti i campi obbligatori sono completi.</p>
-        <div id="smartChecklistItems" class="stack-list"></div>
-      </section>
+        <p class="card-desc">Controllo in tempo reale di tutti i moduli dell'app: vedi subito cosa è completo e cosa manca, con accesso rapido alla scheda corrispondente.</p>
+        <div id="smartChecklistItems" class="stack-list" style="margin-top:12px;"></div>
+      </div>
 
-      <!-- 1. APPROVAZIONE ACCOUNT & GESTIONE MEMBRI / LIVELLI -->
-      <section class="glass-card admin-section" id="sec-membri">
-        <div class="card-head">
-          <h2>1. Richieste Account &amp; Gestione Membri / Livelli</h2>
-          <span class="muted-tag">Solo Admin assegna VIP o FUORIGIRI</span>
+      <!-- SCHEDA 2: MEMBRI, LIVELLI E GARAGE -->
+      <div class="adm-panel adm-tab-pane hidden" id="tab-membri">
+        <div class="adm-panel-head">
+          <h2>Membri, Livelli &amp; Schede Pilota</h2>
+          <button type="button" class="btn-primary-sm" id="btnToggleNewMember">+ Crea Pilota Manualmente</button>
         </div>
-        <h3>Richieste in Attesa di Approvazione</h3>
-        <div id="pendingMembersAdmin" class="stack-list" style="margin-bottom:14px;"></div>
 
-        <h3>Membri Approvati (Modifica Livello, Password, Moto, Dati)</h3>
-        <div id="approvedMembersAdmin" class="stack-list"></div>
-      </section>
-
-      <!-- 2. NUMERI DEL CLUB -->
-      <section class="glass-card admin-section" id="sec-numeri">
-        <div class="card-head">
-          <h2>2. Numeri Reali del Club</h2>
-          <span class="muted-tag">Zero dati inventati</span>
-        </div>
-        <div class="form-row">
-          <input type="text" id="admAnno" placeholder="Anno Fondazione (es. 2024)" />
-          <input type="text" id="admEventiCount" placeholder="Eventi & Raduni" />
-          <input type="text" id="admRiderCount" placeholder="Rider Attivi" />
-          <input type="text" id="admPartnerCount" placeholder="Partner Ufficiali" />
-          <input type="text" id="admKmCount" placeholder="Km Percorsi" />
-        </div>
-      </section>
-
-      <!-- 3. ALBO D'ORO & EVENTI (IN PROGRAMMA + PASSATI, FOTO, ALLEGATI, IN EVIDENZA) -->
-      <section class="glass-card admin-section" id="sec-eventi">
-        <div class="card-head">
-          <h2>3. Albo d'Oro &amp; Eventi (Galleria, Foto, Testo, Allegati)</h2>
-          <button type="button" class="btn-primary-sm" id="btnAddEvent">+ Nuovo Evento</button>
-        </div>
-        <div id="adminEventsList" class="stack-list"></div>
-      </section>
-
-      <!-- 4. SONDAGGIO USCITE & FOTOGRAFI SUI PASSI -->
-      <section class="glass-card admin-section" id="sec-fotografi">
-        <div class="card-head">
-          <h2>4. Sondaggio Weekend &amp; Fotografi sui Passi</h2>
+        <!-- Creazione rapida nuovo membro da Admin -->
+        <div id="newMemberBox" class="adm-item hidden" style="margin-bottom:14px;border-color:rgba(0,229,255,0.45);">
+          <strong style="color:var(--adm-cyan);">Nuovo Account Pilota (Approvato Subito)</strong>
+          <div class="adm-grid-3">
+            <div class="adm-field">
+              <label>Username (es. marco.r1) *</label>
+              <input type="text" id="newMemUser" placeholder="username" />
+            </div>
+            <div class="adm-field">
+              <label>Nome / Nickname *</label>
+              <input type="text" id="newMemNome" placeholder="Marco Rossi" />
+            </div>
+            <div class="adm-field">
+              <label>Livello Accesso *</label>
+              <select id="newMemLivello">
+                <option value="VIP">VIP</option>
+                <option value="FUORIGIRI">FUORIGIRI</option>
+                <option value="Ospite">Ospite</option>
+              </select>
+            </div>
+            <div class="adm-field">
+              <label>Moto Principale</label>
+              <input type="text" id="newMemMoto" placeholder="es. Kawasaki Z800e" />
+            </div>
+            <div class="adm-field">
+              <label>Password Iniziale (min 4 car.) *</label>
+              <input type="password" id="newMemPass" placeholder="Password" />
+            </div>
+          </div>
           <div class="btn-row">
-            <button type="button" class="btn-primary-sm" id="btnAddPollOpt">+ Meta Sondaggio</button>
-            <button type="button" class="btn-primary-sm" id="btnAddPhotoSpot">+ Fotografo Weekend</button>
-            <button type="button" class="btn-primary-sm" id="btnAddPhotoSite">+ Sito Riferimento</button>
+            <button type="button" class="btn-accent" id="btnCreateMemberConfirm">Crea &amp; Aggiungi</button>
+            <button type="button" class="btn-outline" id="btnCancelNewMember">Annulla</button>
           </div>
         </div>
-        <div id="adminPollList" class="stack-list" style="margin-bottom:12px;"></div>
-        <h3>Fotografi nel Weekend (abbinati per luogo al sondaggio)</h3>
-        <div id="adminPhotographersList" class="stack-list" style="margin-bottom:12px;"></div>
-        <h3>Siti &amp; Pagine di Riferimento Fotografi</h3>
-        <div id="adminPhotoSitesList" class="stack-list"></div>
-      </section>
 
-      <!-- 5. NOTIZIE MOTORSPORT -->
-      <section class="glass-card admin-section" id="sec-news">
-        <div class="card-head">
-          <h2>5. Notizie Motorsport (MotoGP, CIV, Superbike...)</h2>
+        <h3 class="adm-subhead">Richieste Registrazione in Attesa</h3>
+        <div id="pendingMembersAdmin" class="stack-list"></div>
+
+        <h3 class="adm-subhead">Piloti Approvati (Modifica Completa: Livello, Dati, Moto, Scadenze, Password)</h3>
+        <div style="margin-bottom:10px;">
+          <input type="search" id="memberSearchInput" placeholder="Cerca pilota per username, nome, livello o moto..." />
+        </div>
+        <div id="approvedMembersAdmin" class="stack-list"></div>
+      </div>
+
+      <!-- SCHEDA 3: NUMERI CLUB & EVENTI -->
+      <div class="adm-panel adm-tab-pane hidden" id="tab-eventi">
+        <div class="adm-panel-head">
+          <h2>Numeri Reali del Club &amp; Albo d'Oro Eventi</h2>
+          <button type="button" class="btn-primary-sm" id="btnAddEvent">+ Nuovo Evento</button>
+        </div>
+
+        <h3 class="adm-subhead">Numeri Reali Vetrina</h3>
+        <div class="adm-grid-3" style="margin-bottom:16px;">
+          <div class="adm-field"><label>Anno Fondazione</label><input type="text" id="admAnno" placeholder="2024" /></div>
+          <div class="adm-field"><label>Eventi &amp; Raduni</label><input type="text" id="admEventiCount" placeholder="12" /></div>
+          <div class="adm-field"><label>Rider Attivi</label><input type="text" id="admRiderCount" placeholder="85" /></div>
+          <div class="adm-field"><label>Partner Ufficiali</label><input type="text" id="admPartnerCount" placeholder="4" /></div>
+          <div class="adm-field"><label>Km Percorsi</label><input type="text" id="admKmCount" placeholder="18.500+" /></div>
+        </div>
+
+        <h3 class="adm-subhead">Eventi in Programma &amp; Albo d'Oro</h3>
+        <div id="adminEventsList" class="stack-list"></div>
+      </div>
+
+      <!-- SCHEDA 4: USCITE & FOTOGRAFI -->
+      <div class="adm-panel adm-tab-pane hidden" id="tab-uscite">
+        <div class="adm-panel-head">
+          <h2>Sondaggio Uscite &amp; Fotografi sui Passi</h2>
+          <div class="btn-row">
+            <button type="button" class="btn-primary-sm" id="btnAddPollOpt">+ Meta Sondaggio</button>
+            <button type="button" class="btn-primary-sm" id="btnAddPhotoSpot">+ Fotografo</button>
+            <button type="button" class="btn-primary-sm" id="btnAddPhotoSite">+ Sito Foto</button>
+          </div>
+        </div>
+
+        <div class="adm-field" style="margin-bottom:12px;">
+          <label>Titolo Sondaggio Settimanale</label>
+          <input type="text" id="admPollTitle" placeholder="Uscita Domenicale FGB" />
+        </div>
+
+        <h3 class="adm-subhead">Mete in Votazione</h3>
+        <div id="adminPollList" class="stack-list"></div>
+
+        <h3 class="adm-subhead">Fotografi nel Weekend (abbinati per luogo)</h3>
+        <div id="adminPhotographersList" class="stack-list"></div>
+
+        <h3 class="adm-subhead">Siti &amp; Pagine Fotografi</h3>
+        <div id="adminPhotoSitesList" class="stack-list"></div>
+      </div>
+
+      <!-- SCHEDA 5: NEWS MOTORSPORT -->
+      <div class="adm-panel adm-tab-pane hidden" id="tab-news">
+        <div class="adm-panel-head">
+          <h2>Notizie Motorsport (MotoGP, CIV, Superbike)</h2>
           <button type="button" class="btn-primary-sm" id="btnAddNews">+ Nuova Notizia</button>
         </div>
         <div id="adminNewsList" class="stack-list"></div>
-      </section>
+      </div>
 
-      <!-- 6. STORE UFFICIALE & MERCATINO -->
-      <section class="glass-card admin-section" id="sec-store">
-        <div class="card-head">
-          <h2>6. Store Ufficiale (Maglia 16€ &amp; Prodotti) &amp; Mercatino</h2>
-          <button type="button" class="btn-primary-sm" id="btnAddStoreProd">+ Nuovo Prodotto Store</button>
+      <!-- SCHEDA 6: STORE & MERCATINO -->
+      <div class="adm-panel adm-tab-pane hidden" id="tab-store">
+        <div class="adm-panel-head">
+          <h2>Store Ufficiale &amp; Moderazione Mercatino</h2>
+          <button type="button" class="btn-primary-sm" id="btnAddStoreProd">+ Nuovo Prodotto</button>
         </div>
-        <div id="adminStoreList" class="stack-list" style="margin-bottom:14px;"></div>
-        <h3>Annunci Mercatino in Attesa di Approvazione</h3>
-        <div id="adminMercatinoPending" class="stack-list"></div>
-      </section>
 
-      <!-- 7. PARTNER UFFICIALI, SCONTI & ALLEGATI MIRATI -->
-      <section class="glass-card admin-section" id="sec-partner">
-        <div class="card-head">
-          <h2>7. Partner Ufficiali, Sconti VIP / FUORIGIRI &amp; Allegati Selettivi</h2>
+        <h3 class="adm-subhead">Catalogo Store Ufficiale</h3>
+        <div id="adminStoreList" class="stack-list"></div>
+
+        <h3 class="adm-subhead">Annunci Mercatino in Attesa di Approvazione</h3>
+        <div id="adminMercatinoPending" class="stack-list"></div>
+      </div>
+
+      <!-- SCHEDA 7: PARTNER -->
+      <div class="adm-panel adm-tab-pane hidden" id="tab-partner">
+        <div class="adm-panel-head">
+          <h2>Partner Ufficiali, Sconti &amp; Allegati Selettivi</h2>
           <button type="button" class="btn-primary-sm" id="btnAddPartner">+ Nuovo Partner</button>
         </div>
         <div id="adminPartnersList" class="stack-list"></div>
-      </section>
+      </div>
 
-    </div>
-  </main>
+    </section>
+  </div>
+
+  <!-- BARRA FLOTTANTE SALVATAGGIO CLOUD (SOLO QUANDO LOGGATO) -->
+  <div class="adm-save-bar hidden" id="admSaveBar">
+    <span class="hint-text" id="admDirtyHint">Modifiche sincronizzate</span>
+    <button type="button" class="btn-accent" id="btnSaveAllAdmin">Salva Tutto sul Cloud</button>
+  </div>
 
   <script src="dati.js"></script>
-  <script type="module" src="admin.js"></script>
+  <script type="module" src="admin.js?v=3"></script>
 </body>
 </html>
