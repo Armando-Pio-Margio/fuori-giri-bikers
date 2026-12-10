@@ -1,6 +1,7 @@
 import { mirrorSafeStateToFirebase } from "./firebase-sync.js";
 
 const SESSION_KEY = "fgb_admin_session_key_v1";
+const DRAFT_KEY = "fgb_admin_local_draft_v1";
 let adminKey = "";
 let state = structuredClone(window.FGB_DEFAULT_STATE);
 let activeTab = "tab-checklist";
@@ -14,20 +15,36 @@ function esc(v) {
     .replace(/"/g, "&quot;");
 }
 
+function saveLocalDraft() {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(state));
+  } catch (e) {
+    // Se ci sono troppe foto base64 pesanti ignora quota localStorage
+  }
+}
+
+function clearLocalDraft() {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch (e) {}
+}
+
 function markDirty() {
   hasUnsavedChanges = true;
+  saveLocalDraft();
   const hint = document.getElementById("admDirtyHint");
   if (hint) {
-    hint.textContent = "Modifiche non ancora salvate";
+    hint.textContent = "Bozza locale salvata · Da inviare al Cloud";
     hint.style.color = "#ffbe2e";
   }
 }
 
 function markSaved() {
   hasUnsavedChanges = false;
+  clearLocalDraft();
   const hint = document.getElementById("admDirtyHint");
   if (hint) {
-    hint.textContent = "Cloud sincronizzato";
+    hint.textContent = "Cloud e App sincronizzati ✓";
     hint.style.color = "#18e07f";
   }
 }
@@ -38,6 +55,146 @@ function readFileAsDataUrl(file) {
     r.onload = (e) => resolve(e.target.result);
     r.readAsDataURL(file);
   });
+}
+
+// ==================== SALVATAGGIO SINGOLA SEZIONE + SYNC CLOUD ====================
+function readStatsFromInputs() {
+  const anno = document.getElementById("admAnno");
+  if (!anno) return;
+  state.clubStats = {
+    annoFondazione: anno.value.trim(),
+    eventiRaduni: (document.getElementById("admEventiCount")?.value || "").trim(),
+    riderAttivi: (document.getElementById("admRiderCount")?.value || "").trim(),
+    partnerUfficiali: (document.getElementById("admPartnerCount")?.value || "").trim(),
+    kmPercorsi: (document.getElementById("admKmCount")?.value || "").trim()
+  };
+}
+
+async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = true) {
+  readStatsFromInputs();
+  saveLocalDraft();
+
+  if (feedbackEl) {
+    feedbackEl.textContent = "Salvataggio in corso...";
+    feedbackEl.style.color = "#ffbe2e";
+  }
+
+  if (!syncToCloud || !adminKey) {
+    if (feedbackEl) {
+      feedbackEl.textContent = `✓ ${sectionName} salvata in bozza locale!`;
+      feedbackEl.style.color = "#18e07f";
+    }
+    return true;
+  }
+
+  try {
+    const res = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Admin-Key": adminKey
+      },
+      body: JSON.stringify(state)
+    });
+
+    if (res.ok) {
+      await mirrorSafeStateToFirebase(state);
+      markSaved();
+      renderSmartChecklist();
+      updateSidebarBadges();
+      if (feedbackEl) {
+        feedbackEl.textContent = `✓ ${sectionName} salvata e sincronizzata con l'App!`;
+        feedbackEl.style.color = "#18e07f";
+      }
+      return true;
+    } else {
+      if (feedbackEl) {
+        feedbackEl.textContent = "Errore autorizzazione: rieffettua il login Admin.";
+        feedbackEl.style.color = "#ff4d4d";
+      }
+      return false;
+    }
+  } catch (err) {
+    if (feedbackEl) {
+      feedbackEl.textContent = "Salvato in bozza locale (errore rete verso Cloud).";
+      feedbackEl.style.color = "#ffbe2e";
+    }
+    return false;
+  }
+}
+
+function injectSectionSaveBar(containerEl, barId, sectionLabel) {
+  if (!containerEl) return;
+  let bar = document.getElementById(barId);
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = barId;
+    bar.style.cssText = [
+      "margin-top:16px",
+      "padding:12px 14px",
+      "border-radius:12px",
+      "background:rgba(24,224,127,0.08)",
+      "border:1px solid rgba(24,224,127,0.35)",
+      "display:flex",
+      "justify-content:space-between",
+      "align-items:center",
+      "gap:10px",
+      "flex-wrap:wrap"
+    ].join(";");
+    bar.innerHTML = `
+      <span class="sec-save-status" style="font-size:0.88rem;font-weight:600;color:#b8c2d8;">
+        Modifica i campi qui sopra e salva questa sezione
+      </span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn-outline btn-sec-draft">Salva in Bozza</button>
+        <button type="button" class="btn-accent btn-sec-save">✓ Salva ${esc(sectionLabel)}</button>
+      </div>
+    `;
+    containerEl.insertAdjacentElement("afterend", bar);
+
+    const statusSpan = bar.querySelector(".sec-save-status");
+    bar.querySelector(".btn-sec-draft").addEventListener("click", () => {
+      saveSingleSection(sectionLabel, statusSpan, false);
+    });
+    bar.querySelector(".btn-sec-save").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      await saveSingleSection(sectionLabel, statusSpan, true);
+      btn.disabled = false;
+    });
+  }
+}
+
+function ensureAllSectionSaveBars() {
+  // 1. Dati Reali del Club (Stats)
+  const kmInput = document.getElementById("admKmCount");
+  if (kmInput) {
+    const statsWrapper = kmInput.closest(".adm-grid-3, .adm-grid-2, .card, section") || kmInput.parentElement;
+    injectSectionSaveBar(statsWrapper, "secSaveBarStats", "Dati del Club");
+  }
+
+  // 2. Eventi & Raduni
+  injectSectionSaveBar(document.getElementById("adminEventsList"), "secSaveBarEventi", "Eventi");
+
+  // 3. Sondaggio Mete
+  injectSectionSaveBar(document.getElementById("adminPollList"), "secSaveBarPoll", "Sondaggio Uscite");
+
+  // 4. Fotografi Weekend & Siti Fotografi
+  injectSectionSaveBar(document.getElementById("adminPhotographersList"), "secSaveBarPhoto", "Fotografi Weekend");
+  injectSectionSaveBar(document.getElementById("adminPhotoSitesList"), "secSaveBarPhotoSites", "Siti Fotografi");
+
+  // 5. News Motorsport
+  injectSectionSaveBar(document.getElementById("adminNewsList"), "secSaveBarNews", "Notizie Motorsport");
+
+  // 6. Store & Mercatino
+  injectSectionSaveBar(document.getElementById("adminStoreList"), "secSaveBarStore", "Prodotti Store");
+  injectSectionSaveBar(document.getElementById("adminMercatinoPending"), "secSaveBarMerc", "Mercatino");
+
+  // 7. Partner Ufficiali
+  injectSectionSaveBar(document.getElementById("adminPartnersList"), "secSaveBarPartners", "Partner Ufficiali");
+
+  // 8. Membri & Piloti
+  injectSectionSaveBar(document.getElementById("approvedMembersAdmin"), "secSaveBarMembri", "Dati Piloti");
 }
 
 // ==================== NAVIGAZIONE SCHEDE ====================
@@ -92,13 +249,34 @@ async function verifyAndUnlock(secret, fromStorage = false) {
       state = { ...structuredClone(window.FGB_DEFAULT_STATE), ...loaded };
     }
 
+    // Controlla se c'era una bozza locale non ancora inviata al Cloud
+    const localDraftRaw = localStorage.getItem(DRAFT_KEY);
+    if (localDraftRaw) {
+      try {
+        const draftObj = JSON.parse(localDraftRaw);
+        if (draftObj && typeof draftObj === "object") {
+          state = { ...state, ...draftObj };
+          hasUnsavedChanges = true;
+        }
+      } catch (e) {}
+    }
+
     document.getElementById("adminLoginBox").classList.add("hidden");
     document.getElementById("adminDashboard").classList.remove("hidden");
     document.getElementById("admSaveBar").classList.remove("hidden");
     document.getElementById("btnAdminLogout").classList.remove("hidden");
     document.getElementById("admSessionLabel").textContent = "Direzione Gara · Sessione Attiva";
 
-    markSaved();
+    if (hasUnsavedChanges) {
+      const hint = document.getElementById("admDirtyHint");
+      if (hint) {
+        hint.textContent = "Bozza locale ripristinata · Premi Salva Tutto per sincronizzare";
+        hint.style.color = "#ffbe2e";
+      }
+    } else {
+      markSaved();
+    }
+
     renderAdminAll();
     return true;
   } catch (err) {
@@ -232,6 +410,7 @@ function renderAdminAll() {
   renderNewsAdmin();
   renderStoreAdmin();
   renderPartnersAdmin();
+  ensureAllSectionSaveBars();
 }
 
 // ==================== 1. MEMBRI (APPROVAZIONE + MODIFICA TOTALE) ====================
@@ -321,7 +500,10 @@ function renderMembersAdmin() {
                 <strong style="font-size:1rem;">@${esc(u)}</strong>
                 <span class="badge-tag" style="margin-left:6px;">${esc(m.livello || "Ospite")}</span>
               </div>
-              <button type="button" class="btn-danger-sm" data-del-member="${esc(u)}">Elimina Account</button>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button type="button" class="btn-primary-sm" data-save-member="${esc(u)}">✓ Salva Pilota</button>
+                <button type="button" class="btn-danger-sm" data-del-member="${esc(u)}">Elimina</button>
+              </div>
             </div>
 
             <div class="adm-grid-3">
@@ -395,6 +577,21 @@ function renderMembersAdmin() {
     inp.addEventListener("change", handler);
   });
 
+  approvedEl.querySelectorAll("[data-save-member]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const u = btn.dataset.saveMember;
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Salvataggio...";
+      const ok = await saveSingleSection(`Pilota @${u}`, document.querySelector("#secSaveBarMembri .sec-save-status"), true);
+      btn.textContent = ok ? "✓ Salvato!" : orig;
+      setTimeout(() => {
+        btn.textContent = orig;
+        btn.disabled = false;
+      }, 1500);
+    });
+  });
+
   approvedEl.querySelectorAll("[data-del-member]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const u = btn.dataset.delMember;
@@ -409,11 +606,23 @@ function renderMembersAdmin() {
 // ==================== 2. STATS & EVENTI ====================
 function renderStatsAdmin() {
   const s = state.clubStats || {};
-  document.getElementById("admAnno").value = s.annoFondazione || "";
-  document.getElementById("admEventiCount").value = s.eventiRaduni || "";
-  document.getElementById("admRiderCount").value = s.riderAttivi || "";
-  document.getElementById("admPartnerCount").value = s.partnerUfficiali || "";
-  document.getElementById("admKmCount").value = s.kmPercorsi || "";
+  const ids = [
+    ["admAnno", "annoFondazione"],
+    ["admEventiCount", "eventiRaduni"],
+    ["admRiderCount", "riderAttivi"],
+    ["admPartnerCount", "partnerUfficiali"],
+    ["admKmCount", "kmPercorsi"]
+  ];
+  ids.forEach(([elId, key]) => {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.value = s[key] || "";
+    el.oninput = () => {
+      state.clubStats = state.clubStats || {};
+      state.clubStats[key] = el.value.trim();
+      markDirty();
+    };
+  });
 }
 
 function renderEventsAdmin() {
@@ -477,7 +686,8 @@ function renderEventsAdmin() {
           <label class="hint-text">Aggiungi Allegato (${(ev.allegati || []).length}): <input type="file" data-ev-att="${i}" /></label>
         </div>
 
-        <div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" class="btn-primary-sm" data-ev-save="${i}">✓ Salva Questo Evento</button>
           <button type="button" class="btn-danger-sm" data-ev-del="${i}">Elimina Evento</button>
         </div>
       </div>`
@@ -530,6 +740,22 @@ function renderEventsAdmin() {
       state.eventi[idx].allegati.push({ nome: file.name, dataUrl });
       markDirty();
       renderAdminAll();
+    });
+  });
+
+  list.querySelectorAll("[data-ev-save]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const idx = Number(btn.dataset.evSave);
+      const evTitle = state.eventi[idx]?.titolo || "Evento";
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Salvataggio...";
+      const ok = await saveSingleSection(`Evento "${evTitle}"`, document.querySelector("#secSaveBarEventi .sec-save-status"), true);
+      btn.textContent = ok ? "✓ Salvato!" : orig;
+      setTimeout(() => {
+        btn.textContent = orig;
+        btn.disabled = false;
+      }, 1500);
     });
   });
 
@@ -668,7 +894,10 @@ function renderNewsAdmin() {
           <input type="date" data-nw-f="data" data-nw-i="${i}" value="${esc(n.data || "")}" />
         </div>
         <textarea rows="3" data-nw-f="contenuto" data-nw-i="${i}" placeholder="Testo integrale notizia">${esc(n.contenuto || "")}</textarea>
-        <div><button type="button" class="btn-danger-sm" data-nw-del="${i}">Elimina Notizia</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" class="btn-primary-sm" data-nw-save="${i}">✓ Salva Questa Notizia</button>
+          <button type="button" class="btn-danger-sm" data-nw-del="${i}">Elimina Notizia</button>
+        </div>
       </div>`
     )
     .join("");
@@ -677,6 +906,19 @@ function renderNewsAdmin() {
     inp.addEventListener("input", () => {
       state.newsMotorsport[Number(inp.dataset.nwI)][inp.dataset.nwF] = inp.value;
       markDirty();
+    });
+  });
+  el.querySelectorAll("[data-nw-save]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Salvataggio...";
+      const ok = await saveSingleSection("Notizia Motorsport", document.querySelector("#secSaveBarNews .sec-save-status"), true);
+      btn.textContent = ok ? "✓ Salvata!" : orig;
+      setTimeout(() => {
+        btn.textContent = orig;
+        btn.disabled = false;
+      }, 1500);
     });
   });
   el.querySelectorAll("[data-nw-del]").forEach((btn) => {
@@ -707,7 +949,10 @@ function renderStoreAdmin() {
             : ""
         }
         <label class="hint-text">Foto Prodotto: <input type="file" accept="image/*" data-st-photo="${i}" /></label>
-        <div><button type="button" class="btn-danger-sm" data-st-del="${i}">Elimina Prodotto</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" class="btn-primary-sm" data-st-save="${i}">✓ Salva Prodotto</button>
+          <button type="button" class="btn-danger-sm" data-st-del="${i}">Elimina Prodotto</button>
+        </div>
       </div>`
     )
     .join("");
@@ -734,6 +979,19 @@ function renderStoreAdmin() {
       state.storeProdotti[Number(inp.dataset.stPhoto)].foto = await readFileAsDataUrl(inp.files[0]);
       markDirty();
       renderAdminAll();
+    });
+  });
+  el.querySelectorAll("[data-st-save]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Salvataggio...";
+      const ok = await saveSingleSection("Prodotto Store", document.querySelector("#secSaveBarStore .sec-save-status"), true);
+      btn.textContent = ok ? "✓ Salvato!" : orig;
+      setTimeout(() => {
+        btn.textContent = orig;
+        btn.disabled = false;
+      }, 1500);
     });
   });
   el.querySelectorAll("[data-st-del]").forEach((btn) => {
@@ -806,7 +1064,10 @@ function renderPartnersAdmin() {
           <input type="text" data-pt-att-levels="${i}" value="${esc((p.allegato?.allowedLevels || []).join(", "))}" placeholder="Livelli autorizzati (es. VIP, FUORIGIRI)" />
           <input type="text" data-pt-att-users="${i}" value="${esc((p.allegato?.allowedUsers || []).join(", "))}" placeholder="Username autorizzati (es. rossi46)" />
         </div>
-        <div><button type="button" class="btn-danger-sm" data-pt-del="${i}">Elimina Partner</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" class="btn-primary-sm" data-pt-save="${i}">✓ Salva Partner</button>
+          <button type="button" class="btn-danger-sm" data-pt-del="${i}">Elimina Partner</button>
+        </div>
       </div>`
     )
     .join("");
@@ -859,6 +1120,20 @@ function renderPartnersAdmin() {
       state.partners[idx].allegato = state.partners[idx].allegato || {};
       state.partners[idx].allegato.allowedUsers = inp.value.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
       markDirty();
+    });
+  });
+
+  el.querySelectorAll("[data-pt-save]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Salvataggio...";
+      const ok = await saveSingleSection("Partner Ufficiale", document.querySelector("#secSaveBarPartners .sec-save-status"), true);
+      btn.textContent = ok ? "✓ Salvato!" : orig;
+      setTimeout(() => {
+        btn.textContent = orig;
+        btn.disabled = false;
+      }, 1500);
     });
   });
 
@@ -1054,42 +1329,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     saveBar.prepend(syncBtn);
   }
 
-  // Salvataggio completo sul Cloud
+  // Salvataggio totale sul Cloud + Sync Firebase
   document.getElementById("btnSaveAllAdmin").addEventListener("click", async () => {
     const saveBtn = document.getElementById("btnSaveAllAdmin");
     saveBtn.disabled = true;
-    saveBtn.textContent = "Salvataggio...";
+    saveBtn.textContent = "Salvataggio Totale...";
 
-    state.clubStats = {
-      annoFondazione: document.getElementById("admAnno").value.trim(),
-      eventiRaduni: document.getElementById("admEventiCount").value.trim(),
-      riderAttivi: document.getElementById("admRiderCount").value.trim(),
-      partnerUfficiali: document.getElementById("admPartnerCount").value.trim(),
-      kmPercorsi: document.getElementById("admKmCount").value.trim()
-    };
-
-    try {
-      const res = await fetch(`${window.FGB_CONFIG.workerUrl}/state`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Admin-Key": adminKey
-        },
-        body: JSON.stringify(state)
-      });
-
-      if (res.ok) {
-        await mirrorSafeStateToFirebase(state);
-        markSaved();
-        renderAdminAll();
-        alert("Tutte le modifiche sono state salvate sul Cloud!");
-      } else {
-        alert("Sessione scaduta o non autorizzata. Rieffettua l'accesso Admin.");
-        lockAdminPortal();
-      }
-    } finally {
-      saveBtn.disabled = false;
-      saveBtn.textContent = "Salva Tutto sul Cloud";
+    const ok = await saveSingleSection("Tutto il Portale", document.getElementById("admDirtyHint"), true);
+    if (ok) {
+      renderAdminAll();
+      alert("Tutte le modifiche sono state salvate e sincronizzate tra Admin e App!");
+    } else {
+      alert("Sessione scaduta o non autorizzata. Rieffettua l'accesso Admin.");
+      lockAdminPortal();
     }
+
+    saveBtn.disabled = false;
+    saveBtn.textContent = "Salva Tutto sul Cloud";
   });
 });
