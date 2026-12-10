@@ -244,7 +244,7 @@ function readStatsFromInputs() {
 }
 
 
-function stripHeavyBase64Deep(obj, maxStrLen = 25000) {
+function stripHeavyBase64Deep(obj, maxStrLen = 300000) {
   if (typeof obj === "string") {
     if (obj.startsWith("data:") && obj.length > maxStrLen) {
       return "";
@@ -296,8 +296,8 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
 
   // Alleggerimento profondo automatico per upload istantaneo anche su 4G lento (rimuove eventuali Base64 > 25KB ovunque)
   let cloudPayload = state;
-  if (JSON.stringify(state).length > 120000) {
-    cloudPayload = stripHeavyBase64Deep(state, 25000);
+  if (JSON.stringify(state).length > 900000) {
+    cloudPayload = stripHeavyBase64Deep(state, 300000);
   }
   const payloadKbNow = Math.max(1, Math.round(JSON.stringify(cloudPayload).length / 1024));
 
@@ -479,6 +479,7 @@ function ensureAllSectionSaveBars() {
 
   injectSectionSaveBar(document.getElementById("adminEventsList"), "secSaveBarEventi", "Eventi");
   injectSectionSaveBar(document.getElementById("adminPollList"), "secSaveBarPoll", "Sondaggio Uscite");
+  injectSectionSaveBar(document.getElementById("adminSpecialInitiativesList"), "secSaveBarInit", "Iniziative & Campionato");
   injectSectionSaveBar(document.getElementById("adminPhotographersList"), "secSaveBarPhoto", "Fotografi Weekend");
   injectSectionSaveBar(document.getElementById("adminPhotoSitesList"), "secSaveBarPhotoSites", "Siti Fotografi");
   injectSectionSaveBar(document.getElementById("adminNewsList"), "secSaveBarNews", "Notizie Motorsport");
@@ -749,11 +750,11 @@ function evaluateSystemHealthAndEmergency() {
     }
   };
 
+  if (!state._firstTelemetryTs) {
+    state._firstTelemetryTs = nowMs;
+  }
   pushTs(state._firstTelemetryTs);
-  Object.values(state.membri || {}).forEach((m) => { pushTs(m?.createdAt); pushTs(m?.approvedAt); pushTs(m?.lastSeen); });
-  (state.pendingMembers || []).forEach((p) => pushTs(p?.createdAt));
-  (state.eventi || []).forEach((e) => pushTs(e?.createdAt || e?.data));
-  (state.uscite || []).forEach((u) => pushTs(u?.createdAt || u?.data));
+  (state._telemetryDailyLog || []).forEach((d) => pushTs(d?.date));
   (state.chat || []).forEach((c) => pushTs(c?.createdAt || c?.timestamp));
   (state.ordini || []).forEach((o) => pushTs(o?.createdAt));
   (state.notifiche || []).forEach((n) => pushTs(n?.createdAt));
@@ -1141,6 +1142,7 @@ function renderAdminAll() {
   renderStatsAdmin();
   renderEventsAdmin();
   renderFotografiAdmin();
+  renderSpecialInitiativesAdmin();
   renderNewsAdmin();
   renderStoreAdmin();
   renderPartnersAdmin();
@@ -1485,7 +1487,7 @@ function renderEventsAdmin() {
       const idx = Number(el.dataset.evPhoto);
       state.eventi[idx].foto = normalizeEventPhotos(state.eventi[idx]);
       for (const file of Array.from(el.files)) {
-        const compressed = await compressImageFile(file, 1080, 0.78);
+        const compressed = await compressImageFile(file, 1600, 0.86);
         state.eventi[idx].foto.push({ url: compressed, testo: "" });
       }
       markDirty();
@@ -2061,6 +2063,23 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderAdminAll();
   });
 
+  document.getElementById("btnAddSpecialInit")?.addEventListener("click", () => {
+    state.iniziativeSpeciali = Array.isArray(state.iniziativeSpeciali) ? state.iniziativeSpeciali : [];
+    state.iniziativeSpeciali.unshift({
+      id: "init_" + Date.now(),
+      titolo: "Campionato / Turno in Pista FGB",
+      data: "",
+      descrizione: "Vota la tua disponibilità e compila i dati richiesti per bloccare il posto.",
+      opzioni: ["Partecipo (Turno Intero)", "Partecipo (Mezza Giornata)", "Spettatore / Box"],
+      campiRichiesti: ["Moto e Cilindrata", "Numero Gara / Livello", "Telefono WhatsApp"],
+      aperto: true,
+      visibile: true,
+      risposte: {}
+    });
+    markDirty();
+    renderAdminAll();
+  });
+
   document.getElementById("btnAddPollOpt").addEventListener("click", () => {
     state.sondaggioMeta = state.sondaggioMeta || { titolo: "Uscita Domenicale", opzioni: [] };
     state.sondaggioMeta.opzioni.push({ id: "meta_" + Date.now(), nome: "", luogo: "" });
@@ -2215,3 +2234,167 @@ document.addEventListener("DOMContentLoaded", async () => {
     saveBtn.textContent = "Salva Tutto sul Cloud";
   });
 });
+
+
+function renderSpecialInitiativesAdmin() {
+  const el = document.getElementById("adminSpecialInitiativesList");
+  if (!el) return;
+  const list = Array.isArray(state.iniziativeSpeciali) ? state.iniziativeSpeciali : [];
+
+  if (!list.length) {
+    el.innerHTML = `<p class="hint-text">Nessuna iniziativa extra attiva. Premi <strong>+ Nuova Iniziativa / Campionato</strong> per creare un sondaggio con raccolta dati piloti (pista, campionato, cena sociale, ecc.).</p>`;
+    return;
+  }
+
+  el.innerHTML = list
+    .map((it, i) => {
+      const risposte = Object.values(it.risposte || {});
+      const risposteHtml = risposte.length
+        ? risposte
+            .map((r) => {
+              const fieldsStr = Object.entries(r.dati || {})
+                .map(([k, v]) => `${esc(k)}: <strong>${esc(v || "-")}</strong>`)
+                .join(" · ");
+              return `<div style="padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.04);font-size:0.8rem;">
+                <strong>${esc(r.nome || r.username)}</strong> (@${esc(r.username)}) — <span style="color:#00e5ff;">${esc(r.opzione)}</span><br/>
+                <span style="color:#cbd5e1;">${fieldsStr}</span>
+              </div>`;
+            })
+            .join("")
+        : `<p class="hint-text">Nessun pilota iscritto finora.</p>`;
+
+      return `
+      <div class="adm-item" style="border-color:rgba(0,229,255,0.35);">
+        <div class="adm-grid-3">
+          <div class="adm-field">
+            <label>Titolo Iniziativa / Campionato</label>
+            <input type="text" data-si-f="titolo" data-si-i="${i}" value="${esc(it.titolo || "")}" />
+          </div>
+          <div class="adm-field">
+            <label>Data (opzionale)</label>
+            <input type="date" data-si-f="data" data-si-i="${i}" value="${esc(it.data || "")}" />
+          </div>
+          <div class="adm-field">
+            <label>Stato Iscrizioni</label>
+            <select data-si-open="${i}">
+              <option value="1" ${it.aperto !== false ? "selected" : ""}>🟢 Aperte (Piloti votano e inviano dati)</option>
+              <option value="0" ${it.aperto === false ? "selected" : ""}>🔴 Chiuse (Solo lettura risultati)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="adm-field">
+          <label>Descrizione / Regolamento rapido</label>
+          <textarea rows="2" data-si-f="descrizione" data-si-i="${i}">${esc(it.descrizione || "")}</textarea>
+        </div>
+
+        <div class="adm-grid-2">
+          <div class="adm-field">
+            <label>Opzioni Sondaggio / Adesione (separate da virgola)</label>
+            <input type="text" data-si-opts="${i}" value="${esc((it.opzioni || []).join(", "))}" placeholder="Partecipo, In forse, Solo Box" />
+          </div>
+          <div class="adm-field">
+            <label>Campi Dati Richiesti al Pilota (separati da virgola)</label>
+            <input type="text" data-si-fields="${i}" value="${esc((it.campiRichiesti || []).join(", "))}" placeholder="Moto e Cilindrata, Numero Gara, Livello" />
+          </div>
+        </div>
+
+        <div style="padding:10px;border-radius:10px;background:rgba(6,10,20,0.55);border:1px solid rgba(255,255,255,0.08);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+            <strong style="font-size:0.84rem;">📋 Elenco Iscritti &amp; Dati Raccolti (${risposte.length})</strong>
+            <button type="button" class="btn-primary-sm" data-si-copy="${i}">📋 Copia Lista per WhatsApp</button>
+          </div>
+          <div class="stack-list">${risposteHtml}</div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-primary-sm" data-si-save="${i}">✓ Salva Iniziativa</button>
+          <button type="button" class="btn-danger-sm" data-si-del="${i}">Elimina Iniziativa</button>
+        </div>
+      </div>`;
+    })
+    .join("");
+
+  el.querySelectorAll("[data-si-f]").forEach((inp) => {
+    inp.addEventListener("input", () => {
+      state.iniziativeSpeciali[Number(inp.dataset.siI)][inp.dataset.siF] = inp.value;
+      markDirty();
+    });
+  });
+
+  el.querySelectorAll("[data-si-open]").forEach((sel) => {
+    sel.addEventListener("change", () => {
+      state.iniziativeSpeciali[Number(sel.dataset.siOpen)].aperto = sel.value === "1";
+      markDirty();
+    });
+  });
+
+  el.querySelectorAll("[data-si-opts]").forEach((inp) => {
+    inp.addEventListener("input", () => {
+      state.iniziativeSpeciali[Number(inp.dataset.siOpts)].opzioni = inp.value
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean);
+      markDirty();
+    });
+  });
+
+  el.querySelectorAll("[data-si-fields]").forEach((inp) => {
+    inp.addEventListener("input", () => {
+      state.iniziativeSpeciali[Number(inp.dataset.siFields)].campiRichiesti = inp.value
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean);
+      markDirty();
+    });
+  });
+
+  el.querySelectorAll("[data-si-copy]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const it = state.iniziativeSpeciali[Number(btn.dataset.siCopy)];
+      if (!it) return;
+      const rows = Object.values(it.risposte || {});
+      const lines = [
+        `🏁 *${it.titolo}*${it.data ? ` (${it.data})` : ""}`,
+        ...rows.map((r, idx) => {
+          const extra = Object.entries(r.dati || {})
+            .map(([k, v]) => `${k}: ${v}`)
+            .join(" | ");
+          return `${idx + 1}. ${r.nome || r.username} [${r.opzione}]${extra ? ` — ${extra}` : ""}`;
+        })
+      ];
+      try {
+        await navigator.clipboard.writeText(lines.join("
+"));
+        btn.textContent = "✓ Lista Copiata!";
+        setTimeout(() => { btn.textContent = "📋 Copia Lista per WhatsApp"; }, 1800);
+      } catch (e) {
+        alert(lines.join("
+"));
+      }
+    });
+  });
+
+  el.querySelectorAll("[data-si-save]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Salvataggio...";
+      const ok = await saveSingleSection("Iniziativa & Campionato", document.querySelector("#secSaveBarInit .sec-save-status"), true);
+      btn.textContent = ok ? "✓ Salvata!" : orig;
+      setTimeout(() => {
+        btn.textContent = orig;
+        btn.disabled = false;
+      }, 1500);
+    });
+  });
+
+  el.querySelectorAll("[data-si-del]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!confirm("Eliminare questa iniziativa e le relative adesioni?")) return;
+      state.iniziativeSpeciali.splice(Number(btn.dataset.siDel), 1);
+      markDirty();
+      renderAdminAll();
+    });
+  });
+}

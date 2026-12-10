@@ -1217,6 +1217,8 @@ function renderPage2Uscite() {
     });
   });
 
+  renderSpecialInitiatives();
+
   const puntelli = appState.puntelliUfficiali || [];
   document.getElementById("puntelliBlock").innerHTML = puntelli.length
     ? `<h3>Puntelli Ufficiali</h3><div class="links-wrap">${puntelli
@@ -1870,6 +1872,7 @@ function getLocalAuthVerifier(username) {
       const fbSpill = await pushSpilloverRegistrationToFirebase({
         username: rawUser,
         nome: rawName,
+        email: rawEmail,
         moto: regPayload.moto,
         passwordClientHash: clientHash
       });
@@ -1890,3 +1893,183 @@ function getLocalAuthVerifier(username) {
     renderAll();
   });
 });
+
+
+function renderSpecialInitiatives() {
+  const card = document.getElementById("specialInitiativesCard");
+  const container = document.getElementById("specialInitiativesList");
+  if (!card || !container) return;
+
+  const initiatives = (Array.isArray(appState.iniziativeSpeciali) ? appState.iniziativeSpeciali : []).filter(
+    (it) => it && it.visibile !== false
+  );
+
+  if (!initiatives.length) {
+    card.classList.add("hidden");
+    return;
+  }
+
+  card.classList.remove("hidden");
+  const isApproved = Boolean(sessionUser && sessionUser.approved);
+
+  container.innerHTML = initiatives
+    .map((it) => {
+      const options = Array.isArray(it.opzioni) && it.opzioni.length ? it.opzioni : ["Partecipo", "In forse"];
+      const fields = Array.isArray(it.campiRichiesti) ? it.campiRichiesti : [];
+      const risposteMap = it.risposte || {};
+      const entries = Object.values(risposteMap);
+      const myResp = isApproved ? risposteMap[sessionUser.username] : null;
+      const isOpen = it.aperto !== false;
+
+      const countsHtml = options
+        .map((opt) => {
+          const c = entries.filter((r) => r && r.opzione === opt).length;
+          return `<span class="badge-tag">${escapeHtml(opt)}: <strong>${c}</strong></span>`;
+        })
+        .join(" ");
+
+      const participantsPreview = entries.length
+        ? `<div class="hint-text" style="margin-top:6px;"><strong>Aderenti (${entries.length}):</strong> ${entries
+            .map((r) => `${escapeHtml(r.nome || r.username)} (${escapeHtml(r.opzione || "")})`)
+            .join(", ")}</div>`
+        : `<div class="hint-text" style="margin-top:6px;">Ancora nessun iscritto: sii il primo!</div>`;
+
+      let actionBlock = "";
+      if (!isOpen) {
+        actionBlock = `<div class="info-banner" style="margin-top:8px;">🏁 Iscrizioni chiuse per questa iniziativa.</div>`;
+      } else if (!isApproved) {
+        actionBlock = `<div class="info-banner" style="margin-top:8px;cursor:pointer;" data-init-login="1">🔒 Accedi come pilota approvato FGB per votare e inviare i tuoi dati.</div>`;
+      } else {
+        const selectedOpt = myResp?.opzione || options[0];
+        const savedData = myResp?.dati || {};
+
+        const optsRadios = options
+          .map(
+            (opt) => `
+            <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid ${selectedOpt === opt ? "var(--accent)" : "rgba(255,255,255,0.1)"};cursor:pointer;">
+              <input type="radio" name="init_opt_${escapeHtml(it.id)}" value="${escapeHtml(opt)}" ${selectedOpt === opt ? "checked" : ""} style="width:auto;" />
+              <span>${escapeHtml(opt)}</span>
+            </label>`
+          )
+          .join("");
+
+        const inputsHtml = fields
+          .map((fLabel) => {
+            const defaultVal =
+              savedData[fLabel] !== undefined
+                ? savedData[fLabel]
+                : fLabel.toLowerCase().includes("moto")
+                  ? sessionUser.moto || ""
+                  : "";
+            return `
+            <input type="text"
+                   data-init-field="${escapeHtml(fLabel)}"
+                   placeholder="${escapeHtml(fLabel)} *"
+                   value="${escapeHtml(defaultVal)}"
+                   required />`;
+          })
+          .join("");
+
+        actionBlock = `
+          <form class="stack-form" data-init-form="${escapeHtml(it.id)}" style="margin-top:10px;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;">
+              ${optsRadios}
+            </div>
+            ${inputsHtml}
+            <div class="btn-row">
+              <button type="submit" class="btn-accent">${myResp ? "✓ Aggiorna Adesione & Dati" : "Conferma Adesione & Invia Dati"}</button>
+              ${
+                myResp
+                  ? `<button type="button" class="btn-outline" data-init-cancel="${escapeHtml(it.id)}">Annulla Iscrizione</button>`
+                  : ""
+              }
+            </div>
+          </form>`;
+      }
+
+      return `
+      <article class="item-card" style="border-color:rgba(0,229,255,0.35);">
+        <div class="card-head" style="margin-bottom:4px;">
+          <h3>${escapeHtml(it.titolo)}</h3>
+          ${it.data ? `<span class="badge-tag">📅 ${escapeHtml(it.data)}</span>` : ""}
+        </div>
+        ${it.descrizione ? `<p class="card-desc" style="white-space:pre-line;">${escapeHtml(it.descrizione)}</p>` : ""}
+        <div class="links-wrap" style="margin-top:6px;">${countsHtml}</div>
+        ${participantsPreview}
+        ${actionBlock}
+      </article>`;
+    })
+    .join("");
+
+  container.querySelectorAll("[data-init-login]").forEach((el) => {
+    el.addEventListener("click", () => openAuthModal("login"));
+  });
+
+  container.querySelectorAll("[data-init-form]").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isApproved) return;
+      const initId = form.dataset.initForm;
+      const checkedRadio = form.querySelector(`input[name="init_opt_${initId}"]:checked`);
+      const chosenOpt = checkedRadio ? checkedRadio.value : "";
+      const dati = {};
+      form.querySelectorAll("[data-init-field]").forEach((inp) => {
+        dati[inp.dataset.initField] = inp.value.trim();
+      });
+
+      const submitBtn = form.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+
+      const res = await postUserAction("initiative_rsvp", {
+        initiativeId: initId,
+        username: sessionUser.username,
+        opzione: chosenOpt,
+        dati
+      });
+
+      if (res && res.ok) {
+        const target = (appState.iniziativeSpeciali || []).find((x) => x.id === initId);
+        if (target) {
+          target.risposte = target.risposte || {};
+          target.risposte[sessionUser.username] = {
+            username: sessionUser.username,
+            nome: sessionUser.nome || sessionUser.username,
+            opzione: chosenOpt,
+            dati,
+            updatedAt: new Date().toISOString()
+          };
+        }
+        saveStateToLocalCache(appState);
+        showCockpitToast("✓ Adesione e dati registrati con successo!", false);
+        renderSpecialInitiatives();
+      } else {
+        showCockpitToast((res && res.error) || "Errore durante l'invio. Riprova.", true);
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+  });
+
+  container.querySelectorAll("[data-init-cancel]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (!isApproved) return;
+      const initId = btn.dataset.initCancel;
+      btn.disabled = true;
+      const res = await postUserAction("initiative_rsvp", {
+        initiativeId: initId,
+        username: sessionUser.username,
+        remove: true
+      });
+      if (res && res.ok) {
+        const target = (appState.iniziativeSpeciali || []).find((x) => x.id === initId);
+        if (target && target.risposte) {
+          delete target.risposte[sessionUser.username];
+        }
+        saveStateToLocalCache(appState);
+        showCockpitToast("Iscrizione annullata.", false);
+        renderSpecialInitiatives();
+      } else {
+        btn.disabled = false;
+      }
+    });
+  });
+}
