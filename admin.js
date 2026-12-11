@@ -1,4 +1,3 @@
-
 // ============================================================================
 // OTTIMIZZAZIONE VIEWPORT IPHONE / SAFARI / PWA HOME (SAFE AREA + SCROLL FONDO)
 // ============================================================================
@@ -243,7 +242,6 @@ function readStatsFromInputs() {
   };
 }
 
-
 function stripHeavyBase64Deep(obj, maxStrLen = 300000) {
   if (typeof obj === "string") {
     if (obj.startsWith("data:") && obj.length > maxStrLen) {
@@ -290,11 +288,9 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
       new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout connessione")), ms))
     ]);
 
-  // Timbra lo stato corrente con timestamp univoco per garantire che vinca sempre la versione più aggiornata
   state._syncTs = Date.now();
   saveLocalDraft();
 
-  // Alleggerimento profondo automatico per upload istantaneo anche su 4G lento (rimuove eventuali Base64 > 25KB ovunque)
   let cloudPayload = state;
   if (JSON.stringify(state).length > 900000) {
     cloudPayload = stripHeavyBase64Deep(state, 300000);
@@ -352,7 +348,6 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
     }
   };
 
-  // Esegue i 3 salvataggi in parallelo e in modo totalmente indipendente
   const [wOut, fbOut, sbOut] = await Promise.allSettled([
     saveWorkerTask(),
     saveFbTask(),
@@ -374,7 +369,6 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
   if (sbOut.status === "fulfilled" && sbOut.value.ok) okEngines.push("Supabase");
 
   if (okEngines.length > 0) {
-    // Se il primario era pieno e ora ha accettato il rientro, pulisce il buffer temporaneo su Supabase e azzera la supplenza
     if (workerResult.ok) {
       state._spilloverPending = false;
       Promise.allSettled([
@@ -383,7 +377,6 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
         clearGranularSpilloverQueue()
       ]);
     } else if (!workerResult.ok) {
-      // Il primario è pieno: marca lo stato come supplenza attiva così al rientro verrà riversato e poi pulito
       state._spilloverPending = true;
       Promise.allSettled([
         mirrorSafeStateToFirebase(state),
@@ -394,7 +387,7 @@ async function saveSingleSection(sectionName, feedbackEl = null, syncToCloud = t
     clearSpilloverRegistrationsOnFirebase().catch(() => {});
     markSaved();
     renderHealthAndEmergencyBox();
-  renderSmartChecklist();
+    renderSmartChecklist();
     updateSidebarBadges();
     const preAlertNote = workerResult.preWarmSpillover ? " [Pre-allerta 80%: replica calda attiva]" : "";
     const statusLabel =
@@ -488,7 +481,6 @@ function ensureAllSectionSaveBars() {
   injectSectionSaveBar(document.getElementById("adminPartnersList"), "secSaveBarPartners", "Partner Ufficiali");
   injectSectionSaveBar(document.getElementById("approvedMembersAdmin"), "secSaveBarMembri", "Dati Piloti");
 
-  // Spazio sufficiente in fondo su mobile per non far coprire l'ultimo blocco dalla barra fissa
   document.body.style.paddingBottom = "130px";
 }
 
@@ -540,7 +532,6 @@ async function verifyAndUnlock(secret, fromStorage = false) {
     adminKey = secret;
     setStoredKey(secret);
 
-    // 1. APERTURA ISTANTANEA: carica subito bozza locale (localStorage o IndexedDB) senza attendere la rete
     let localDraftObj = null;
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
@@ -561,11 +552,11 @@ async function verifyAndUnlock(secret, fromStorage = false) {
     document.getElementById("adminLoginBox").classList.add("hidden");
     document.getElementById("adminDashboard").classList.remove("hidden");
     document.getElementById("admSaveBar").classList.remove("hidden");
-    document.getElementById("adminHeaderStatus").textContent = "Sessione Attiva · Sync Cloud in corso...";
+    document.getElementById("btnAdminLogout")?.classList.remove("hidden");
+    document.getElementById("admSessionLabel").textContent = "Sessione Attiva · Sync Cloud in corso...";
     applyMobileViewportLayoutFix();
     renderAdminAll();
 
-    // 2. ALLINEAMENTO SILENZIOSO IN BACKGROUND CON I 3 MOTORI + RISPETTO ELIMINAZIONI (TOMBSTONES)
     (async () => {
       const fetchAdminWorker = async () => {
         try {
@@ -604,7 +595,6 @@ async function verifyAndUnlock(secret, fromStorage = false) {
         const cloudTs = Number(bestCloud._syncTs || 0);
         const winner = localTs > cloudTs ? localDraftObj : bestCloud;
 
-        // Unisce gli utenti approvati dai motori ma RIMUOVE definitivamente quelli presenti nei tombstones
         const rawCombinedMembers = {
           ...(wState?.membri || {}),
           ...(fbState?.membri || {}),
@@ -642,7 +632,6 @@ async function verifyAndUnlock(secret, fromStorage = false) {
         renderAdminAll();
         renderHealthAndEmergencyBox();
 
-        // Se un motore era rimasto indietro con vecchi doppioni, lo riallinea silenziosamente
         const wTs = Number(wState?._syncTs || 0);
         const fbTs = Number(fbState?._syncTs || 0);
         const sbTs = Number(sbState?._syncTs || 0);
@@ -652,11 +641,11 @@ async function verifyAndUnlock(secret, fromStorage = false) {
         }
       }
 
-      document.getElementById("adminHeaderStatus").textContent = "Direzione Gara · Sessione Attiva";
+      document.getElementById("admSessionLabel").textContent = "Direzione Gara · Sessione Attiva";
     })();
 
     return true;
-} catch (err) {
+  } catch (err) {
     if (!fromStorage) {
       fb.textContent = "Errore di connessione al Worker. Controlla la rete.";
     }
@@ -678,8 +667,7 @@ function lockAdminPortal() {
   document.getElementById("admSessionLabel").textContent = "Accesso Bloccato · Richiesta Password";
 }
 
-// ==================== CHECKLIST COMPLETA ====================
-
+// ==================== TELEMETRIA & CHECKLIST COMPLETA ====================
 function formatBytesSmart(bytes) {
   const b = Math.max(0, Number(bytes || 0));
   if (b < 1024) return `${b} B`;
@@ -710,7 +698,6 @@ function evaluateSystemHealthAndEmergency() {
     }
   };
 
-  // 1. Spaccato peso reale per singolo modulo
   const breakdown = [
     { label: "Eventi, Uscite & Foto", bytes: byteSizeOf(state.eventi) + byteSizeOf(state.uscite) },
     { label: "Piloti & Richieste", bytes: byteSizeOf(state.membri) + byteSizeOf(state.pendingMembers) },
@@ -721,7 +708,6 @@ function evaluateSystemHealthAndEmergency() {
     { label: "Notifiche & Sondaggi", bytes: byteSizeOf(state.notifiche) + byteSizeOf(state.sondaggi) + byteSizeOf(state.pollVotes) }
   ].sort((a, b) => b.bytes - a.bytes);
 
-  // Rileva eventuali immagini Base64 inline salvate direttamente nel JSON KV
   let inlineBase64Count = 0;
   let inlineBase64Bytes = 0;
   const scanBase64 = (node) => {
@@ -738,7 +724,6 @@ function evaluateSystemHealthAndEmergency() {
   };
   scanBase64(state);
 
-  // 2. Finestra temporale reale (funziona se attiva da 1 giorno, 1 settimana o 1 anno)
   const nowMs = Date.now();
   const timestamps = [];
   const pushTs = (v) => {
@@ -769,13 +754,12 @@ function evaluateSystemHealthAndEmergency() {
         ? `${Math.round(activeDays / 7)} settimane (${Math.round(activeDays)} gg)`
         : `${(activeDays / 30).toFixed(1)} mesi (${Math.round(activeDays)} gg)`;
 
-  // 3. Limiti tecnici reali di tutti i consumabili
   const LIMITS = {
-    mobileCacheBytes: 4.5 * 1024 * 1024, // 4.5 MB soglia sicura su 5 MB hard limit LocalStorage iOS/Android
-    kvSingleKeyBytes: 25 * 1024 * 1024,  // 25 MiB limite rigido chiave singola Cloudflare KV
-    kvDailyWrites: 1000,                 // 1.000 scritture/giorno Cloudflare Free Tier
-    kvDailyReads: 100000,                // 100.000 letture/giorno Cloudflare Free Tier
-    workerCpuMs: 10                      // 10 ms CPU time Cloudflare Free Tier
+    mobileCacheBytes: 4.5 * 1024 * 1024,
+    kvSingleKeyBytes: 25 * 1024 * 1024,
+    kvDailyWrites: 1000,
+    kvDailyReads: 100000,
+    workerCpuMs: 10
   };
 
   const activeMembersCount = Object.keys(state.membri || {}).length || 1;
@@ -797,7 +781,6 @@ function evaluateSystemHealthAndEmergency() {
   const realisticReadsPerDay = Math.max(10, Math.round(activeMembersCount * 12 + estimatedGuests * 4));
   const realisticBytesPerDay = Math.max(512, Math.round(totalBytes / activeDays));
 
-  // 4. Scenario Peggiore (Picco Raduno / Stress Test)
   const worstWritesPerDay = Math.max(
     realisticWritesPerDay * 4,
     activeMembersCount * (activeDays < 7 ? 25 : 14) + Math.round(estimatedGuests * 2)
@@ -1470,7 +1453,7 @@ function renderEventsAdmin() {
       state.eventi[Number(el.dataset.evI)][el.dataset.evF] = el.value;
       markDirty();
       renderHealthAndEmergencyBox();
-  renderSmartChecklist();
+      renderSmartChecklist();
     });
   });
 
@@ -1752,7 +1735,7 @@ function renderStoreAdmin() {
       state.storeProdotti[Number(inp.dataset.stI)][inp.dataset.stF] = inp.value;
       markDirty();
       renderHealthAndEmergencyBox();
-  renderSmartChecklist();
+      renderSmartChecklist();
     });
   });
   el.querySelectorAll("[data-st-sizes]").forEach((inp) => {
@@ -1868,7 +1851,7 @@ function renderPartnersAdmin() {
       state.partners[Number(inp.dataset.ptI)][inp.dataset.ptF] = inp.value;
       markDirty();
       renderHealthAndEmergencyBox();
-  renderSmartChecklist();
+      renderSmartChecklist();
     });
   });
 
@@ -1942,7 +1925,6 @@ function renderPartnersAdmin() {
   });
 }
 
-
 function buildOfflineDatiJsFile() {
   const eligiblePastEvents = (state.eventi || []).filter((ev) => {
     if (!ev || ev.stato !== "passato") return false;
@@ -2000,7 +1982,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.getElementById("btnAdminLogout").addEventListener("click", lockAdminPortal);
 
-  // Ripristina sessione attiva anche se Safari mobile ricarica la scheda
   const savedKey = getStoredKey();
   if (savedKey) {
     await verifyAndUnlock(savedKey, true);
@@ -2140,7 +2121,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderAdminAll();
   });
 
-  // Pulsante Sync Automatico Immediato
   const saveBar = document.getElementById("admSaveBar");
   if (saveBar && !document.getElementById("btnForceAutoSync")) {
     const syncBtn = document.createElement("button");
@@ -2216,7 +2196,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     saveBar.prepend(exportOfflineBtn);
   }
 
-  // Salvataggio totale sul Cloud + Sync Firebase
   document.getElementById("btnSaveAllAdmin").addEventListener("click", async () => {
     const saveBtn = document.getElementById("btnSaveAllAdmin");
     saveBtn.disabled = true;
@@ -2234,7 +2213,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     saveBtn.textContent = "Salva Tutto sul Cloud";
   });
 });
-
 
 function renderSpecialInitiativesAdmin() {
   const el = document.getElementById("adminSpecialInitiativesList");

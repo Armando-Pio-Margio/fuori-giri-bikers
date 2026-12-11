@@ -30,7 +30,6 @@ export async function readFirebaseConfigDoc() {
   }
 }
 
-// Lettura del mirror completo (usato come failover automatico se Cloudflare Worker non risponde)
 export async function readFirebaseMirrorState() {
   const db = initFgbFirebase();
   if (!db) return null;
@@ -47,7 +46,6 @@ export async function readFirebaseMirrorState() {
 
     if (!base) return null;
 
-    // Se esistono voti o presenze atomici più recenti su Firestore, li uniamo in tempo reale
     if (votesSnap && votesSnap.exists()) {
       const liveVotesByUser = votesSnap.data()?.byUser || {};
       if (Object.keys(liveVotesByUser).length > 0) {
@@ -81,7 +79,6 @@ export async function readFirebaseMirrorState() {
   }
 }
 
-// Scrittura atomica singolo voto su Firestore (zero conflitti anche con 300 tap simultanei)
 export async function syncAtomicVoteToFirebase(username, metaId) {
   const db = initFgbFirebase();
   if (!db || !username) return false;
@@ -100,7 +97,6 @@ export async function syncAtomicVoteToFirebase(username, metaId) {
   }
 }
 
-// Scrittura atomica singola presenza su Firestore
 export async function syncAtomicRsvpToFirebase(username, dayKey, val) {
   const db = initFgbFirebase();
   if (!db || !username || !dayKey) return false;
@@ -119,17 +115,18 @@ export async function mirrorSafeStateToFirebase(publicState) {
   if (!db || !publicState) return false;
   try {
     const clean = JSON.parse(JSON.stringify(publicState));
-    // Salviamo i profili pubblici (senza password) per consentire il login di riserva in caso di blocco Worker
+    delete clean.clubKey;
+    delete clean.wildcardKeys;
     if (clean.membri && typeof clean.membri === "object") {
       for (const k of Object.keys(clean.membri)) {
         delete clean.membri[k].password;
         delete clean.membri[k].passwordHash;
         delete clean.membri[k].passwordSalt;
+        delete clean.membri[k].passwordClientHash;
         delete clean.membri[k].hashAlgo;
       }
     }
     delete clean.pendingMembers;
-    // Se un allegato o foto Base64 supera il limite di 1 MB di Firestore, rimuove solo i Base64 pesanti preservando profili, voti e testi
     if (JSON.stringify(clean).length > 850000) {
       if (Array.isArray(clean.eventi)) {
         clean.eventi.forEach((ev) => {
@@ -168,27 +165,117 @@ export async function mirrorSafeStateToFirebase(publicState) {
   }
 }
 
-
 // ============================================================================
-// 3° MOTORE DI RISERVA OPZIONALE: SUPABASE REST (PostgreSQL Free)
+// SUPABASE REST + SUPABASE STORAGE (ZERO PESO MORTO NEL DATABASE)
 // ============================================================================
-function getSupabaseHeaders() {
+function getSupabaseHeaders(contentType = "application/json") {
   const cfg = window.FGB_CONFIG?.supabaseConfig;
   if (!cfg || !cfg.url || !cfg.anonKey) return null;
   const key = String(cfg.anonKey).trim();
   const headers = {
-    "apikey": key,
-    "Content-Type": "application/json",
-    "Prefer": "resolution=merge-duplicates,return=minimal"
+    "apikey": key
   };
-  // Solo le chiavi legacy JWT (eyJ...) vanno messe in Authorization: Bearer
+  if (contentType) {
+    headers["Content-Type"] = contentType;
+  }
   if (key.startsWith("eyJ")) {
     headers["Authorization"] = `Bearer ${key}`;
   }
   return {
     baseUrl: cfg.url.replace(/\/$/, ""),
+    bucket: cfg.storageBucket || "fgb-media",
     headers
   };
+}
+
+function dataUrlToBlob(dataUrl) {
+  const arr = dataUrl.split(",");
+  const mimeMatch = arr[0].match(/:(.*?);/);
+  const mime = mimeMatch ? mimeMatch[1] : "image/webp";
+  const bstr = atob(arr[1]);
+  let n = bstr.length;
+  const u8arr = new Uint8Array(n);
+  while (n--) {
+    u8arr[n] = bstr.charCodeAt(n);
+  }
+  return { blob: new Blob([u8arr], { type: mime }), mime };
+}
+
+function compressFileToDataUrl(file, maxSide = 1280, quality = 0.8) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) {
+            h = Math.round((h * maxSide) / w);
+            w = maxSide;
+          } else {
+            w = Math.round((w * maxSide) / h);
+            h = maxSide;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/webp", quality));
+      };
+      img.onerror = () => resolve(typeof reader.result === "string" ? reader.result : null);
+      img.src = reader.result;
+    };
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  });
+}
+
+// Carica un dataUrl su Supabase Storage (bucket pubblico "fgb-media") e restituisce l'URL pubblico leggero.
+// Se il bucket non è ancora creato, restituisce null in silenzio così non si perde mai nulla.
+export async function uploadImageToSupabaseStorage(dataUrl, folder = "general") {
+  if (!dataUrl || typeof dataUrl !== "string") return null;
+  if (dataUrl.startsWith("http://") || dataUrl.startsWith("https://")) return dataUrl;
+  if (!dataUrl.startsWith("data:image/")) return null;
+
+  const sb = getSupabaseHeaders(null);
+  if (!sb) return null;
+
+  try {
+    const { blob, mime } = dataUrlToBlob(dataUrl);
+    const ext = mime.includes("webp") ? "webp" : (mime.includes("png") ? "png" : "jpg");
+    const safeFolder = String(folder || "general").replace(/[^a-z0-9/_-]/gi, "");
+    const filePath = `${safeFolder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+    const uploadRes = await fetch(`${sb.baseUrl}/storage/v1/object/${sb.bucket}/${filePath}`, {
+      method: "POST",
+      headers: {
+        ...sb.headers,
+        "Content-Type": mime,
+        "x-upsert": "true"
+      },
+      body: blob
+    });
+
+    if (!uploadRes.ok) {
+      return null;
+    }
+
+    return `${sb.baseUrl}/storage/v1/object/public/${sb.bucket}/${filePath}`;
+  } catch (err) {
+    return null;
+  }
+}
+
+// Helper comodo per upload da input file (comprime, carica su Supabase Storage o fa fallback su DataURL leggero)
+export async function smartUploadImage(file, folder = "general", maxSide = 1280) {
+  if (!file) return null;
+  const compressed = await compressFileToDataUrl(file, maxSide, 0.82);
+  if (!compressed) return null;
+  const publicUrl = await uploadImageToSupabaseStorage(compressed, folder);
+  return publicUrl || compressed;
 }
 
 export async function readSupabaseBackupState() {
@@ -211,18 +298,24 @@ export async function syncStateToSupabaseBackup(publicState) {
   if (!sb || !publicState) return false;
   try {
     const clean = JSON.parse(JSON.stringify(publicState));
+    delete clean.clubKey;
+    delete clean.wildcardKeys;
     if (clean.membri && typeof clean.membri === "object") {
       for (const k of Object.keys(clean.membri)) {
         delete clean.membri[k].password;
         delete clean.membri[k].passwordHash;
         delete clean.membri[k].passwordSalt;
+        delete clean.membri[k].passwordClientHash;
         delete clean.membri[k].hashAlgo;
       }
     }
     delete clean.pendingMembers;
     const res = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup?on_conflict=id`, {
       method: "POST",
-      headers: sb.headers,
+      headers: {
+        ...sb.headers,
+        "Prefer": "resolution=merge-duplicates,return=minimal"
+      },
       body: JSON.stringify([{ id: "main", updated_at: new Date().toISOString(), payload: { ...clean, _syncTs: clean._syncTs || Date.now() } }])
     });
     window._fgbEngineDiag.supabase = res.ok ? "OK" : `HTTP ${res.status}`;
@@ -233,8 +326,6 @@ export async function syncStateToSupabaseBackup(publicState) {
   }
 }
 
-
-// Svuota lo stato temporaneo di supplenza su Supabase dopo che il primario ha confermato il rientro
 export async function clearSupabaseSpilloverBuffer() {
   const sb = getSupabaseHeaders();
   if (!sb) return false;
@@ -253,7 +344,6 @@ export async function clearSupabaseSpilloverBuffer() {
   }
 }
 
-// Coda di supplenza registrazioni su Firestore quando Cloudflare Worker è saturo o non raggiungibile
 export async function pushSpilloverRegistrationToFirebase(regObj) {
   const db = initFgbFirebase();
   if (!db || !regObj || !regObj.username) return false;
@@ -270,7 +360,9 @@ export async function pushSpilloverRegistrationToFirebase(regObj) {
       id: "req_fb_" + Date.now(),
       username: normU,
       nome: regObj.nome || normU,
+      email: regObj.email || "",
       moto: regObj.moto || "",
+      zona: regObj.zona || "Caserta",
       passwordClientHash: regObj.passwordClientHash || "",
       createdAt: new Date().toISOString()
     });
@@ -303,9 +395,6 @@ export async function clearSpilloverRegistrationsOnFirebase() {
   }
 }
 
-// ============================================================================
-// SUPPLENZA GRANULARE MIRATA (COPIA SOLO IL FRAMMENTO RICHIESTO + RIENTRO/PULIZIA)
-// ============================================================================
 export async function pushGranularSpilloverToEngines(scope, itemPayload, localSliceSnapshot = null) {
   const entry = {
     id: "spill_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
@@ -323,7 +412,6 @@ export async function pushGranularSpilloverToEngines(scope, itemPayload, localSl
       const snap = await getDoc(ref).catch(() => null);
       const list = snap && snap.exists() && Array.isArray(snap.data()?.queue) ? snap.data().queue : [];
       list.push(entry);
-      // Mantiene al massimo gli ultimi 120 delta granulari per non appesantire il documento
       const trimmed = list.slice(-120);
       await setDoc(ref, { queue: trimmed, updatedAt: Date.now() }, { merge: true });
       return true;
@@ -350,7 +438,10 @@ export async function pushGranularSpilloverToEngines(scope, itemPayload, localSl
       const trimmed = list.slice(-120);
       const resPost = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup?on_conflict=id`, {
         method: "POST",
-        headers: sb.headers,
+        headers: {
+          ...sb.headers,
+          "Prefer": "resolution=merge-duplicates,return=minimal"
+        },
         body: JSON.stringify([{
           id: "spillover_queue",
           updated_at: new Date().toISOString(),
@@ -420,7 +511,10 @@ export async function clearGranularSpilloverQueue() {
     try {
       const res = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup?on_conflict=id`, {
         method: "POST",
-        headers: sb.headers,
+        headers: {
+          ...sb.headers,
+          "Prefer": "resolution=merge-duplicates,return=minimal"
+        },
         body: JSON.stringify([{
           id: "spillover_queue",
           updated_at: new Date().toISOString(),
@@ -487,6 +581,13 @@ export function applyGranularQueueToState(targetState, queue) {
         });
         applied = true;
       }
+    } else if (item.scope === "rider_photo_once" && p.username && p.photoUrl) {
+      const u = String(p.username).trim().toLowerCase();
+      if (targetState.membri && targetState.membri[u] && !targetState.membri[u].riderPhotoLocked) {
+        targetState.membri[u].riderPhotoUrl = p.photoUrl;
+        targetState.membri[u].riderPhotoLocked = true;
+        applied = true;
+      }
     } else if (item.scope === "register_member" && p.username) {
       const u = String(p.username).trim().toLowerCase();
       targetState.pendingMembers = targetState.pendingMembers || [];
@@ -501,8 +602,65 @@ export function applyGranularQueueToState(targetState, queue) {
 }
 
 // ============================================================================
-// TOMBSTONE FILTER (IMPEDISCE LA RESURREZIONE DI ACCOUNT/DATI ELIMINATI)
+// SCUDO ANTI-SOVRASCRITTURA MEDIA & DATI UFFICIALI
 // ============================================================================
+export function applyProtectiveMediaMerge(incomingState, localCacheState) {
+  if (!incomingState || typeof incomingState !== "object") return localCacheState || {};
+  if (!localCacheState || typeof localCacheState !== "object") return incomingState;
+
+  const merged = { ...incomingState };
+
+  // 1. Protegge i numeri ufficiali del club se arrivano vuoti
+  if (localCacheState.clubStats && merged.clubStats) {
+    for (const k of ["annoFondazione", "eventiRaduni", "riderAttivi", "partnerUfficiali", "kmPercorsi"]) {
+      if (!String(merged.clubStats[k] || "").trim() && String(localCacheState.clubStats[k] || "").trim()) {
+        merged.clubStats[k] = localCacheState.clubStats[k];
+      }
+    }
+  }
+
+  // 2. Protegge le foto degli eventi se il server le restituisce vuote
+  if (Array.isArray(merged.eventi) && Array.isArray(localCacheState.eventi)) {
+    merged.eventi = merged.eventi.map((ev) => {
+      if (!Array.isArray(ev.foto) || ev.foto.length === 0) {
+        const localEv = localCacheState.eventi.find((x) => x && x.id === ev.id);
+        if (localEv && Array.isArray(localEv.foto) && localEv.foto.length > 0) {
+          return { ...ev, foto: localEv.foto };
+        }
+      }
+      return ev;
+    });
+  }
+
+  // 3. Protegge la foto della maglia / store
+  if (Array.isArray(merged.storeProdotti) && Array.isArray(localCacheState.storeProdotti)) {
+    merged.storeProdotti = merged.storeProdotti.map((prod) => {
+      if (!prod.foto) {
+        const localProd = localCacheState.storeProdotti.find((x) => x && x.id === prod.id);
+        if (localProd && localProd.foto) {
+          return { ...prod, foto: localProd.foto };
+        }
+      }
+      return prod;
+    });
+  }
+
+  // 4. Protegge i loghi sponsor
+  if (Array.isArray(merged.partners) && Array.isArray(localCacheState.partners)) {
+    merged.partners = merged.partners.map((pt) => {
+      if (!pt.logo) {
+        const localPt = localCacheState.partners.find((x) => x && x.id === pt.id);
+        if (localPt && localPt.logo) {
+          return { ...pt, logo: localPt.logo };
+        }
+      }
+      return pt;
+    });
+  }
+
+  return merged;
+}
+
 export function mergeDeletedTombstones(...states) {
   const merged = { membri: {}, pending: {} };
   for (const st of states) {
@@ -540,25 +698,22 @@ export function applyTombstonesToMembers(membersMap, pendingList, tombstones) {
   return { membri: cleanMembers, pendingMembers: cleanPending };
 }
 
-// ============================================================================
-// DOPPIA MEMORIA LOCALE (localStorage + IndexedDB) PER ZERO PERDITE SU MOBILE
-// ============================================================================
 export function saveToIndexedDbBackup(key, payloadObj) {
   try {
     if (typeof indexedDB === "undefined") return;
     const req = indexedDB.open("fgb_cockpit_resilience_db", 1);
     req.onupgradeneeded = (e) => {
       const db = e.target.result;
-      if (!db.objectStoreNames.contains("kv_store")) {
-        db.createObjectStore("kv_store");
+      if (!db.objectStoreNames.contains("backups")) {
+        db.createObjectStore("backups");
       }
     };
     req.onsuccess = (e) => {
       const db = e.target.result;
-      const tx = db.transaction("kv_store", "readwrite");
-      tx.objectStore("kv_store").put(JSON.stringify(payloadObj), key);
+      const tx = db.transaction("backups", "readwrite");
+      tx.objectStore("backups").put(payloadObj, key);
     };
-  } catch (e) {}
+  } catch (err) {}
 }
 
 export function loadFromIndexedDbBackup(key) {
@@ -568,25 +723,19 @@ export function loadFromIndexedDbBackup(key) {
       const req = indexedDB.open("fgb_cockpit_resilience_db", 1);
       req.onupgradeneeded = (e) => {
         const db = e.target.result;
-        if (!db.objectStoreNames.contains("kv_store")) {
-          db.createObjectStore("kv_store");
+        if (!db.objectStoreNames.contains("backups")) {
+          db.createObjectStore("backups");
         }
       };
       req.onsuccess = (e) => {
         const db = e.target.result;
-        const tx = db.transaction("kv_store", "readonly");
-        const getReq = tx.objectStore("kv_store").get(key);
-        getReq.onsuccess = () => {
-          try {
-            resolve(getReq.result ? JSON.parse(getReq.result) : null);
-          } catch (err) {
-            resolve(null);
-          }
-        };
+        const tx = db.transaction("backups", "readonly");
+        const getReq = tx.objectStore("backups").get(key);
+        getReq.onsuccess = () => resolve(getReq.result || null);
         getReq.onerror = () => resolve(null);
       };
       req.onerror = () => resolve(null);
-    } catch (e) {
+    } catch (err) {
       resolve(null);
     }
   });

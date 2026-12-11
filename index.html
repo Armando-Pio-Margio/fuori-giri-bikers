@@ -6,21 +6,45 @@
   <meta name="theme-color" content="#070b14" />
   <title>Fuori Giri Bikers · Digital Cockpit</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="logo-fgb.png?v=2" />
-  <link rel="apple-touch-icon" href="logo-fgb.png?v=2" />
+  <link rel="icon" type="image/png" href="logo-fgb.png?v=3" />
+  <link rel="apple-touch-icon" href="logo-fgb.png?v=3" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=2" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
+
+  <!-- WELCOME GATE RACING INIZIALE (OSPITE VS MEMBRO CON CLUB KEY) -->
+  <div class="welcome-gate-backdrop hidden" id="welcomeGateModal">
+    <div class="welcome-gate-card">
+      <div class="welcome-gate-logo">
+        <img src="logo-fgb.png?v=3" alt="Fuori Giri Bikers" />
+      </div>
+      <span class="gear-chip">CAMPANIA RIDERS COMMUNITY</span>
+      <h2 style="font-family:var(--font-display);margin:10px 0 6px;font-size:1.35rem;color:#fff;">FUORI GIRI BIKERS</h2>
+      <p class="card-desc" style="margin:0;">Digital Cockpit ufficiale. Scegli come vuoi entrare nel paddock:</p>
+
+      <div class="welcome-gate-choices">
+        <button type="button" class="gate-choice-btn gate-choice-guest" id="btnEnterAsGuest">
+          <div style="font-weight:800;font-size:1rem;margin-bottom:3px;">🏍️ Entra come Ospite</div>
+          <div style="font-size:0.8rem;color:#b8c2d8;">Esplora eventi, raduni, store, notizie e convenzioni (nessun account richiesto).</div>
+        </button>
+
+        <button type="button" class="gate-choice-btn gate-choice-member" id="btnEnterAsMember">
+          <div style="font-weight:800;font-size:1rem;margin-bottom:3px;color:var(--accent);">🔑 Sono un Membro FGB (Login / Club Key)</div>
+          <div style="font-size:0.8rem;color:#dbeafe;">Accedi col tuo profilo oppure attiva la Tessera Pilota con la tua Club Key o Wildcard.</div>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- TOPBAR TELEMETRIA -->
   <header class="topbar glass-panel">
     <div class="brand-cluster">
       <div class="brand-emblem" style="width: 44px; height: 44px; padding: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;">
-        <img src="logo-fgb.png?v=2" alt="Logo FGB" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block;" />
+        <img src="logo-fgb.png?v=3" alt="Logo FGB" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block;" />
       </div>
       <div>
         <div class="brand-title">FUORI GIRI BIKERS</div>
@@ -46,7 +70,7 @@
     </div>
   </header>
 
-  <!-- BANNER VR46 (visibile solo quando Modalità 46 è attiva) -->
+  <!-- BANNER VR46 -->
   <div class="vr46-banner hidden" id="vr46Banner">
     <div class="vr46-tag" style="display: inline-flex; align-items: center; gap: 6px;">
       <img src="vr46.png?v=2" alt="VR46" style="height: 18px; width: auto; object-fit: contain;" />
@@ -59,20 +83,48 @@
   <!-- CONTENITORE PRINCIPALE DELLE 6 PAGINE ESCLUSIVE -->
   <main class="cockpit-viewport" id="cockpitViewport">
 
-    <!-- ==================== SPICCHIO 1: 1ª CLUB ==================== -->
+    <!-- ==================== SPICCHIO 1: 1ª CLUB (HOME) ==================== -->
     <section class="cockpit-page active" id="page-1" data-gear="1">
       <div class="page-header">
         <span class="gear-chip">1ª MARCIA · CLUB</span>
         <h1>Vetrina Club &amp; Albo d'Oro</h1>
       </div>
 
+      <!-- Promemoria Insistente Domenica (solo membri loggati che non hanno ancora votato) -->
+      <div id="homeSundayReminderSlot"></div>
+
+      <!-- Sondaggio Intelligente in Primo Piano (Giovedì->Ven 20:00 BKLF / Ven 20:00->Sab Anice Chill) -->
+      <div id="homeSmartPollSlot"></div>
+
       <!-- Banner Ospite / Registrazione -->
       <div class="glass-card guest-promo-banner" id="guestBanner">
         <div>
           <strong>Sei connesso come Ospite</strong>
-          <p>Esplora eventi e partner. Accedi o invia richiesta di registrazione per ottenere l'approvazione Admin e sbloccare i vantaggi <strong>VIP</strong> o <strong>FUORIGIRI</strong>.</p>
+          <p>Esplora eventi, raduni e sponsor. Hai la <strong>Maglia Ufficiale FGB</strong> o una <strong>Wildcard</strong>? Inserisci la Club Key per attivare la tua Tessera Pilota.</p>
         </div>
-        <button type="button" class="btn-accent" id="btnBannerAuth">Accedi / Richiedi Account</button>
+        <button type="button" class="btn-accent" id="btnBannerAuth">Inserisci Club Key / Accedi</button>
+      </div>
+
+      <!-- Accessi Rapidi Home: Fotografi Weekend & Notizie / Iniziative -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Radar Weekend &amp; Iniziative</h2>
+          <span class="muted-tag">Accesso diretto</span>
+        </div>
+        <div class="home-cta-grid">
+          <button type="button" class="home-cta-tile" data-jump-page="2" data-scroll-target="photographersSection">
+            <div style="font-size:1.1rem;margin-bottom:4px;">📸 Fotografi sui Passi</div>
+            <div class="hint-text" id="homePhotoSummary">Controlla gli spot fotografi del weekend</div>
+          </button>
+          <button type="button" class="home-cta-tile" data-jump-page="2" data-scroll-target="newsSection">
+            <div style="font-size:1.1rem;margin-bottom:4px;">🏁 Notizie &amp; Iniziative</div>
+            <div class="hint-text" id="homeNewsSummary">MotoGP, CIV, Superbike &amp; eventi speciali</div>
+          </button>
+          <button type="button" class="home-cta-tile" data-jump-page="6">
+            <div style="font-size:1.1rem;margin-bottom:4px;">🔥 Vantaggi Fuorigiri</div>
+            <div class="hint-text">Convenzioni sponsor, pista e Wildcard</div>
+          </button>
+        </div>
       </div>
 
       <!-- Numeri Reali del Club -->
@@ -84,7 +136,17 @@
         <div class="stats-grid" id="clubStatsGrid"></div>
       </div>
 
-      <!-- Albo d'Oro & Eventi (prima in programma, poi passati) -->
+      <!-- Sfida Zone della Campania -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Sfida Zone della Campania</h2>
+          <span class="muted-tag">Caserta · Napoli · Benevento · Avellino · Salerno</span>
+        </div>
+        <p class="card-desc">Distribuzione attiva dei piloti FGB nelle 5 province campane.</p>
+        <div id="campaniaZonesLeaderboard" class="stack-list"></div>
+      </div>
+
+      <!-- Albo d'Oro & Eventi -->
       <div class="glass-card">
         <div class="card-head">
           <h2>Albo d'Oro &amp; Eventi</h2>
@@ -125,7 +187,7 @@
         <h1>Uscite Weekend, Fotografi &amp; Motorsport</h1>
       </div>
 
-      <!-- Sondaggio Uscita Weekend (con collegamento automatico fotografi) -->
+      <!-- Sondaggio Uscita Weekend -->
       <div class="glass-card">
         <div class="card-head">
           <h2 id="pollTitle">Sondaggio Uscita Weekend</h2>
@@ -135,8 +197,17 @@
         <div id="pollOptionsList" class="poll-list"></div>
       </div>
 
+      <!-- Iniziative Speciali, Pista & Campionato -->
+      <div class="glass-card hidden" id="specialInitiativesCard">
+        <div class="card-head">
+          <h2>Iniziative Speciali &amp; Turni Pista</h2>
+          <span class="muted-tag">Adesioni live</span>
+        </div>
+        <div id="specialInitiativesList" class="stack-list"></div>
+      </div>
+
       <!-- Radar Fotografi sui Passi (Weekend) -->
-      <div class="glass-card">
+      <div class="glass-card" id="photographersSection">
         <div class="card-head">
           <h2>Fotografi sui Passi · Weekend</h2>
           <span class="muted-tag">Aggiornamento spot &amp; orari</span>
@@ -149,8 +220,8 @@
         </div>
       </div>
 
-      <!-- Notizie dal Motorsport per Categoria (con apertura articolo interno) -->
-      <div class="glass-card">
+      <!-- Notizie dal Motorsport per Categoria -->
+      <div class="glass-card" id="newsSection">
         <div class="card-head">
           <h2>Notizie dal Motorsport</h2>
           <div class="filter-pills" id="newsCategoryTabs">
@@ -163,10 +234,10 @@
         <div id="newsList" class="news-grid"></div>
       </div>
 
-      <!-- Tabellone Presenze Weekend & Puntelli -->
+      <!-- Tabellone Presenze Weekend & Bacheca Puntelli -->
       <div class="glass-card">
         <div class="card-head">
-          <h2>Presenze Weekend &amp; Puntelli</h2>
+          <h2>Presenze Weekend &amp; Bacheca Puntelli</h2>
           <span class="muted-tag">Membri approvati</span>
         </div>
         <div class="rsvp-grid" id="rsvpGrid"></div>
@@ -222,7 +293,7 @@
           </div>
           <textarea id="mercDesc" rows="2" placeholder="Descrizione e condizioni..."></textarea>
           <label class="file-label">
-            Foto articolo (compressione automatica):
+            Foto articolo (compressione automatica + cloud):
             <input type="file" id="mercPhotoInput" accept="image/*" />
           </label>
           <button type="submit" class="btn-accent">Invia in Approvazione Admin</button>
@@ -250,10 +321,10 @@
     <section class="cockpit-page" id="page-5" data-gear="5">
       <div class="page-header">
         <span class="gear-chip">5ª MARCIA · IL MIO BOX</span>
-        <h1>Passaporto Digitale, Garage &amp; Regolamento</h1>
+        <h1>Tessera Pilota, Garage &amp; Progressione</h1>
       </div>
 
-      <!-- Passaporto / Card Vantaggi -->
+      <!-- Tessera Pilota (Rider Card) con foto una tantum e cornice dinamica -->
       <div class="glass-card" id="passportCard"></div>
 
       <!-- Garage Moto & Scadenze -->
@@ -265,16 +336,16 @@
         <div id="garageContent"></div>
       </div>
 
-      <!-- Regolamento del Club & Richiesta Tessera / Upgrade -->
+      <!-- Progressione Sconto Maglia & Upgrade -->
       <div class="glass-card">
         <div class="card-head">
-          <h2>Regolamento del Club &amp; Richiesta Upgrade</h2>
-          <span class="muted-tag">Validazione esclusivamente Admin</span>
+          <h2>Progressione Sconto Maglia &amp; Gradi FGB</h2>
+          <span class="muted-tag">Validazione Direzione Gara</span>
         </div>
         <div id="clubRulesList" class="stack-list"></div>
         <div class="sub-block">
-          <p class="card-desc">I livelli (<strong>VIP</strong> / <strong>FUORIGIRI</strong>) vengono assegnati esclusivamente dall'Admin nel portale. Puoi contattare lo staff per richiedere la tessera o l'upgrade.</p>
-          <button type="button" class="btn-whatsapp" id="btnRequestUpgradeWa">Richiedi Tessera / Upgrade allo Staff</button>
+          <p class="card-desc">I livelli (<strong>VIP</strong> con Maglia Ufficiale e <strong>FUORIGIRI</strong> a ciclo bimestrale) vengono gestiti e validati dall'Admin. Contatta lo staff per ritirare la Maglia o richiedere la tua Club Key.</p>
+          <button type="button" class="btn-whatsapp" id="btnRequestUpgradeWa">Richiedi Maglia / Club Key allo Staff</button>
         </div>
       </div>
     </section>
@@ -282,8 +353,8 @@
     <!-- ==================== SPICCHIO 6: 6ª FUORIGIRI ==================== -->
     <section class="cockpit-page" id="page-6" data-gear="6">
       <div class="page-header">
-        <span class="gear-chip">6ª MARCIA · FUORIGIRI VAULT</span>
-        <h1>Area Esclusiva Livello FUORIGIRI</h1>
+        <span class="gear-chip">6ª MARCIA · AREA RISERVATA FUORIGIRI</span>
+        <h1>Vantaggi, Convenzioni &amp; Come Salire di Grado</h1>
       </div>
 
       <div id="fuorigiriVaultContainer"></div>
@@ -291,10 +362,9 @@
 
   </main>
 
-  <!-- ==================== DOCK CONTAGIRI IN BASSO A 6 SPICCHI + STRISCIA LED UNICA + TASTO + ==================== -->
+  <!-- ==================== DOCK CONTAGIRI IN BASSO A 6 SPICCHI ==================== -->
   <div class="hud-dock-wrapper">
     <div class="tachometer-hud" id="tachometerHud">
-      <!-- Striscia LED continua esterna + 6 Spicchi interattivi -->
       <svg class="tacho-svg" viewBox="0 0 420 220" aria-label="Cruscotto Contagiri 6 Marce">
         <defs>
           <linearGradient id="ledContinuousGrad" x1="0%" y1="100%" x2="100%" y2="0%">
@@ -303,34 +373,24 @@
             <stop offset="100%" stop-color="#ff1744" />
           </linearGradient>
         </defs>
-
-        <!-- Traccia di fondo striscia LED continua -->
         <path class="led-track-bg" d="M 32 196 A 178 178 0 0 1 388 196" />
-
-        <!-- Striscia LED unica / linea continua progressiva esterna agli spicchi (zero pallini) -->
         <path class="led-strip-active" id="ledStripActive" d="M 32 196 A 178 178 0 0 1 388 196" />
-
-        <!-- 6 Spicchi cliccabili con etichette pagina leggibili -->
         <g id="tachoSectorsGroup"></g>
-
-        <!-- Lancetta contagiri -->
         <g id="tachoNeedleGroup" transform="rotate(-82 210 196)">
           <polygon class="tacho-needle" points="207,196 210,32 213,196" />
         </g>
       </svg>
 
-      <!-- Contamarce centrale isolato (solo numero 1-6 + giri fino a 18.000 sotto) -->
       <div class="gear-readout-center" id="gearReadoutCenter">
         <div class="gear-number" id="gearNumberDisplay">1</div>
         <div class="rpm-readout" id="rpmNumberDisplay">0 RPM</div>
       </div>
 
-      <!-- Tasto rapido + ancorato in posizione coerente accanto al contagiri -->
       <div class="quick-fab-anchor">
         <div class="quick-menu hidden" id="quickActionMenu">
           <button type="button" class="quick-item sos-item" id="btnQuickSos">🆘 SOS Strada GPS</button>
           <button type="button" class="quick-item" data-jump-page="2">🗳️ Sondaggio Uscita</button>
-          <button type="button" class="quick-item" data-jump-page="5">🪪 Passaporto Vantaggi</button>
+          <button type="button" class="quick-item" data-jump-page="5">🪪 Tessera Pilota</button>
           <button type="button" class="quick-item" id="btnQuickWa">💬 Chat Staff WhatsApp</button>
           <button type="button" class="quick-item" id="btnQuickWaGroup">👥 Entra nel Gruppo WhatsApp</button>
         </div>
@@ -339,17 +399,17 @@
     </div>
   </div>
 
-  <!-- MODALE LOGIN / RICHIESTA REGISTRAZIONE -->
+  <!-- MODALE LOGIN / REGISTRAZIONE CON CLUB KEY -->
   <div class="modal-backdrop hidden" id="authModal">
     <div class="modal-card glass-panel">
       <div class="modal-head">
-        <h3 id="authModalTitle">Accesso Rider</h3>
+        <h3 id="authModalTitle">Accesso Rider FGB</h3>
         <button type="button" class="modal-close" data-close-modal="authModal">✕</button>
       </div>
 
       <div class="auth-tabs">
         <button type="button" class="auth-tab active" data-auth-mode="login">Accedi</button>
-        <button type="button" class="auth-tab" data-auth-mode="register">Richiedi Registrazione</button>
+        <button type="button" class="auth-tab" data-auth-mode="register">Attiva con Club Key</button>
       </div>
 
       <form id="loginForm" class="stack-form">
@@ -359,12 +419,21 @@
       </form>
 
       <form id="registerForm" class="stack-form hidden">
+        <input type="text" id="regClubKey" placeholder="Club Key o Codice Wildcard (es. FGB-...) *" required style="text-transform:uppercase;border-color:var(--accent);" />
         <input type="text" id="regUser" placeholder="Scegli Username (es. rossi46) *" required />
         <input type="text" id="regName" placeholder="Nome o Nickname *" required />
+        <input type="email" id="regEmail" placeholder="La tua Email (obbligatoria) *" required autocomplete="email" />
+        <select id="regZona">
+          <option value="Caserta">Provincia: Caserta</option>
+          <option value="Napoli">Provincia: Napoli</option>
+          <option value="Benevento">Provincia: Benevento</option>
+          <option value="Avellino">Provincia: Avellino</option>
+          <option value="Salerno">Provincia: Salerno</option>
+        </select>
         <input type="text" id="regMoto" placeholder="La tua Moto (es. Kawasaki Z800e)" />
         <input type="password" id="regPass" placeholder="Scegli Password (min. 6 caratteri) *" required />
-        <p class="hint-text">La richiesta verrà inviata all'Admin. Il livello (<strong>VIP</strong> o <strong>FUORIGIRI</strong>) viene assegnato esclusivamente dall'Admin in fase di approvazione.</p>
-        <button type="submit" class="btn-accent">Invia Richiesta Account</button>
+        <p class="hint-text">La Club Key viene verificata sul server. Solo chi possiede la <strong>Maglia Ufficiale</strong> o una <strong>Wildcard</strong> può creare una Tessera Pilota.</p>
+        <button type="submit" class="btn-accent">Verifica Key &amp; Invia Richiesta</button>
       </form>
 
       <div id="loggedAccountBox" class="hidden stack-form">
@@ -376,7 +445,7 @@
     </div>
   </div>
 
-  <!-- MODALE LETTURA INTERNA ARTICOLO / EVENTO / ALLEGATO -->
+  <!-- MODALE LETTURA INTERNA -->
   <div class="modal-backdrop hidden" id="readerModal">
     <div class="modal-card glass-panel modal-lg">
       <div class="modal-head">
@@ -387,7 +456,21 @@
     </div>
   </div>
 
+  <!-- OVERLAY TESSERA STORIE IG A SCHERMO INTERO -->
+  <div class="ig-story-overlay hidden" id="igStoryModal">
+    <div style="width:min(400px, 100%);display:flex;flex-direction:column;gap:14px;align-items:center;">
+      <div style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent);letter-spacing:0.08em;">
+        FUORI GIRI BIKERS · OFFICIAL LICENSE
+      </div>
+      <div id="igStoryCardTarget" style="width:100%;"></div>
+      <div style="font-size:0.8rem;color:#b8c2d8;text-align:center;">
+        Fai uno screenshot ora e condividilo nelle Storie taggando <strong>@fuori.giri.bikers</strong>!
+      </div>
+      <button type="button" class="btn-outline" id="btnCloseIgStory" style="width:100%;">Chiudi Anteprima Storia</button>
+    </div>
+  </div>
+
   <script src="dati.js"></script>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=21"></script>
 </body>
 </html>

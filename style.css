@@ -905,3 +905,218 @@ textarea {
 .hidden {
   display: none !important;
 }
+
+
+/* ==================== WELCOME GATE RACING (OSPITE VS CLUB KEY) ==================== */
+.welcome-gate-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: radial-gradient(circle at 50% 20%, rgba(0, 229, 255, 0.14), rgba(5, 8, 17, 0.96) 65%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow-y: auto;
+}
+
+.welcome-gate-card {
+  width: min(470px, 100%);
+  border-radius: 22px;
+  padding: 24px 20px;
+  background: rgba(11, 17, 30, 0.92);
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), 0 0 36px rgba(0, 229, 255, 0.14);
+  text-align: center;
+}
+
+.welcome-gate-logo {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 12px;
+  border-radius: 18px;
+  padding: 6px;
+  background: rgba(0, 229, 255, 0.08);
+  border: 1px solid rgba(0, 229, 255, 0.38);
+}
+
+.welcome-gate-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.welcome-gate-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.gate-choice-btn {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.gate-choice-btn:active {
+  transform: scale(0.985);
+}
+
+.gate-choice-guest {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f1f5f9;
+}
+
+.gate-choice-member {
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.18), rgba(255, 42, 60, 0.18));
+  border: 1px solid rgba(0, 229, 255, 0.55);
+  color: #fff;
+}
+
+/* ==================== RIDER CARD / TESSERA PILOTA DINAMICA ==================== */
+.rider-license-card {
+  position: relative;
+  border-radius: 20px;
+  padding: 18px;
+  overflow: hidden;
+  transition: all 0.25s ease;
+}
+
+.rider-license-card.tier-vip {
+  background: linear-gradient(145deg, rgba(16, 28, 52, 0.94), rgba(10, 16, 30, 0.96));
+  border: 2px solid #38bdf8;
+  box-shadow: 0 12px 34px rgba(56, 189, 248, 0.18);
+}
+
+.rider-license-card.tier-fuorigiri-1 {
+  background: linear-gradient(145deg, rgba(44, 12, 18, 0.95), rgba(14, 14, 22, 0.98));
+  border: 2px solid #ff2a3c;
+  box-shadow: 0 14px 38px rgba(255, 42, 60, 0.28);
+}
+
+.rider-license-card.tier-fuorigiri-streak {
+  background: linear-gradient(145deg, rgba(52, 36, 8, 0.96), rgba(22, 14, 8, 0.98));
+  border: 2px solid #fbbf24;
+  box-shadow: 0 16px 44px rgba(251, 191, 36, 0.34);
+}
+
+.rider-card-top {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.rider-avatar-box {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  border-radius: 16px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rider-avatar-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rider-photo-lock-badge {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  background: rgba(7, 11, 20, 0.88);
+  border: 1px solid rgba(24, 224, 127, 0.55);
+  color: #18e07f;
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 2px 5px;
+  border-radius: 6px;
+}
+
+.streak-pill-gold {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  color: #110c02;
+  font-family: "Orbitron", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+/* Modalità Storie IG a schermo intero */
+.ig-story-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: #050811;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+/* ==================== SONDAGGI INTELLIGENTI & CTA HOME ==================== */
+.smart-poll-banner {
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.14), rgba(24, 224, 127, 0.1));
+  border: 1px solid rgba(0, 229, 255, 0.42);
+}
+
+.sunday-urgent-reminder {
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  background: linear-gradient(135deg, rgba(255, 42, 60, 0.2), rgba(255, 190, 46, 0.14));
+  border: 1.5px solid rgba(255, 42, 60, 0.65);
+}
+
+.home-cta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.home-cta-tile {
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  text-align: left;
+  color: #fff;
+  cursor: pointer;
+}
+
+.home-cta-tile:hover {
+  border-color: var(--accent);
+}
+
+/* ==================== SFIDA ZONE CAMPANIA ==================== */
+.zone-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
