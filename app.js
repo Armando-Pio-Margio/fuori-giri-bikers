@@ -263,10 +263,11 @@ function getUserLevel() {
       ? sessionUser.fuorigiriExpiresAt
       : Date.parse(sessionUser.fuorigiriExpiresAt);
     if (!Number.isNaN(exp) && Date.now() > exp) {
-      return sessionUser.hasOfficialJersey || sessionUser.previousLevel === "VIP" ? "VIP" : "Ospite";
+      return sessionUser.hasOfficialJersey || sessionUser.previousLevel === "VIP" ? "VIP" : "Membro";
     }
   }
-  return ["Ospite", "VIP", "FUORIGIRI"].includes(sessionUser.livello) ? sessionUser.livello : "VIP";
+  if (sessionUser.livello === "Ospite") return "Membro";
+  return ["Membro", "VIP", "FUORIGIRI"].includes(sessionUser.livello) ? sessionUser.livello : "VIP";
 }
 
 function getFuorigiriDaysLeft(member) {
@@ -1370,7 +1371,9 @@ function renderPage4Partners() {
   const level = getUserLevel();
   const explain = document.getElementById("partnerLevelExplanation");
   if (level === "Ospite") {
-    explain.innerHTML = `Stai navigando come <strong>Ospite</strong>: gli sconti riservati sono bloccati. Ottieni la Maglia Ufficiale o una Wildcard per sbloccare i vantaggi <strong>VIP</strong> o <strong>FUORIGIRI</strong>.`;
+    explain.innerHTML = `Stai navigando come <strong>Ospite</strong>: gli sconti riservati sono bloccati. Registrati con la Club Key o ottieni la Maglia Ufficiale / una Wildcard per sbloccare i vantaggi <strong>VIP</strong> o <strong>FUORIGIRI</strong>.`;
+  } else if (level === "Membro") {
+    explain.innerHTML = `Livello attivo: <strong>Membro FGB</strong>. Puoi votare le uscite e accumulare presenze per lo sconto maglia; gli sconti presso gli sponsor richiedono il livello <strong>VIP</strong> (Maglia Ufficiale) o <strong>FUORIGIRI</strong>.`;
   } else if (level === "VIP") {
     explain.innerHTML = `Livello attivo: <strong>VIP (Maglia Ufficiale)</strong>. Hai sbloccato gli sconti base; i vantaggi superiori del livello massimo <strong>FUORIGIRI</strong> sono visibili nell'Area Riservata (6ª Marcia).`;
   } else {
@@ -1394,7 +1397,7 @@ function renderPage4Partners() {
       }
 
       let benefitsHtml = "";
-      if (level === "Ospite") {
+      if (level === "Ospite" || level === "Membro") {
         benefitsHtml = `
           <div class="benefit-box benefit-locked"><span class="lock-x">🔒</span><strong>Vantaggio VIP:</strong> ${escapeHtml(vipText)}</div>
           <div class="benefit-box benefit-locked"><span class="lock-x">🔒</span><strong>Vantaggio FUORIGIRI:</strong> ${escapeHtml(fgText)}</div>
@@ -1444,7 +1447,9 @@ function buildRiderCardHtml(member, level, isStoryMode = false) {
     ? `<span class="streak-pill-gold">🔥 STREAK ${streak}x · FUORIGIRI</span>`
     : (isFuorigiri
       ? `<span class="level-pill level-fuorigiri">FUORIGIRI · CICLO 1x</span>`
-      : `<span class="level-pill level-vip">OFFICIAL RIDER · MAGLIA FGB</span>`);
+      : (level === "VIP"
+        ? `<span class="level-pill level-vip">OFFICIAL RIDER · MAGLIA FGB</span>`
+        : `<span class="level-pill level-ospite">MEMBRO FGB · RIDER ATTIVO</span>`));
 
   const photoUrl = member.riderPhotoUrl || "";
   const locked = Boolean(member.riderPhotoLocked && photoUrl);

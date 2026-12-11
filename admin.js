@@ -1150,7 +1150,7 @@ function renderMembersAdmin() {
             <select id="approve-lvl-${idx}">
               <option value="VIP">Livello: VIP</option>
               <option value="FUORIGIRI">Livello: FUORIGIRI</option>
-              <option value="Ospite">Livello: Ospite</option>
+              <option value="Membro">Livello: Membro</option>
             </select>
             <button type="button" class="btn-accent" data-approve-idx="${idx}">Approva Pilota</button>
             <button type="button" class="btn-danger-sm" data-reject-idx="${idx}">Rifiuta Richiesta</button>
@@ -1230,7 +1230,7 @@ function renderMembersAdmin() {
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <div>
                 <strong style="font-size:1rem;">@${esc(u)}</strong>
-                <span class="badge-tag" style="margin-left:6px;">${esc(m.livello || "Ospite")}</span>
+                <span class="badge-tag" style="margin-left:6px;">${esc(m.livello === "Ospite" ? "Membro" : (m.livello || "Membro"))}</span>
               </div>
               <div style="display:flex;gap:8px;align-items:center;">
                 <button type="button" class="btn-primary-sm" data-save-member="${esc(u)}">✓ Salva Pilota</button>
@@ -1250,7 +1250,7 @@ function renderMembersAdmin() {
               <div class="adm-field">
                 <label>Livello Accesso</label>
                 <select data-m-field="livello" data-m-user="${esc(u)}">
-                  <option value="Ospite" ${m.livello === "Ospite" ? "selected" : ""}>Ospite</option>
+                  <option value="Membro" ${(m.livello === "Membro" || m.livello === "Ospite") ? "selected" : ""}>Membro</option>
                   <option value="VIP" ${m.livello === "VIP" ? "selected" : ""}>VIP</option>
                   <option value="FUORIGIRI" ${m.livello === "FUORIGIRI" ? "selected" : ""}>FUORIGIRI</option>
                 </select>
