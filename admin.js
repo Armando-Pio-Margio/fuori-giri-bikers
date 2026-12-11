@@ -2145,8 +2145,9 @@ document.addEventListener("DOMContentLoaded", async () => {
           if (loaded && !loaded.empty) {
             state = { ...structuredClone(window.FGB_DEFAULT_STATE), ...loaded };
             renderAdminAll();
+            await saveSingleSection("News & Fotografi", null, true);
           }
-          alert(`Sincronizzazione completata! Trovate ${data.newsCount} notizie e ${data.photographersCount} postazioni fotografi.`);
+          alert(`Sincronizzazione completata! Trovate ${data.newsCount} notizie e ${data.photographersCount} postazioni fotografi (aggiornati su tutti i dispositivi).`);
         } else {
           alert(data.error || "Errore durante la sincronizzazione.");
         }

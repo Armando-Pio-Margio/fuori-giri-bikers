@@ -1198,15 +1198,25 @@ function renderPage2Uscite() {
   }
 
   const sitesEl = document.getElementById("photographerSitesList");
-  const sites = appState.sitiFotografi || [];
-  sitesEl.innerHTML = sites.length
-    ? sites
-        .map(
-          (s) =>
-            `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener" class="ext-chip">📸 ${escapeHtml(s.nome || s.url)}</a>`
-        )
-        .join("")
-    : `<span class="muted-tag">Nessun sito di riferimento configurato in Admin.</span>`;
+  const defaultPhotoSites = [
+    { nome: "FotoRadar", url: "https://www.fotoradar.it/" },
+    { nome: "Road Shot", url: "https://www.roadshot.it/" }
+  ];
+  const customSites = Array.isArray(appState.sitiFotografi) ? appState.sitiFotografi : [];
+  const mergedSites = [...defaultPhotoSites];
+  customSites.forEach((s) => {
+    const item = typeof s === "string" ? { nome: s, url: s } : s;
+    if (!item || !item.url) return;
+    if (!mergedSites.some((m) => m.url.toLowerCase() === item.url.toLowerCase())) {
+      mergedSites.push(item);
+    }
+  });
+  sitesEl.innerHTML = mergedSites
+    .map(
+      (s) =>
+        `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener" class="ext-chip">📸 ${escapeHtml(s.nome || s.url)}</a>`
+    )
+    .join("");
 
   const allNews = appState.newsMotorsport || [];
   const filteredNews = allNews.filter((n) => currentNewsCat === "TUTTE" || String(n.categoria || "").toLowerCase() === currentNewsCat.toLowerCase());
