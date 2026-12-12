@@ -14,7 +14,7 @@ import {
   applyTombstonesToMembers,
   saveToIndexedDbBackup,
   loadFromIndexedDbBackup
-} from "./firebase-sync.js?v=21";
+} from "./firebase-sync.js?v=24";
 
 const SECTORS = [
   { gear: 1, label: "1ª CLUB" },
@@ -26,6 +26,12 @@ const SECTORS = [
 ];
 
 const CAMPANIA_ZONES = ["Caserta", "Napoli", "Benevento", "Avellino", "Salerno"];
+
+const DEFAULT_FUORIGIRI_CONFIG = {
+  sogliaPresenzeMaglia: 5,
+  scontoEuroMaglia: 4,
+  scontriniRichiestiFuorigiri: 3
+};
 
 let appState = mergeOfflineAndCloudState(null);
 
@@ -67,9 +73,7 @@ function mergeOfflineAndCloudState(cloudData) {
   }
 
   merged.fuorigiriConfig = {
-    sogliaPresenzeMaglia: 5,
-    scontoEuroMaglia: 4,
-    scontriniRichiestiFuorigiri: 3,
+    ...DEFAULT_FUORIGIRI_CONFIG,
     ...(base.fuorigiriConfig || {}),
     ...(cloudData.fuorigiriConfig || {})
   };
@@ -983,7 +987,7 @@ function renderHeaderAndAccess() {
 
 
 function getVipReceiptProgress(memberObj) {
-  const cfg = appState.fuorigiriConfig || {};
+  const cfg = { ...DEFAULT_FUORIGIRI_CONFIG, ...(appState.fuorigiriConfig || {}) };
   const required = Math.max(1, Number(cfg.scontriniRichiestiFuorigiri || 3));
   const verified = Math.max(0, Number(memberObj?.scontriniApprovatiCount || 0));
   const pendingList = Array.isArray(appState.scontriniPending) ? appState.scontriniPending : [];
@@ -997,7 +1001,7 @@ function renderHomeGrowthBanner() {
   const slot = document.getElementById("homeGrowthBannerSlot");
   if (!slot) return;
   const level = getUserLevel();
-  const cfg = appState.fuorigiriConfig || {};
+  const cfg = { ...DEFAULT_FUORIGIRI_CONFIG, ...(appState.fuorigiriConfig || {}) };
   const targetPresenze = Math.max(1, Number(cfg.sogliaPresenzeMaglia || 5));
   const scontoEuro = Number(cfg.scontoEuroMaglia || 4);
   const myPresenze = sessionUser ? Number(sessionUser.presenzeCount || 0) : 0;
@@ -1774,22 +1778,38 @@ function renderPage5Box() {
     `;
   }
 
-  const cfg = appState.fuorigiriConfig || {};
-  const targetPresenze = Math.max(1, Number(cfg.sogliaPresenzeMaglia || 10));
-  const scontoEuro = Number(cfg.scontoEuroMaglia || 5);
+  const cfg = { ...DEFAULT_FUORIGIRI_CONFIG, ...(appState.fuorigiriConfig || {}) };
+  const targetPresenze = Math.max(1, Number(cfg.sogliaPresenzeMaglia || 5));
+  const scontoEuro = Number(cfg.scontoEuroMaglia || 4);
+  const targetScontrini = Math.max(1, Number(cfg.scontriniRichiestiFuorigiri || 3));
   const myPresenze = sessionUser ? Number(sessionUser.presenzeCount || 0) : 0;
   const pct = Math.min(100, Math.round((myPresenze / targetPresenze) * 100));
+  const unlockedMaglia = Boolean(sessionUser && myPresenze >= targetPresenze);
+  const vipProg = sessionUser ? getVipReceiptProgress(sessionUser) : { verified: 0, pendingCount: 0, required: targetScontrini };
+  const scontriniPct = Math.min(100, Math.round((vipProg.verified / targetScontrini) * 100));
 
-  document.getElementById("clubRulesList").innerHTML = `
-    <div class="item-card">
-      <div class="card-head" style="margin-bottom:4px;">
-        <strong>👕 Progressione Buono Sconto Maglia Ufficiale (-${scontoEuro}€)</strong>
-        <span class="badge-tag">${myPresenze} / ${targetPresenze} presenze</span>
+  const clubRulesEl = document.getElementById("clubRulesList");
+  if (clubRulesEl) {
+    clubRulesEl.innerHTML = `
+      <div class="item-card">
+        <div class="card-head" style="margin-bottom:4px;">
+          <strong>👕 Step 1 · Progressione Sconto Maglia Ufficiale (-${scontoEuro}€)</strong>
+          <span class="badge-tag" style="${unlockedMaglia ? "color:#18e07f;border-color:rgba(24,224,127,0.45);" : ""}">${unlockedMaglia ? "✓ SBLOCCATO · " : ""}${myPresenze} / ${targetPresenze} presenze</span>
+        </div>
+        <p class="card-desc">Partecipa alle uscite ufficiali: raggiunte <strong>${targetPresenze} presenze certificate</strong>, sblocchi uno sconto reale di <strong>-${scontoEuro}€</strong> sulla Maglia Ufficiale FGB (16€ → <strong>${Math.max(1, 16 - scontoEuro)}€</strong>) per attivare il livello <strong>VIP</strong>.</p>
+        <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
+        ${!sessionUser ? `<p class="hint-text" style="margin-top:6px;">Accedi con la tua Club Key per tracciare in automatico le tue presenze.</p>` : ""}
       </div>
-      <p class="card-desc">Partecipa alle uscite domenicali: raggiunte <strong>${targetPresenze} presenze certificate</strong>, sblocchi uno sconto reale di <strong>-${scontoEuro}€</strong> sulla Maglia Ufficiale FGB (16€ → ${Math.max(1, 16 - scontoEuro)}€) per diventare VIP.</p>
-      <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
-    </div>
-  `;
+      <div class="item-card" style="margin-top:8px;">
+        <div class="card-head" style="margin-bottom:4px;">
+          <strong>🔥 Step 2 · Progressione VIP → FUORIGIRI (${targetScontrini} Scontrini)</strong>
+          <span class="badge-tag" style="${level === "FUORIGIRI" ? "color:#18e07f;border-color:rgba(24,224,127,0.45);" : ""}">${level === "FUORIGIRI" ? "✓ FUORIGIRI ATTIVO" : `${vipProg.verified} / ${targetScontrini} verificati`}</span>
+        </div>
+        <p class="card-desc">Con la Maglia Ufficiale attiva, utilizza la tessera presso gli sponsor ufficiali <strong>${targetScontrini} volte</strong> e carica gli scontrini nella <strong>6ª Marcia</strong> per ottenere la promozione a <strong>FUORIGIRI</strong> (codici convenzione esclusivi, turni pista e priorità gadget).</p>
+        <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${level === "FUORIGIRI" ? 100 : scontriniPct}%"></div></div>
+      </div>
+    `;
+  }
 }
 
 // ==================== PAGINA 6: AREA RISERVATA FUORIGIRI & 3 STRADE PER SALIRE ====================
@@ -1799,7 +1819,7 @@ function renderPage6Fuorigiri() {
   const isVip = level === "VIP";
   const container = document.getElementById("fuorigiriVaultContainer");
   const perks = appState.vantaggiFuorigiri || [];
-  const cfg = appState.fuorigiriConfig || {};
+  const cfg = { ...DEFAULT_FUORIGIRI_CONFIG, ...(appState.fuorigiriConfig || {}) };
   const targetPresenze = Math.max(1, Number(cfg.sogliaPresenzeMaglia || 5));
   const scontoEuro = Number(cfg.scontoEuroMaglia || 4);
   const promoCodesText = String(cfg.codiciPromo || "").trim();
@@ -2466,6 +2486,8 @@ function renderSpecialInitiatives() {
       const entries = Object.values(risposteMap);
       const myResp = isApproved ? risposteMap[sessionUser.username] : null;
       const isOpen = it.aperto !== false;
+      const savedData = myResp?.dati || {};
+      const savedLogistica = String(savedData["Logistica Ritrovo"] || "");
 
       const countsHtml = options
         .map((opt) => {
@@ -2476,18 +2498,41 @@ function renderSpecialInitiatives() {
 
       const participantsPreview = entries.length
         ? `<div class="hint-text" style="margin-top:6px;"><strong>Aderenti (${entries.length}):</strong> ${entries
-            .map((r) => `${escapeHtml(r.nome || r.username)} (${escapeHtml(r.opzione || "")})`)
+            .map((r) => {
+              const logInfo = r?.dati?.["Logistica Ritrovo"] ? ` · ${r.dati["Logistica Ritrovo"]}` : "";
+              return `${escapeHtml(r.nome || r.username)} (${escapeHtml(r.opzione || "")}${escapeHtml(logInfo)})`;
+            })
             .join(", ")}</div>`
         : `<div class="hint-text" style="margin-top:6px;">Ancora nessun iscritto: sii il primo!</div>`;
 
+      const logisticsSelect = it.consentiArrivoDiretto
+        ? `<div class="adm-field" style="margin:4px 0;">
+             <label style="font-size:0.78rem;color:#94a3b8;">Logistica Ritrovo:</label>
+             <select data-init-field="Logistica Ritrovo">
+               <option value="Parto con il gruppo dal punto di incontro" ${savedLogistica.includes("gruppo") ? "selected" : ""}>🏍️ Parto con il gruppo dal punto di incontro</option>
+               <option value="Ci vediamo direttamente sul posto" ${savedLogistica.includes("direttamente") ? "selected" : ""}>📍 Ci vediamo direttamente sul posto</option>
+             </select>
+           </div>`
+        : "";
+
       let actionBlock = "";
       if (!isOpen) {
-        actionBlock = `<div class="info-banner" style="margin-top:8px;">🏁 Iscrizioni chiuse per questa iniziativa.</div>`;
+        actionBlock = `
+          <div class="info-banner" style="margin-top:8px;">
+            🏁 Iscrizioni chiuse per questa iniziativa.
+            ${myResp ? `<div style="margin-top:4px;color:#18e07f;font-weight:700;">✓ Risulti iscritto (${escapeHtml(myResp.opzione || "Confermato")}${savedLogistica ? ` · ${escapeHtml(savedLogistica)}` : ""})</div>` : ""}
+          </div>`;
       } else if (!isApproved) {
-        actionBlock = `<div class="info-banner" style="margin-top:8px;cursor:pointer;" data-init-login="1">🔒 Accedi con Club Key per votare e inviare i tuoi dati.</div>`;
+        const previewFields = fields.length
+          ? `<div class="hint-text" style="margin-top:4px;">Dati richiesti per l'adesione: <strong>${fields.map((f) => escapeHtml(f)).join(", ")}</strong>${it.consentiArrivoDiretto ? " + scelta punto di ritrovo" : ""}.</div>`
+          : "";
+        actionBlock = `
+          <div class="info-banner" style="margin-top:8px;cursor:pointer;" data-init-login="1">
+            🔒 Accedi con la tua <strong>Club Key</strong> per confermare la presenza e inviare i tuoi dati.
+            ${previewFields}
+          </div>`;
       } else {
         const selectedOpt = myResp?.opzione || options[0];
-        const savedData = myResp?.dati || {};
 
         const optsRadios = options
           .map(
@@ -2521,6 +2566,7 @@ function renderSpecialInitiatives() {
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;">
               ${optsRadios}
             </div>
+            ${logisticsSelect}
             ${inputsHtml}
             <div class="btn-row">
               <button type="submit" class="btn-accent">${myResp ? "✓ Aggiorna Adesione & Dati" : "Conferma Adesione & Invia Dati"}</button>
@@ -2531,20 +2577,6 @@ function renderSpecialInitiatives() {
               }
             </div>
           </form>`;
-      }
-
-      const logisticsSelect = it.consentiArrivoDiretto
-        ? `<div class="adm-field" style="margin:4px 0;">
-             <label style="font-size:0.78rem;color:#94a3b8;">Logistica Ritrovo:</label>
-             <select data-init-field="Logistica Ritrovo">
-               <option value="Parto con il gruppo dal punto di incontro" ${(savedData["Logistica Ritrovo"] || "").includes("gruppo") ? "selected" : ""}>🏍️ Parto con il gruppo dal punto di incontro</option>
-               <option value="Ci vediamo direttamente sul posto" ${(savedData["Logistica Ritrovo"] || "").includes("direttamente") ? "selected" : ""}>📍 Ci vediamo direttamente sul posto</option>
-             </select>
-           </div>`
-        : "";
-
-      if (actionBlock && logisticsSelect) {
-        actionBlock = actionBlock.replace("${inputsHtml}", `${logisticsSelect}\n            ${inputsHtml}`);
       }
 
       return `
