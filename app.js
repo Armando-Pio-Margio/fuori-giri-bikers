@@ -29,33 +29,50 @@ const CAMPANIA_ZONES = ["Caserta", "Napoli", "Benevento", "Avellino", "Salerno"]
 
 let appState = mergeOfflineAndCloudState(null);
 
+function mergeArrayById(baseArr, cloudArr, keyFn = (x) => x && (x.id || x.titolo || x.nome)) {
+  const bList = Array.isArray(baseArr) ? baseArr : [];
+  const cList = Array.isArray(cloudArr) ? cloudArr : [];
+  if (cList.length === 0) return bList;
+  const map = new Map();
+  bList.forEach((item, idx) => {
+    const k = keyFn(item) || ("b_" + idx);
+    map.set(k, item);
+  });
+  cList.forEach((item, idx) => {
+    const k = keyFn(item) || ("c_" + idx);
+    const prev = map.get(k);
+    map.set(k, prev && typeof prev === "object" && typeof item === "object" ? { ...prev, ...item } : item);
+  });
+  return Array.from(map.values());
+}
+
 function mergeOfflineAndCloudState(cloudData) {
   const base = structuredClone(window.FGB_DEFAULT_STATE);
   if (!cloudData || typeof cloudData !== "object") return base;
 
   const merged = { ...base, ...cloudData };
 
-  const byId = new Map();
-  (base.eventi || []).forEach((ev) => {
-    if (ev && ev.id) byId.set(ev.id, ev);
-  });
-  (cloudData.eventi || []).forEach((ev) => {
-    if (ev && ev.id) byId.set(ev.id, ev);
-  });
-  merged.eventi = Array.from(byId.values());
+  merged.eventi = mergeArrayById(base.eventi, cloudData.eventi, (ev) => ev && ev.id);
+  merged.storeProdotti = mergeArrayById(base.storeProdotti, cloudData.storeProdotti, (p) => p && (p.id || p.nome));
+  merged.partners = mergeArrayById(base.partners, cloudData.partners, (p) => p && (p.id || p.nome));
+  merged.vantaggiFuorigiri = mergeArrayById(base.vantaggiFuorigiri, cloudData.vantaggiFuorigiri, (v) => v && (v.id || v.titolo));
+  merged.regolamentoClub = Array.isArray(cloudData.regolamentoClub) && cloudData.regolamentoClub.length
+    ? cloudData.regolamentoClub
+    : (base.regolamentoClub || []);
 
   if (!cloudData.clubStats || !Object.values(cloudData.clubStats).some(Boolean)) {
     merged.clubStats = base.clubStats;
+  } else {
+    merged.clubStats = { ...base.clubStats, ...cloudData.clubStats };
   }
-  if (!Array.isArray(cloudData.storeProdotti) || cloudData.storeProdotti.length === 0) {
-    merged.storeProdotti = base.storeProdotti;
-  }
-  if (!Array.isArray(cloudData.partners) || cloudData.partners.length === 0) {
-    merged.partners = base.partners;
-  }
-  if (!Array.isArray(cloudData.vantaggiFuorigiri) || cloudData.vantaggiFuorigiri.length === 0) {
-    merged.vantaggiFuorigiri = base.vantaggiFuorigiri;
-  }
+
+  merged.fuorigiriConfig = {
+    sogliaPresenzeMaglia: 5,
+    scontoEuroMaglia: 4,
+    scontriniRichiestiFuorigiri: 3,
+    ...(base.fuorigiriConfig || {}),
+    ...(cloudData.fuorigiriConfig || {})
+  };
 
   return merged;
 }
@@ -634,7 +651,7 @@ async function loadCockpitState() {
   ].filter((x) => x && typeof x === "object");
 
   if (candidates.length > 0) {
-    candidates.sort((a, b) => Number(b._syncTs || 0) - Number(a._syncTs || 0));
+    candidates.sort((a, b) => Math.max(Number(b._syncTs || 0), Number(b.updatedAt || 0)) - Math.max(Number(a._syncTs || 0), Number(a.updatedAt || 0)));
     const mergedTombstones = mergeDeletedTombstones(...candidates);
     const protectedIncoming = applyProtectiveMediaMerge(candidates[0], cached);
     const mergedObj = mergeOfflineAndCloudState(protectedIncoming);
@@ -701,6 +718,7 @@ async function postUserAction(type, payload) {
   let sliceSnapshot = null;
   if (type === "mercatino_add") sliceSnapshot = appState.mercatinoPending || [];
   if (type === "proposal_add") sliceSnapshot = appState.proposteGiri || [];
+  if (type === "receipt_submit") sliceSnapshot = appState.scontriniPending || [];
   if (type === "profile_update" && payload?.username) sliceSnapshot = appState.membri?.[payload.username] || null;
 
   const spillOk = await pushGranularSpilloverToEngines(type, {
@@ -963,6 +981,107 @@ function renderHeaderAndAccess() {
   badge.className = `level-pill level-${level.toLowerCase()}`;
 }
 
+
+function getVipReceiptProgress(memberObj) {
+  const cfg = appState.fuorigiriConfig || {};
+  const required = Math.max(1, Number(cfg.scontriniRichiestiFuorigiri || 3));
+  const verified = Math.max(0, Number(memberObj?.scontriniApprovatiCount || 0));
+  const pendingList = Array.isArray(appState.scontriniPending) ? appState.scontriniPending : [];
+  const myPending = memberObj?.username
+    ? pendingList.filter((r) => r && String(r.username).toLowerCase() === String(memberObj.username).toLowerCase())
+    : [];
+  return { required, verified, pendingCount: myPending.length, myPending };
+}
+
+function renderHomeGrowthBanner() {
+  const slot = document.getElementById("homeGrowthBannerSlot");
+  if (!slot) return;
+  const level = getUserLevel();
+  const cfg = appState.fuorigiriConfig || {};
+  const targetPresenze = Math.max(1, Number(cfg.sogliaPresenzeMaglia || 5));
+  const scontoEuro = Number(cfg.scontoEuroMaglia || 4);
+  const myPresenze = sessionUser ? Number(sessionUser.presenzeCount || 0) : 0;
+  const presPct = Math.min(100, Math.round((myPresenze / targetPresenze) * 100));
+
+  if (level === "FUORIGIRI") {
+    slot.innerHTML = `
+      <div class="glass-card growth-banner-card fuorigiri-mode">
+        <div class="card-head" style="margin-bottom:2px;">
+          <span class="gear-chip" style="border-color:rgba(24,224,127,0.5);color:#18e07f;">STATUS MASSIMO ATTIVO</span>
+          <span class="badge-tag" style="background:rgba(24,224,127,0.16);color:#18e07f;">🔥 FUORIGIRI</span>
+        </div>
+        <div class="growth-en-title">YOU ARE FUORIGIRI · TOP TIER</div>
+        <p class="card-desc" style="margin:0 0 10px;">Hai sbloccato i vantaggi massimi del club, i codici sponsor dedicati e la priorità pista/eventi nella 6ª Marcia.</p>
+        <button type="button" class="btn-accent" data-growth-jump="6">Apri i Tuoi Vantaggi in 6ª Marcia →</button>
+      </div>
+    `;
+  } else if (level === "VIP") {
+    const prog = getVipReceiptProgress(sessionUser);
+    const pillsHtml = Array.from({ length: prog.required }, (_, i) => {
+      if (i < prog.verified) {
+        return `<div class="receipt-step-pill verified">✓ Scontrino ${i + 1} Verificato</div>`;
+      }
+      if (i < prog.verified + prog.pendingCount) {
+        return `<div class="receipt-step-pill pending">⏳ Scontrino ${i + 1} In Verifica</div>`;
+      }
+      return `<div class="receipt-step-pill">🔒 Scontrino ${i + 1}</div>`;
+    }).join("");
+
+    slot.innerHTML = `
+      <div class="glass-card growth-banner-card vip-mode">
+        <div class="card-head" style="margin-bottom:2px;">
+          <span class="gear-chip" style="border-color:rgba(251,191,36,0.5);color:#fbbf24;">PERCORSO VIP → FUORIGIRI</span>
+          <span class="badge-tag">${prog.verified} / ${prog.required} verificati</span>
+        </div>
+        <div class="growth-en-title">WANT TO GO FUORIGIRI?</div>
+        <p class="card-desc" style="margin:0 0 8px;">Hai già la <strong>Maglia Ufficiale FGB</strong>! Usa la tua tessera <strong>${prog.required} volte</strong> presso gli sponsor ufficiali e carica lo scontrino direttamente in app per ottenere la promozione a <strong>FUORIGIRI</strong>.</p>
+        <div class="receipt-steps-pills">${pillsHtml}</div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button type="button" class="btn-accent" data-growth-jump="6">📸 Carica Scontrino &amp; Vedi Vantaggi (6ª Marcia)</button>
+        </div>
+      </div>
+    `;
+  } else {
+    slot.innerHTML = `
+      <div class="glass-card growth-banner-card">
+        <div class="card-head" style="margin-bottom:2px;">
+          <span class="gear-chip">UPGRADE TESSERA PILOTA</span>
+          <span class="badge-tag">Maglia Ufficiale · 16€</span>
+        </div>
+        <div class="growth-en-title">WANT TO BECOME VIP?</div>
+        <p class="card-desc" style="margin:0 0 10px;">Gli sconti reali presso gli sponsor ufficiali FGB si sbloccano esclusivamente con la <strong>Maglia Ufficiale FGB (16€)</strong>, nel rispetto di tutti i rider che l'hanno già acquistata.</p>
+        <div class="btn-row">
+          <button type="button" class="btn-accent" id="btnWantMagliaWa">👕 Richiedi Maglia Ufficiale (16€)</button>
+          <button type="button" class="btn-outline" id="btnToggleMagliaDiscountInfo">Vuoi lo sconto sulla Maglia?</button>
+        </div>
+        <div id="magliaDiscountExplainBox" class="hidden" style="margin-top:12px;padding:12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(0,229,255,0.28);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+            <strong style="color:#00e5ff;font-size:0.9rem;">🎯 Come sbloccare lo sconto (-${scontoEuro}€) sulla Maglia</strong>
+            <span class="badge-tag">${myPresenze} / ${targetPresenze} presenze</span>
+          </div>
+          <p class="card-desc" style="margin:0 0 8px;">Partecipando alle uscite ufficiali e usando attivamente l'app, accumuli presenze automatiche nella tua scheda. Raggiunte <strong>${targetPresenze} presenze confermate dall'Admin</strong>, sblocchi lo sconto di <strong>-${scontoEuro}€</strong> (Maglia a <strong>${Math.max(1, 16 - scontoEuro)}€</strong> invece di 16€)!</p>
+          <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${presPct}%"></div></div>
+          ${!sessionUser ? `<p class="hint-text" style="margin:8px 0 0;">Accedi con la Chiave Membro (<code>FGB-2026-RIDER</code>) per tracciare le tue presenze in tempo reale.</p>` : ""}
+        </div>
+      </div>
+    `;
+
+    document.getElementById("btnWantMagliaWa")?.addEventListener("click", () => {
+      const who = sessionUser ? `${sessionUser.nome || sessionUser.username} (@${sessionUser.username})` : "Nuovo Rider";
+      const msg = encodeURIComponent(`Ciao Staff FGB! Vorrei prendere la Maglia Ufficiale FGB (16€) per attivare il livello VIP. Rider: ${who}`);
+      window.open(`https://wa.me/${window.FGB_CONFIG.officialContacts.whatsappNumber}?text=${msg}`, "_blank", "noopener");
+    });
+
+    document.getElementById("btnToggleMagliaDiscountInfo")?.addEventListener("click", () => {
+      document.getElementById("magliaDiscountExplainBox")?.classList.toggle("hidden");
+    });
+  }
+
+  slot.querySelectorAll("[data-growth-jump]").forEach((btn) => {
+    btn.addEventListener("click", () => navigateToGear(Number(btn.dataset.growthJump)));
+  });
+}
+
 function renderPage1Club() {
   renderHomeSmartPanels();
 
@@ -984,6 +1103,8 @@ function renderPage1Club() {
       </div>`
     )
     .join("");
+
+  renderHomeGrowthBanner();
 
   const zonesEl = document.getElementById("campaniaZonesLeaderboard");
   if (zonesEl) {
@@ -1675,12 +1796,14 @@ function renderPage5Box() {
 function renderPage6Fuorigiri() {
   const level = getUserLevel();
   const isFuorigiri = level === "FUORIGIRI";
+  const isVip = level === "VIP";
   const container = document.getElementById("fuorigiriVaultContainer");
   const perks = appState.vantaggiFuorigiri || [];
   const cfg = appState.fuorigiriConfig || {};
-  const targetPresenze = Math.max(1, Number(cfg.sogliaPresenzeMaglia || 10));
-  const scontoEuro = Number(cfg.scontoEuroMaglia || 5);
+  const targetPresenze = Math.max(1, Number(cfg.sogliaPresenzeMaglia || 5));
+  const scontoEuro = Number(cfg.scontoEuroMaglia || 4);
   const promoCodesText = String(cfg.codiciPromo || "").trim();
+  const partners = Array.isArray(appState.partners) ? appState.partners : [];
 
   const perksHtml = perks.length
     ? perks
@@ -1696,28 +1819,113 @@ function renderPage6Fuorigiri() {
           </div>`;
         })
         .join("")
-    : "";
+    : `<p class="card-desc">I vantaggi esclusivi FUORIGIRI sono configurati dallo staff e visibili qui in tempo reale.</p>`;
 
   const extraCodesBox = promoCodesText
     ? `<div class="item-card" style="margin-top:10px;border-color:${isFuorigiri ? "#18e07f" : "rgba(255,255,255,0.14)"};">
          <strong>🎟️ Codici Convenzione &amp; Turni Pista del Bimestre</strong>
          <p class="card-desc" style="white-space:pre-line;margin-top:6px;">
-           ${isFuorigiri ? escapeHtml(promoCodesText) : "[🔒 SBLOCCA CON GRADO FUORIGIRI] — I codici sconto CS Selleria, Adrenalin Bike e prenotazione turni pista sono visibili ai piloti Fuorigiri attivi."}
+           ${isFuorigiri ? escapeHtml(promoCodesText) : "[🔒 SBLOCCA CON GRADO FUORIGIRI] — I codici sconto riservati e le prenotazioni turni pista sono visibili ai piloti Fuorigiri attivi."}
          </p>
        </div>`
     : "";
 
+  let vipReceiptSectionHtml = "";
+  if (isVip && sessionUser) {
+    const prog = getVipReceiptProgress(sessionUser);
+    const pillsHtml = Array.from({ length: prog.required }, (_, i) => {
+      if (i < prog.verified) {
+        return `<div class="receipt-step-pill verified">✓ Scontrino ${i + 1} Approvato</div>`;
+      }
+      if (i < prog.verified + prog.pendingCount) {
+        return `<div class="receipt-step-pill pending">⏳ Scontrino ${i + 1} In Verifica</div>`;
+      }
+      return `<div class="receipt-step-pill">🔒 Scontrino ${i + 1}</div>`;
+    }).join("");
+
+    const partnerOptions = partners
+      .map((p) => `<option value="${escapeHtml(p.nome)}">${escapeHtml(p.nome)}${p.settore ? ` (${escapeHtml(p.settore)})` : ""}</option>`)
+      .join("");
+
+    const pendingListHtml = prog.myPending.length
+      ? `<div class="sub-block">
+           <strong>Scontrini in attesa di verifica Admin (${prog.myPending.length}):</strong>
+           <div class="stack-list" style="margin-top:6px;">
+             ${prog.myPending
+               .map(
+                 (r) => `
+               <div class="item-card" style="padding:10px;">
+                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                   <strong>🧾 ${escapeHtml(r.sponsor)}</strong>
+                   <span class="badge-tag" style="color:#ffbe2e;">⏳ In Verifica</span>
+                 </div>
+                 ${r.note ? `<div class="hint-text">${escapeHtml(r.note)}</div>` : ""}
+               </div>`
+               )
+               .join("")}
+           </div>
+         </div>`
+      : "";
+
+    vipReceiptSectionHtml = `
+      <div class="glass-card growth-banner-card vip-mode">
+        <div class="card-head" style="margin-bottom:2px;">
+          <span class="gear-chip" style="border-color:rgba(251,191,36,0.5);color:#fbbf24;">PROMOZIONE VIP → FUORIGIRI</span>
+          <span class="badge-tag">${prog.verified} / ${prog.required} scontrini verificati</span>
+        </div>
+        <div class="growth-en-title">WANT TO GO FUORIGIRI?</div>
+        <p class="card-desc">Usa la tua Tessera VIP <strong>${prog.required} volte</strong> presso gli sponsor ufficiali FGB e carica qui lo scatto dello scontrino dal telefono. Al <strong>3° scontrino verificato dall'Admin</strong> ottieni la promozione a <strong>FUORIGIRI</strong>!</p>
+
+        <div class="receipt-steps-pills">${pillsHtml}</div>
+
+        ${
+          prog.verified >= prog.required
+            ? `<div class="info-banner" style="border-color:#18e07f;color:#18e07f;">🎉 Hai raggiunto ${prog.verified}/${prog.required} scontrini verificati! L'Admin sta completando la promozione del tuo profilo a FUORIGIRI.</div>`
+            : `<form id="vipReceiptUploadForm" class="stack-form" style="margin-top:12px;">
+                 <label style="font-size:0.84rem;font-weight:700;color:#e2e8f0;">1. Seleziona lo Sponsor Ufficiale *</label>
+                 <select id="receiptSponsorSelect" required>
+                   <option value="">-- Scegli Sponsor FGB --</option>
+                   ${partnerOptions}
+                   <option value="Altro Partner Ufficiale FGB">Altro Partner Ufficiale FGB</option>
+                 </select>
+                 <input type="text" id="receiptNoteInput" placeholder="Note opzionali (es. data acquisto o servizio effettuato)" />
+                 <label class="file-label">
+                   2. Scatta o carica foto dello scontrino *:
+                   <input type="file" id="receiptPhotoInput" accept="image/*" capture="environment" required />
+                 </label>
+                 <button type="submit" class="btn-accent" id="btnSubmitReceipt">📤 Invia Scontrino in Verifica (${prog.verified}/${prog.required})</button>
+               </form>`
+        }
+        ${pendingListHtml}
+      </div>
+    `;
+  } else if (!isFuorigiri) {
+    vipReceiptSectionHtml = `
+      <div class="glass-card growth-banner-card">
+        <div class="card-head" style="margin-bottom:2px;">
+          <span class="gear-chip">ACCESSO AL PERCORSO FUORIGIRI</span>
+          <span class="badge-tag">Step 1: Maglia Ufficiale (16€)</span>
+        </div>
+        <div class="growth-en-title">WANT TO BECOME VIP FIRST?</div>
+        <p class="card-desc">Per sbloccare gli sconti sponsor e accedere al percorso dei <strong>3 scontrini verso FUORIGIRI</strong>, serve prima la <strong>Maglia Ufficiale FGB (16€)</strong> (oppure accumulare ${targetPresenze} presenze per lo sconto di -${scontoEuro}€).</p>
+        <button type="button" class="btn-accent" id="btnP6GetMagliaWa">👕 Richiedi Maglia Ufficiale allo Staff</button>
+      </div>
+    `;
+  }
+
   container.innerHTML = `
+    ${vipReceiptSectionHtml}
+
     <div class="glass-card" style="border-color:${isFuorigiri ? "#fbbf24" : "rgba(0,229,255,0.3)"};">
       <div class="card-head">
-        <h2>${isFuorigiri ? "🔥 Grado FUORIGIRI Attivo" : "🔒 Area Riservata Fuorigiri — Vantaggi & Convenzioni"}</h2>
+        <h2>${isFuorigiri ? "🔥 Grado FUORIGIRI Attivo" : "🔒 Anteprima Vantaggi & Convenzioni FUORIGIRI"}</h2>
         <span class="level-pill level-${level.toLowerCase()}">Tuo grado: ${escapeHtml(level)}</span>
       </div>
       <p class="card-desc">
         ${
           isFuorigiri
-            ? "Tutti i codici convenzione sponsor, turni pista e priorità gadget sono sbloccati per la durata del tuo ciclo di 60 giorni."
-            : "Qui sotto puoi vedere i vantaggi reali riservati ai piloti con grado FUORIGIRI attivo (durata 60 giorni rinnovabile)."
+            ? "Tutti i codici convenzione sponsor, turni pista e priorità gadget sono sbloccati per il tuo ciclo attivo."
+            : "Qui puoi leggere in anteprima tutti i vantaggi reali riservati ai piloti con grado FUORIGIRI attivo."
         }
       </p>
       <div class="stack-list" style="margin-top:10px;">
@@ -1729,24 +1937,86 @@ function renderPage6Fuorigiri() {
     <div class="glass-card">
       <div class="card-head">
         <h2>Come Salire di Grado (Le 3 Strade FGB)</h2>
-        <span class="muted-tag">Ciclo 60 giorni</span>
+        <span class="muted-tag">Percorso Ufficiale</span>
       </div>
       <div class="stack-list">
         <div class="item-card">
-          <strong>1️⃣ Strada 1 — Il Merito su Strada (Riservata ai VIP con Maglia)</strong>
-          <p class="card-desc">Ogni presenza certificata alle uscite domenicali aggiorna la classifica del bimestre. Il <strong>1° VIP in classifica presenze/km</strong> alla fine dei 2 mesi conquista in automatico il grado <strong>FUORIGIRI</strong> per i 60 giorni successivi.</p>
+          <strong>1️⃣ Strada 1 — 3 Scontrini Sponsor (Riservata ai VIP con Maglia)</strong>
+          <p class="card-desc">Usa la tua tessera VIP presso gli sponsor ufficiali FGB <strong>3 volte</strong> e carica la foto dello scontrino dall'app: alla 3ª verifica Admin ottieni la promozione a <strong>FUORIGIRI</strong>.</p>
         </div>
         <div class="item-card">
-          <strong>2️⃣ Strada 2 — La "Wildcard Base" (1 Posto ogni ciclo anche senza maglia)</strong>
-          <p class="card-desc">Ogni bimestre mettiamo in palio <strong>1 Wildcard Fuorigiri (60 giorni)</strong> tramite contest IG (@fuori.giri.bikers) o per chi porta più moto nuove dalla propria provincia campana. Ricevi una Club Key temporanea ed entri direttamente come Fuorigiri per 2 mesi.</p>
+          <strong>2️⃣ Strada 2 — Il Merito su Strada &amp; Wildcard Bimestrale</strong>
+          <p class="card-desc">Ogni bimestre premiamo anche il <strong>1° VIP in classifica presenze</strong> e mettiamo in palio <strong>1 Wildcard Fuorigiri (60 giorni)</strong> tramite contest IG (@fuori.giri.bikers).</p>
         </div>
         <div class="item-card">
           <strong>3️⃣ Strada 3 — Progressione Sconto Maglia (-${scontoEuro}€)</strong>
-          <p class="card-desc">Partecipando alle uscite accumuli presenze nella tua scheda: raggiunte <strong>${targetPresenze} presenze certificate</strong>, sblocchi un buono sconto reale di <strong>-${scontoEuro}€</strong> per prendere la Maglia Ufficiale FGB e diventare VIP.</p>
+          <p class="card-desc">Partecipando alle uscite confermate accumuli presenze nella tua scheda: raggiunte <strong>${targetPresenze} presenze verificate</strong>, sblocchi uno sconto reale di <strong>-${scontoEuro}€</strong> sulla Maglia Ufficiale FGB (16€ → ${Math.max(1, 16 - scontoEuro)}€).</p>
         </div>
       </div>
     </div>
   `;
+
+  document.getElementById("btnP6GetMagliaWa")?.addEventListener("click", () => {
+    const who = sessionUser ? `${sessionUser.nome || sessionUser.username} (@${sessionUser.username})` : "Ospite";
+    const msg = encodeURIComponent(`Ciao Staff FGB! Vorrei prendere la Maglia Ufficiale FGB (16€) per attivare il livello VIP. Rider: ${who}`);
+    window.open(`https://wa.me/${window.FGB_CONFIG.officialContacts.whatsappNumber}?text=${msg}`, "_blank", "noopener");
+  });
+
+  const receiptForm = document.getElementById("vipReceiptUploadForm");
+  if (receiptForm) {
+    receiptForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const sponsor = document.getElementById("receiptSponsorSelect")?.value.trim();
+      const note = document.getElementById("receiptNoteInput")?.value.trim();
+      const fileInp = document.getElementById("receiptPhotoInput");
+      const submitBtn = document.getElementById("btnSubmitReceipt");
+      if (!sponsor || !fileInp?.files?.[0]) {
+        showCockpitToast("Seleziona lo sponsor e carica la foto dello scontrino.", true);
+        return;
+      }
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Compressione e invio foto...";
+      }
+      try {
+        const compressed = await compressImageFile(fileInp.files[0], 1100, 0.82, 110 * 1024);
+        const sbUrl = await uploadImageToSupabaseStorage(compressed, `scontrini/${sessionUser.username}`);
+        const finalUrl = sbUrl || compressed;
+
+        const res = await postUserAction("receipt_submit", {
+          username: sessionUser.username,
+          nome: sessionUser.nome || sessionUser.username,
+          sponsor,
+          note,
+          photoUrl: finalUrl
+        });
+
+        if (res && res.ok) {
+          appState.scontriniPending = Array.isArray(appState.scontriniPending) ? appState.scontriniPending : [];
+          if (!res.spillover) {
+            appState.scontriniPending.unshift({
+              id: "rcp_" + Date.now(),
+              username: sessionUser.username,
+              nome: sessionUser.nome || sessionUser.username,
+              sponsor,
+              note,
+              photoUrl: finalUrl,
+              createdAt: new Date().toISOString()
+            });
+          }
+          saveStateToLocalCache(appState);
+          showCockpitToast("✓ Scontrino inviato in verifica all'Admin!", false);
+          renderAll();
+        } else {
+          showCockpitToast((res && res.error) || "Errore durante l'invio dello scontrino.", true);
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+        }
+      }
+    });
+  }
 }
 
 // ==================== MODALI, AUTH & UPLOAD SUPABASE STORAGE ====================

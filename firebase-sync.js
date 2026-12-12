@@ -555,6 +555,20 @@ export function applyGranularQueueToState(targetState, queue) {
         });
         applied = true;
       }
+    } else if (item.scope === "receipt_submit" && p.username) {
+      targetState.scontriniPending = targetState.scontriniPending || [];
+      if (!targetState.scontriniPending.some((x) => x.id === p.id)) {
+        targetState.scontriniPending.unshift({
+          id: p.id || ("rcp_" + item.ts),
+          username: String(p.username).trim().toLowerCase(),
+          nome: p.nome || p.username,
+          sponsor: p.sponsor || "",
+          note: p.note || "",
+          photoUrl: p.photoUrl || "",
+          createdAt: p.createdAt || new Date(item.ts).toISOString()
+        });
+        applied = true;
+      }
     } else if (item.scope === "proposal_add") {
       targetState.proposteGiri = targetState.proposteGiri || [];
       if (!targetState.proposteGiri.some((x) => x.titolo === p.titolo && x.autore === p.autore)) {

@@ -1135,6 +1135,87 @@ function renderAdminAll() {
 
 // ==================== 1. MEMBRI (APPROVAZIONE + MODIFICA TOTALE) ====================
 function renderMembersAdmin() {
+  const receiptsEl = document.getElementById("pendingReceiptsAdmin");
+  const pendingReceipts = Array.isArray(state.scontriniPending) ? state.scontriniPending : [];
+  const cfgFg = state.fuorigiriConfig || {};
+  const requiredReceipts = Math.max(1, Number(cfgFg.scontriniRichiestiFuorigiri || 3));
+
+  if (receiptsEl) {
+    receiptsEl.innerHTML = pendingReceipts.length
+      ? pendingReceipts
+          .map((rcp, idx) => {
+            const u = String(rcp.username || "").toLowerCase();
+            const m = (state.membri && state.membri[u]) || {};
+            const currentVerified = Number(m.scontriniApprovatiCount || 0);
+            const nextCount = currentVerified + 1;
+            return `
+            <div class="adm-item" style="border-color:rgba(251,191,36,0.55);">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div>
+                  <strong style="color:#fbbf24;">🧾 @${esc(u)} (${esc(rcp.nome || m.nome || u)})</strong>
+                  <span class="badge-tag" style="margin-left:6px;">Sponsor: ${esc(rcp.sponsor || "-")}</span>
+                  <span class="badge-tag" style="margin-left:6px;">Attuale: ${currentVerified}/${requiredReceipts}</span>
+                </div>
+                <span class="muted-tag">${rcp.createdAt ? new Date(rcp.createdAt).toLocaleString("it-IT") : ""}</span>
+              </div>
+              ${rcp.note ? `<p class="hint-text" style="margin:6px 0;">Note pilota: ${esc(rcp.note)}</p>` : ""}
+              ${
+                rcp.photoUrl
+                  ? `<div style="margin:8px 0;">
+                       <a href="${esc(rcp.photoUrl)}" target="_blank" rel="noopener">
+                         <img src="${esc(rcp.photoUrl)}" alt="Scontrino" style="max-height:220px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);display:block;" />
+                       </a>
+                     </div>`
+                  : ""
+              }
+              <div class="btn-row" style="margin-top:8px;">
+                <button type="button" class="btn-accent" data-approve-rcp="${idx}">✓ Approva Scontrino (${nextCount}/${requiredReceipts})</button>
+                ${
+                  nextCount >= requiredReceipts
+                    ? `<button type="button" class="btn-primary-sm" style="background:#18e07f;color:#05130b;font-weight:800;" data-approve-promote-rcp="${idx}">🔥 Approva &amp; Promuovi Subito a FUORIGIRI</button>`
+                    : ""
+                }
+                <button type="button" class="btn-danger-sm" data-reject-rcp="${idx}">Rifiuta / Elimina</button>
+              </div>
+            </div>`;
+          })
+          .join("")
+      : `<p class="hint-text">Nessuno scontrino sponsor in attesa di verifica.</p>`;
+
+    receiptsEl.querySelectorAll("[data-approve-rcp], [data-approve-promote-rcp]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const isPromote = btn.hasAttribute("data-approve-promote-rcp");
+        const idx = Number(isPromote ? btn.dataset.approvePromoteRcp : btn.dataset.approveRcp);
+        const rcp = state.scontriniPending[idx];
+        if (!rcp) return;
+        const u = String(rcp.username || "").toLowerCase();
+        if (state.membri && state.membri[u]) {
+          state.membri[u].scontriniApprovatiCount = Number(state.membri[u].scontriniApprovatiCount || 0) + 1;
+          state.membri[u].hasOfficialJersey = true;
+          if (isPromote) {
+            state.membri[u].previousLevel = state.membri[u].livello || "VIP";
+            state.membri[u].livello = "FUORIGIRI";
+            state.membri[u].fuorigiriExpiresAt = Date.now() + 60 * 86400 * 1000;
+          }
+        }
+        state.scontriniPending.splice(idx, 1);
+        markDirty();
+        renderAdminAll();
+        await saveSingleSection("Verifica Scontrino", document.querySelector("#secSaveBarMembri .sec-save-status"), true);
+      });
+    });
+
+    receiptsEl.querySelectorAll("[data-reject-rcp]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.rejectRcp);
+        if (!confirm("Rifiutare ed eliminare questo scontrino?")) return;
+        state.scontriniPending.splice(idx, 1);
+        markDirty();
+        renderAdminAll();
+      });
+    });
+  }
+
   const pendingEl = document.getElementById("pendingMembersAdmin");
   const pending = state.pendingMembers || [];
 
@@ -1297,9 +1378,25 @@ function renderMembersAdmin() {
                 <input type="text" data-m-field="scadenzaRevisione" data-m-user="${esc(u)}" value="${esc(m.scadenzaRevisione || "")}" placeholder="es. 09/2027" />
               </div>
               <div class="adm-field">
+                <label>Presenze Uscite (Sconto Maglia)</label>
+                <input type="number" min="0" data-m-num="presenzeCount" data-m-user="${esc(u)}" value="${Number(m.presenzeCount || 0)}" />
+              </div>
+              <div class="adm-field">
+                <label>Scontrini VIP Verificati (su 3)</label>
+                <input type="number" min="0" max="10" data-m-num="scontriniApprovatiCount" data-m-user="${esc(u)}" value="${Number(m.scontriniApprovatiCount || 0)}" />
+              </div>
+              <div class="adm-field">
                 <label>Note Direzione Gara / Ruolo</label>
                 <input type="text" data-m-field="noteAdmin" data-m-user="${esc(u)}" value="${esc(m.noteAdmin || "")}" placeholder="es. Staff / Apripista" />
               </div>
+            </div>
+            <div class="btn-row" style="margin-top:8px;">
+              <button type="button" class="btn-outline" data-inc-presenza="${esc(u)}">+1 Presenza Confermata</button>
+              ${
+                Number(m.scontriniApprovatiCount || 0) >= 3 && m.livello !== "FUORIGIRI"
+                  ? `<button type="button" class="btn-accent" data-promote-fg="${esc(u)}">🔥 Promuovi a FUORIGIRI (3/3 Scontrini)</button>`
+                  : ""
+              }
             </div>
           </div>`;
         })
@@ -1317,6 +1414,42 @@ function renderMembersAdmin() {
     };
     inp.addEventListener("input", handler);
     inp.addEventListener("change", handler);
+  });
+
+  approvedEl.querySelectorAll("[data-m-num]").forEach((inp) => {
+    const handler = () => {
+      const u = inp.dataset.mUser;
+      const f = inp.dataset.mNum;
+      if (state.membri[u]) {
+        state.membri[u][f] = Math.max(0, Number(inp.value || 0));
+        markDirty();
+      }
+    };
+    inp.addEventListener("input", handler);
+    inp.addEventListener("change", handler);
+  });
+
+  approvedEl.querySelectorAll("[data-inc-presenza]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const u = btn.dataset.incPresenza;
+      if (!state.membri[u]) return;
+      state.membri[u].presenzeCount = Number(state.membri[u].presenzeCount || 0) + 1;
+      markDirty();
+      renderAdminAll();
+    });
+  });
+
+  approvedEl.querySelectorAll("[data-promote-fg]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const u = btn.dataset.promoteFg;
+      if (!state.membri[u]) return;
+      state.membri[u].previousLevel = state.membri[u].livello || "VIP";
+      state.membri[u].livello = "FUORIGIRI";
+      state.membri[u].fuorigiriExpiresAt = Date.now() + 60 * 86400 * 1000;
+      markDirty();
+      renderAdminAll();
+      await saveSingleSection(`Promozione FUORIGIRI @${u}`, document.querySelector("#secSaveBarMembri .sec-save-status"), true);
+    });
   });
 
   approvedEl.querySelectorAll("[data-save-member]").forEach((btn) => {
@@ -1968,7 +2101,7 @@ function buildOfflineDatiJsFile() {
     eventi: eligiblePastEvents,
     storeProdotti: offlineStore,
     partners: eligiblePartners.length ? eligiblePartners : (state.partners || []),
-    regolamentoClub: [],
+    regolamentoClub: Array.isArray(state.regolamentoClub) ? state.regolamentoClub : (window.FGB_DEFAULT_STATE.regolamentoClub || []),
     vantaggiFuorigiri: offlineVantaggi,
     membri: {},
     pendingMembers: []
