@@ -536,11 +536,15 @@
               <input type="text" id="newMemNome" placeholder="Marco Rossi" />
             </div>
             <div class="adm-field">
+              <label>Telefono WhatsApp</label>
+              <input type="tel" id="newMemPhone" placeholder="3331234567" />
+            </div>
+            <div class="adm-field">
               <label>Livello Accesso *</label>
               <select id="newMemLivello">
+                <option value="Membro">Membro</option>
                 <option value="VIP">VIP</option>
                 <option value="FUORIGIRI">FUORIGIRI</option>
-                <option value="Ospite">Ospite</option>
               </select>
             </div>
             <div class="adm-field">
@@ -599,9 +603,21 @@
           </div>
         </div>
 
-        <div class="adm-field" style="margin-bottom:12px;">
-          <label>Titolo Sondaggio Settimanale</label>
-          <input type="text" id="admPollTitle" placeholder="Uscita Domenicale FGB" />
+        <div class="adm-item" style="margin-bottom:12px;border-color:rgba(37,211,102,0.4);">
+          <div class="adm-grid-2">
+            <div class="adm-field">
+              <label>Titolo Sondaggio Settimanale</label>
+              <input type="text" id="admPollTitle" placeholder="Uscita Domenicale FGB" />
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-whatsapp" onclick="openWhatsAppReminderModal('Sondaggio Domenicale', 'poll')">📲 Avvisa Ritardatari su WhatsApp</button>
+              <button type="button" class="btn-primary-sm" onclick="sharePollCallToGroupWhatsApp()">📢 Lancia Sondaggio nel Gruppo</button>
+            </div>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:6px;">
+            <input type="checkbox" id="admSilenceWeeklyPoll" style="width:auto;" />
+            <span>⏸️ <strong>Silenzia sondaggio domenica per questa settimana</strong> (si riattiva da solo martedì mattina)</span>
+          </label>
         </div>
 
         <h3 class="adm-subhead">Mete in Votazione</h3>
@@ -660,6 +676,90 @@
     <span class="hint-text" id="admDirtyHint">Modifiche sincronizzate</span>
     <button type="button" class="btn-accent" id="btnSaveAllAdmin">Salva Tutto sul Cloud</button>
   </div>
+
+    <!-- MODALE PROMEMORIA PRIVATO WHATSAPP RITARDATARI -->
+  <div class="modal-backdrop hidden" id="waReminderModal" style="position:fixed;inset:0;z-index:9999;background:rgba(4,7,14,0.86);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px;">
+    <div class="adm-panel" style="max-width:560px;width:100%;max-height:86vh;overflow-y:auto;">
+      <div class="adm-panel-head">
+        <h2 id="waReminderTitle">📲 Avvisa Ritardatari su WhatsApp</h2>
+        <button type="button" class="btn-danger-sm" onclick="document.getElementById('waReminderModal').classList.add('hidden')">✕ Chiudi</button>
+      </div>
+      <p class="card-desc" id="waReminderSubtitle">Tocca il tasto verde accanto a ciascun pilota per inviare il promemoria direttamente nella sua chat privata.</p>
+      <div id="waReminderList" class="stack-list" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <script>
+    window.sharePollCallToGroupWhatsApp = function() {
+      const state = window.__FGB_ADMIN_STATE__ || {};
+      const appUrl = window.location.origin + window.location.pathname.replace(/admin\.html$/i, "index.html");
+      const votiPerUtente = state.votiPerUtente || {};
+      const membri = state.membri || {};
+      const votedNames = Object.keys(votiPerUtente).map((u) => (membri[u]?.nome || u));
+      const msg = [
+        "🏍️ *FUORI GIRI BIKERS — SONDAGGIO APERTO!*",
+        "Vota subito sull'app per organizzare l'uscita (anche se non ci sei segna l'assenza così non falsiamo i conti):",
+        votedNames.length ? `✅ Già votato (${votedNames.length}): ${votedNames.join(", ")}` : "🔥 Sii il primo a votare!",
+        `👉 Apri l'app (Chiave Membro: FGB-2026-RIDER): ${appUrl}`
+      ].join("\n\n");
+      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener");
+    };
+
+    window.openWhatsAppReminderModal = function(title, kind, itemId) {
+      const state = window.__FGB_ADMIN_STATE__ || {};
+      const membri = state.membri || {};
+      const modal = document.getElementById("waReminderModal");
+      const listEl = document.getElementById("waReminderList");
+      const titleEl = document.getElementById("waReminderTitle");
+      if (!modal || !listEl) return;
+
+      titleEl.textContent = "📲 Avvisa per: " + title;
+      const appUrl = window.location.origin + window.location.pathname.replace(/admin\.html$/i, "index.html");
+
+      const allApproved = Object.values(membri).filter((m) => m && m.approved);
+      const missing = allApproved.filter((m) => {
+        if (kind === "poll") {
+          return !(state.votiPerUtente && state.votiPerUtente[m.username]);
+        }
+        if (kind === "initiative") {
+          const init = (state.iniziativeSpeciali || []).find((x) => x && x.id === itemId);
+          return !(init && init.risposte && init.risposte[m.username]);
+        }
+        return true;
+      });
+
+      if (missing.length === 0) {
+        listEl.innerHTML = `<div class="chk-row done"><strong>Tutti i ${allApproved.length} membri approvati hanno già risposto!</strong></div>`;
+        modal.classList.remove("hidden");
+        return;
+      }
+
+      listEl.innerHTML = missing.map((m) => {
+        const rawTel = String(m.telefono || "").replace(/\D/g, "");
+        const waTel = rawTel.startsWith("39") ? rawTel : (rawTel ? "39" + rawTel : "");
+        const nome = m.nome || m.username;
+        const msg = kind === "poll"
+          ? `Ciao ${nome}! 🏍️ Ricordati di votare il sondaggio "${title}" sull'app Fuori Giri Bikers (anche solo "Non ci sono", ci serve per organizzarci): ${appUrl}`
+          : `Ciao ${nome}! 🏁 C'è l'iniziativa "${title}" sull'app Fuori Giri Bikers, facci sapere se ci sei entro breve: ${appUrl}`;
+
+        const actionBtn = waTel
+          ? `<a href="https://wa.me/${waTel}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" class="btn-whatsapp" style="text-decoration:none;padding:7px 12px;font-size:0.8rem;white-space:nowrap;" onclick="this.style.opacity='0.5';this.textContent='✓ Aperto';">📲 Avvisa ${nome}</a>`
+          : `<span class="muted-tag">Nessun tel salvato</span>`;
+
+        return `
+          <div class="chk-row missing">
+            <div>
+              <strong>${nome}</strong> <span class="muted-tag">(@${m.username} · ${m.livello || "Membro"})</span>
+              <div class="hint-text">${m.telefono || "Numero non inserito"}</div>
+            </div>
+            <div>${actionBtn}</div>
+          </div>
+        `;
+      }).join("");
+
+      modal.classList.remove("hidden");
+    };
+  </script>
 
   <script src="dati.js"></script>
   <script type="module" src="admin.js?v=20"></script>

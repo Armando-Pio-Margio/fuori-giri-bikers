@@ -742,9 +742,10 @@ function renderHomeSmartPanels() {
   const it = getItalyNowInfo();
 
   if (reminderSlot) {
+    const pollSilenced = Boolean(appState.sondaggioSilenziatoSettimana);
     const pollClosed = Boolean(appState.avvisoUscitaUfficiale && appState.avvisoUscitaUfficiale.attivo);
     const hasVotedSunday = isApproved && Boolean((appState.votiPerUtente || {})[sessionUser.username]);
-    if (isApproved && !pollClosed && !hasVotedSunday) {
+    if (isApproved && !pollSilenced && !pollClosed && !hasVotedSunday) {
       reminderSlot.innerHTML = `
         <div class="sunday-urgent-reminder">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -810,6 +811,39 @@ function renderHomeSmartPanels() {
       document.getElementById("btnSmartLoginPrompt")?.addEventListener("click", () => openAuthModal("login"));
     } else {
       pollSlot.innerHTML = "";
+    }
+  }
+
+  const pinnedSlot = document.getElementById("homePinnedInitiativeSlot");
+  if (pinnedSlot) {
+    const pinnedList = (Array.isArray(appState.iniziativeSpeciali) ? appState.iniziativeSpeciali : []).filter(
+      (it) => it && it.visibile !== false && it.inHome
+    );
+    if (!pinnedList.length) {
+      pinnedSlot.innerHTML = "";
+    } else {
+      pinnedSlot.innerHTML = pinnedList.map((it) => {
+        const risposte = Object.values(it.risposte || {});
+        const myResp = isApproved ? (it.risposte || {})[sessionUser.username] : null;
+        return `
+          <div class="smart-poll-banner" style="border-color:rgba(0,229,255,0.5);">
+            ${it.locandina ? `<img src="${escapeHtml(it.locandina)}" alt="${escapeHtml(it.titolo)}" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:10px;" />` : ""}
+            <div class="card-head" style="margin-bottom:4px;">
+              <strong style="font-size:1.02rem;color:#fff;">📌 ${escapeHtml(it.titolo)}</strong>
+              <span class="badge-tag">${risposte.length} adesioni</span>
+            </div>
+            ${it.data ? `<div class="muted-tag" style="margin-bottom:4px;">📅 ${escapeHtml(it.data)}</div>` : ""}
+            ${it.puntoIncontro ? `<div style="font-size:0.84rem;color:#e2e8f0;margin-bottom:4px;">📍 Ritrovo: <strong>${escapeHtml(it.puntoIncontro)}</strong> ${it.mapsUrl ? `<a href="${escapeHtml(it.mapsUrl)}" target="_blank" rel="noopener" class="ext-chip" style="padding:2px 8px;font-size:0.75rem;">Apri Maps</a>` : ""}</div>` : ""}
+            <p class="card-desc" style="margin:4px 0 10px;">${escapeHtml(it.descrizione || "")}</p>
+            <button type="button" class="btn-accent" data-jump-init="${escapeHtml(it.id)}" style="width:100%;padding:10px;">
+              ${myResp ? `✓ Hai scelto: ${escapeHtml(myResp.opzione)} (Modifica / Dettagli)` : "🗳️ Vota e Segna Presenza Ora →"}
+            </button>
+          </div>
+        `;
+      }).join("");
+      pinnedSlot.querySelectorAll("[data-jump-init]").forEach((b) => {
+        b.addEventListener("click", () => navigateToGear(2, "specialInitiativesCard"));
+      });
     }
   }
 
@@ -1099,6 +1133,16 @@ function renderPage2Uscite() {
   document.getElementById("pollTitle").textContent = (appState.sondaggioMeta && appState.sondaggioMeta.titolo) || "Sondaggio Uscita Weekend";
 
   const pollList = document.getElementById("pollOptionsList");
+  if (appState.sondaggioSilenziatoSettimana) {
+    document.getElementById("pollTitle").textContent = "Sondaggio Domenicale · In Pausa";
+    pollList.innerHTML = `<div class="info-banner">⏸️ <strong>Sondaggio mete domenica in pausa questa settimana</strong> (evento speciale o raduno dedicato in corso). Si riattiverà automaticamente martedì mattina!</div>`;
+    const phListEl = document.getElementById("photographersList");
+    if (phListEl && !(appState.fotografiWeekend || []).length) {
+      phListEl.innerHTML = `<p class="card-desc">Nessun fotografo weekend inserito al momento da Admin.</p>`;
+    }
+    renderSpecialInitiatives();
+    return;
+  }
   const votesMap = appState.votiDomenica || {};
   const totalVotes = Object.values(votesMap).reduce((acc, n) => acc + (Number(n) || 0), 0);
   const canVote = Boolean(sessionUser && sessionUser.approved);
@@ -2055,11 +2099,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const clubKey = (document.getElementById("regClubKey")?.value || "").trim().toUpperCase();
     const rawUser = document.getElementById("regUser").value.trim().toLowerCase();
     const rawName = document.getElementById("regName").value.trim();
+    const rawPhone = (document.getElementById("regPhone")?.value || "").trim();
     const rawEmail = (document.getElementById("regEmail")?.value || "").trim().toLowerCase();
     const rawZona = document.getElementById("regZona")?.value || "Caserta";
 
     if (!clubKey) {
-      feedback.textContent = "Inserisci la Club Key o il codice Wildcard.";
+      feedback.textContent = "Inserisci la Chiave Membro (FGB-2026-RIDER) o la Club Key.";
+      return;
+    }
+    if (!rawPhone || rawPhone.replace(/\D/g, "").length < 9) {
+      feedback.textContent = "Inserisci un numero di telefono WhatsApp valido.";
       return;
     }
     if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
@@ -2067,12 +2116,13 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    feedback.textContent = "Verifica Club Key sul server...";
+    feedback.textContent = "Attivazione tessera sul server...";
     const regPayload = {
       role: "register",
       clubKey,
       username: rawUser,
       nome: rawName,
+      telefono: rawPhone,
       email: rawEmail,
       zona: rawZona,
       moto: document.getElementById("regMoto").value.trim(),
@@ -2083,7 +2133,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     try {
       const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 5500);
+      const tid = setTimeout(() => ctrl.abort(), 6500);
       const res = await fetch(`${window.FGB_CONFIG.workerUrl}/auth`, {
         method: "POST",
         signal: ctrl.signal,
@@ -2093,13 +2143,24 @@ document.addEventListener("DOMContentLoaded", () => {
       clearTimeout(tid);
       const data = await res.json();
       if (data.ok) {
+        if (data.autoApproved && data.member) {
+          appState.membri = appState.membri || {};
+          appState.membri[data.member.username] = data.member;
+          saveRiderSession(data.member, data.token || "");
+          saveStateToLocalCache(appState);
+          e.target.reset();
+          document.getElementById("authModal").classList.add("hidden");
+          showCockpitToast(data.message || "✓ Tessera attivata! Benvenuto in FGB.", false);
+          renderAll();
+          return;
+        }
         feedback.textContent = data.message;
         e.target.reset();
         return;
       }
-      feedback.textContent = data.error || "Club Key non valida o dati già registrati.";
+      feedback.textContent = data.error || "Chiave non valida o dati già registrati.";
     } catch (err) {
-      feedback.textContent = "Impossibile verificare la Club Key online in questo momento. Riprova tra qualche secondo.";
+      feedback.textContent = "Impossibile verificare la chiave online in questo momento. Riprova tra qualche secondo.";
     }
   });
 
@@ -2202,12 +2263,28 @@ function renderSpecialInitiatives() {
           </form>`;
       }
 
+      const logisticsSelect = it.consentiArrivoDiretto
+        ? `<div class="adm-field" style="margin:4px 0;">
+             <label style="font-size:0.78rem;color:#94a3b8;">Logistica Ritrovo:</label>
+             <select data-init-field="Logistica Ritrovo">
+               <option value="Parto con il gruppo dal punto di incontro" ${(savedData["Logistica Ritrovo"] || "").includes("gruppo") ? "selected" : ""}>🏍️ Parto con il gruppo dal punto di incontro</option>
+               <option value="Ci vediamo direttamente sul posto" ${(savedData["Logistica Ritrovo"] || "").includes("direttamente") ? "selected" : ""}>📍 Ci vediamo direttamente sul posto</option>
+             </select>
+           </div>`
+        : "";
+
+      if (actionBlock && logisticsSelect) {
+        actionBlock = actionBlock.replace("${inputsHtml}", `${logisticsSelect}\n            ${inputsHtml}`);
+      }
+
       return `
       <article class="item-card" style="border-color:rgba(0,229,255,0.35);">
+        ${it.locandina ? `<img src="${escapeHtml(it.locandina)}" alt="${escapeHtml(it.titolo)}" class="item-cover" style="max-height:260px;object-fit:cover;" />` : ""}
         <div class="card-head" style="margin-bottom:4px;">
           <h3>${escapeHtml(it.titolo)}</h3>
           ${it.data ? `<span class="badge-tag">📅 ${escapeHtml(it.data)}</span>` : ""}
         </div>
+        ${it.puntoIncontro ? `<div style="font-size:0.86rem;color:#e2e8f0;margin-bottom:6px;">📍 Ritrovo: <strong>${escapeHtml(it.puntoIncontro)}</strong> ${it.mapsUrl ? `<a href="${escapeHtml(it.mapsUrl)}" target="_blank" rel="noopener" class="ext-chip" style="padding:3px 9px;font-size:0.78rem;">🗺️ Apri su Google Maps</a>` : ""}</div>` : ""}
         ${it.descrizione ? `<p class="card-desc" style="white-space:pre-line;">${escapeHtml(it.descrizione)}</p>` : ""}
         <div class="links-wrap" style="margin-top:6px;">${countsHtml}</div>
         ${participantsPreview}

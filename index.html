@@ -34,7 +34,7 @@
 
         <button type="button" class="gate-choice-btn gate-choice-member" id="btnEnterAsMember">
           <div style="font-weight:800;font-size:1rem;margin-bottom:3px;color:var(--accent);">🔑 Sono un Membro FGB (Login / Club Key)</div>
-          <div style="font-size:0.8rem;color:#dbeafe;">Accedi col tuo profilo oppure attiva la Tessera Pilota con la tua Club Key o Wildcard.</div>
+          <div style="font-size:0.8rem;color:#dbeafe;">Accedi col tuo profilo oppure entra subito con la Chiave Membro (FGB-2026-RIDER) o la Club Key.</div>
         </button>
       </div>
     </div>
@@ -95,6 +95,7 @@
 
       <!-- Sondaggio Intelligente in Primo Piano (Giovedì->Ven 20:00 BKLF / Ven 20:00->Sab Anice Chill) -->
       <div id="homeSmartPollSlot"></div>
+      <div id="homePinnedInitiativeSlot"></div>
 
       <!-- Banner Ospite / Registrazione -->
       <div class="glass-card guest-promo-banner" id="guestBanner">
@@ -419,9 +420,10 @@
       </form>
 
       <form id="registerForm" class="stack-form hidden">
-        <input type="text" id="regClubKey" placeholder="Club Key o Codice Wildcard (es. FGB-...) *" required style="text-transform:uppercase;border-color:var(--accent);" />
+        <input type="text" id="regClubKey" placeholder="Chiave Membro (FGB-2026-RIDER) o Club Key *" required style="text-transform:uppercase;border-color:var(--accent);" />
         <input type="text" id="regUser" placeholder="Scegli Username (es. rossi46) *" required />
         <input type="text" id="regName" placeholder="Nome o Nickname *" required />
+        <input type="tel" id="regPhone" placeholder="Numero WhatsApp (es. 3331234567 o +39...) *" required autocomplete="tel" />
         <input type="email" id="regEmail" placeholder="La tua Email (obbligatoria) *" required autocomplete="email" />
         <select id="regZona">
           <option value="Caserta">Provincia: Caserta</option>
@@ -432,8 +434,8 @@
         </select>
         <input type="text" id="regMoto" placeholder="La tua Moto (es. Kawasaki Z800e)" />
         <input type="password" id="regPass" placeholder="Scegli Password (min. 6 caratteri) *" required />
-        <p class="hint-text">La Club Key viene verificata sul server. Solo chi possiede la <strong>Maglia Ufficiale</strong> o una <strong>Wildcard</strong> può creare una Tessera Pilota.</p>
-        <button type="submit" class="btn-accent">Verifica Key &amp; Invia Richiesta</button>
+        <p class="hint-text">Con la <strong>Chiave Membro</strong> (<code>FGB-2026-RIDER</code>) entri subito in automatico. Con la <strong>Club Key</strong> (Maglia Ufficiale) attivi i vantaggi VIP.</p>
+        <button type="submit" class="btn-accent">Attiva Tessera Pilota</button>
       </form>
 
       <div id="loggedAccountBox" class="hidden stack-form">

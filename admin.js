@@ -1118,6 +1118,7 @@ function updateSidebarBadges() {
 
 // ==================== RENDER COMPLETO ====================
 function renderAdminAll() {
+  window.__FGB_ADMIN_STATE__ = state;
   renderHealthAndEmergencyBox();
   renderSmartChecklist();
   updateSidebarBadges();
@@ -1172,6 +1173,7 @@ function renderMembersAdmin() {
         username: req.username,
         nome: req.nome || req.username,
         email: req.email || "",
+        telefono: req.telefono || "",
         moto: req.moto || "",
         motoAnno: "",
         motoGomme: "",
@@ -1242,6 +1244,10 @@ function renderMembersAdmin() {
               <div class="adm-field">
                 <label>Nome / Nickname</label>
                 <input type="text" data-m-field="nome" data-m-user="${esc(u)}" value="${esc(m.nome || "")}" />
+              </div>
+              <div class="adm-field">
+                <label>Telefono WhatsApp</label>
+                <input type="tel" data-m-field="telefono" data-m-user="${esc(u)}" value="${esc(m.telefono || "")}" placeholder="+393331234567" />
               </div>
               <div class="adm-field">
                 <label>Email Pilota</label>
@@ -1549,6 +1555,14 @@ function renderFotografiAdmin() {
     titleInp.oninput = () => {
       state.sondaggioMeta = state.sondaggioMeta || { titolo: "", opzioni: [] };
       state.sondaggioMeta.titolo = titleInp.value;
+      markDirty();
+    };
+  }
+  const silenceChk = document.getElementById("admSilenceWeeklyPoll");
+  if (silenceChk) {
+    silenceChk.checked = Boolean(state.sondaggioSilenziatoSettimana);
+    silenceChk.onchange = () => {
+      state.sondaggioSilenziatoSettimana = silenceChk.checked;
       markDirty();
     };
   }
@@ -1998,6 +2012,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("btnCreateMemberConfirm").addEventListener("click", () => {
     const uname = document.getElementById("newMemUser").value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
     const nome = document.getElementById("newMemNome").value.trim() || uname;
+    const telefono = (document.getElementById("newMemPhone")?.value || "").trim();
     const livello = document.getElementById("newMemLivello").value;
     const moto = document.getElementById("newMemMoto").value.trim();
     const pass = document.getElementById("newMemPass").value.trim();
@@ -2014,6 +2029,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     state.membri[uname] = {
       username: uname,
       nome,
+      telefono,
       livello,
       moto,
       newPassword: pass,
@@ -2262,6 +2278,34 @@ function renderSpecialInitiativesAdmin() {
           </div>
         </div>
 
+        <div class="adm-grid-2">
+          <div class="adm-field">
+            <label>Punto di Incontro / Luogo Ritrovo</label>
+            <input type="text" data-si-f="puntoIncontro" data-si-i="${i}" value="${esc(it.puntoIncontro || "")}" placeholder="es. Uscita Caserta Nord ore 09:00" />
+          </div>
+          <div class="adm-field">
+            <label>Link Google Maps Ritrovo</label>
+            <input type="url" data-si-f="mapsUrl" data-si-i="${i}" value="${esc(it.mapsUrl || "")}" placeholder="https://maps.google.com/..." />
+          </div>
+        </div>
+
+        <div style="display:flex;gap:16px;flex-wrap:wrap;margin:4px 0;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" style="width:auto;" data-si-chk="inHome" data-si-i="${i}" ${it.inHome ? "checked" : ""} />
+            <span>📌 Pinna in cima alla Home</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" style="width:auto;" data-si-chk="consentiArrivoDiretto" data-si-i="${i}" ${it.consentiArrivoDiretto ? "checked" : ""} />
+            <span>📍 Opzione "Ci vediamo direttamente là"</span>
+          </label>
+        </div>
+
+        <div class="adm-field">
+          <label>Locandina Evento / Raduno (opzionale)</label>
+          <input type="file" accept="image/*" data-si-poster="${i}" />
+          ${it.locandina ? `<img src="${esc(it.locandina)}" alt="Locandina" style="max-height:140px;border-radius:10px;margin-top:6px;object-fit:cover;" />` : ""}
+        </div>
+
         <div class="adm-field">
           <label>Descrizione / Regolamento rapido</label>
           <textarea rows="2" data-si-f="descrizione" data-si-i="${i}">${esc(it.descrizione || "")}</textarea>
@@ -2281,7 +2325,10 @@ function renderSpecialInitiativesAdmin() {
         <div style="padding:10px;border-radius:10px;background:rgba(6,10,20,0.55);border:1px solid rgba(255,255,255,0.08);">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
             <strong style="font-size:0.84rem;">📋 Elenco Iscritti &amp; Dati Raccolti (${risposte.length})</strong>
-            <button type="button" class="btn-primary-sm" data-si-copy="${i}">📋 Copia Lista per WhatsApp</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn-whatsapp" style="padding:6px 10px;font-size:0.78rem;" onclick="openWhatsAppReminderModal('${esc(it.titolo || "Iniziativa")}', 'initiative', '${esc(it.id)}')">📲 Avvisa Ritardatari</button>
+              <button type="button" class="btn-primary-sm" data-si-copy="${i}">📋 Copia Lista per WhatsApp</button>
+            </div>
           </div>
           <div class="stack-list">${risposteHtml}</div>
         </div>
@@ -2298,6 +2345,22 @@ function renderSpecialInitiativesAdmin() {
     inp.addEventListener("input", () => {
       state.iniziativeSpeciali[Number(inp.dataset.siI)][inp.dataset.siF] = inp.value;
       markDirty();
+    });
+  });
+
+  el.querySelectorAll("[data-si-chk]").forEach((chk) => {
+    chk.addEventListener("change", () => {
+      state.iniziativeSpeciali[Number(chk.dataset.siI)][chk.dataset.siChk] = chk.checked;
+      markDirty();
+    });
+  });
+
+  el.querySelectorAll("[data-si-poster]").forEach((inp) => {
+    inp.addEventListener("change", async () => {
+      if (!inp.files?.[0]) return;
+      state.iniziativeSpeciali[Number(inp.dataset.siPoster)].locandina = await compressImageFile(inp.files[0], 1400, 0.85);
+      markDirty();
+      renderSpecialInitiativesAdmin();
     });
   });
 
