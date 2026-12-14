@@ -761,45 +761,69 @@ export function applyTombstonesToMembers(membersMap, pendingList, tombstones) {
   return { membri: cleanMembers, pendingMembers: cleanPending };
 }
 
+function openResilienceDb() {
+  return new Promise((resolve) => {
+    try {
+      if (typeof indexedDB === "undefined") return resolve(null);
+      const DB_NAME = "fgb_cockpit_resilience_db";
+      const STORE = "backups";
+      const openWithVer = (ver) => {
+        const req = ver ? indexedDB.open(DB_NAME, ver) : indexedDB.open(DB_NAME);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE)) {
+            db.createObjectStore(STORE);
+          }
+        };
+        req.onsuccess = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE)) {
+            const nextVer = (Number(db.version) || 1) + 1;
+            db.close();
+            const upReq = indexedDB.open(DB_NAME, nextVer);
+            upReq.onupgradeneeded = (ev) => {
+              const upDb = ev.target.result;
+              if (!upDb.objectStoreNames.contains(STORE)) {
+                upDb.createObjectStore(STORE);
+              }
+            };
+            upReq.onsuccess = (ev) => resolve({ db: ev.target.result, store: STORE });
+            upReq.onerror = () => resolve(null);
+            return;
+          }
+          resolve({ db, store: STORE });
+        };
+        req.onerror = () => resolve(null);
+      };
+      openWithVer(2);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
 export function saveToIndexedDbBackup(key, payloadObj) {
-  try {
-    if (typeof indexedDB === "undefined") return;
-    const req = indexedDB.open("fgb_cockpit_resilience_db", 1);
-    req.onupgradeneeded = (e) => {
-      const db = e.target.result;
-      if (!db.objectStoreNames.contains("backups")) {
-        db.createObjectStore("backups");
-      }
-    };
-    req.onsuccess = (e) => {
-      const db = e.target.result;
-      const tx = db.transaction("backups", "readwrite");
-      tx.objectStore("backups").put(payloadObj, key);
-    };
-  } catch (err) {}
+  openResilienceDb().then((ctx) => {
+    if (!ctx) return;
+    try {
+      const tx = ctx.db.transaction(ctx.store, "readwrite");
+      tx.objectStore(ctx.store).put(payloadObj, key);
+    } catch {}
+  });
 }
 
 export function loadFromIndexedDbBackup(key) {
   return new Promise((resolve) => {
-    try {
-      if (typeof indexedDB === "undefined") return resolve(null);
-      const req = indexedDB.open("fgb_cockpit_resilience_db", 1);
-      req.onupgradeneeded = (e) => {
-        const db = e.target.result;
-        if (!db.objectStoreNames.contains("backups")) {
-          db.createObjectStore("backups");
-        }
-      };
-      req.onsuccess = (e) => {
-        const db = e.target.result;
-        const tx = db.transaction("backups", "readonly");
-        const getReq = tx.objectStore("backups").get(key);
+    openResilienceDb().then((ctx) => {
+      if (!ctx) return resolve(null);
+      try {
+        const tx = ctx.db.transaction(ctx.store, "readonly");
+        const getReq = tx.objectStore(ctx.store).get(key);
         getReq.onsuccess = () => resolve(getReq.result || null);
         getReq.onerror = () => resolve(null);
-      };
-      req.onerror = () => resolve(null);
-    } catch (err) {
-      resolve(null);
-    }
+      } catch {
+        resolve(null);
+      }
+    });
   });
 }

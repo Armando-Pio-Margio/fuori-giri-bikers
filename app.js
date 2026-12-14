@@ -12,7 +12,7 @@ import {
   mergeDeletedTombstones,
   applyTombstonesToMembers,
   saveToIndexedDbBackup
-} from "./firebase-sync.js?v=28";
+} from "./firebase-sync.js?v=30";
 
 const SECTORS = [
   { gear: 1, label: "1ª CLUB" },
@@ -1034,18 +1034,22 @@ function renderHomeSmartPanels() {
   const it = getItalyNowInfo();
 
   if (reminderSlot) {
-    const pollSilenced = Boolean(appState.sondaggioSilenziatoSettimana);
-    const pollClosed = Boolean(appState.avvisoUscitaUfficiale && appState.avvisoUscitaUfficiale.attivo);
-    const hasVotedSunday = isApproved && Boolean((appState.votiPerUtente || {})[sessionUser.username]);
-    if (isApproved && !pollSilenced && !pollClosed && !hasVotedSunday) {
+    const upcomingEvents = (appState.eventi || []).filter((ev) => ev && ev.stato === "programma");
+    const nextEvent = upcomingEvents.length
+      ? [...upcomingEvents].sort((a, b) => String(a.data || "9999-99-99").localeCompare(String(b.data || "9999-99-99")))[0]
+      : null;
+    const rsvpMap = appState.rsvpUscita || {};
+    const myRsvp = isApproved ? rsvpMap[sessionUser.username] || null : null;
+
+    if (isApproved && nextEvent && !myRsvp) {
       reminderSlot.innerHTML = `
         <div class="sunday-urgent-reminder">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
             <div>
-              <strong style="color:#ffbe2e;font-size:0.95rem;">⚠️ Non hai ancora votato per l'Uscita di Domenica!</strong>
-              <p class="card-desc" style="margin:4px 0 0;color:#f1f5f9;">Esprimi la tua preferenza (o seleziona <em>"❌ Non ci sono questa domenica"</em>) per non falsare il conteggio del gruppo.</p>
+              <strong style="color:#ffbe2e;font-size:0.95rem;">📅 Reminder Uscita: ${escapeHtml(nextEvent.titolo || "Prossima Tappa")}</strong>
+              <p class="card-desc" style="margin:4px 0 0;color:#f1f5f9;">Conferma la tua presenza in calendario (<strong>Ci sarò</strong> o <strong>Non ci sono</strong>).</p>
             </div>
-            <button type="button" class="btn-accent" id="btnHomeJumpVote">Vota Ora →</button>
+            <button type="button" class="btn-accent" id="btnHomeJumpVote">Conferma Ora →</button>
           </div>
         </div>
       `;
