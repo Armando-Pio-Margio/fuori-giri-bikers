@@ -108,9 +108,14 @@ html[data-map="46"] .ambient-bg {
   font-size: 0.95rem;
   padding: 8px 10px;
   border-radius: 12px;
-  background: linear-gradient(135deg, var(--accent), rgba(255, 255, 255, 0.15));
-  color: #050811;
-  box-shadow: 0 0 18px var(--accent-glow);
+  background: linear-gradient(145deg, #050a16, #0d1a33);
+  border: 1px solid rgba(0, 229, 255, 0.45);
+  color: #ffffff;
+  box-shadow: 0 0 18px rgba(0, 229, 255, 0.28), inset 0 0 10px rgba(0, 229, 255, 0.12);
+}
+
+.brand-emblem img {
+  filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.45));
 }
 
 .brand-title {
@@ -1496,4 +1501,71 @@ textarea {
 .leaderboard-row.is-me {
   border-color: var(--accent);
   background: rgba(0, 229, 255, 0.1);
+}
+
+/* ==================== VETRINA OSPITE CALAMITA ==================== */
+body.guest-showcase-mode .hud-dock-wrapper,
+body.guest-showcase-mode .map-selector {
+  display: none !important;
+}
+
+body.guest-showcase-mode .cockpit-viewport {
+  padding-bottom: 36px;
+}
+
+.guest-hero-showcase {
+  text-align: center;
+  border: 1px solid rgba(0, 229, 255, 0.38);
+  background: linear-gradient(155deg, rgba(10, 18, 36, 0.94), rgba(16, 28, 54, 0.88));
+}
+
+.guest-hero-logo {
+  width: 88px;
+  height: 88px;
+  object-fit: contain;
+  margin: 0 auto 10px;
+  display: block;
+  filter: drop-shadow(0 0 18px rgba(0, 229, 255, 0.35));
+}
+
+.guest-teaser-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.guest-teaser-card {
+  padding: 13px;
+  border-radius: 14px;
+  background: rgba(6, 11, 22, 0.78);
+  border: 1px solid rgba(0, 229, 255, 0.28);
+  position: relative;
+  overflow: hidden;
+}
+
+.guest-lock-pill {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 229, 255, 0.14);
+  border: 1px solid rgba(0, 229, 255, 0.38);
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.member-code-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(0, 229, 255, 0.12);
+  border: 1px dashed rgba(0, 229, 255, 0.5);
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  color: var(--accent);
+  margin-top: 6px;
 }
