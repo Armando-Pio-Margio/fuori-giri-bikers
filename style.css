@@ -340,6 +340,10 @@ html[data-map="46"] .ambient-bg {
   background: #25d366;
   color: #051b0d;
   font-size: 0.88rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 .btn-outline {
@@ -360,6 +364,12 @@ html[data-map="46"] .ambient-bg {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 10px;
+}
+
+.key-preset-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 8px;
 }
 
 input,
@@ -669,7 +679,6 @@ textarea {
   transform-origin: 210px 196px;
 }
 
-/* Effetto Fuorigiri in 6ª marcia: striscia LED rossa lampeggiante + vibrazione lancetta sul perno centrale */
 .tachometer-hud.rev-limiter .led-strip-active {
   stroke: #ff1744;
   animation: limiterFlash 0.16s infinite alternate;
@@ -729,7 +738,6 @@ textarea {
   filter: drop-shadow(0 0 6px var(--accent-glow));
 }
 
-/* Contamarce centrale isolato (senza cerchio nero dietro) + giri sotto la marcia */
 .gear-readout-center {
   position: absolute;
   left: 50%;
@@ -757,7 +765,6 @@ textarea {
   margin-top: 2px;
 }
 
-/* Tasto + rapido coerente accanto al contagiri */
 .quick-fab-anchor {
   position: absolute;
   right: 12px;
@@ -820,12 +827,14 @@ textarea {
   color: #ffcdd2;
 }
 
-/* MODALI */
+/* MODALI (SEMPRE SOPRA AL WELCOME GATE) */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 90;
-  background: rgba(3, 6, 14, 0.78);
+  z-index: 210 !important;
+  background: rgba(3, 6, 14, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -906,8 +915,7 @@ textarea {
   display: none !important;
 }
 
-
-/* ==================== WELCOME GATE RACING (OSPITE VS CLUB KEY) ==================== */
+/* ==================== WELCOME GATE RACING & ACCETTAZIONE PRIVACY/COOKIE ==================== */
 .welcome-gate-backdrop {
   position: fixed;
   inset: 0;
@@ -924,10 +932,10 @@ textarea {
 
 .welcome-gate-card {
   width: min(470px, 100%);
-  border-radius: 22px;
+  border-radius: 24px;
   padding: 24px 20px;
-  background: rgba(11, 17, 30, 0.92);
-  border: 1px solid rgba(0, 229, 255, 0.35);
+  background: linear-gradient(165deg, rgba(13, 22, 38, 0.96), rgba(7, 12, 22, 0.98));
+  border: 1px solid rgba(0, 229, 255, 0.34);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), 0 0 36px rgba(0, 229, 255, 0.14);
   text-align: center;
 }
@@ -937,9 +945,12 @@ textarea {
   height: 72px;
   margin: 0 auto 12px;
   border-radius: 18px;
-  padding: 6px;
+  padding: 7px;
   background: rgba(0, 229, 255, 0.08);
   border: 1px solid rgba(0, 229, 255, 0.38);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .welcome-gate-logo img {
@@ -948,24 +959,109 @@ textarea {
   object-fit: contain;
 }
 
+.gate-privacy-box {
+  margin: 16px 0 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(0, 229, 255, 0.25);
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  text-align: left;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.gate-privacy-box:has(input:checked) {
+  background: rgba(0, 229, 255, 0.09);
+  border-color: rgba(0, 229, 255, 0.6);
+  box-shadow: 0 0 18px rgba(0, 229, 255, 0.14);
+}
+
+.gate-privacy-box input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  padding: 0;
+  margin-top: 2px;
+  border-radius: 6px;
+  border: 2px solid rgba(0, 229, 255, 0.65);
+  background: rgba(7, 11, 20, 0.88);
+  cursor: pointer;
+  display: grid;
+  place-content: center;
+  transition: all 0.18s ease;
+}
+
+.gate-privacy-box input[type="checkbox"]:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.gate-privacy-box input[type="checkbox"]:checked::before {
+  content: "✓";
+  color: #041019;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.gate-privacy-box label {
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: #cbd5e1;
+  cursor: pointer;
+  user-select: none;
+}
+
+.inline-policy-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.inline-policy-link:hover {
+  color: #ffffff;
+}
+
 .welcome-gate-choices {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 16px;
+  margin-bottom: 14px;
 }
 
 .gate-choice-btn {
   width: 100%;
-  padding: 14px 16px;
-  border-radius: 14px;
+  padding: 13px 15px;
+  border-radius: 15px;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, opacity 0.2s ease;
+}
+
+.gate-choice-btn:not(.gate-choice-disabled):not(:disabled):hover {
+  transform: translateY(-1px);
+  border-color: rgba(0, 229, 255, 0.65);
 }
 
 .gate-choice-btn:active {
   transform: scale(0.985);
+}
+
+.gate-choice-btn.gate-choice-disabled,
+.gate-choice-btn:disabled {
+  opacity: 0.44;
+  cursor: not-allowed;
+  filter: grayscale(0.45);
 }
 
 .gate-choice-guest {
@@ -975,9 +1071,23 @@ textarea {
 }
 
 .gate-choice-member {
-  background: linear-gradient(135deg, rgba(0, 229, 255, 0.18), rgba(255, 42, 60, 0.18));
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.18), rgba(255, 42, 60, 0.16));
   border: 1px solid rgba(0, 229, 255, 0.55);
   color: #fff;
+}
+
+.gate-choice-vip {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(184, 15, 46, 0.22));
+  border: 1px solid rgba(251, 191, 36, 0.58);
+  color: #fff;
+}
+
+.gate-wa-request-btn {
+  width: 100%;
+  justify-content: center;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-size: 0.88rem;
 }
 
 /* ==================== RIDER CARD / TESSERA PILOTA DINAMICA ==================== */
@@ -1059,11 +1169,10 @@ textarea {
   font-weight: 900;
 }
 
-/* Modalità Storie IG a schermo intero */
 .ig-story-overlay {
   position: fixed;
   inset: 0;
-  z-index: 150;
+  z-index: 230;
   background: #050811;
   display: flex;
   flex-direction: column;
@@ -1179,76 +1288,7 @@ textarea {
   color: #ffbe2e;
 }
 
-
-/* ==================== V25: COOKIE CHECK, GATE 3 MODALITÀ, BANNER IN EVIDENZA, INSTALL APP, CAROSELLO SPONSOR & FOOTER ==================== */
-.cookie-consent-box {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  text-align: left;
-  margin-top: 14px;
-  padding: 11px 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(0, 229, 255, 0.35);
-  font-size: 0.8rem;
-  color: #dbeafe;
-  line-height: 1.4;
-  cursor: pointer;
-}
-
-.cookie-consent-box.compact {
-  margin-top: 2px;
-  padding: 9px 10px;
-  font-size: 0.77rem;
-}
-
-.cookie-consent-box input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  min-width: 18px;
-  margin-top: 2px;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
-.inline-policy-link {
-  color: var(--accent);
-  font-weight: 700;
-  text-decoration: underline;
-}
-
-.gate-choice-btn:disabled {
-  opacity: 0.44;
-  cursor: not-allowed;
-  filter: grayscale(0.45);
-}
-
-.gate-choice-vip {
-  background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(184, 15, 46, 0.22));
-  border: 1px solid rgba(251, 191, 36, 0.58);
-  color: #fff;
-}
-
-.btn-whatsapp-sm-block {
-  width: 100%;
-  padding: 10px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(37, 211, 102, 0.55);
-  background: rgba(37, 211, 102, 0.16);
-  color: #69f0ae;
-  font-family: var(--font-racing);
-  font-size: 0.84rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.18s ease, transform 0.15s ease;
-}
-
-.btn-whatsapp-sm-block:hover {
-  background: rgba(37, 211, 102, 0.26);
-}
-
-/* BANNER IN EVIDENZA IN SOVRAIMPRESSIONE (Z-INDEX SOPRA TOPBAR, GATE E CONTAGIRI) */
+/* ==================== BANNER IN EVIDENZA IN SOVRAIMPRESSIONE ==================== */
 .featured-overlay-backdrop {
   position: fixed;
   inset: 0;
@@ -1273,34 +1313,14 @@ textarea {
   text-align: left;
 }
 
-.featured-overlay-close {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  border: 1px solid var(--border-glass);
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
-  font-size: 0.95rem;
-  cursor: pointer;
-}
-
-.featured-overlay-title {
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  color: #fff;
-  margin: 8px 0 10px;
-  padding-right: 28px;
-}
-
-.featured-overlay-msg {
-  font-size: 0.92rem;
-  line-height: 1.52;
-  color: #dbeafe;
-  white-space: pre-line;
-  margin-bottom: 16px;
+.featured-overlay-badge {
+  display: inline-block;
+  font-family: var(--font-racing);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
 }
 
 .featured-overlay-actions {
@@ -1310,31 +1330,26 @@ textarea {
   justify-content: flex-end;
 }
 
-/* BANNER INSTALLA APP IN HOME */
-.install-reopen-chip {
-  padding: 6px 11px;
-  border-radius: 999px;
-  border: 1px solid rgba(0, 229, 255, 0.42);
-  background: rgba(0, 229, 255, 0.12);
-  color: var(--accent);
-  font-family: var(--font-racing);
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
+/* ==================== BANNER INSTALLA APP IN HOME ==================== */
 .install-app-banner {
   padding: 14px 16px;
   border-color: rgba(0, 229, 255, 0.42);
   background: linear-gradient(135deg, rgba(12, 22, 42, 0.9), rgba(18, 30, 56, 0.85));
 }
 
-.install-banner-top {
+.install-banner-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+.install-banner-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .os-switch-pills {
@@ -1346,51 +1361,18 @@ textarea {
   gap: 3px;
 }
 
-.os-pill {
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-family: var(--font-racing);
-  font-size: 0.74rem;
-  font-weight: 700;
-  padding: 5px 10px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.os-pill.active {
-  background: var(--accent);
-  color: #050811;
-}
-
-.install-close-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  border: 1px solid var(--border-glass);
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.install-steps-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
-  gap: 8px;
+.install-guide-body {
   margin-top: 10px;
-}
-
-.install-step-chip {
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
   background: rgba(6, 10, 20, 0.62);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  font-size: 0.78rem;
+  font-size: 0.84rem;
+  line-height: 1.48;
   color: #e2e8f0;
-  line-height: 1.35;
 }
 
-/* VETRINA SPONSOR SCORREVOLE */
+/* ==================== VETRINA SPONSOR SCORREVOLE ==================== */
 .sponsor-marquee-viewport {
   width: 100%;
   overflow: hidden;
@@ -1446,45 +1428,44 @@ textarea {
   color: var(--accent);
 }
 
-/* FOOTER LEGALE SEMPRE VISIBILE */
+/* ==================== FOOTER LEGALE SEMPRE VISIBILE ==================== */
 .cockpit-legal-footer {
-  margin-top: 8px;
-  padding: 14px 16px;
+  margin-top: 12px;
+  padding: 16px;
   text-align: center;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.legal-footer-brand {
-  font-family: var(--font-racing);
-  font-size: 0.82rem;
-  color: var(--text-muted);
-}
-
-.legal-footer-links {
+.legal-links-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
 }
 
-.legal-link-btn {
+.legal-footer-btn {
   background: none;
   border: none;
   padding: 0;
   color: var(--accent);
   font-family: var(--font-body);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
 }
 
-/* CLASSIFICA & PROGRESSIONE IN 6ª FUORIGIRI */
+.legal-copy {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* ==================== CLASSIFICA & PROGRESSIONE IN 6ª FUORIGIRI ==================== */
 .level-progress-bar-bg {
   width: 100%;
   height: 11px;

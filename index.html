@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=25" />
+  <link rel="stylesheet" href="style.css?v=26" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -27,15 +27,15 @@
       <p class="card-desc" style="margin:0;">Digital Cockpit ufficiale. Accetta l'informativa e scegli come entrare nel paddock:</p>
 
       <!-- Checkbox Obbligatoria Cookie & Privacy -->
-      <label class="gate-privacy-box" for="gateCookieCheckbox">
+      <div class="gate-privacy-box">
         <input type="checkbox" id="gateCookieCheckbox" />
-        <span>
+        <label for="gateCookieCheckbox">
           Dichiaro di aver letto e accettato la
-          <button type="button" class="inline-policy-link" data-open-policy="privacy">Privacy Policy</button>, la
-          <button type="button" class="inline-policy-link" data-open-policy="cookie">Cookie Policy</button> e il
-          <button type="button" class="inline-policy-link" data-open-policy="regolamento">Regolamento FGB</button>.
-        </span>
-      </label>
+          <a href="policy.html?doc=privacy" target="_blank" rel="noopener" class="inline-policy-link">Privacy Policy</a>, la
+          <a href="policy.html?doc=cookie" target="_blank" rel="noopener" class="inline-policy-link">Cookie Policy</a> e il
+          <a href="policy.html?doc=regolamento" target="_blank" rel="noopener" class="inline-policy-link">Regolamento FGB</a>.
+        </label>
+      </div>
 
       <!-- 3 Modalità di Accesso -->
       <div class="welcome-gate-choices">
@@ -434,11 +434,11 @@
     <!-- FOOTER LEGALE & COMPLIANCE SEMPRE VISIBILE -->
     <footer class="cockpit-legal-footer">
       <div class="legal-links-row">
-        <button type="button" class="legal-footer-btn" data-open-policy="privacy">Privacy Policy</button>
+        <a href="policy.html?doc=privacy" target="_blank" rel="noopener" class="legal-footer-btn">Privacy Policy</a>
         <span aria-hidden="true">·</span>
-        <button type="button" class="legal-footer-btn" data-open-policy="cookie">Cookie Policy</button>
+        <a href="policy.html?doc=cookie" target="_blank" rel="noopener" class="legal-footer-btn">Cookie Policy</a>
         <span aria-hidden="true">·</span>
-        <button type="button" class="legal-footer-btn" data-open-policy="regolamento">Regolamento Club</button>
+        <a href="policy.html?doc=regolamento" target="_blank" rel="noopener" class="legal-footer-btn">Regolamento Club</a>
         <span aria-hidden="true">·</span>
         <button type="button" class="legal-footer-btn" id="btnFooterInstallApp">📲 Come Installare l'App</button>
         <button type="button" class="legal-footer-btn hidden" id="btnReopenInstallBanner">Mostra Banner Installa</button>
@@ -564,7 +564,7 @@
     </div>
   </div>
 
-  <script src="dati.js?v=25"></script>
-  <script type="module" src="app.js?v=25"></script>
+  <script src="dati.js?v=26"></script>
+  <script type="module" src="app.js?v=26"></script>
 </body>
 </html>

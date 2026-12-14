@@ -12,7 +12,7 @@ import {
   mergeDeletedTombstones,
   applyTombstonesToMembers,
   saveToIndexedDbBackup
-} from "./firebase-sync.js?v=25";
+} from "./firebase-sync.js?v=26";
 
 const SECTORS = [
   { gear: 1, label: "1ª CLUB" },
@@ -419,6 +419,7 @@ function initWelcomeGate() {
     [guestBtn, memberBtn, vipBtn].forEach((b) => {
       if (!b) return;
       b.disabled = !ok;
+      b.classList.toggle("gate-choice-disabled", !ok);
     });
   };
 
@@ -463,7 +464,7 @@ function initWelcomeGate() {
     gate.classList.add("hidden");
     openAuthModal("register");
     const keyInp = document.getElementById("regClubKey");
-    if (keyInp && !keyInp.value) {
+    if (keyInp) {
       keyInp.value = "FGB-2026-RIDER";
     }
   });
@@ -475,7 +476,13 @@ function initWelcomeGate() {
     }
     sessionStorage.setItem(GATE_CHOICE_KEY, "vip_prompt");
     gate.classList.add("hidden");
-    openAuthModal("login");
+    openAuthModal("register");
+    const keyInp = document.getElementById("regClubKey");
+    if (keyInp) {
+      keyInp.value = "";
+      keyInp.placeholder = "Inserisci qui la tua Key VIP o FUORIGIRI...";
+      setTimeout(() => keyInp.focus(), 80);
+    }
   });
 }
 
@@ -2315,7 +2322,6 @@ function renderPage6Fuorigiri() {
   const myPresenze = sessionUser ? Number(sessionUser.presenzeCount || 0) : 0;
   const perks = appState.vantaggiFuorigiri || [];
 
-  // 1. Vantaggi & Convenzioni FUORIGIRI in cima
   const perksHtml = perks.length
     ? perks
         .map((v) => {
@@ -2337,7 +2343,6 @@ function renderPage6Fuorigiri() {
         .join("")
     : `<p class="card-desc">Nessun vantaggio extra configurato al momento.</p>`;
 
-  // 2. Calcolo progressione personale in base al livello account
   let personalProgressHtml = "";
   let vipReceiptFormHtml = "";
 
@@ -2408,7 +2413,6 @@ function renderPage6Fuorigiri() {
     `;
   }
 
-  // 3. Classifica Presenze Membri
   const membersArr = Object.values(appState.membri || {})
     .filter((m) => m && m.approved)
     .sort((a, b) => Number(b.presenzeCount || 0) - Number(a.presenzeCount || 0));
@@ -2616,6 +2620,17 @@ document.addEventListener("DOMContentLoaded", async () => {
       e.preventDefault();
       e.stopPropagation();
       openPolicyModal(el.dataset.openPolicy);
+    });
+  });
+
+  // Tasti precompilazione rapida Key nel modale Registrazione
+  document.querySelectorAll("[data-fill-key]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const keyInp = document.getElementById("regClubKey");
+      if (keyInp) {
+        keyInp.value = btn.dataset.fillKey || "";
+        keyInp.focus();
+      }
     });
   });
 

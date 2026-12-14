@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="it" data-map="ROAD">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b14" />
+  <title>Informativa &amp; Regolamento · Fuori Giri Bikers</title>
+  <link rel="icon" type="image/png" href="logo-fgb.png?v=3" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=26" />
+  <style>
+    body {
+      overflow-y: auto;
+      padding: 20px 14px 48px;
+    }
+    .policy-shell {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .policy-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 18px;
+      border-radius: 18px;
+    }
+    .policy-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .policy-tab-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.05);
+      color: #dbeafe;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .policy-tab-btn.active {
+      background: var(--accent);
+      color: #041019;
+      border-color: var(--accent);
+    }
+    .policy-article {
+      padding: 22px 20px;
+      border-radius: 20px;
+      line-height: 1.65;
+      color: #e2e8f0;
+      font-size: 0.94rem;
+    }
+    .policy-article h1 {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      color: #fff;
+      margin: 6px 0 14px;
+    }
+    .policy-article h3 {
+      color: var(--accent);
+      font-size: 1rem;
+      margin: 18px 0 6px;
+    }
+    .policy-article ul {
+      padding-left: 18px;
+      margin: 8px 0;
+    }
+    .policy-article li {
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <div class="policy-shell">
+    <header class="policy-topbar glass-panel">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img src="logo-fgb.png?v=3" alt="Logo FGB" style="width:38px;height:38px;object-fit:contain;" />
+        <div>
+          <div style="font-family:var(--font-display);font-weight:800;font-size:0.95rem;color:#fff;">FUORI GIRI BIKERS</div>
+          <div style="font-size:0.75rem;color:#94a3b8;">Documentazione Ufficiale Community</div>
+        </div>
+      </div>
+      <button type="button" class="btn-accent" onclick="if (window.opener) { window.close(); } else { window.location.href='index.html'; }">
+        ← Torna al Cockpit
+      </button>
+    </header>
+
+    <div class="policy-tabs">
+      <button type="button" class="policy-tab-btn" data-doc="privacy">🔒 Privacy Policy</button>
+      <button type="button" class="policy-tab-btn" data-doc="cookie">🍪 Cookie Policy</button>
+      <button type="button" class="policy-tab-btn" data-doc="regolamento">🏁 Regolamento FGB</button>
+    </div>
+
+    <article class="policy-article glass-panel" id="policyContent"></article>
+  </div>
+
+  <script>
+    const DOCS = {
+      privacy: {
+        badge: "INFORMATIVA PRIVACY & GDPR",
+        title: "Privacy Policy · Fuori Giri Bikers",
+        html: `
+          <p>La presente informativa descrive le modalità di trattamento dei dati personali degli utenti che utilizzano la Web App <strong>Fuori Giri Bikers · Digital Cockpit</strong>.</p>
+          <h3>1. Dati raccolti</h3>
+          <ul>
+            <li><strong>Navigazione Ospite:</strong> nessun dato personale identificativo viene richiesto o salvato sui server del club.</li>
+            <li><strong>Registrazione Pilota (Key Membro / VIP / Wildcard):</strong> username, nome o nickname, indirizzo email, recapito WhatsApp, provincia di appartenenza e dati tecnici della moto inseriti volontariamente nel Garage.</li>
+          </ul>
+          <h3>2. Finalità del trattamento</h3>
+          <p>I dati sono utilizzati esclusivamente per la gestione delle tessere pilota, l'organizzazione delle uscite e dei puntelli weekend, la verifica delle presenze e l'attivazione delle convenzioni con i Partner ufficiali FGB.</p>
+          <h3>3. Conservazione e diritti dell'utente</h3>
+          <p>I dati non vengono ceduti a terzi per scopi commerciali. Ogni pilota può richiedere in qualsiasi momento la modifica o la cancellazione del proprio profilo contattando lo staff su WhatsApp al <strong>333 661 4845</strong>.</p>
+        `
+      },
+      cookie: {
+        badge: "INFORMATIVA COOKIE & STORAGE LOCALE",
+        title: "Cookie Policy · Digital Cockpit",
+        html: `
+          <p>Il Digital Cockpit utilizza esclusivamente <strong>tecnologie tecniche locali</strong> (<code>localStorage</code> e <code>IndexedDB</code>) indispensabili al corretto funzionamento dell'applicazione.</p>
+          <h3>1. Nessun cookie di profilazione pubblicitaria</h3>
+          <p>Questa Web App non utilizza cookie pubblicitari, traccianti di terze parti o sistemi di profilazione commerciale.</p>
+          <h3>2. Dati salvati sul dispositivo</h3>
+          <ul>
+            <li><strong>Consenso informativo:</strong> memorizza l'avvenuta accettazione dell'informativa iniziale per non mostrarla ad ogni accesso.</li>
+            <li><strong>Sessione Pilota &amp; Preferenze Mappa:</strong> mantiene attivo l'accesso del membro e la mappa motore selezionata (ROAD, SPORT, RACE, VR46).</li>
+            <li><strong>Cache Offline:</strong> conserva una copia locale dei dati del club per garantire velocità e continuità anche in zone con poca copertura rete sui passi.</li>
+          </ul>
+        `
+      },
+      regolamento: {
+        badge: "CODICE DI CONDOTTA & GRADI",
+        title: "Regolamento Ufficiale Fuori Giri Bikers",
+        html: `
+          <p>Partecipando alle uscite e utilizzando il Digital Cockpit di <strong>Fuori Giri Bikers</strong>, ogni rider accetta le regole fondamentali della community.</p>
+          <h3>1. Sicurezza su strada</h3>
+          <ul>
+            <li>Rispetto rigoroso del Codice della Strada, dei limiti nei centri abitati e delle distanze di sicurezza in gruppo.</li>
+            <li>Abbigliamento tecnico adeguato obbligatorio (casco integrale/modulare omologato, giacca con protezioni, guanti e calzature idonee).</li>
+            <li>Divieto assoluto di sorpassi azzardati all'interno del gruppo o manovre pericolose durante i trasferimenti.</li>
+          </ul>
+          <h3>2. Gradi &amp; Vantaggi Club</h3>
+          <ul>
+            <li><strong>Membro:</strong> accesso con Key Membro (<code>FGB-2026-RIDER</code>), voto sondaggi, presenze weekend e accumulo uscite per sbloccare lo sconto sulla Maglia Ufficiale.</li>
+            <li><strong>VIP:</strong> riservato ai possessori della Maglia Ufficiale FGB, con accesso a sconti dedicati presso i Partner e raccolta scontrini per la scalata al grado superiore.</li>
+            <li><strong>FUORIGIRI:</strong> grado massimo bimestrale ottenuto tramite costanza nelle uscite, scontrini presso gli sponsor ufficiali o Wildcard.</li>
+          </ul>
+          <h3>3. Mercatino &amp; Community</h3>
+          <p>Gli annunci pubblicati nel Mercatino sono soggetti a moderazione dello staff. Comportamenti scorretti o irrispettosi comportano la sospensione della Tessera Pilota.</p>
+        `
+      }
+    };
+
+    function renderDoc(key) {
+      const docKey = DOCS[key] ? key : "privacy";
+      const item = DOCS[docKey];
+      document.title = item.title;
+      document.getElementById("policyContent").innerHTML = `
+        <span class="gear-chip">${item.badge}</span>
+        <h1>${item.title}</h1>
+        ${item.html}
+      `;
+      document.querySelectorAll(".policy-tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.doc === docKey);
+      });
+    }
+
+    document.querySelectorAll(".policy-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.doc;
+        history.replaceState(null, "", `?doc=${key}`);
+        renderDoc(key);
+      });
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    renderDoc(params.get("doc") || "privacy");
+  </script>
+</body>
+</html>
