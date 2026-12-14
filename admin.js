@@ -72,7 +72,7 @@ import {
   applyTombstonesToMembers,
   saveToIndexedDbBackup,
   loadFromIndexedDbBackup
-} from "./firebase-sync.js?v=26";
+} from "./firebase-sync.js?v=27";
 
 const SESSION_KEY = "fgb_admin_session_key_v1";
 const DRAFT_KEY = "fgb_admin_local_draft_v1";

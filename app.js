@@ -12,7 +12,7 @@ import {
   mergeDeletedTombstones,
   applyTombstonesToMembers,
   saveToIndexedDbBackup
-} from "./firebase-sync.js?v=26";
+} from "./firebase-sync.js?v=27";
 
 const SECTORS = [
   { gear: 1, label: "1ª CLUB" },
@@ -1156,8 +1156,14 @@ function renderHomeSmartPanels() {
 // ==================== CAROSELLO SPONSOR IN HOME ====================
 function renderHomeSponsorCarousel() {
   const carousel = document.getElementById("homeSponsorCarousel");
-  const track = document.getElementById("homeSponsorTrack");
-  if (!carousel || !track) return;
+  if (!carousel) return;
+
+  let track = document.getElementById("homeSponsorTrack");
+  if (!track) {
+    carousel.classList.add("sponsor-marquee-viewport");
+    carousel.innerHTML = '<div id="homeSponsorTrack" class="sponsor-marquee-track"></div>';
+    track = document.getElementById("homeSponsorTrack");
+  }
 
   const partners = Array.isArray(appState.partners) ? appState.partners.filter((p) => p && p.nome) : [];
   if (!partners.length) {
@@ -1166,7 +1172,8 @@ function renderHomeSponsorCarousel() {
   }
 
   carousel.classList.remove("hidden");
-  const loopList = partners.length >= 2 ? [...partners, ...partners] : partners;
+  const repeatCount = partners.length === 1 ? 6 : partners.length === 2 ? 4 : 2;
+  const loopList = Array.from({ length: repeatCount }, () => partners).flat();
   track.innerHTML = loopList
     .map((p) => {
       const initials = String(p.nome || "FGB").trim().slice(0, 2).toUpperCase();
@@ -1188,6 +1195,12 @@ function renderHomeSponsorCarousel() {
   track.querySelectorAll("[data-jump-partner]").forEach((card) => {
     card.addEventListener("click", () => navigateToGear(4));
   });
+
+  const btnAll = document.getElementById("btnHomeAllSponsors");
+  if (btnAll && !btnAll.dataset.bound) {
+    btnAll.dataset.bound = "1";
+    btnAll.addEventListener("click", () => navigateToGear(4));
+  }
 }
 
 // ==================== RENDER COMPLETO ====================
