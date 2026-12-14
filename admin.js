@@ -1701,6 +1701,13 @@ function renderEventsAdmin() {
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
           <button type="button" class="btn-primary-sm" data-ev-save="${i}">✓ Salva Questo Evento</button>
           ${
+            ev.stato === "programma"
+              ? `<button type="button" class="btn-outline" data-ev-create-init="${i}">➕ Crea Iniziativa Collegata</button>`
+              : ""
+          }
+          <button type="button" class="btn-whatsapp" style="padding:6px 10px;font-size:0.78rem;" data-ev-wa-vote="${i}">📲 Ricorda Voto WhatsApp</button>
+          <button type="button" class="btn-outline" data-ev-flyer="${i}">🎨 Genera Grafica IG / Bacheca</button>
+          ${
             ev.stato !== "passato"
               ? `<button type="button" class="btn-outline" data-ev-archive="${i}">🏆 Salva nell'Albo d'Oro</button>`
               : ""
@@ -1776,6 +1783,142 @@ function renderEventsAdmin() {
       state.eventi[idx].allegati.push({ nome: file.name, dataUrl });
       markDirty();
       renderAdminAll();
+    });
+  });
+
+  list.querySelectorAll("[data-ev-create-init]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.evCreateInit);
+      const ev = state.eventi?.[idx];
+      if (!ev) return;
+      state.iniziativeSpeciali = Array.isArray(state.iniziativeSpeciali) ? state.iniziativeSpeciali : [];
+      const newId = "init_ev_" + Date.now();
+      state.iniziativeSpeciali.unshift({
+        id: newId,
+        linkedEventId: ev.id || "",
+        titolo: ev.titolo || "Iniziativa Uscita FGB",
+        data: ev.data || "",
+        puntoIncontro: ev.luogo || "",
+        mapsUrl: "",
+        descrizione: `${ev.descrizione || "Vota la tua opzione e compila i dati richiesti per confermare l'adesione in app."}`,
+        opzioni: ["Ci sarò", "Da confermare", "Non ci sono"],
+        campiRichiesti: ["Nome e Cognome", "Moto / +1 Ospite", "Note"],
+        aperto: true,
+        visibile: true,
+        inHome: true,
+        consentiArrivoDiretto: false,
+        risposte: {}
+      });
+      ev.linkedInitiativeId = newId;
+      markDirty();
+      renderAdminAll();
+      showToast("Iniziativa collegata creata: controlla i campi e salva sul Cloud.");
+    });
+  });
+
+  list.querySelectorAll("[data-ev-wa-vote]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.evWaVote);
+      const ev = state.eventi?.[idx];
+      if (!ev) return;
+      const appUrl = window.location.href.replace(/admin\.html.*/i, "index.html");
+      const msg = [
+        `🏍️ *FUORI GIRI BIKERS — ${ev.titolo || "Uscita / Evento"}*`,
+        ev.data ? `📅 Data: *${ev.data}*` : "",
+        ev.luogo ? `📍 Luogo: *${ev.luogo}*` : "",
+        "",
+        `👉 Apri l'app per votare l'iniziativa, lasciare *Nome e Cognome* e confermare l'adesione:`,
+        appUrl,
+        "",
+        `Non perderti il messaggio: entra in app e compila la scheda così abbiamo i numeri precisi!`
+      ]
+        .filter(Boolean)
+        .join("\n");
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+    });
+  });
+
+  list.querySelectorAll("[data-ev-flyer]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const idx = Number(btn.dataset.evFlyer);
+      const ev = state.eventi?.[idx];
+      if (!ev) return;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 1080;
+      canvas.height = 1350;
+      const ctx = canvas.getContext("2d");
+
+      const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
+      grad.addColorStop(0, "#050914");
+      grad.addColorStop(0.55, "#0d1b33");
+      grad.addColorStop(1, "#060a14");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1080, 1350);
+
+      // Subtle racing frame
+      ctx.strokeStyle = "rgba(0, 229, 255, 0.45)";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(36, 36, 1008, 1278);
+
+      // Load FGB logo
+      const logoImg = new Image();
+      logoImg.crossOrigin = "anonymous";
+      await new Promise((res) => {
+        logoImg.onload = res;
+        logoImg.onerror = res;
+        logoImg.src = "logo-fgb.png?v=28";
+      });
+      if (logoImg.complete && logoImg.naturalWidth > 0) {
+        ctx.drawImage(logoImg, 440, 82, 200, 200);
+      }
+
+      ctx.fillStyle = "#00e5ff";
+      ctx.font = "bold 28px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("FUORI GIRI BIKERS · IN PROGRAMMA", 540, 335);
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 56px sans-serif";
+      const titleLines = [];
+      const words = String(ev.titolo || "USCITA & INIZIATIVA FGB").split(" ");
+      let curLine = "";
+      for (const w of words) {
+        const test = curLine ? curLine + " " + w : w;
+        if (ctx.measureText(test).width > 920) {
+          titleLines.push(curLine);
+          curLine = w;
+        } else {
+          curLine = test;
+        }
+      }
+      if (curLine) titleLines.push(curLine);
+      let yPos = 430;
+      for (const line of titleLines.slice(0, 3)) {
+        ctx.fillText(line.toUpperCase(), 540, yPos);
+        yPos += 68;
+      }
+
+      ctx.fillStyle = "#ffb703";
+      ctx.font = "bold 34px sans-serif";
+      const metaLine = [ev.data || "Data in definizione", ev.luogo || "Campania"].filter(Boolean).join("  ·  ");
+      ctx.fillText(metaLine, 540, yPos + 30);
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "28px sans-serif";
+      ctx.fillText("Vota in app, inserisci Nome e Cognome", 540, yPos + 125);
+      ctx.fillText("e chiedi info per l'adesione al gruppo", 540, yPos + 165);
+
+      ctx.fillStyle = "#00e5ff";
+      ctx.font = "bold 26px sans-serif";
+      ctx.fillText("IG: @fuori.giri.bikers  ·  DIGITAL COCKPIT FGB", 540, 1225);
+
+      const link = document.createElement("a");
+      const slug = String(ev.titolo || "fgb-evento").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32);
+      link.download = `grafica-${slug}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      showToast("Grafica pronta e scaricata (1080x1350) per IG / bacheca.");
     });
   });
 
