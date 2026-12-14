@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="it" data-map="ROAD">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b14" />
+  <title>Fuori Giri Bikers · Digital Cockpit</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="logo-fgb.png?v=3" />
+  <link rel="apple-touch-icon" href="logo-fgb.png?v=3" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=32" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <!-- BANNER COOKIE INIZIALE (ACCETTA ED ENTRA SUBITO COME OSPITE) -->
+  <div class="welcome-gate-backdrop hidden" id="welcomeGateModal" role="dialog" aria-modal="true">
+    <div class="welcome-gate-card">
+      <div class="welcome-gate-logo">
+        <img src="logo-fgb.png?v=3" alt="Fuori Giri Bikers" />
+      </div>
+      <span class="gear-chip">CAMPANIA RIDERS COMMUNITY</span>
+      <h2 style="font-family:var(--font-display);margin:10px 0 6px;font-size:1.3rem;color:#fff;">FUORI GIRI BIKERS</h2>
+      <p class="card-desc" style="margin:0;">Esplora subito eventi, raduni, numeri del club, partner ufficiali e vantaggi riservati ai rider FGB.</p>
+
+      <div class="gate-privacy-box">
+        <input type="checkbox" id="gateCookieCheckbox" />
+        <label for="gateCookieCheckbox">
+          Ho letto e accetto la
+          <a href="policy.html?doc=cookie" target="_blank" rel="noopener" class="inline-policy-link">Cookie Policy</a>, la
+          <a href="policy.html?doc=privacy" target="_blank" rel="noopener" class="inline-policy-link">Privacy Policy</a> e il
+          <a href="policy.html?doc=regolamento" target="_blank" rel="noopener" class="inline-policy-link">Regolamento FGB</a>.
+        </label>
+      </div>
+
+      <div class="welcome-gate-choices">
+        <button type="button" class="gate-choice-btn gate-choice-member gate-choice-disabled" id="btnEnterAsGuest" aria-disabled="true" style="text-align:center;">
+          <div style="font-weight:800;font-size:1.05rem;color:var(--accent);">🏍️ Accetta Cookie ed Entra Subito</div>
+          <div style="font-size:0.8rem;color:#dbeafe;margin-top:2px;">Accesso immediato alla vetrina ufficiale del club</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BANNER TEMPORANEO "IN EVIDENZA" GESTITO DA ADMIN (SOPRA A TUTTO) -->
+  <div class="featured-overlay-backdrop hidden" id="featuredBannerOverlay" role="dialog" aria-modal="true" aria-labelledby="featuredOverlayTitle">
+    <div class="featured-overlay-card">
+      <div class="featured-overlay-badge" id="featuredOverlayEyebrow">📢 COMUNICAZIONE UFFICIALE FGB</div>
+      <h2 id="featuredOverlayTitle" style="font-family:var(--font-display);margin:0 0 10px;font-size:1.3rem;color:#fff;"></h2>
+      <p id="featuredOverlayMessage" style="margin:0 0 18px;font-size:0.93rem;line-height:1.55;color:#e2e8f0;white-space:pre-line;"></p>
+      <div class="featured-overlay-actions">
+        <button type="button" class="btn-accent" id="btnFeaturedOverlayCta">Scopri di più</button>
+        <button type="button" class="btn-outline" id="btnCloseFeaturedOverlay">Ho capito, chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOPBAR TELEMETRIA -->
+  <header class="topbar glass-panel">
+    <div class="brand-cluster">
+      <div class="brand-emblem" style="width: 44px; height: 44px; padding: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;">
+        <img src="logo-fgb.png?v=3" alt="Logo FGB" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block;" />
+      </div>
+      <div>
+        <div class="brand-title">FUORI GIRI BIKERS</div>
+        <div class="brand-sub" id="userGreeting">Ospite · Digital Cockpit</div>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="map-selector" role="group" aria-label="Mappa Motore">
+        <button type="button" class="map-btn active" data-map-btn="ROAD">ROAD</button>
+        <button type="button" class="map-btn" data-map-btn="SPORT">SPORT</button>
+        <button type="button" class="map-btn" data-map-btn="RACE">RACE</button>
+        <button type="button" class="map-btn vr46-btn" id="btnVr46" title="Modalità VR46" style="display: inline-flex; align-items: center; justify-content: center;">
+          <img src="vr46.png?v=2" alt="VR46" style="height: 18px; width: auto; object-fit: contain; display: block;" />
+        </button>
+      </div>
+
+      <span class="level-pill level-ospite" id="userLevelBadge">Ospite</span>
+      <a href="vetrina.html" class="btn-outline" style="padding:7px 11px;font-size:0.78rem;text-decoration:none;display:inline-flex;align-items:center;gap:4px;" title="Apri il Sito Espositivo Pubblico">🌐 Sito Club</a>
+      <button type="button" class="btn-primary-sm" id="btnOpenAuth">Accedi</button>
+      <a href="https://chat.whatsapp.com/BSJu4Nxtct177UZXEaVQyP" target="_blank" rel="noopener" class="btn-primary-sm" style="background:#25D366;color:#07130b;text-decoration:none;display:inline-flex;align-items:center;gap:5px;font-weight:800;">
+        <span>Gruppo WhatsApp</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- BANNER VR46 -->
+  <div class="vr46-banner hidden" id="vr46Banner">
+    <div class="vr46-tag" style="display: inline-flex; align-items: center; gap: 6px;">
+      <img src="vr46.png?v=2" alt="VR46" style="height: 18px; width: auto; object-fit: contain;" />
+      <span>VR46 SPECIAL MODE · #46</span>
+    </div>
+    <div class="vr46-quote" id="vr46QuoteText">The Doctor · #46 — Tavullia Heritage Edition</div>
+    <button type="button" class="btn-vr46-exit" id="btnExitVr46">Torna alle mappe standard</button>
+  </div>
+
+  <!-- CONTENITORE PRINCIPALE DELLE 6 PAGINE ESCLUSIVE -->
+  <main class="cockpit-viewport" id="cockpitViewport">
+
+    <!-- ==================== SPICCHIO 1: 1ª CLUB (HOME) ==================== -->
+    <section class="cockpit-page active" id="page-1" data-gear="1">
+      <div class="page-header">
+        <span class="gear-chip">1ª MARCIA · CLUB</span>
+        <h1>Vetrina Club &amp; Albo d'Oro</h1>
+      </div>
+
+      <!-- Banner Compatto "Installa l'App" (iOS / Android) -->
+      <div class="glass-card install-app-banner" id="installAppBanner">
+        <div class="install-banner-head">
+          <div>
+            <span class="gear-chip" style="margin-bottom:4px;">WEB APP UFFICIALE</span>
+            <h2 style="margin:2px 0 0;font-size:1rem;">📲 Installa FGB sul tuo Smartphone</h2>
+          </div>
+          <div class="install-banner-controls">
+            <div class="os-switch-pills" role="tablist">
+              <button type="button" class="pill-btn active" data-install-os="ios">iPhone (iOS)</button>
+              <button type="button" class="pill-btn" data-install-os="android">Android</button>
+            </div>
+            <button type="button" class="btn-outline" id="btnDismissInstallBanner" title="Nascondi guida">Nascondi ✕</button>
+          </div>
+        </div>
+        <div class="install-guide-body" id="installGuideIos">
+          Apri il Cockpit in <strong>Safari</strong>, tocca l'icona <strong>Condividi</strong> (quadrato con freccia verso l'alto in basso) e seleziona <strong>"Aggiungi alla schermata Home"</strong> per avere l'icona FGB a schermo intero.
+        </div>
+        <div class="install-guide-body hidden" id="installGuideAndroid">
+          Apri il Cockpit in <strong>Google Chrome</strong>, tocca i <strong>3 puntini in alto a destra</strong> e seleziona <strong>"Installa app"</strong> oppure <strong>"Aggiungi a schermata Home"</strong>.
+        </div>
+      </div>
+
+      <!-- Promemoria Insistente Domenica (solo membri loggati che non hanno ancora votato) -->
+      <div id="homeSundayReminderSlot"></div>
+
+      <!-- Sondaggio Intelligente in Primo Piano -->
+      <div id="homeSmartPollSlot"></div>
+      <div id="homePinnedInitiativeSlot"></div>
+
+      <!-- Banner Ospite / Registrazione -->
+      <div class="glass-card guest-promo-banner" id="guestBanner">
+        <div>
+          <strong>Sei connesso come Ospite</strong>
+          <p>Esplora eventi, raduni e sponsor. Hai la <strong>Chiave Membro</strong>, la <strong>Maglia Ufficiale FGB</strong> o una <strong>Wildcard</strong>? Attiva subito la tua Tessera Pilota.</p>
+        </div>
+        <button type="button" class="btn-accent" id="btnBannerAuth">Inserisci Key / Accedi</button>
+      </div>
+
+      <!-- Accessi Rapidi Home: Fotografi Weekend & Notizie / Iniziative -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Radar Weekend &amp; Iniziative</h2>
+          <span class="muted-tag">Accesso diretto</span>
+        </div>
+        <div class="home-cta-grid">
+          <button type="button" class="home-cta-tile" data-jump-page="2" data-scroll-target="photographersSection">
+            <div style="font-size:1.1rem;margin-bottom:4px;">📸 Fotografi sui Passi</div>
+            <div class="hint-text" id="homePhotoSummary">Controlla gli spot fotografi del weekend</div>
+          </button>
+          <button type="button" class="home-cta-tile" data-jump-page="2" data-scroll-target="newsSection">
+            <div style="font-size:1.1rem;margin-bottom:4px;">🏁 Notizie &amp; Iniziative</div>
+            <div class="hint-text" id="homeNewsSummary">MotoGP, CIV, Superbike &amp; eventi speciali</div>
+          </button>
+          <button type="button" class="home-cta-tile" data-jump-page="6">
+            <div style="font-size:1.1rem;margin-bottom:4px;">🔥 Vantaggi Fuorigiri</div>
+            <div class="hint-text">Convenzioni sponsor, pista e Wildcard</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Numeri Reali del Club -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Numeri del Club</h2>
+          <span class="muted-tag">Dati ufficiali FGB</span>
+        </div>
+        <div class="stats-grid" id="clubStatsGrid"></div>
+      </div>
+
+      <!-- Vetrina Sponsor Ufficiali (Carosello Scorrevole Orizzontale) -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Partner &amp; Sponsor Ufficiali</h2>
+          <button type="button" class="btn-primary-sm" id="btnHomeAllSponsors">Vedi tutti i vantaggi →</button>
+        </div>
+        <div id="homeSponsorCarousel" class="sponsor-marquee-viewport">
+          <div id="homeSponsorTrack" class="sponsor-marquee-track"></div>
+        </div>
+      </div>
+
+      <!-- Box Dinamico Crescita Livello -->
+      <div id="homeGrowthBannerSlot"></div>
+
+      <!-- Sfida Zone della Campania -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Sfida Zone della Campania</h2>
+          <span class="muted-tag">Caserta · Napoli · Benevento · Avellino · Salerno</span>
+        </div>
+        <p class="card-desc">Distribuzione attiva dei piloti FGB nelle 5 province campane.</p>
+        <div id="campaniaZonesLeaderboard" class="stack-list"></div>
+      </div>
+
+      <!-- Albo d'Oro & Eventi -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Albo d'Oro &amp; Eventi</h2>
+          <div class="filter-pills">
+            <button type="button" class="pill-btn active" data-event-filter="all">Tutti</button>
+            <button type="button" class="pill-btn" data-event-filter="programma">In Programma</button>
+            <button type="button" class="pill-btn" data-event-filter="passato">Passati</button>
+          </div>
+        </div>
+        <div id="programInitiativesSlot" class="hidden"></div>
+      <div class="events-gallery" id="eventsGallery"></div>
+      </div>
+
+      <!-- Diventa Partner Ufficiale FGB -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Diventa Partner Ufficiale FGB</h2>
+          <span class="muted-tag">Officine · Store · Brand</span>
+        </div>
+        <p class="card-desc">Vuoi collaborare con Fuori Giri Bikers e offrire vantaggi dedicati ai nostri rider? Invia subito una richiesta diretta allo staff.</p>
+        <form id="partnerInquiryForm" class="stack-form">
+          <div class="form-row">
+            <input type="text" id="inqBrand" placeholder="Nome Officina / Azienda *" required />
+            <input type="text" id="inqSector" placeholder="Settore (es. Pneumatici, Grafiche, Ricambi) *" required />
+          </div>
+          <textarea id="inqNote" rows="2" placeholder="Proposta o messaggio per lo staff..."></textarea>
+          <div class="btn-row">
+            <button type="button" class="btn-whatsapp" id="btnPartnerWa">Invia su WhatsApp (3336614845)</button>
+            <button type="button" class="btn-outline" id="btnPartnerMail">Invia via Email</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== SPICCHIO 2: 2ª USCITE ==================== -->
+    <section class="cockpit-page" id="page-2" data-gear="2">
+      <div class="page-header">
+        <span class="gear-chip">2ª MARCIA · USCITE</span>
+        <h1>Uscite Weekend, Fotografi &amp; Motorsport</h1>
+      </div>
+
+      <!-- Sondaggio Uscita Weekend -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2 id="pollTitle">Sondaggio Uscita Weekend</h2>
+          <span class="muted-tag">Voto live</span>
+        </div>
+        <div id="pollAutoAlert" class="info-banner hidden"></div>
+        <div id="pollOptionsList" class="poll-list"></div>
+      </div>
+
+      <!-- Iniziative Speciali, Pista & Campionato -->
+      <div class="glass-card hidden" id="specialInitiativesCard">
+        <div class="card-head">
+          <h2>Iniziative Speciali &amp; Turni Pista</h2>
+          <span class="muted-tag">Adesioni live</span>
+        </div>
+        <div id="specialInitiativesList" class="stack-list"></div>
+      </div>
+
+      <!-- Radar Fotografi sui Passi (Weekend) -->
+      <div class="glass-card" id="photographersSection">
+        <div class="card-head">
+          <h2>Fotografi sui Passi · Weekend</h2>
+          <span class="muted-tag">Aggiornamento spot &amp; orari</span>
+        </div>
+        <p class="card-desc">Posizioni aggiornate dei fotografi nel weekend. Se un luogo combacia con una meta del sondaggio, viene evidenziato con icona fotografica o aggiunto automaticamente alle opzioni votabili.</p>
+        <div id="photographersList" class="stack-list"></div>
+        <div class="sub-block">
+          <h3>Siti &amp; Pagine di Riferimento Fotografi</h3>
+          <div id="photographerSitesList" class="links-wrap"></div>
+        </div>
+      </div>
+
+      <!-- Notizie dal Motorsport per Categoria -->
+      <div class="glass-card" id="newsSection">
+        <div class="card-head">
+          <h2>Notizie dal Motorsport</h2>
+          <div class="filter-pills" id="newsCategoryTabs">
+            <button type="button" class="pill-btn active" data-news-cat="TUTTE">Tutte</button>
+            <button type="button" class="pill-btn" data-news-cat="MotoGP">MotoGP</button>
+            <button type="button" class="pill-btn" data-news-cat="CIV">CIV</button>
+            <button type="button" class="pill-btn" data-news-cat="Superbike">Superbike</button>
+          </div>
+        </div>
+        <div id="newsList" class="news-grid"></div>
+      </div>
+
+      <!-- Tabellone Presenze Weekend & Bacheca Puntelli -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Presenze Weekend &amp; Bacheca Puntelli</h2>
+          <span class="muted-tag">Membri approvati</span>
+        </div>
+        <div class="rsvp-grid" id="rsvpGrid"></div>
+        <div class="sub-block" id="puntelliBlock"></div>
+      </div>
+    </section>
+
+    <!-- ==================== SPICCHIO 3: 3ª STORE ==================== -->
+    <section class="cockpit-page" id="page-3" data-gear="3">
+      <div class="page-header">
+        <span class="gear-chip">3ª MARCIA · STORE &amp; MERCATINO</span>
+        <h1>Store Ufficiale &amp; Mercatino Moderato</h1>
+      </div>
+
+      <!-- Store Ufficiale FGB -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Store Ufficiale Fuori Giri Bikers</h2>
+          <span class="muted-tag">Prenotazione diretta Staff</span>
+        </div>
+        <div id="storeGrid" class="store-grid"></div>
+      </div>
+
+      <!-- Mercatino Bikers Moderato -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Mercatino Bikers</h2>
+          <button type="button" class="btn-primary-sm" id="btnToggleMercatinoForm">+ Pubblica Annuncio</button>
+        </div>
+        <p class="card-desc">Tutti gli annunci vengono verificati e approvati dal Portale Admin prima della pubblicazione.</p>
+
+        <div class="filter-pills" id="mercatinoFilters">
+          <button type="button" class="pill-btn active" data-merc-cat="Tutti">Tutti</button>
+          <button type="button" class="pill-btn" data-merc-cat="Moto Intere">Moto Intere</button>
+          <button type="button" class="pill-btn" data-merc-cat="Scarichi & Motore">Scarichi &amp; Motore</button>
+          <button type="button" class="pill-btn" data-merc-cat="Abbigliamento & Caschi">Abbigliamento &amp; Caschi</button>
+          <button type="button" class="pill-btn" data-merc-cat="Accessori & Ricambi">Accessori &amp; Ricambi</button>
+        </div>
+
+        <form id="mercatinoForm" class="stack-form hidden">
+          <div class="form-row">
+            <input type="text" id="mercTitle" placeholder="Titolo annuncio *" required />
+            <select id="mercCat">
+              <option value="Moto Intere">Moto Intere</option>
+              <option value="Scarichi & Motore">Scarichi &amp; Motore</option>
+              <option value="Abbigliamento & Caschi">Abbigliamento &amp; Caschi</option>
+              <option value="Accessori & Ricambi">Accessori &amp; Ricambi</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <input type="text" id="mercPrice" placeholder="Prezzo (es. 150€) *" required />
+            <input type="text" id="mercContact" placeholder="Tuo contatto WhatsApp / Tel *" required />
+          </div>
+          <textarea id="mercDesc" rows="2" placeholder="Descrizione e condizioni..."></textarea>
+          <label class="file-label">
+            Foto articolo (compressione automatica + cloud):
+            <input type="file" id="mercPhotoInput" accept="image/*" />
+          </label>
+          <button type="submit" class="btn-accent">Invia in Approvazione Admin</button>
+        </form>
+
+        <div id="mercatinoList" class="store-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== SPICCHIO 4: 4ª PARTNER ==================== -->
+    <section class="cockpit-page" id="page-4" data-gear="4">
+      <div class="page-header">
+        <span class="gear-chip">4ª MARCIA · VANTAGGI</span>
+        <h1>Partner Ufficiali &amp; Vantaggi per Livello</h1>
+      </div>
+
+      <div class="glass-card level-legend-card">
+        <p id="partnerLevelExplanation"></p>
+      </div>
+
+      <div id="partnersGrid" class="partners-grid"></div>
+    </section>
+
+    <!-- ==================== SPICCHIO 5: 5ª IL MIO BOX ==================== -->
+    <section class="cockpit-page" id="page-5" data-gear="5">
+      <div class="page-header">
+        <span class="gear-chip">5ª MARCIA · IL MIO BOX</span>
+        <h1>Tessera Pilota, Garage &amp; Progressione</h1>
+      </div>
+
+      <!-- Tessera Pilota (Rider Card) con foto una tantum e cornice dinamica -->
+      <div class="glass-card" id="passportCard"></div>
+
+      <!-- Garage Moto & Scadenze -->
+      <div class="glass-card" id="garageCard">
+        <div class="card-head">
+          <h2>La Mia Moto &amp; Scadenze</h2>
+          <span class="muted-tag" id="garageOwnerTag">Area Membro</span>
+        </div>
+        <div id="garageContent"></div>
+      </div>
+
+      <!-- Progressione Sconto Maglia & Upgrade -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Progressione Sconto Maglia &amp; Gradi FGB</h2>
+          <span class="muted-tag">Validazione Direzione Gara</span>
+        </div>
+        <div id="clubRulesList" class="stack-list"></div>
+        <div class="sub-block">
+          <p class="card-desc">I livelli (<strong>VIP</strong> con Maglia Ufficiale e <strong>FUORIGIRI</strong> a ciclo bimestrale) vengono gestiti e validati dall'Admin. Contatta lo staff per ritirare la Maglia o richiedere la tua Club Key.</p>
+          <button type="button" class="btn-whatsapp" id="btnRequestUpgradeWa">Richiedi Maglia / Club Key allo Staff</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SPICCHIO 6: 6ª FUORIGIRI ==================== -->
+    <section class="cockpit-page" id="page-6" data-gear="6">
+      <div class="page-header">
+        <span class="gear-chip">6ª MARCIA · AREA RISERVATA FUORIGIRI</span>
+        <h1>Vantaggi, Convenzioni &amp; Come Salire di Grado</h1>
+      </div>
+
+      <div id="fuorigiriVaultContainer"></div>
+    </section>
+
+    <!-- FOOTER LEGALE & COMPLIANCE SEMPRE VISIBILE -->
+    <footer class="cockpit-legal-footer">
+      <div class="legal-links-row">
+        <a href="policy.html?doc=privacy" target="_blank" rel="noopener" class="legal-footer-btn">Privacy Policy</a>
+        <span aria-hidden="true">·</span>
+        <a href="policy.html?doc=cookie" target="_blank" rel="noopener" class="legal-footer-btn">Cookie Policy</a>
+        <span aria-hidden="true">·</span>
+        <a href="policy.html?doc=regolamento" target="_blank" rel="noopener" class="legal-footer-btn">Regolamento Club</a>
+        <span aria-hidden="true">·</span>
+        <button type="button" class="legal-footer-btn" id="btnFooterInstallApp">📲 Come Installare l'App</button>
+        <button type="button" class="legal-footer-btn hidden" id="btnReopenInstallBanner">Mostra Banner Installa</button>
+      </div>
+      <div class="legal-copy">
+        © 2026 Fuori Giri Bikers · Campania Riders Community · Tutti i diritti riservati.
+      </div>
+    </footer>
+
+  </main>
+
+  <!-- ==================== DOCK CONTAGIRI IN BASSO A 6 SPICCHI ==================== -->
+  <div class="hud-dock-wrapper">
+    <div class="tachometer-hud" id="tachometerHud">
+      <svg class="tacho-svg" viewBox="0 0 420 220" aria-label="Cruscotto Contagiri 6 Marce">
+        <defs>
+          <linearGradient id="ledContinuousGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="var(--accent)" />
+            <stop offset="65%" stop-color="#ff9800" />
+            <stop offset="100%" stop-color="#ff1744" />
+          </linearGradient>
+        </defs>
+        <path class="led-track-bg" d="M 32 196 A 178 178 0 0 1 388 196" />
+        <path class="led-strip-active" id="ledStripActive" d="M 32 196 A 178 178 0 0 1 388 196" />
+        <g id="tachoSectorsGroup"></g>
+        <g id="tachoNeedleGroup" transform="rotate(-82 210 196)">
+          <polygon class="tacho-needle" points="207,196 210,32 213,196" />
+        </g>
+      </svg>
+
+      <div class="gear-readout-center" id="gearReadoutCenter">
+        <div class="gear-number" id="gearNumberDisplay">1</div>
+        <div class="rpm-readout" id="rpmNumberDisplay">0 RPM</div>
+      </div>
+
+      <div class="quick-fab-anchor">
+        <div class="quick-menu hidden" id="quickActionMenu">
+          <button type="button" class="quick-item sos-item" id="btnQuickSos">🆘 SOS Strada GPS</button>
+          <button type="button" class="quick-item" data-jump-page="2">🗳️ Sondaggio Uscita</button>
+          <button type="button" class="quick-item" data-jump-page="5">🪪 Tessera Pilota</button>
+          <button type="button" class="quick-item" id="btnQuickWa">💬 Chat Staff WhatsApp</button>
+          <button type="button" class="quick-item" id="btnQuickWaGroup">👥 Entra nel Gruppo WhatsApp</button>
+        </div>
+        <button type="button" class="quick-fab-btn" id="btnQuickFab" aria-label="Azioni rapide">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE LOGIN / REGISTRAZIONE CON CLUB KEY -->
+  <div class="modal-backdrop hidden" id="authModal">
+    <div class="modal-card glass-panel">
+      <div class="modal-head">
+        <h3 id="authModalTitle">Accesso Rider FGB</h3>
+        <button type="button" class="modal-close" data-close-modal="authModal">✕</button>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-auth-mode="login">Accedi</button>
+        <button type="button" class="auth-tab" data-auth-mode="register">Attiva con Key</button>
+      </div>
+
+      <form id="loginForm" class="stack-form">
+        <input type="text" id="loginUser" placeholder="Username *" required autocomplete="username" />
+        <input type="password" id="loginPass" placeholder="Password *" required autocomplete="current-password" />
+        <button type="submit" class="btn-accent">Entra nel Cockpit</button>
+        <button type="button" class="btn-outline" id="btnForgotPassWa" style="font-size:0.82rem;">🔑 Password dimenticata? Chiedi reset rapido</button>
+      </form>
+
+      <form id="registerForm" class="stack-form hidden">
+        <div class="key-preset-row">
+          <button type="button" class="btn-outline" id="btnSetKeyMember">🔑 Key Membro (FGB-2026-RIDER)</button>
+          <button type="button" class="btn-outline" id="btnSetKeyVip">👑 Ho una Key VIP / Wildcard</button>
+        </div>
+        <input type="text" id="regClubKey" placeholder="Inserisci Key Membro o Club Key VIP *" required style="text-transform:uppercase;border-color:var(--accent);" />
+        <div id="regKeyRoleHint" class="hint-text"></div>
+        <input type="text" id="regUser" placeholder="Scegli Username (es. rossi46) *" required />
+        <input type="text" id="regName" placeholder="Nome o Nickname *" required />
+        <input type="tel" id="regPhone" placeholder="Numero WhatsApp (es. 3331234567 o +39...) *" required autocomplete="tel" />
+        <input type="email" id="regEmail" placeholder="La tua Email (obbligatoria) *" required autocomplete="email" />
+        <select id="regZona">
+          <option value="Caserta">Provincia: Caserta</option>
+          <option value="Napoli">Provincia: Napoli</option>
+          <option value="Benevento">Provincia: Benevento</option>
+          <option value="Avellino">Provincia: Avellino</option>
+          <option value="Salerno">Provincia: Salerno</option>
+        </select>
+        <input type="text" id="regMoto" placeholder="La tua Moto (es. Kawasaki Z800e)" />
+        <input type="password" id="regPass" placeholder="Scegli Password (min. 6 caratteri) *" required />
+        <button type="submit" class="btn-accent">Attiva Tessera Pilota</button>
+        <button type="button" class="btn-whatsapp" id="btnAuthRequestKeyWa">💬 Chiedi la tua Key su WhatsApp</button>
+      </form>
+
+      <div id="loggedAccountBox" class="hidden stack-form">
+        <p id="loggedAccountSummary"></p>
+        <button type="button" class="btn-outline" id="btnLogout">Esci e torna Ospite</button>
+      </div>
+
+      <div id="authFeedback" class="feedback-msg"></div>
+    </div>
+  </div>
+
+  <!-- MODALE LETTURA INTERNA (EVENTI, NOTIZIE, PRIVACY, COOKIE, REGOLAMENTO) -->
+  <div class="modal-backdrop hidden" id="readerModal">
+    <div class="modal-card glass-panel modal-lg">
+      <div class="modal-head">
+        <h3 id="readerTitle">Dettaglio</h3>
+        <button type="button" class="modal-close" data-close-modal="readerModal">✕</button>
+      </div>
+      <div id="readerBody" class="reader-body"></div>
+    </div>
+  </div>
+
+  <!-- OVERLAY TESSERA STORIE IG A SCHERMO INTERO -->
+  <div class="ig-story-overlay hidden" id="igStoryModal">
+    <div style="width:min(400px, 100%);display:flex;flex-direction:column;gap:14px;align-items:center;">
+      <div style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent);letter-spacing:0.08em;">
+        FUORI GIRI BIKERS · OFFICIAL LICENSE
+      </div>
+      <div id="igStoryCardTarget" style="width:100%;"></div>
+      <div style="font-size:0.8rem;color:#b8c2d8;text-align:center;">
+        Fai uno screenshot ora e condividilo nelle Storie taggando <strong>@fuori.giri.bikers</strong>!
+      </div>
+      <button type="button" class="btn-outline" id="btnCloseIgStory" style="width:100%;">Chiudi Anteprima Storia</button>
+    </div>
+  </div>
+
+  <script src="dati.js?v=32"></script>
+  <script type="module" src="app.js?v=32"></script>
+</body>
+</html>
