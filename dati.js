@@ -1,9 +1,21 @@
 // Fuori Giri Bikers · Digital Cockpit — Dati Offline & Configurazione (0 azioni DB)
 // Generato dal Portale Admin il 11/12/2026, 01:04:00
 
+const IS_STAGING_ENV =
+  typeof window !== "undefined" &&
+  (window.location.hostname.endsWith(".netlify.app") ||
+    window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1");
+
 window.FGB_CONFIG = {
-  "appName": "Fuori Giri Bikers · Digital Cockpit",
-  "workerUrl": "https://fgb-cockpit-api.armandopiomargio2006arm.workers.dev",
+  "appName": IS_STAGING_ENV
+    ? "Fuori Giri Bikers · Digital Cockpit [TEST NETLIFY]"
+    : "Fuori Giri Bikers · Digital Cockpit",
+  "isStaging": IS_STAGING_ENV,
+  "envPrefix": IS_STAGING_ENV ? "staging_" : "",
+  "workerUrl": IS_STAGING_ENV
+    ? "https://fgb-cockpit-api-test.armandopiomargio2006arm.workers.dev"
+    : "https://fgb-cockpit-api.armandopiomargio2006arm.workers.dev",
   "officialContacts": {
     "email": "fuorigiribikers@gmail.com",
     "phoneDisplay": "3336614845",

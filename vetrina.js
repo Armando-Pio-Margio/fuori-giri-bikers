@@ -1,7 +1,7 @@
 import {
   readFirebaseMirrorState,
   readSupabaseBackupState
-} from "./firebase-sync.js?v=32";
+} from "./firebase-sync.js?v=33";
 
 const FALLBACK_RULES = [
   "Rispetto del Codice della Strada, dei limiti e degli altri utenti della strada in ogni tratto.",
@@ -19,7 +19,7 @@ const FALLBACK_CALENDAR = [
     luogo: "Zona Caserta / Aversa (da confermare)",
     stato: "programma",
     descrizione: "Serata conviviale per scambiarci gli auguri tra brindisi e cena in attesa della nuova stagione.",
-    foto: [{ url: "logo-fgb.png?v=32", testo: "Serata festività Fuori Giri Bikers" }]
+    foto: [{ url: "logo-fgb.png?v=43", testo: "Serata festività Fuori Giri Bikers" }]
   }
 ];
 
@@ -209,7 +209,7 @@ function renderCalendarSection() {
 
   const currentEv = filtered[selectedEventIndex];
   const photos = getPhotos(currentEv);
-  const activePhoto = photos.length ? photos[0] : { url: "logo-fgb.png?v=32", testo: "" };
+  const activePhoto = photos.length ? photos[0] : { url: "logo-fgb.png?v=43", testo: "" };
 
   panelEl.innerHTML = `
     <img src="${esc(activePhoto.url)}" alt="${esc(currentEv.titolo || "Foto evento")}" />
