@@ -1,7 +1,7 @@
 import {
   readFirebaseMirrorState,
   readSupabaseBackupState
-} from "./firebase-sync.js?v=30";
+} from "./firebase-sync.js?v=32";
 
 const FALLBACK_RULES = [
   "Rispetto del Codice della Strada, dei limiti e degli altri utenti della strada in ogni tratto.",
@@ -19,7 +19,7 @@ const FALLBACK_CALENDAR = [
     luogo: "Zona Caserta / Aversa (da confermare)",
     stato: "programma",
     descrizione: "Serata conviviale per scambiarci gli auguri tra brindisi e cena in attesa della nuova stagione.",
-    foto: [{ url: "logo-fgb.png?v=30", testo: "Serata festività Fuori Giri Bikers" }]
+    foto: [{ url: "logo-fgb.png?v=32", testo: "Serata festività Fuori Giri Bikers" }]
   }
 ];
 
@@ -164,17 +164,29 @@ function renderCalendarSection() {
   const panelEl = document.getElementById("calendarPhotoPreview");
   if (!listEl || !panelEl) return;
 
-  const filtered = (state.eventi || [])
-    .filter((ev) => ev && ev.stato !== "da_confermare")
-    .filter((ev) => {
-      if (selectedMonth === "ALL") return true;
-      const parts = String(ev.data || "").split("-");
-      return parts.length >= 2 && parts[1] === selectedMonth;
-    });
+  const baseEvents = (state.eventi || []).filter((ev) => ev && ev.stato !== "da_confermare");
+  const filtered = baseEvents.filter((ev) => {
+    const parts = String(ev.data || "").split("-");
+    const matchesMonth = selectedMonth === "ALL" || (parts.length >= 2 && parts[1] === selectedMonth);
+    if (!matchesMonth) return false;
+    if (selectedMonth !== "ALL") {
+      return ev.stato === "programma";
+    }
+    return true;
+  });
 
   if (!filtered.length) {
-    listEl.innerHTML = `<div class="info-box"><p style="color:#9aa8c7;">Nessun evento caricato per questo mese.</p></div>`;
-    panelEl.innerHTML = `<p class="sec-note">Nessuna foto disponibile per il filtro selezionato.</p>`;
+    const pastInMonth = selectedMonth !== "ALL"
+      ? baseEvents.filter((ev) => {
+          const parts = String(ev.data || "").split("-");
+          return ev.stato === "passato" && parts.length >= 2 && parts[1] === selectedMonth;
+        })
+      : [];
+    const extraNote = pastInMonth.length
+      ? ` (Gli eventi già svolti in questo mese restano nello storico Albo d'Oro, visibili su TUTTO).`
+      : "";
+    listEl.innerHTML = `<div class="info-box"><p style="color:#9aa8c7;">Nessun evento in programma caricato per questo mese.${extraNote}</p></div>`;
+    panelEl.innerHTML = `<p class="sec-note">Nessun evento in programma per il mese selezionato.</p>`;
     return;
   }
 
@@ -197,7 +209,7 @@ function renderCalendarSection() {
 
   const currentEv = filtered[selectedEventIndex];
   const photos = getPhotos(currentEv);
-  const activePhoto = photos.length ? photos[0] : { url: "logo-fgb.png?v=30", testo: "" };
+  const activePhoto = photos.length ? photos[0] : { url: "logo-fgb.png?v=32", testo: "" };
 
   panelEl.innerHTML = `
     <img src="${esc(activePhoto.url)}" alt="${esc(currentEv.titolo || "Foto evento")}" />

@@ -12,7 +12,7 @@ import {
   mergeDeletedTombstones,
   applyTombstonesToMembers,
   saveToIndexedDbBackup
-} from "./firebase-sync.js?v=30";
+} from "./firebase-sync.js?v=32";
 
 const SECTORS = [
   { gear: 1, label: "1ª CLUB" },
@@ -591,6 +591,7 @@ function selectInstallOsTab(osName) {
 
 function reopenInstallAppBanner() {
   localStorage.removeItem(INSTALL_DISMISSED_KEY);
+  selectInstallOsTab(detectClientOsForInstall());
   const banner = document.getElementById("installAppBanner");
   if (banner) {
     banner.classList.remove("hidden");
@@ -599,13 +600,22 @@ function reopenInstallAppBanner() {
   }
 }
 
+function detectClientOsForInstall() {
+  const ua = navigator.userAgent || "";
+  const platform = navigator.platform || "";
+  const maxTouchPoints = navigator.maxTouchPoints || 0;
+  if (/Android/i.test(ua)) return "android";
+  const isIPhoneOrIPod = /iPhone|iPod/i.test(ua);
+  const isIPad = /iPad/i.test(ua) || (/Macintosh/i.test(ua) && maxTouchPoints > 1) || platform === "iPad";
+  if (isIPhoneOrIPod || isIPad) return "ios";
+  return /Win|Linux|X11/i.test(platform) ? "android" : "ios";
+}
+
 function initInstallAppBanner() {
   const banner = document.getElementById("installAppBanner");
   if (!banner) return;
 
-  const ua = navigator.userAgent || "";
-  const isAndroid = /Android/i.test(ua);
-  selectInstallOsTab(isAndroid ? "android" : "ios");
+  selectInstallOsTab(detectClientOsForInstall());
 
   const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
   if (isStandalone || localStorage.getItem(INSTALL_DISMISSED_KEY) === "1") {
