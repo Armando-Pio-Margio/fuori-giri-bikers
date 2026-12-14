@@ -399,15 +399,13 @@ function openPolicyModal(policyType) {
   );
 }
 
-// ==================== WELCOME GATE A 3 SCELTE + COOKIE ====================
+// ==================== BANNER COOKIE INIZIALE + ACCESSO OSPITE ====================
 function initWelcomeGate() {
   const gate = document.getElementById("welcomeGateModal");
   if (!gate) return;
 
   const chk = document.getElementById("gateCookieCheckbox");
   const guestBtn = document.getElementById("btnEnterAsGuest");
-  const memberBtn = document.getElementById("btnEnterWithMemberKey");
-  const vipBtn = document.getElementById("btnEnterWithVipKey");
 
   if (localStorage.getItem(COOKIE_CONSENT_KEY) === "1" && chk) {
     chk.checked = true;
@@ -416,11 +414,11 @@ function initWelcomeGate() {
   const syncButtonsEnabled = () => {
     const ok = !chk || chk.checked;
     if (ok) localStorage.setItem(COOKIE_CONSENT_KEY, "1");
-    [guestBtn, memberBtn, vipBtn].forEach((b) => {
-      if (!b) return;
-      b.disabled = !ok;
-      b.classList.toggle("gate-choice-disabled", !ok);
-    });
+    if (guestBtn) {
+      guestBtn.disabled = !ok;
+      guestBtn.classList.toggle("gate-choice-disabled", !ok);
+      guestBtn.setAttribute("aria-disabled", String(!ok));
+    }
   };
 
   if (chk) {
@@ -428,17 +426,7 @@ function initWelcomeGate() {
     syncButtonsEnabled();
   }
 
-  document.getElementById("btnGateRequestKeyWa")?.addEventListener("click", () => {
-    openWhatsAppKeyRequest("");
-  });
-
-  if (sessionUser && sessionUser.approved) {
-    gate.classList.add("hidden");
-    return;
-  }
-
-  const alreadyChosen = sessionStorage.getItem(GATE_CHOICE_KEY);
-  if (alreadyChosen === "guest") {
+  if ((sessionUser && sessionUser.approved) || localStorage.getItem(COOKIE_CONSENT_KEY) === "1") {
     gate.classList.add("hidden");
     return;
   }
@@ -447,42 +435,14 @@ function initWelcomeGate() {
 
   guestBtn?.addEventListener("click", () => {
     if (chk && !chk.checked) {
-      showCockpitToast("Spunta prima l'accettazione Privacy e Cookie per proseguire.", true);
+      showCockpitToast("Spunta prima l'accettazione Cookie e Privacy per entrare.", true);
       return;
     }
+    localStorage.setItem(COOKIE_CONSENT_KEY, "1");
     sessionStorage.setItem(GATE_CHOICE_KEY, "guest");
     gate.classList.add("hidden");
+    renderAll();
     renderFeaturedBannerOverlay();
-  });
-
-  memberBtn?.addEventListener("click", () => {
-    if (chk && !chk.checked) {
-      showCockpitToast("Spunta prima l'accettazione Privacy e Cookie per proseguire.", true);
-      return;
-    }
-    sessionStorage.setItem(GATE_CHOICE_KEY, "member_prompt");
-    gate.classList.add("hidden");
-    openAuthModal("register");
-    const keyInp = document.getElementById("regClubKey");
-    if (keyInp) {
-      keyInp.value = "FGB-2026-RIDER";
-    }
-  });
-
-  vipBtn?.addEventListener("click", () => {
-    if (chk && !chk.checked) {
-      showCockpitToast("Spunta prima l'accettazione Privacy e Cookie per proseguire.", true);
-      return;
-    }
-    sessionStorage.setItem(GATE_CHOICE_KEY, "vip_prompt");
-    gate.classList.add("hidden");
-    openAuthModal("register");
-    const keyInp = document.getElementById("regClubKey");
-    if (keyInp) {
-      keyInp.value = "";
-      keyInp.placeholder = "Inserisci qui la tua Key VIP o FUORIGIRI...";
-      setTimeout(() => keyInp.focus(), 80);
-    }
   });
 }
 
@@ -1305,19 +1265,165 @@ function renderHeaderAndAccess() {
   const badge = document.getElementById("userLevelBadge");
   const btnAuth = document.getElementById("btnOpenAuth");
   const guestBanner = document.getElementById("guestBanner");
+  const isLogged = Boolean(sessionUser && sessionUser.approved);
 
-  if (sessionUser && sessionUser.approved) {
+  document.body.classList.toggle("guest-showcase-mode", !isLogged);
+
+  if (isLogged) {
     greeting.textContent = `Ciao ${sessionUser.nome || sessionUser.username} · Tessera Attiva`;
     btnAuth.textContent = "Tessera";
-    guestBanner.classList.add("hidden");
+    guestBanner?.classList.add("hidden");
   } else {
-    greeting.textContent = "Ospite · Digital Cockpit";
-    btnAuth.textContent = "Accedi";
-    guestBanner.classList.remove("hidden");
+    greeting.textContent = "Ospite · Vetrina Ufficiale";
+    btnAuth.textContent = "Entra in FGB";
+    guestBanner?.classList.add("hidden");
+    if (currentGear !== 1) {
+      currentGear = 1;
+      document.querySelectorAll(".cockpit-page").forEach((sec) => {
+        sec.classList.toggle("active", Number(sec.dataset.gear) === 1);
+      });
+    }
+    renderGuestShowcaseView();
   }
 
   badge.textContent = level;
   badge.className = `level-pill level-${level.toLowerCase()}`;
+}
+
+function renderGuestShowcaseView() {
+  const page1 = document.getElementById("page-1");
+  if (!page1) return;
+
+  const upcomingEvents = (appState.eventi || []).filter((ev) => ev && ev.stato === "programma");
+  const nextEvent = upcomingEvents.length
+    ? [...upcomingEvents].sort((a, b) => String(a.data || "9999-99-99").localeCompare(String(b.data || "9999-99-99")))[0]
+    : null;
+
+  const activeInit = (Array.isArray(appState.iniziativeSpeciali) ? appState.iniziativeSpeciali : [])
+    .find((it) => it && it.visibile !== false && it.aperto !== false);
+
+  const heroEvent = activeInit || nextEvent;
+  const stats = appState.clubStats || {};
+  const partners = Array.isArray(appState.partners) ? appState.partners.filter((p) => p && p.nome) : [];
+  const pastEvents = (appState.eventi || []).filter((ev) => ev && ev.stato === "passato");
+
+  const nextEventHtml = heroEvent
+    ? `
+      <div class="glass-card" style="border:2px solid var(--accent);background:linear-gradient(145deg, rgba(0,229,255,0.14), rgba(10,16,30,0.94));">
+        <div class="card-head" style="margin-bottom:6px;">
+          <span class="badge-tag" style="background:var(--accent);color:#041018;font-weight:800;">🔥 PROSSIMA INIZIATIVA IN PROGRAMMA</span>
+          <span class="muted-tag">${escapeHtml(heroEvent.data || "Posti Limitati")}</span>
+        </div>
+        ${heroEvent.locandina ? `<img src="${escapeHtml(heroEvent.locandina)}" alt="${escapeHtml(heroEvent.titolo)}" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:6px 0 10px;" />` : ""}
+        <h2 style="margin:0 0 6px;font-family:var(--font-display);font-size:1.22rem;color:#fff;">${escapeHtml(heroEvent.titolo)}</h2>
+        ${heroEvent.luogo || heroEvent.puntoIncontro ? `<div class="muted-tag" style="margin-bottom:6px;">📍 ${escapeHtml(heroEvent.luogo || heroEvent.puntoIncontro)}</div>` : ""}
+        <p class="card-desc" style="margin:0 0 12px;">${escapeHtml(heroEvent.descrizione || "Evento ufficiale riservato ai membri Fuori Giri Bikers.")}</p>
+        <button type="button" class="btn-accent" data-guest-cta="register" style="width:100%;padding:12px;font-weight:800;">
+          🏍️ Entra in FGB per Partecipare Ora →
+        </button>
+      </div>`
+    : "";
+
+  const sponsorPreviewHtml = partners.length
+    ? partners.slice(0, 6).map((p) => `
+        <div class="guest-teaser-card" data-guest-cta="register" style="cursor:pointer;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+            ${p.logo ? `<img src="${escapeHtml(p.logo)}" alt="${escapeHtml(p.nome)}" style="width:40px;height:40px;object-fit:contain;background:#fff;border-radius:8px;padding:3px;" />` : ""}
+            <div>
+              <strong style="color:#fff;font-size:0.95rem;display:block;">${escapeHtml(p.nome)}</strong>
+              <span class="muted-tag">${escapeHtml(p.settore || "Partner Ufficiale")}</span>
+            </div>
+          </div>
+          <p class="card-desc" style="margin:0;font-size:0.82rem;">Convenzione esclusiva su ricambi, accessori e servizi dedicata ai rider del club.</p>
+          <span class="guest-lock-pill">🔓 Entra in FGB per sbloccare lo sconto</span>
+        </div>
+      `).join("")
+    : `<p class="card-desc">Convenzioni ufficiali attive per tutti i membri del club.</p>`;
+
+  const pastEventsHtml = pastEvents.length
+    ? pastEvents.slice(0, 6).map((ev) => {
+        const photos = normalizeEventPhotos(ev);
+        const cover = photos.length ? photos[0].url : "";
+        return `
+          <article class="item-card">
+            ${cover ? `<img src="${escapeHtml(cover)}" alt="${escapeHtml(ev.titolo)}" class="item-cover" />` : ""}
+            <span class="badge-tag">ALBO D'ORO · REALIZZATO</span>
+            <h3 style="margin:6px 0 4px;">${escapeHtml(ev.titolo)}</h3>
+            <div class="muted-tag">${escapeHtml(ev.data || "")} ${ev.luogo ? "· " + escapeHtml(ev.luogo) : ""}</div>
+            <p class="card-desc">${escapeHtml(ev.descrizione || "")}</p>
+          </article>`;
+      }).join("")
+    : `<p class="card-desc">Raduni e uscite ufficiali in aggiornamento.</p>`;
+
+  page1.innerHTML = `
+    ${nextEventHtml}
+
+    <div class="glass-card guest-hero-showcase">
+      <img src="logo-fgb.png?v=3" alt="Fuori Giri Bikers" class="guest-hero-logo" />
+      <span class="gear-chip">CAMPANIA RIDERS COMMUNITY</span>
+      <h1 style="font-family:var(--font-display);font-size:1.45rem;margin:8px 0 6px;color:#fff;">FUORI GIRI BIKERS</h1>
+      <p class="card-desc" style="max-width:560px;margin:0 auto 14px;">
+        Il club motociclistico campano con Digital Cockpit dedicato: uscite organizzate, eventi esclusivi, convenzioni reali con officine e store, e tessera digitale personale.
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
+        <button type="button" class="btn-accent" data-guest-cta="register" style="padding:11px 18px;font-weight:800;">
+          🔥 Entra in FGB e Sblocca Tutto
+        </button>
+        <button type="button" class="btn-outline" data-guest-cta="login" style="padding:11px 16px;">
+          Hai già un account? Accedi
+        </button>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="card-head">
+        <h2>Numeri del Club</h2>
+        <span class="muted-tag">Community Ufficiale</span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-val">${escapeHtml(stats.annoFondazione || "2024")}</div><div class="stat-lbl">Fondazione</div></div>
+        <div class="stat-box"><div class="stat-val">${escapeHtml(stats.riderAttivi || "80+")}</div><div class="stat-lbl">Rider Community</div></div>
+        <div class="stat-box"><div class="stat-val">${escapeHtml(stats.eventiRaduni || "15+")}</div><div class="stat-lbl">Uscite &amp; Raduni</div></div>
+        <div class="stat-box"><div class="stat-val">${escapeHtml(stats.partnerUfficiali || String(partners.length || 5))}</div><div class="stat-lbl">Partner Ufficiali</div></div>
+        <div class="stat-box"><div class="stat-val">${escapeHtml(stats.kmPercorsi || "20k+")}</div><div class="stat-lbl">Km Percorsi</div></div>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="card-head">
+        <h2>Sponsor &amp; Partner Ufficiali</h2>
+        <span class="muted-tag">Vantaggi riservati</span>
+      </div>
+      <div id="homeSponsorCarousel" class="sponsor-marquee-viewport">
+        <div id="homeSponsorTrack" class="sponsor-marquee-track"></div>
+      </div>
+      <div class="guest-teaser-grid">${sponsorPreviewHtml}</div>
+      <button type="button" class="btn-accent" data-guest-cta="register" style="width:100%;margin-top:12px;">
+        🎁 Attiva il Profilo FGB per Sbloccare Tutti gli Sconti →
+      </button>
+    </div>
+
+    <div class="glass-card">
+      <div class="card-head">
+        <h2>Iniziative Passate &amp; Albo d'Oro</h2>
+        <span class="muted-tag">I nostri eventi</span>
+      </div>
+      <div class="events-gallery">${pastEventsHtml}</div>
+    </div>
+  `;
+
+  renderHomeSponsorCarousel();
+
+  page1.querySelectorAll("[data-guest-cta]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.guestCta === "login" ? "login" : "register";
+      openAuthModal(mode);
+      if (mode === "register") {
+        const keyInp = document.getElementById("regClubKey");
+        if (keyInp && !keyInp.value) keyInp.value = "FGB-2026-RIDER";
+      }
+    });
+  });
 }
 
 function getVipReceiptProgress(memberObj) {
@@ -1421,6 +1527,7 @@ function renderHomeGrowthBanner() {
 }
 
 function renderPage1Club() {
+  if (!sessionUser || !sessionUser.approved) return;
   renderHomeSmartPanels();
   renderHomeSponsorCarousel();
 
@@ -2170,6 +2277,8 @@ function renderPage5Box() {
     ? `<img src="${escapeHtml(sessionUser.riderPhotoUrl)}" alt="Foto Pilota" />${sessionUser.riderPhotoLocked ? `<span class="rider-photo-lock-badge">✓ VERIFICATA</span>` : ""}`
     : `<span style="font-size:1.8rem;">🏍️</span>`;
 
+  const autoCardCode = `FGB-${String(sessionUser.username || "RIDER").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8)}`;
+
   const cardInnerHtml = `
     <div class="rider-license-card ${tierClass}">
       <div class="rider-card-top">
@@ -2180,6 +2289,7 @@ function renderPage5Box() {
             <span class="muted-tag">@${escapeHtml(sessionUser.username)}</span>
           </div>
           <h3 style="margin:2px 0 4px;font-family:var(--font-display);font-size:1.1rem;">${escapeHtml(sessionUser.nome || sessionUser.username)}</h3>
+          <div class="member-code-chip">🪪 TESSERA N° ${escapeHtml(autoCardCode)}</div>
           <div class="muted-tag">🏍️ ${escapeHtml(sessionUser.moto || "Moto non inserita")} · 📍 ${escapeHtml(sessionUser.zona || "Caserta")}</div>
           <div class="muted-tag" style="margin-top:2px;">🏁 Presenze Ufficiali: <strong>${Number(sessionUser.presenzeCount || 0)}</strong></div>
         </div>
@@ -2862,6 +2972,16 @@ document.addEventListener("DOMContentLoaded", async () => {
         fb.textContent = localCheck.error || "Connessione assente: impossibile verificare account.";
       }
     }
+  });
+
+  // Password dimenticata -> reset rapido su WhatsApp
+  document.getElementById("btnForgotPassWa")?.addEventListener("click", () => {
+    const typedUser = document.getElementById("loginUser")?.value.trim() || "[Il mio Username]";
+    const waNum = window.FGB_CONFIG?.officialContacts?.whatsappNumber || "393336614845";
+    const msg = encodeURIComponent(
+      `Ciao Staff FGB! Ho dimenticato la password del Cockpit.\nUsername: ${typedUser}\nPotete reimpostarla?`
+    );
+    window.open(`https://wa.me/${waNum}?text=${msg}`, "_blank", "noopener");
   });
 
   // Register Form (allineato con worker.js POST /auth { role: "register" })
