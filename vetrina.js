@@ -1,43 +1,90 @@
 import {
   readFirebaseMirrorState,
   readSupabaseBackupState
-} from "./firebase-sync.js?v=27";
+} from "./firebase-sync.js?v=28";
 
-let showcaseState = structuredClone(window.FGB_DEFAULT_STATE || {});
-let currentFilter = "all";
+const FALLBACK_RULES = [
+  "Rispetto del Codice della Strada, dei limiti e degli altri utenti della strada in ogni tratto.",
+  "Massima attenzione alla sicurezza del gruppo: niente manovre azzardate o sorpassi rischiosi in formazione.",
+  "Abbigliamento tecnico adeguato a stagione e percorso prima di mettersi in moto.",
+  "Puntualità ai puntelli e comunicazione chiara in caso di ritardo o assenza.",
+  "Spirito di squadra e rispetto reciproco tra tutti i rider, indipendentemente dalla cilindrata."
+];
 
-function esc(str) {
-  return String(str ?? "")
+const FALLBACK_CALENDAR = [
+  {
+    id: "winter-2026-xmas",
+    titolo: "Brindisi & Cena delle Festività",
+    data: "2026-12-20",
+    luogo: "Zona Caserta / Aversa (da confermare)",
+    stato: "programma",
+    descrizione: "Serata conviviale per scambiarci gli auguri tra brindisi e cena in attesa della nuova stagione.",
+    foto: [{ url: "logo-fgb.png?v=28", testo: "Serata festività Fuori Giri Bikers" }]
+  }
+];
+
+let state = {
+  ...(window.FGB_DEFAULT_STATE || {}),
+  eventi: Array.isArray(window.FGB_DEFAULT_STATE?.eventi) && window.FGB_DEFAULT_STATE.eventi.length
+    ? window.FGB_DEFAULT_STATE.eventi
+    : FALLBACK_CALENDAR,
+  regolamentoClub: Array.isArray(window.FGB_DEFAULT_STATE?.regolamentoClub) && window.FGB_DEFAULT_STATE.regolamentoClub.length
+    ? window.FGB_DEFAULT_STATE.regolamentoClub
+    : FALLBACK_RULES
+};
+
+let selectedMonth = "ALL";
+let selectedEventIndex = 0;
+
+function esc(v) {
+  return String(v ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
 
-function normalizePhotos(ev) {
+function getPhotos(ev) {
   if (!ev || !Array.isArray(ev.foto)) return [];
   return ev.foto
-    .map((item) => {
-      if (typeof item === "string") return { url: item, testo: "" };
-      if (item && typeof item === "object" && (item.url || item.dataUrl || item.src)) {
-        return {
-          url: item.url || item.dataUrl || item.src,
-          testo: item.testo || item.didascalia || ""
-        };
+    .map((p) => {
+      if (typeof p === "string") return { url: p, testo: "" };
+      if (p && typeof p === "object" && (p.url || p.dataUrl || p.src)) {
+        return { url: p.url || p.dataUrl || p.src, testo: p.testo || p.didascalia || "" };
       }
       return null;
     })
     .filter(Boolean);
 }
 
-async function syncPublicShowcaseData() {
-  const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
+function initCookieGate() {
+  const saved = localStorage.getItem("fgb_vetrina_cookie_choice");
+  const backdrop = document.getElementById("cookieGateBackdrop");
+  if (saved) {
+    backdrop?.classList.add("hidden");
+    document.body.classList.remove("cookie-locked");
+    return;
+  }
+  document.body.classList.add("cookie-locked");
+  backdrop?.classList.remove("hidden");
 
+  const finish = (choice) => {
+    localStorage.setItem("fgb_vetrina_cookie_choice", choice);
+    backdrop?.classList.add("hidden");
+    document.body.classList.remove("cookie-locked");
+  };
+
+  document.getElementById("btnCookieAcceptAll")?.addEventListener("click", () => finish("all"));
+  document.getElementById("btnCookieTechnicalOnly")?.addEventListener("click", () => finish("technical"));
+}
+
+async function syncCloudData() {
+  const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
   const fetchWorker = async () => {
     try {
-      const res = await fetch(`${window.FGB_CONFIG.workerUrl}/state`);
-      if (!res.ok) return null;
-      const d = await res.json();
+      const r = await fetch(`${window.FGB_CONFIG.workerUrl}/state`);
+      if (!r.ok) return null;
+      const d = await r.json();
       return d && !d.empty ? d : null;
     } catch {
       return null;
@@ -45,221 +92,222 @@ async function syncPublicShowcaseData() {
   };
 
   const [wRes, fbRes, sbRes] = await Promise.allSettled([
-    withTimeout(fetchWorker(), 3800),
-    withTimeout(readFirebaseMirrorState(), 3800),
-    withTimeout(readSupabaseBackupState(), 3800)
+    withTimeout(fetchWorker(), 3500),
+    withTimeout(readFirebaseMirrorState(), 3500),
+    withTimeout(readSupabaseBackupState(), 3500)
   ]);
 
-  const candidates = [
+  const valid = [
     wRes.status === "fulfilled" ? wRes.value : null,
     fbRes.status === "fulfilled" ? fbRes.value : null,
     sbRes.status === "fulfilled" ? sbRes.value : null
   ].filter((x) => x && typeof x === "object");
 
-  if (candidates.length > 0) {
-    candidates.sort(
+  if (valid.length) {
+    valid.sort(
       (a, b) =>
         Math.max(Number(b._syncTs || 0), Number(b.updatedAt || 0)) -
         Math.max(Number(a._syncTs || 0), Number(a.updatedAt || 0))
     );
-    const top = candidates[0];
-    showcaseState = {
-      ...showcaseState,
+    const top = valid[0];
+    state = {
+      ...state,
       ...top,
-      eventi: Array.isArray(top.eventi) && top.eventi.length ? top.eventi : showcaseState.eventi,
-      partners: Array.isArray(top.partners) && top.partners.length ? top.partners : showcaseState.partners,
-      regolamentoClub: Array.isArray(top.regolamentoClub) && top.regolamentoClub.length ? top.regolamentoClub : showcaseState.regolamentoClub
+      eventi: Array.isArray(top.eventi) && top.eventi.length ? top.eventi : state.eventi,
+      partners: Array.isArray(top.partners) && top.partners.length ? top.partners : state.partners,
+      regolamentoClub: Array.isArray(top.regolamentoClub) && top.regolamentoClub.length ? top.regolamentoClub : state.regolamentoClub
     };
   }
-
-  renderShowcase();
+  renderAllVetrina();
 }
 
-function renderShowcase() {
-  const stats = showcaseState.clubStats || {};
-  document.getElementById("statAnno").textContent = stats.annoFondazione || "2024";
-  document.getElementById("statRider").textContent = stats.riderAttivi || "80+";
-  document.getElementById("statEventi").textContent = stats.eventiRaduni || String((showcaseState.eventi || []).length || "1");
-  document.getElementById("statKm").textContent = stats.kmPercorsi || "20k+";
+function renderAllVetrina() {
+  const stats = state.clubStats || {};
+  document.getElementById("stAnno").textContent = stats.annoFondazione || "2024";
+  document.getElementById("stRider").textContent = stats.riderAttivi || "80+";
+  document.getElementById("stEventi").textContent = stats.eventiRaduni || String((state.eventi || []).length || "1");
+  document.getElementById("stKm").textContent = stats.kmPercorsi || "20k+";
 
-  renderMarqueeSponsors();
-  renderEvents();
-  renderPartners();
-  renderRules();
+  renderSponsorTrack();
+  renderCalendarSection();
+  renderPartnersSection();
+  renderRulesSection();
 }
 
-function renderMarqueeSponsors() {
-  const track = document.getElementById("showcaseSponsorTrack");
+function renderSponsorTrack() {
+  const track = document.getElementById("vetrinaSponsorTrack");
   if (!track) return;
-  const partners = Array.isArray(showcaseState.partners) ? showcaseState.partners.filter((p) => p && p.nome) : [];
+  const partners = Array.isArray(state.partners) ? state.partners.filter((p) => p && p.nome) : [];
   if (!partners.length) {
-    track.innerHTML = `<div class="marquee-item"><div class="marquee-logo">FGB</div><div><strong>Spazio Partner Ufficiali</strong><div style="font-size:0.76rem;color:#98a6c7;">Candidati qui sotto</div></div></div>`;
+    track.innerHTML = `<div class="m-card"><div class="m-logo">FGB</div><div><strong style="font-size:0.86rem;">Spazio Sponsor</strong><div style="font-size:0.74rem;color:#9aa8c7;">Convenzioni su scontrino</div></div></div>`;
     return;
   }
-  const repeat = partners.length === 1 ? 6 : partners.length === 2 ? 4 : 2;
-  const items = Array.from({ length: repeat }, () => partners).flat();
-  track.innerHTML = items
+  const times = partners.length === 1 ? 6 : partners.length === 2 ? 4 : 2;
+  const loop = Array.from({ length: times }, () => partners).flat();
+  track.innerHTML = loop
     .map((p) => {
-      const init = String(p.nome || "FGB").trim().slice(0, 2).toUpperCase();
+      const ini = String(p.nome || "FGB").trim().slice(0, 2).toUpperCase();
       return `
-      <div class="marquee-item">
-        ${p.logo ? `<img src="${esc(p.logo)}" alt="${esc(p.nome)}" class="marquee-logo" />` : `<div class="marquee-logo">${esc(init)}</div>`}
-        <div>
-          <strong style="display:block;font-size:0.9rem;">${esc(p.nome)}</strong>
-          <span style="font-size:0.75rem;color:#98a6c7;">${esc(p.settore || "Partner Ufficiale")}</span>
-        </div>
-      </div>`;
+        <div class="m-card">
+          ${p.logo ? `<img src="${esc(p.logo)}" alt="${esc(p.nome)}" class="m-logo" />` : `<div class="m-logo">${esc(ini)}</div>`}
+          <div>
+            <strong style="font-size:0.88rem;display:block;">${esc(p.nome)}</strong>
+            <span style="font-size:0.74rem;color:#9aa8c7;">${esc(p.settore || "Partner")}</span>
+          </div>
+        </div>`;
     })
     .join("");
 }
 
-function renderEvents() {
-  const grid = document.getElementById("showcaseEventsGrid");
-  if (!grid) return;
+function renderCalendarSection() {
+  const listEl = document.getElementById("calendarItemsList");
+  const panelEl = document.getElementById("calendarPhotoPreview");
+  if (!listEl || !panelEl) return;
 
-  const list = [...(showcaseState.eventi || [])]
+  const filtered = (state.eventi || [])
     .filter((ev) => ev && ev.stato !== "da_confermare")
-    .filter((ev) => currentFilter === "all" || ev.stato === currentFilter)
-    .sort((a, b) => {
-      if (a.stato === "programma" && b.stato !== "programma") return -1;
-      if (a.stato !== "programma" && b.stato === "programma") return 1;
-      return String(b.data || "").localeCompare(String(a.data || ""));
+    .filter((ev) => {
+      if (selectedMonth === "ALL") return true;
+      const parts = String(ev.data || "").split("-");
+      return parts.length >= 2 && parts[1] === selectedMonth;
     });
 
-  if (!list.length) {
-    grid.innerHTML = `<p style="color:#98a6c7;">Nessun evento in questa categoria al momento.</p>`;
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="info-box"><p style="color:#9aa8c7;">Nessun evento caricato per questo mese.</p></div>`;
+    panelEl.innerHTML = `<p class="sec-note">Nessuna foto disponibile per il filtro selezionato.</p>`;
     return;
   }
 
-  grid.innerHTML = list
+  if (selectedEventIndex >= filtered.length) selectedEventIndex = 0;
+
+  listEl.innerHTML = filtered
     .map((ev, idx) => {
-      const photos = normalizePhotos(ev);
-      const cover = photos.length ? photos[0].url : "";
-      const isProg = ev.stato === "programma";
+      const kind = ev.stato === "programma" ? "IN PROGRAMMA" : "ALBO D'ORO";
       return `
-      <article class="event-card">
-        ${cover ? `<img src="${esc(cover)}" alt="${esc(ev.titolo)}" class="event-cover" />` : ""}
-        <div>
-          <span class="tag-pill">${isProg ? "IN PROGRAMMA" : "ALBO D'ORO"}</span>
-          ${ev.inEvidenza ? `<span class="tag-pill tag-gold">★ IN EVIDENZA</span>` : ""}
-        </div>
-        <h3>${esc(ev.titolo)}</h3>
-        <div style="font-size:0.8rem;color:#00e5ff;margin-bottom:6px;">${esc(ev.data || "")} ${ev.luogo ? "· " + esc(ev.luogo) : ""}</div>
-        <p>${esc(ev.descrizione || "Dettagli e foto disponibili nella scheda evento.")}</p>
-        <button type="button" class="btn-hero-outline" style="margin-top:14px;width:100%;" data-open-ev="${esc(ev.id || idx)}">
-          📸 Apri Galleria &amp; Dettagli
-        </button>
-      </article>`;
+        <button type="button" class="cal-row ${idx === selectedEventIndex ? "selected" : ""}" data-cal-idx="${idx}">
+          <div class="cal-row-top">
+            <span>${esc(ev.data || "Data in definizione")}</span>
+            <span>${esc(kind)}</span>
+          </div>
+          <strong style="font-size:1rem;display:block;">${esc(ev.titolo || "Evento FGB")}</strong>
+          <span style="font-size:0.82rem;color:#9aa8c7;">${esc(ev.luogo || "Campania")}</span>
+        </button>`;
     })
     .join("");
 
-  grid.querySelectorAll("[data-open-ev]").forEach((btn) => {
+  const currentEv = filtered[selectedEventIndex];
+  const photos = getPhotos(currentEv);
+  const activePhoto = photos.length ? photos[0] : { url: "logo-fgb.png?v=28", testo: "" };
+
+  panelEl.innerHTML = `
+    <img src="${esc(activePhoto.url)}" alt="${esc(currentEv.titolo || "Foto evento")}" />
+    <h3 style="font-family:var(--racing);margin-bottom:4px;">${esc(currentEv.titolo || "Evento FGB")}</h3>
+    <div style="font-size:0.8rem;color:var(--cyan);margin-bottom:8px;">${esc(currentEv.data || "")} ${currentEv.luogo ? "· " + esc(currentEv.luogo) : ""}</div>
+    <p style="font-size:0.88rem;color:#cbd5e1;">${esc(activePhoto.testo || currentEv.descrizione || "Dettagli in aggiornamento.")}</p>
+  `;
+
+  listEl.querySelectorAll("[data-cal-idx]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const id = btn.dataset.openEv;
-      const ev = list.find((x, i) => String(x.id || i) === id);
-      if (!ev) return;
-      const photos = normalizePhotos(ev);
-      document.getElementById("scModalTitle").textContent = ev.titolo;
-      document.getElementById("scModalBody").innerHTML = `
-        <p><strong>Data:</strong> ${esc(ev.data || "Da definire")} · <strong>Luogo:</strong> ${esc(ev.luogo || "Campania")}</p>
-        <p style="white-space:pre-line;color:#cbd5e1;">${esc(ev.descrizione || "")}</p>
-        ${photos
-          .map(
-            (ph, idx) => `
-            <figure style="margin:0;padding:10px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);">
-              <img src="${esc(ph.url)}" alt="Foto ${idx + 1}" style="width:100%;border-radius:10px;" />
-              ${ph.testo ? `<figcaption style="margin-top:8px;font-size:0.9rem;color:#e2e8f0;">${esc(ph.testo)}</figcaption>` : ""}
-            </figure>`
-          )
-          .join("")}
-      `;
-      document.getElementById("showcaseModal").classList.remove("hidden");
+      selectedEventIndex = Number(btn.dataset.calIdx);
+      renderCalendarSection();
     });
   });
 }
 
-function renderPartners() {
-  const grid = document.getElementById("showcasePartnersGrid");
+function renderPartnersSection() {
+  const grid = document.getElementById("vetrinaPartnersGrid");
   if (!grid) return;
-  const partners = Array.isArray(showcaseState.partners) ? showcaseState.partners.filter((p) => p && p.nome) : [];
+  const partners = Array.isArray(state.partners) ? state.partners.filter((p) => p && p.nome) : [];
   if (!partners.length) {
-    grid.innerHTML = `<p style="color:#98a6c7;">Elenco partner in aggiornamento.</p>`;
+    grid.innerHTML = `<div class="partner-tile"><p style="color:#9aa8c7;">Partner in aggiornamento: usa il modulo qui sotto per proporre una convenzione.</p></div>`;
     return;
   }
-
   grid.innerHTML = partners
     .map(
       (p) => `
-      <article class="partner-card">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-          ${p.logo ? `<img src="${esc(p.logo)}" alt="${esc(p.nome)}" style="width:50px;height:50px;object-fit:contain;border-radius:12px;background:#fff;padding:4px;" />` : ""}
+      <article class="partner-tile">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+          ${p.logo ? `<img src="${esc(p.logo)}" alt="${esc(p.nome)}" style="width:44px;height:44px;object-fit:contain;border-radius:10px;background:#fff;padding:3px;" />` : ""}
           <div>
-            <h3 style="margin:0;">${esc(p.nome)}</h3>
-            <span style="font-size:0.78rem;color:#00e5ff;">${esc(p.settore || "Partner Ufficiale")}</span>
+            <h3 style="font-family:var(--racing);font-size:1.05rem;">${esc(p.nome)}</h3>
+            <span style="font-size:0.78rem;color:var(--cyan);">${esc(p.settore || "Partner")}</span>
           </div>
         </div>
-        <p>${esc(p.descrizione || "Convenzione attiva per i membri tesserati Fuori Giri Bikers.")}</p>
-        <div style="margin-top:12px;padding:10px;border-radius:10px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.25);font-size:0.82rem;">
-          🔒 <strong>Convenzioni dedicate VIP &amp; FUORIGIRI</strong> disponibili nel <a href="index.html" style="color:#00e5ff;font-weight:700;">Digital Cockpit</a>.
-        </div>
+        <p style="font-size:0.88rem;color:#cbd5e1;">${esc(p.descrizione || "Convenzione collegata al programma scontrini verificati nell'app FGB.")}</p>
       </article>`
     )
     .join("");
 }
 
-function renderRules() {
-  const grid = document.getElementById("showcaseRulesGrid");
-  if (!grid) return;
-  const rules = Array.isArray(showcaseState.regolamentoClub) ? showcaseState.regolamentoClub : [];
-  grid.innerHTML = rules
+function renderRulesSection() {
+  const list = document.getElementById("vetrinaRulesList");
+  if (!list) return;
+  const rules = Array.isArray(state.regolamentoClub) && state.regolamentoClub.length ? state.regolamentoClub : FALLBACK_RULES;
+  list.innerHTML = rules
     .map(
-      (r, i) => `
-      <div class="rule-card">
-        <span class="tag-pill">REGOLA #${i + 1}</span>
-        <p style="color:#e2e8f0;font-size:0.92rem;">${esc(r)}</p>
+      (rule, i) => `
+      <div class="rule-tile">
+        <span class="badge-cyan">REGOLA ${i + 1}</span>
+        <p style="font-size:0.9rem;color:#e2e8f0;">${esc(rule)}</p>
       </div>`
     )
     .join("");
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  renderShowcase();
-  syncPublicShowcaseData();
+  initCookieGate();
+  renderAllVetrina();
+  syncCloudData();
 
-  document.querySelectorAll("[data-ev-filter]").forEach((btn) => {
+  document.querySelectorAll("[data-month]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      currentFilter = btn.dataset.evFilter;
-      document.querySelectorAll("[data-ev-filter]").forEach((b) => b.classList.toggle("active", b === btn));
-      renderEvents();
+      selectedMonth = btn.dataset.month;
+      selectedEventIndex = 0;
+      document.querySelectorAll("[data-month]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderCalendarSection();
     });
   });
 
-  document.getElementById("btnCloseScModal")?.addEventListener("click", () => {
-    document.getElementById("showcaseModal")?.classList.add("hidden");
-  });
+  const nameInput = document.getElementById("gkName");
+  const voucherEl = document.getElementById("gkVoucherPreview");
+  const updateCode = () => {
+    const clean = (nameInput?.value || "FGB").replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6) || "FGB";
+    if (voucherEl) voucherEl.textContent = `Codice: FGB-${clean}-2026`;
+  };
+  nameInput?.addEventListener("input", updateCode);
 
-  document.getElementById("showcasePartnerForm")?.addEventListener("submit", (e) => {
+  document.getElementById("giftKitForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
-    const brand = document.getElementById("spBrand").value.trim();
-    const sector = document.getElementById("spSector").value.trim();
-    const note = document.getElementById("spNote").value.trim();
+    const reqType = document.getElementById("gkType").value;
+    const sender = document.getElementById("gkName").value.trim();
+    const recipient = document.getElementById("gkRecipient").value.trim();
+    const size = document.getElementById("gkSize").value;
+    const note = document.getElementById("gkNote").value.trim();
+    const code = voucherEl?.textContent.replace("Codice: ", "") || "FGB-PASS-2026";
     const waNum = window.FGB_CONFIG?.officialContacts?.whatsappNumber || "393336614845";
-    const msg = encodeURIComponent(
-      `Ciao Staff Fuori Giri Bikers! Vorrei info per diventare Partner Ufficiale:
-- Azienda: ${brand}
-- Settore: ${sector}
-- Note: ${note || "Contatto conoscitivo"}`
+    const text = encodeURIComponent(
+      `Ciao Staff FGB! Richiesta: ${reqType}
+- Codice: ${code}
+- Da: ${sender}
+- Destinatario: ${recipient || "-"}
+- Taglia: ${size}
+- Note: ${note || "-"}`
     );
-    window.open(`https://wa.me/${waNum}?text=${msg}`, "_blank", "noopener");
+    window.open(`https://wa.me/${waNum}?text=${text}`, "_blank", "noopener");
   });
 
-  document.getElementById("btnSpMail")?.addEventListener("click", () => {
-    const brand = document.getElementById("spBrand").value.trim() || "Nuovo Partner";
-    const sector = document.getElementById("spSector").value.trim() || "";
-    const note = document.getElementById("spNote").value.trim() || "";
-    const email = window.FGB_CONFIG?.officialContacts?.email || "fuorigiribikers@gmail.com";
-    window.location.href = `mailto:${email}?subject=${encodeURIComponent("Richiesta Partnership FGB · " + brand)}&body=${encodeURIComponent(`Azienda: ${brand}
-Settore: ${sector}
-Note: ${note}`)}`;
+  document.getElementById("sponsorPitchForm")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const spName = document.getElementById("spName").value.trim();
+    const spCat = document.getElementById("spCategory").value.trim();
+    const spOffer = document.getElementById("spOffer").value.trim();
+    const waNum = window.FGB_CONFIG?.officialContacts?.whatsappNumber || "393336614845";
+    const text = encodeURIComponent(
+      `Ciao Staff FGB! Proposta Sponsor / Convenzione:
+- Attività: ${spName}
+- Settore: ${spCat}
+- Dettagli: ${spOffer || "-"}`
+    );
+    window.open(`https://wa.me/${waNum}?text=${text}`, "_blank", "noopener");
   });
 });

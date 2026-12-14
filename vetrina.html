@@ -4,205 +4,306 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#060912" />
-  <meta name="description" content="Fuori Giri Bikers (FGB) — Community motociclistica in Campania. Uscite weekend, raduni ufficiali, convenzioni sponsor e Digital Cockpit riservato ai rider." />
-  <title>Fuori Giri Bikers · Sito Ufficiale &amp; Community Moto Campania</title>
-  <link rel="icon" type="image/png" href="logo-fgb.png?v=3" />
-  <link rel="apple-touch-icon" href="logo-fgb.png?v=3" />
+  <meta name="description" content="Fuori Giri Bikers (FGB) — Community motociclistica in Campania. Calendario uscite, serate e festività, sponsor convenzionati e Digital Cockpit." />
+  <title>Fuori Giri Bikers · Sito Ufficiale FGB</title>
+  <link rel="icon" type="image/png" href="logo-fgb.png?v=28" />
+  <link rel="apple-touch-icon" href="logo-fgb.png?v=28" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,700;1,700&family=Orbitron:wght@600;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="vetrina.css?v=27" />
+  <link rel="stylesheet" href="vetrina.css?v=28" />
 </head>
 <body>
   <div class="showcase-bg" aria-hidden="true"></div>
 
-  <!-- NAVBAR VETRINA -->
-  <header class="showcase-nav">
-    <div class="nav-inner">
-      <a href="#top" class="nav-brand">
-        <img src="logo-fgb.png?v=3" alt="Logo Fuori Giri Bikers" class="nav-logo" />
+  <!-- COOKIE & PRIVACY GATE OBBLIGATORIO ALL'INGRESSO -->
+  <div id="cookieGateBackdrop" class="cookie-gate-backdrop" role="dialog" aria-modal="true" aria-labelledby="cookieGateTitle">
+    <div class="cookie-gate-card">
+      <div class="cookie-gate-brand">
+        <img src="logo-fgb.png?v=28" alt="Logo Fuori Giri Bikers" />
         <div>
-          <div class="nav-title">FUORI GIRI BIKERS</div>
-          <div class="nav-sub">CAMPANIA RIDING COMMUNITY</div>
+          <div class="cookie-kicker">INFORMATIVA &amp; CONSENSO</div>
+          <h2 id="cookieGateTitle">Cookie &amp; Privacy · Fuori Giri Bikers</h2>
+        </div>
+      </div>
+      <p>
+        Per navigare nel sito ufficiale <strong>Fuori Giri Bikers</strong> conferma la tua preferenza sui cookie. Usiamo cookie tecnici necessari al funzionamento e, se accetti, preferenze di navigazione/statistiche anonime. Dettagli completi su
+        <a href="policy.html?doc=cookie" target="_blank" rel="noopener">Cookie Policy</a> e
+        <a href="policy.html?doc=privacy" target="_blank" rel="noopener">Privacy Policy</a>.
+      </p>
+      <div class="cookie-gate-actions">
+        <button type="button" id="btnCookieTechnicalOnly" class="btn-ghost">Solo Tecnici</button>
+        <button type="button" id="btnCookieAcceptAll" class="btn-cyan">Accetta e Entra</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVBAR -->
+  <header class="top-nav">
+    <div class="nav-wrap">
+      <a href="#top" class="brand-link">
+        <img src="logo-fgb.png?v=28" alt="Logo Fuori Giri Bikers" class="brand-img" />
+        <div>
+          <span class="brand-name">FUORI GIRI BIKERS</span>
+          <span class="brand-tag">CAMPANIA MOTORBIKE CREW</span>
         </div>
       </a>
 
-      <nav class="nav-links" aria-label="Menu principale">
-        <a href="#chi-siamo">Il Club</a>
-        <a href="#eventi">Eventi &amp; Raduni</a>
+      <nav class="nav-menu" aria-label="Sezioni del sito">
+        <a href="#calendario">Calendario</a>
+        <a href="#raduno-settimanale">Raduno Settimanale</a>
+        <a href="#kit-regalo">Kit &amp; Regalo</a>
         <a href="#sponsor">Sponsor</a>
         <a href="#regolamento">Regolamento</a>
       </nav>
 
-      <div class="nav-cta">
-        <a href="index.html" class="btn-cockpit">
-          <span>🏍️ Apri Digital Cockpit</span>
-        </a>
-      </div>
+      <a href="index.html" class="nav-app-btn">🏍️ Digital Cockpit</a>
     </div>
   </header>
 
-  <main id="top" class="showcase-main">
-    <!-- HERO SECTION -->
-    <section class="hero-section">
-      <div class="hero-badge">🏁 DAL 2024 · CASERTA · NAPOLI · CAMPANIA</div>
-      <h1 class="hero-title">
-        PASSIONE SU DUE RUOTE.<br />
-        <span class="accent-gradient">ZERO COMPROMESSI.</span>
-      </h1>
-      <p class="hero-lead">
-        Uscite domenicali sui passi più belli del Centro-Sud, raduni ufficiali, convenzioni esclusive con officine e store selezionati e un <strong>Digital Cockpit</strong> dedicato ai membri del club.
-      </p>
+  <main id="top" class="page-wrap">
+    <!-- PRESENTAZIONE LOGO + HERO PRINCIPALE -->
+    <section class="hero-box">
+      <div class="hero-left">
+        <div class="hero-pill">FUORI GIRI BIKERS · CASERTA &amp; NAPOLI</div>
+        <h1 class="hero-h1">Curve vere, serate tra amici e app dedicata ai rider</h1>
+        <p class="hero-desc">
+          Uniamo uscite stagionali ragionate in base a meteo e sicurezza, cene e brindisi nelle festività, convenzioni con negozi e officine legate agli scontrini verificati nell'app e il Digital Cockpit per chi gira con noi.
+        </p>
+        <div class="hero-cta-row">
+          <a href="index.html" class="btn-cyan">Apri Digital Cockpit</a>
+          <a href="#calendario" class="btn-ghost">Vedi Calendario</a>
+          <a href="https://chat.whatsapp.com/BSJu4Nxtct177UZXEaVQyP" target="_blank" rel="noopener" class="btn-wa">Gruppo WhatsApp</a>
+        </div>
 
-      <div class="hero-actions">
-        <a href="index.html" class="btn-hero-primary">🚀 Entra nel Digital Cockpit (App)</a>
-        <a href="https://chat.whatsapp.com/BSJu4Nxtct177UZXEaVQyP" target="_blank" rel="noopener" class="btn-hero-wa">💬 Unisciti al Gruppo WhatsApp</a>
-        <a href="https://www.instagram.com/fuori.giri.bikers" target="_blank" rel="noopener" class="btn-hero-outline">📸 Instagram @fuori.giri.bikers</a>
+        <div class="stats-row">
+          <div class="stat-box">
+            <strong id="stAnno">2024</strong>
+            <span>Anno Fondazione</span>
+          </div>
+          <div class="stat-box">
+            <strong id="stRider">80+</strong>
+            <span>Rider Community</span>
+          </div>
+          <div class="stat-box">
+            <strong id="stEventi">1+</strong>
+            <span>Eventi &amp; Uscite</span>
+          </div>
+          <div class="stat-box">
+            <strong id="stKm">20k+</strong>
+            <span>Km Percorsi</span>
+          </div>
+        </div>
       </div>
 
-      <!-- CONTATORI DINAMICI DAL CLOUD -->
-      <div class="hero-stats-grid" id="showcaseStatsGrid">
-        <div class="stat-tile">
-          <div class="stat-num" id="statAnno">2024</div>
-          <div class="stat-lbl">Anno Fondazione</div>
+      <!-- PRESENTAZIONE DEDICATA DEL LOGO FGB -->
+      <div class="hero-logo-stage">
+        <div class="logo-halo">
+          <img src="logo-fgb.png?v=28" alt="Emblema Ufficiale Fuori Giri Bikers" class="featured-logo-img" />
         </div>
-        <div class="stat-tile">
-          <div class="stat-num" id="statRider">80+</div>
-          <div class="stat-lbl">Rider Attivi</div>
-        </div>
-        <div class="stat-tile">
-          <div class="stat-num" id="statEventi">1+</div>
-          <div class="stat-lbl">Eventi &amp; Raduni</div>
-        </div>
-        <div class="stat-tile">
-          <div class="stat-num" id="statKm">20k+</div>
-          <div class="stat-lbl">Km Percorsi Insieme</div>
+        <div class="logo-caption">
+          <strong>EMBLEMA UFFICIALE FGB</strong>
+          <span>Identità del gruppo su strada, raduni e Digital Cockpit</span>
         </div>
       </div>
     </section>
 
     <!-- STRISCIA SPONSOR SCORREVOLE DA DESTRA A SINISTRA -->
-    <section class="sponsor-strip-section" aria-label="Sponsor Ufficiali FGB">
-      <div class="strip-label">PARTNER &amp; SPONSOR UFFICIALI FGB</div>
-      <div class="marquee-viewport">
-        <div class="marquee-track" id="showcaseSponsorTrack"></div>
+    <section class="marquee-band" aria-label="Sponsor Ufficiali">
+      <div class="marquee-header">
+        <span>SPONSOR &amp; PARTNER CONVENZIONATI</span>
+        <a href="#sponsor">Diventa Partner →</a>
+      </div>
+      <div class="marquee-box">
+        <div class="marquee-track" id="vetrinaSponsorTrack"></div>
       </div>
     </section>
 
-    <!-- CHI SIAMO & FORMAT USCITE -->
-    <section id="chi-siamo" class="section-block">
-      <div class="section-head">
-        <span class="section-kicker">01 · IDENTITÀ &amp; SPIRITO</span>
-        <h2>Non il solito gruppo moto, ma una crew organizzata</h2>
-        <p class="section-sub">Nati in Campania dalla voglia di condividere curve, rispetto in strada e serate tra appassionati veri — dalle 125cc alle maxi sportive e naked.</p>
-      </div>
-
-      <div class="pillars-grid">
-        <article class="pillar-card">
-          <div class="pillar-icon">🛣️</div>
-          <h3>Uscite Domenicali &amp; Passi</h3>
-          <p>Mete votate ogni settimana dai membri in app: Matese, Taburno, Forca d'Acero, Laceno, Costiera e itinerari selezionati con puntelli chiari e staffetta.</p>
-        </article>
-        <article class="pillar-card">
-          <div class="pillar-icon">🌙</div>
-          <h3>Incontri Serali &amp; Raduni</h3>
-          <p>Appuntamenti fissi il venerdì sera al BKLF Academy e grandi raduni ufficiali con esposizione moto, fotografi dedicati e stand partner.</p>
-        </article>
-        <article class="pillar-card">
-          <div class="pillar-icon">🎛️</div>
-          <h3>Digital Cockpit &amp; Tessere</h3>
-          <p>Ogni rider ha la propria Tessera Pilota digitale (Membro, VIP con Maglia Ufficiale, FUORIGIRI) con garage scadenze, sondaggi live e sconti certificati.</p>
-        </article>
-      </div>
-    </section>
-
-    <!-- EVENTI & ALBO D'ORO -->
-    <section id="eventi" class="section-block">
-      <div class="section-head-row">
+    <!-- CALENDARIO CON FILTRO MESE E FOTO DEDICATA -->
+    <section id="calendario" class="sec-block">
+      <div class="sec-top">
         <div>
-          <span class="section-kicker">02 · GALLERIA &amp; CALENDARIO</span>
-          <h2>Eventi Ufficiali &amp; Albo d'Oro</h2>
-        </div>
-        <div class="pill-filters">
-          <button type="button" class="filter-chip active" data-ev-filter="all">Tutti</button>
-          <button type="button" class="filter-chip" data-ev-filter="programma">In Programma</button>
-          <button type="button" class="filter-chip" data-ev-filter="passato">Passati</button>
+          <span class="sec-label">CALENDARIO &amp; STORICO</span>
+          <h2>Uscite, Serate &amp; Festività</h2>
+          <p class="sec-note">
+            Calendario in costante aggiornamento: fino a 2 uscite al mese tarate su meteo e sicurezza (meno giri in inverno, più cene e brindisi nelle festività), raduni al BKLF e attività con MCM Racing School in definizione.
+          </p>
         </div>
       </div>
 
-      <div class="events-grid" id="showcaseEventsGrid"></div>
+      <div class="month-bar" id="monthFilterBar" role="tablist" aria-label="Filtra per mese">
+        <button type="button" class="m-btn active" data-month="ALL">TUTTO</button>
+        <button type="button" class="m-btn" data-month="01">GEN</button>
+        <button type="button" class="m-btn" data-month="02">FEB</button>
+        <button type="button" class="m-btn" data-month="03">MAR</button>
+        <button type="button" class="m-btn" data-month="04">APR</button>
+        <button type="button" class="m-btn" data-month="05">MAG</button>
+        <button type="button" class="m-btn" data-month="06">GIU</button>
+        <button type="button" class="m-btn" data-month="07">LUG</button>
+        <button type="button" class="m-btn" data-month="08">AGO</button>
+        <button type="button" class="m-btn" data-month="09">SET</button>
+        <button type="button" class="m-btn" data-month="10">OTT</button>
+        <button type="button" class="m-btn" data-month="11">NOV</button>
+        <button type="button" class="m-btn" data-month="12">DIC</button>
+      </div>
+
+      <div class="calendar-split">
+        <div class="calendar-list" id="calendarItemsList"></div>
+        <aside class="calendar-photo-panel" id="calendarPhotoPreview">
+          <p class="sec-note">Seleziona un evento o una tappa dal calendario per visualizzare la foto dedicata.</p>
+        </aside>
+      </div>
     </section>
 
-    <!-- AREA SPONSOR & PARTNERSHIP -->
-    <section id="sponsor" class="section-block">
-      <div class="section-head">
-        <span class="section-kicker">03 · NETWORK &amp; CONVENZIONI</span>
-        <h2>I Nostri Partner &amp; Come Diventare Sponsor</h2>
-        <p class="section-sub">Collaboriamo con officine, gommisti, sellerie, detailing e locali biker in Campania offrendo visibilità reale su eventi, social e App FGB.</p>
+    <!-- RADUNO SETTIMANALE & PROGETTI IN DEFINIZIONE -->
+    <section id="raduno-settimanale" class="sec-block">
+      <div class="sec-top">
+        <div>
+          <span class="sec-label">RITROVI &amp; COLLABORAZIONI</span>
+          <h2>Raduno Settimanale &amp; Progetti del Club</h2>
+        </div>
       </div>
 
-      <div class="partners-showcase-grid" id="showcasePartnersGrid"></div>
+      <div class="two-col-cards">
+        <article class="info-box">
+          <span class="badge-amber">IN FASE DI RICERCA</span>
+          <h3>Raduno Settimanale</h3>
+          <p>
+            Stiamo selezionando il locale e il piazzale ideale per il ritrovo fisso settimanale (parcheggio ben visibile, serata infrasettimanale e promo dedicata ai rider FGB).
+          </p>
+          <p class="sec-note" style="margin-top:8px;">
+            Hai un locale o conosci un posto adatto in zona? Scrivici per proporre una collaborazione.
+          </p>
+        </article>
 
-      <div class="sponsor-cta-box">
+        <article class="info-box">
+          <span class="badge-cyan">IN DEFINIZIONE</span>
+          <h3>Festività, BKLF &amp; MCM Racing School</h3>
+          <p>
+            <strong>Festività natalizie:</strong> in programmazione serata con brindisi e cena del gruppo.<br />
+            <strong>BKLF &amp; MCM Racing School:</strong> raduni (ipotesi bimestrale) e possibili corsi o campionati sono attualmente in fase di valutazione e confronto.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- KIT UFFICIALE & REGALA UN PASS -->
+    <section id="kit-regalo" class="sec-block">
+      <div class="sec-top">
         <div>
-          <span class="section-kicker">AREA AZIENDE &amp; OFFICINE</span>
-          <h3>Vuoi diventare Partner Ufficiale Fuori Giri Bikers?</h3>
-          <p>Inseriamo il tuo brand nella vetrina ufficiale, nei raduni e nelle convenzioni riservate ai nostri rider tesserati.</p>
+          <span class="sec-label">SUPPORTO &amp; REGALI</span>
+          <h2>Richiedi il Kit FGB o Regala un Pass</h2>
+          <p class="sec-note">
+            Compila i campi essenziali per prenotare il kit del gruppo o fare un regalo a un motociclista: ricevi subito un codice riepilogo da inviare allo staff su WhatsApp.
+          </p>
         </div>
-        <form id="showcasePartnerForm" class="partner-inline-form">
-          <input type="text" id="spBrand" placeholder="Nome Azienda / Officina *" required />
-          <input type="text" id="spSector" placeholder="Settore (es. Gomme, Ricambi, Food) *" required />
-          <input type="text" id="spNote" placeholder="Proposta o contatto rapido" />
-          <div class="form-btns">
-            <button type="submit" class="btn-hero-wa">Invia su WhatsApp</button>
-            <button type="button" id="btnSpMail" class="btn-hero-outline">Invia via Email</button>
+      </div>
+
+      <form id="giftKitForm" class="card-form">
+        <div class="form-grid">
+          <div class="f-field">
+            <label for="gkType">Tipo di richiesta</label>
+            <select id="gkType">
+              <option value="Kit Rider FGB">Richiesta Kit Rider FGB</option>
+              <option value="Regala un Pass FGB">Regala un Pass / Kit FGB</option>
+            </select>
           </div>
-        </form>
-      </div>
+          <div class="f-field">
+            <label for="gkName">Tuo Nome o Nickname *</label>
+            <input type="text" id="gkName" placeholder="Es. Marco / Nik" required />
+          </div>
+          <div class="f-field">
+            <label for="gkRecipient">Destinatario (se è un regalo)</label>
+            <input type="text" id="gkRecipient" placeholder="Nome di chi riceve il regalo" />
+          </div>
+          <div class="f-field">
+            <label for="gkSize">Taglia Maglietta</label>
+            <select id="gkSize">
+              <option value="S">S</option>
+              <option value="M" selected>M</option>
+              <option value="L">L</option>
+              <option value="XL">XL</option>
+            </select>
+          </div>
+        </div>
+        <div class="f-field" style="margin-top:10px;">
+          <label for="gkNote">Moto o note aggiuntive</label>
+          <input type="text" id="gkNote" placeholder="Es. Naked / Sportiva, dedica o info consegna" />
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-wa">Invia Richiesta su WhatsApp</button>
+          <span id="gkVoucherPreview" class="voucher-chip">Codice: FGB-PASS-2026</span>
+        </div>
+      </form>
     </section>
 
-    <!-- REGOLAMENTO SINTETICO -->
-    <section id="regolamento" class="section-block">
-      <div class="section-head">
-        <span class="section-kicker">04 · CODICE STRADALE &amp; RISPETTO</span>
-        <h2>Regolamento del Gruppo</h2>
+    <!-- SPONSOR & LOGICA SCONTRINI VERIFICATI -->
+    <section id="sponsor" class="sec-block">
+      <div class="sec-top">
+        <div>
+          <span class="sec-label">CONVENZIONI &amp; PARTNER</span>
+          <h2>Sponsor Ufficiali &amp; Scontrini Verificati</h2>
+          <p class="sec-note">
+            Nell'app FGB abbiamo alzato i requisiti per sbloccare il massimo della scontistica (livello FUORIGIRI): per ottenerla i rider devono spendere davvero presso gli sponsor e caricare lo scontrino/ricevuta per la verifica. Così lo sponsor premia clienti reali e ottiene visibilità su sito, app e social.
+          </p>
+        </div>
       </div>
-      <div class="rules-grid" id="showcaseRulesGrid"></div>
+
+      <div class="partners-grid" id="vetrinaPartnersGrid"></div>
+
+      <form id="sponsorPitchForm" class="card-form" style="margin-top:16px;">
+        <h3 style="margin-bottom:8px;">Sei un'attività o un locale? Proponi una convenzione</h3>
+        <div class="form-grid">
+          <div class="f-field">
+            <label for="spName">Nome Attività / Locale *</label>
+            <input type="text" id="spName" placeholder="Es. Officina / Bar / Abbigliamento" required />
+          </div>
+          <div class="f-field">
+            <label for="spCategory">Settore *</label>
+            <input type="text" id="spCategory" placeholder="Es. Gomme, Ricambi, Ristorazione" required />
+          </div>
+          <div class="f-field">
+            <label for="spOffer">Proposta o Sconto / Raduno</label>
+            <input type="text" id="spOffer" placeholder="Es. Sconto scontrino o serata raduno" />
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-cyan">Contatta lo Staff su WhatsApp</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- REGOLAMENTO SEMPRE VISIBILE -->
+    <section id="regolamento" class="sec-block">
+      <div class="sec-top">
+        <div>
+          <span class="sec-label">SICUREZZA &amp; CONVIVENZA</span>
+          <h2>Regolamento del Gruppo</h2>
+        </div>
+      </div>
+      <div class="rules-list" id="vetrinaRulesList"></div>
     </section>
   </main>
 
-  <!-- FOOTER -->
-  <footer class="showcase-footer">
-    <div class="footer-inner">
-      <div class="footer-brand">
-        <img src="logo-fgb.png?v=3" alt="FGB" />
+  <footer class="foot-bar">
+    <div class="foot-wrap">
+      <div class="foot-brand">
+        <img src="logo-fgb.png?v=28" alt="FGB" />
         <div>
           <strong>FUORI GIRI BIKERS</strong>
-          <div class="muted">Community Motociclistica · Campania, Italia</div>
+          <span>Campania · Sito Ufficiale &amp; Digital Cockpit</span>
         </div>
       </div>
-
-      <div class="footer-links">
-        <a href="index.html">Digital Cockpit (App)</a>
+      <div class="foot-links">
+        <a href="index.html">Digital Cockpit</a>
         <a href="https://www.instagram.com/fuori.giri.bikers" target="_blank" rel="noopener">Instagram</a>
-        <a href="https://chat.whatsapp.com/BSJu4Nxtct177UZXEaVQyP" target="_blank" rel="noopener">Gruppo WhatsApp</a>
+        <a href="https://chat.whatsapp.com/BSJu4Nxtct177UZXEaVQyP" target="_blank" rel="noopener">WhatsApp</a>
         <a href="policy.html">Privacy, Cookie &amp; Regolamento</a>
       </div>
     </div>
   </footer>
 
-  <!-- MODALE GALLERIA EVENTO -->
-  <div id="showcaseModal" class="sc-modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="sc-modal-card">
-      <div class="sc-modal-head">
-        <h3 id="scModalTitle">Dettaglio Evento</h3>
-        <button type="button" id="btnCloseScModal" class="sc-modal-close" aria-label="Chiudi">✕</button>
-      </div>
-      <div id="scModalBody" class="sc-modal-body"></div>
-    </div>
-  </div>
-
-  <script src="dati.js?v=27"></script>
-  <script type="module" src="vetrina.js?v=27"></script>
+  <script src="dati.js?v=28"></script>
+  <script type="module" src="vetrina.js?v=28"></script>
 </body>
 </html>

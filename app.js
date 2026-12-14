@@ -12,7 +12,7 @@ import {
   mergeDeletedTombstones,
   applyTombstonesToMembers,
   saveToIndexedDbBackup
-} from "./firebase-sync.js?v=27";
+} from "./firebase-sync.js?v=28";
 
 const SECTORS = [
   { gear: 1, label: "1ª CLUB" },
@@ -1540,133 +1540,78 @@ function renderPage1Club() {
 
 function renderPage2Uscite() {
   const photographers = appState.fotografiWeekend || [];
-  const baseOptions = [...((appState.sondaggioMeta && appState.sondaggioMeta.opzioni) || [])];
-  const autoAddedPlaces = [];
-
-  photographers.forEach((ph) => {
-    const place = String(ph.luogo || "").trim();
-    if (!place) return;
-    const exists = baseOptions.some((opt) => String(opt.luogo || opt.nome || "").trim().toLowerCase() === place.toLowerCase());
-    if (!exists) {
-      const autoId = "auto_photo_" + place.toLowerCase().replace(/[^a-z0-9]/g, "_");
-      baseOptions.push({
-        id: autoId,
-        nome: place,
-        luogo: place,
-        autoAddedForPhoto: true
-      });
-      autoAddedPlaces.push(place);
-    }
-  });
-
-  if (!baseOptions.some((o) => o && (o.id === "opt_non_ci_sono" || String(o.nome || "").toLowerCase().includes("non ci sono")))) {
-    baseOptions.push({
-      id: "opt_non_ci_sono",
-      nome: "❌ Non ci sono questa domenica",
-      luogo: "Assente",
-      fixedAbsentOption: true
-    });
-  }
-
-  const autoAlert = document.getElementById("pollAutoAlert");
-  if (autoAlert) {
-    if (autoAddedPlaces.length) {
-      autoAlert.classList.remove("hidden");
-      autoAlert.textContent = `📸 Mete aggiunte automaticamente al sondaggio perché nel weekend saranno presenti i fotografi: ${autoAddedPlaces.join(", ")}.`;
-    } else {
-      autoAlert.classList.add("hidden");
-    }
-  }
-
   const pollTitleEl = document.getElementById("pollTitle");
+  const pollList = document.getElementById("pollOptionsList");
+  const autoAlert = document.getElementById("pollAutoAlert");
+  if (autoAlert) autoAlert.classList.add("hidden");
+
   if (pollTitleEl) {
-    pollTitleEl.textContent = (appState.sondaggioMeta && appState.sondaggioMeta.titolo) || "Sondaggio Uscita Weekend";
+    pollTitleEl.textContent = "Reminder Uscita · Conferma Presenza";
   }
 
-  const pollList = document.getElementById("pollOptionsList");
   if (pollList) {
-    if (appState.sondaggioSilenziatoSettimana) {
-      if (pollTitleEl) pollTitleEl.textContent = "Sondaggio Domenicale · In Pausa";
-      pollList.innerHTML = `<div class="info-banner">⏸️ <strong>Sondaggio mete domenica in pausa questa settimana</strong> (evento speciale o raduno dedicato in corso). Si riattiverà automaticamente martedì mattina!</div>`;
-    } else {
-      const votesMap = appState.votiDomenica || {};
-      const totalVotes = Object.values(votesMap).reduce((acc, n) => acc + (Number(n) || 0), 0);
-      const canVote = Boolean(sessionUser && sessionUser.approved);
-      const pollClosed = Boolean(appState.avvisoUscitaUfficiale && appState.avvisoUscitaUfficiale.attivo);
-      const myVote = canVote ? (appState.votiPerUtente || {})[sessionUser.username] : null;
+    const upcomingEvents = (appState.eventi || []).filter((ev) => ev && ev.stato === "programma");
+    const nextEvent = upcomingEvents.length
+      ? [...upcomingEvents].sort((a, b) => String(a.data || "9999-99-99").localeCompare(String(b.data || "9999-99-99")))[0]
+      : null;
 
-      const topNotice = !canVote
-        ? `<div class="info-banner" style="margin-bottom:10px;cursor:pointer;" id="pollLoginHint">🔒 Voto riservato ai membri approvati F.G.B. <strong>Tocca qui per accedere</strong> e votare la meta.</div>`
-        : pollClosed
-          ? `<div class="info-banner" style="margin-bottom:10px;">🏁 Sondaggio chiuso: uscita domenicale già confermata!</div>`
-          : `<div class="hint-text" style="margin-bottom:10px;">Tocca una meta per votarla, oppure seleziona "❌ Non ci sono questa domenica" se salti il giro.</div>`;
+    const rsvpMap = appState.rsvpUscita || {};
+    const myRsvp = sessionUser && sessionUser.approved ? rsvpMap[sessionUser.username] || null : null;
+    const yesCount = Object.values(rsvpMap).filter((v) => v === "yes").length;
+    const noCount = Object.values(rsvpMap).filter((v) => v === "no").length;
 
-      pollList.innerHTML = topNotice + baseOptions
-        .map((opt, idx) => {
-          const optPlace = String(opt.luogo || opt.nome || "").trim();
-          const optId = String(opt.id || optPlace || `meta_${idx}`);
-          const matchingPhoto = opt.fixedAbsentOption
-            ? null
-            : photographers.find((ph) => String(ph.luogo || "").trim().toLowerCase() === optPlace.toLowerCase());
-          const count = Number(votesMap[optId] || 0);
-          const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
-          const isMyVote = canVote && myVote === optId;
-          const clickable = canVote && !pollClosed;
+    const eventSummary = nextEvent
+      ? `
+        <div class="glass-card" style="padding:14px;margin-bottom:12px;border:1px solid rgba(0,229,255,0.32);">
+          <span class="badge-tag">PROSSIMA TAPPA IN CALENDARIO</span>
+          <h3 style="margin:6px 0 4px;">${escapeHtml(nextEvent.titolo || "Uscita Ufficiale")}</h3>
+          <div class="muted-tag">${escapeHtml(nextEvent.data || "Data da confermare")} ${nextEvent.luogo ? "· " + escapeHtml(nextEvent.luogo) : ""}</div>
+          ${nextEvent.descrizione ? `<p class="card-desc" style="margin-top:8px;">${escapeHtml(nextEvent.descrizione)}</p>` : ""}
+        </div>`
+      : `
+        <div class="info-banner" style="margin-bottom:12px;">
+          📅 <strong>Nessuna uscita programmata ancora in calendario:</strong> le uscite 2027 e le serate/cene in fase di definizione verranno pubblicate qui e nel calendario.
+        </div>`;
 
-          return `
-          <div class="poll-option ${isMyVote ? "voted" : ""}"
-               role="${clickable ? "button" : "region"}"
-               tabindex="${clickable ? "0" : "-1"}"
-               data-vote-id="${escapeHtml(optId)}"
-               style="${clickable ? "cursor:pointer;user-select:none;" : "cursor:default;"}">
-            <div class="card-head" style="margin-bottom:4px;">
-              <strong>${isMyVote ? "✅ " : ""}${escapeHtml(opt.nome || optPlace)}</strong>
-              <span>${pct}% (${count} voti)</span>
-            </div>
-            ${
-              matchingPhoto
-                ? `<div class="photo-match-badge">📷 Fotografi presenti ${matchingPhoto.orario ? "· " + escapeHtml(matchingPhoto.orario) : ""} ${matchingPhoto.nome ? "(" + escapeHtml(matchingPhoto.nome) + ")" : ""}</div>`
-                : ""
-            }
-            <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
-          </div>`;
-        })
-        .join("");
+    const canRsvp = Boolean(sessionUser && sessionUser.approved);
 
-      document.getElementById("pollLoginHint")?.addEventListener("click", () => openAuthModal("login"));
+    pollList.innerHTML = `
+      ${eventSummary}
+      <div class="info-banner" style="margin-bottom:10px;">
+        ✅ <strong>Ci sarò:</strong> ${yesCount} &nbsp;·&nbsp; ❌ <strong>Non ci sono:</strong> ${noCount}
+      </div>
+      ${
+        !canRsvp
+          ? `<div class="info-banner" style="margin-bottom:10px;cursor:pointer;" id="rsvpLoginHint">🔒 Conferma presenza riservata ai rider approvati F.G.B. <strong>Tocca qui per accedere</strong>.</div>`
+          : `<div style="display:flex;gap:10px;flex-wrap:wrap;">
+               <button type="button" class="btn-primary-sm" data-rsvp-choice="yes" style="${myRsvp === "yes" ? "outline:2px solid #00e5ff;" : ""}">
+                 ${myRsvp === "yes" ? "✅ Ci sarò (Confermato)" : "🏍️ Ci sarò"}
+               </button>
+               <button type="button" class="btn-outline" data-rsvp-choice="no" style="${myRsvp === "no" ? "border-color:#ff4757;color:#ff8a93;" : ""}">
+                 ${myRsvp === "no" ? "❌ Non ci sono (Segnato)" : "❌ Non ci sono"}
+               </button>
+             </div>`
+      }
+    `;
 
-      if (canVote && !pollClosed) {
-        const toggleVote = (metaId) => {
-          if (!metaId) return;
+    document.getElementById("rsvpLoginHint")?.addEventListener("click", () => openAuthModal("login"));
+
+    if (canRsvp) {
+      pollList.querySelectorAll("[data-rsvp-choice]").forEach((btn) => {
+        btn.addEventListener("click", () => {
           registerTapAndCheckSpam();
-
-          const uname = sessionUser.username;
-          appState.votiPerUtente = appState.votiPerUtente || {};
-          appState.votiDomenica = appState.votiDomenica || {};
-          const prev = appState.votiPerUtente[uname];
-          let clearVote = false;
-
-          if (prev === metaId) {
-            if (appState.votiDomenica[prev] > 0) appState.votiDomenica[prev] -= 1;
-            delete appState.votiPerUtente[uname];
-            clearVote = true;
+          const choice = btn.dataset.rsvpChoice;
+          appState.rsvpUscita = appState.rsvpUscita || {};
+          if (appState.rsvpUscita[sessionUser.username] === choice) {
+            delete appState.rsvpUscita[sessionUser.username];
           } else {
-            if (prev && appState.votiDomenica[prev] > 0) appState.votiDomenica[prev] -= 1;
-            appState.votiPerUtente[uname] = metaId;
-            appState.votiDomenica[metaId] = (appState.votiDomenica[metaId] || 0) + 1;
+            appState.rsvpUscita[sessionUser.username] = choice;
           }
-
           saveStateToLocalCache(appState);
-          pendingQueue.vote = { voterId: uname, metaId: clearVote ? null : metaId, clearVote };
-          scheduleQueueFlush();
           renderPage2Uscite();
           renderHomeSmartPanels();
-        };
-
-        pollList.querySelectorAll("[data-vote-id]").forEach((el) => {
-          el.addEventListener("click", () => toggleVote(el.dataset.voteId));
         });
-      }
+      });
     }
   }
 
@@ -1708,6 +1653,43 @@ function renderSpecialInitiativesRider() {
   const card = document.getElementById("specialInitiativesCard");
   const listEl = document.getElementById("specialInitiativesList");
   if (!card || !listEl) return;
+
+  const activeInitList = (Array.isArray(appState.iniziativeSpeciali) ? appState.iniziativeSpeciali : []).filter(
+    (it) => it && it.visibile !== false && it.aperto !== false
+  );
+  const programInitBannerEl = document.getElementById("programInitiativesSlot");
+  if (programInitBannerEl) {
+    if (activeInitList.length) {
+      programInitBannerEl.classList.remove("hidden");
+      programInitBannerEl.innerHTML = activeInitList
+        .map(
+          (it) => `
+          <article class="item-card featured-event" style="margin-bottom:12px;">
+            <div class="filter-pills">
+              <span class="badge-tag">IN PROGRAMMA · ADESIONI APERTE</span>
+              <span class="badge-tag badge-featured">INIZIATIVA</span>
+            </div>
+            <h3>${escapeHtml(it.titolo || "Iniziativa FGB")}</h3>
+            <div class="muted-tag">${escapeHtml(it.data || "Data in definizione")} ${it.luogo ? "· " + escapeHtml(it.luogo) : ""}</div>
+            <p class="card-desc">${escapeHtml(it.descrizione || "Vota l'opzione e compila i dati per aderire.")}</p>
+            <button type="button" class="btn-primary-sm" data-jump-init="${escapeHtml(it.id)}">✍️ Vota e Aderisci Ora</button>
+          </article>`
+        )
+        .join("");
+
+      programInitBannerEl.querySelectorAll("[data-jump-init]").forEach((b) => {
+        b.addEventListener("click", () => {
+          navigateToGear(2);
+          setTimeout(() => {
+            document.getElementById("specialInitiativesCard")?.scrollIntoView({ behavior: "smooth", block: "center" });
+          }, 120);
+        });
+      });
+    } else {
+      programInitBannerEl.classList.add("hidden");
+      programInitBannerEl.innerHTML = "";
+    }
+  }
 
   const list = (Array.isArray(appState.iniziativeSpeciali) ? appState.iniziativeSpeciali : []).filter((it) => it && it.visibile !== false);
   if (!list.length) {

@@ -72,7 +72,7 @@ import {
   applyTombstonesToMembers,
   saveToIndexedDbBackup,
   loadFromIndexedDbBackup
-} from "./firebase-sync.js?v=27";
+} from "./firebase-sync.js?v=28";
 
 const SESSION_KEY = "fgb_admin_session_key_v1";
 const DRAFT_KEY = "fgb_admin_local_draft_v1";
@@ -1700,6 +1700,11 @@ function renderEventsAdmin() {
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
           <button type="button" class="btn-primary-sm" data-ev-save="${i}">✓ Salva Questo Evento</button>
+          ${
+            ev.stato !== "passato"
+              ? `<button type="button" class="btn-outline" data-ev-archive="${i}">🏆 Salva nell'Albo d'Oro</button>`
+              : ""
+          }
           <button type="button" class="btn-danger-sm" data-ev-del="${i}">Elimina Evento</button>
         </div>
       </div>`;
@@ -1771,6 +1776,17 @@ function renderEventsAdmin() {
       state.eventi[idx].allegati.push({ nome: file.name, dataUrl });
       markDirty();
       renderAdminAll();
+    });
+  });
+
+  list.querySelectorAll("[data-ev-archive]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.evArchive);
+      if (!state.eventi[idx]) return;
+      state.eventi[idx].stato = "passato";
+      markDirty();
+      renderEventiAdmin();
+      showToast("Evento spostato nell'Albo d'Oro: ricorda di cliccare Salva Modifiche sul Cloud.");
     });
   });
 
@@ -2512,6 +2528,14 @@ function renderSpecialInitiativesAdmin() {
             .join("")
         : `<p class="hint-text">Nessun pilota iscritto finora.</p>`;
 
+      const optsPreview = (it.opzioni || []).length
+        ? (it.opzioni || []).map((o) => `<span class="badge-tag">${esc(o)}</span>`).join(" ")
+        : `<span class="hint-text">Nessuna opzione impostata</span>`;
+
+      const fieldsPreview = (it.campiRichiesti || []).length
+        ? (it.campiRichiesti || []).map((f) => `<span class="badge-tag">📝 ${esc(f)}</span>`).join(" ")
+        : `<span class="hint-text">Nessun campo extra impostato</span>`;
+
       return `
       <div class="adm-item" style="border-color:rgba(0,229,255,0.35);">
         <div class="adm-grid-3">
@@ -2535,7 +2559,7 @@ function renderSpecialInitiativesAdmin() {
         <div class="adm-grid-2">
           <div class="adm-field">
             <label>Punto di Incontro / Luogo Ritrovo</label>
-            <input type="text" data-si-f="puntoIncontro" data-si-i="${i}" value="${esc(it.puntoIncontro || "")}" placeholder="es. Uscita Caserta Nord ore 09:00" />
+            <input type="text" data-si-f="puntoIncontro" data-si-i="${i}" value="${esc(it.puntoIncontro || "")}" placeholder="es. Pepp o Russ a Trentola · Uscita Caserta Nord" />
           </div>
           <div class="adm-field">
             <label>Link Google Maps Ritrovo</label>
@@ -2544,6 +2568,10 @@ function renderSpecialInitiativesAdmin() {
         </div>
 
         <div style="display:flex;gap:16px;flex-wrap:wrap;margin:4px 0;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" style="width:auto;" data-si-chk="visibile" data-si-i="${i}" ${it.visibile !== false ? "checked" : ""} />
+            <span>👁️ Visibile in App / Programma</span>
+          </label>
           <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
             <input type="checkbox" style="width:auto;" data-si-chk="inHome" data-si-i="${i}" ${it.inHome ? "checked" : ""} />
             <span>📌 Pinna in cima alla Home</span>
@@ -2572,8 +2600,20 @@ function renderSpecialInitiativesAdmin() {
           </div>
           <div class="adm-field">
             <label>Campi Dati Richiesti al Pilota (separati da virgola)</label>
-            <input type="text" data-si-fields="${i}" value="${esc((it.campiRichiesti || []).join(", "))}" placeholder="Moto e Cilindrata, Numero Gara, Livello" />
+            <input type="text" data-si-fields="${i}" value="${esc((it.campiRichiesti || []).join(", "))}" placeholder="Nome e Cognome, Moto e Cilindrata, Numero Gara" />
           </div>
+        </div>
+
+        <div style="padding:12px;border-radius:12px;background:rgba(0,229,255,0.05);border:1px solid rgba(0,229,255,0.22);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <strong style="font-size:0.86rem;color:#00e5ff;">👁️ Anteprima Scheda Pilota (come la vedono in App)</strong>
+            <span class="muted-tag">${it.aperto !== false ? "Iscrizioni Aperte" : "Iscrizioni Chiuse"}</span>
+          </div>
+          <div style="font-weight:700;font-size:0.96rem;">${esc(it.titolo || "Iniziativa senza titolo")}</div>
+          <div class="muted-tag" style="margin:2px 0 6px;">${esc(it.data || "Data da definire")}${it.puntoIncontro ? " · " + esc(it.puntoIncontro) : ""}</div>
+          <p class="card-desc" style="margin-bottom:8px;white-space:pre-line;">${esc(it.descrizione || "Nessuna descrizione inserita.")}</p>
+          <div style="margin-bottom:6px;"><span class="hint-text">Opzioni: </span>${optsPreview}</div>
+          <div><span class="hint-text">Campi richiesti: </span>${fieldsPreview}</div>
         </div>
 
         <div style="padding:10px;border-radius:10px;background:rgba(6,10,20,0.55);border:1px solid rgba(255,255,255,0.08);">
@@ -2589,11 +2629,76 @@ function renderSpecialInitiativesAdmin() {
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="btn-primary-sm" data-si-save="${i}">✓ Salva Iniziativa</button>
+          <button type="button" class="btn-outline" data-si-archive="${i}">🏆 Archivia in Albo d'Oro</button>
           <button type="button" class="btn-danger-sm" data-si-del="${i}">Elimina Iniziativa</button>
         </div>
       </div>`;
     })
     .join("");
+
+  el.querySelectorAll("[data-si-archive]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const idx = Number(btn.dataset.siArchive);
+      const it = state.iniziativeSpeciali?.[idx];
+      if (!it) return;
+
+      const responses = Object.values(it.risposte || {});
+      const summaryLines = responses.length
+        ? "\n\nPartecipanti / adesioni raccolte (" + responses.length + "):\n" +
+          responses.map((r) => `- ${r.nome || r.username || "Rider"}: ${r.opzione || ""}${r.extra ? " (" + r.extra + ")" : ""}`).join("\n")
+        : "";
+
+      state.eventi = Array.isArray(state.eventi) ? state.eventi : [];
+      const fotoList = [];
+      if (it.locandina) fotoList.push({ url: it.locandina, testo: it.titolo || "Iniziativa FGB" });
+
+      state.eventi.unshift({
+        id: "ev_from_init_" + Date.now(),
+        titolo: it.titolo || "Iniziativa FGB",
+        data: it.data || new Date().toISOString().slice(0, 10),
+        luogo: it.puntoIncontro || it.luogo || "Campania",
+        stato: "passato",
+        inEvidenza: false,
+        descrizione: (it.descrizione || "") + summaryLines,
+        foto: fotoList,
+        allegati: []
+      });
+
+      markDirty();
+      renderEventiAdmin();
+      showToast("Iniziativa copiata nell'Albo d'Oro: salva sul Cloud per pubblicarla.");
+    });
+  });
+
+  el.querySelectorAll("[data-si-save]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const idx = Number(btn.dataset.siSave);
+      const it = state.iniziativeSpeciali?.[idx];
+      if (!it) return;
+      const card = btn.closest(".adm-item");
+      if (card) {
+        card.querySelectorAll("[data-si-f]").forEach((inp) => {
+          it[inp.dataset.siF] = inp.value;
+        });
+        card.querySelectorAll("[data-si-chk]").forEach((chk) => {
+          it[chk.dataset.siChk] = chk.checked;
+        });
+        const openSel = card.querySelector("[data-si-open]");
+        if (openSel) it.aperto = openSel.value === "1";
+        const optsInp = card.querySelector("[data-si-opts]");
+        if (optsInp) {
+          it.opzioni = optsInp.value.split(",").map((x) => x.trim()).filter(Boolean);
+        }
+        const fieldsInp = card.querySelector("[data-si-fields]");
+        if (fieldsInp) {
+          it.campiRichiesti = fieldsInp.value.split(",").map((x) => x.trim()).filter(Boolean);
+        }
+      }
+      markDirty();
+      renderSpecialInitiativesAdmin();
+      showToast("Iniziativa salvata in bozza: clicca Salva Modifiche sul Cloud per pubblicare.");
+    });
+  });
 
   el.querySelectorAll("[data-si-f]").forEach((inp) => {
     inp.addEventListener("input", () => {
@@ -2651,35 +2756,15 @@ function renderSpecialInitiativesAdmin() {
       if (!it) return;
       const rows = Object.values(it.risposte || {});
       const lines = [
-        `🏁 *${it.titolo}*${it.data ? ` (${it.data})` : ""}`,
+        `📋 *${it.titolo || "Iniziativa FGB"}* (${rows.length} iscritti)`,
         ...rows.map((r, idx) => {
-          const extra = Object.entries(r.dati || {})
+          const extraTxt = Object.entries(r.dati || {})
             .map(([k, v]) => `${k}: ${v}`)
-            .join(" | ");
-          return `${idx + 1}. ${r.nome || r.username} [${r.opzione}]${extra ? ` — ${extra}` : ""}`;
+            .join(", ");
+          return `${idx + 1}. *${r.nome || r.username}* (@${r.username}) → ${r.opzione}${extraTxt ? " | " + extraTxt : ""}`;
         })
       ];
-      try {
-        await navigator.clipboard.writeText(lines.join("\n"));
-        btn.textContent = "✓ Lista Copiata!";
-        setTimeout(() => { btn.textContent = "📋 Copia Lista per WhatsApp"; }, 1800);
-      } catch (e) {
-        alert(lines.join("\n"));
-      }
-    });
-  });
-
-  el.querySelectorAll("[data-si-save]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const orig = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = "Salvataggio...";
-      const ok = await saveSingleSection("Iniziativa & Campionato", document.querySelector("#secSaveBarInit .sec-save-status"), true);
-      btn.textContent = ok ? "✓ Salvata!" : orig;
-      setTimeout(() => {
-        btn.textContent = orig;
-        btn.disabled = false;
-      }, 1500);
+      await copyTextToClipboard(lines.join("\n"), "Lista iscritti copiata per WhatsApp!");
     });
   });
 
@@ -2688,7 +2773,7 @@ function renderSpecialInitiativesAdmin() {
       if (!confirm("Eliminare questa iniziativa e le relative adesioni?")) return;
       state.iniziativeSpeciali.splice(Number(btn.dataset.siDel), 1);
       markDirty();
-      renderAdminAll();
+      renderSpecialInitiativesAdmin();
     });
   });
 }
