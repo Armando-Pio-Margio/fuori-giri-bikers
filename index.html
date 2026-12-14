@@ -11,12 +11,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=24" />
+  <link rel="stylesheet" href="style.css?v=25" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
 
-  <!-- WELCOME GATE RACING INIZIALE (OSPITE VS MEMBRO CON CLUB KEY) -->
+  <!-- WELCOME GATE RACING INIZIALE (PRIVACY/COOKIE + 3 MODALITÀ DI ACCESSO + KEY WA) -->
   <div class="welcome-gate-backdrop hidden" id="welcomeGateModal">
     <div class="welcome-gate-card">
       <div class="welcome-gate-logo">
@@ -24,18 +24,53 @@
       </div>
       <span class="gear-chip">CAMPANIA RIDERS COMMUNITY</span>
       <h2 style="font-family:var(--font-display);margin:10px 0 6px;font-size:1.35rem;color:#fff;">FUORI GIRI BIKERS</h2>
-      <p class="card-desc" style="margin:0;">Digital Cockpit ufficiale. Scegli come vuoi entrare nel paddock:</p>
+      <p class="card-desc" style="margin:0;">Digital Cockpit ufficiale. Accetta l'informativa e scegli come entrare nel paddock:</p>
 
+      <!-- Checkbox Obbligatoria Cookie & Privacy -->
+      <label class="gate-privacy-box" for="gateCookieCheckbox">
+        <input type="checkbox" id="gateCookieCheckbox" />
+        <span>
+          Dichiaro di aver letto e accettato la
+          <button type="button" class="inline-policy-link" data-open-policy="privacy">Privacy Policy</button>, la
+          <button type="button" class="inline-policy-link" data-open-policy="cookie">Cookie Policy</button> e il
+          <button type="button" class="inline-policy-link" data-open-policy="regolamento">Regolamento FGB</button>.
+        </span>
+      </label>
+
+      <!-- 3 Modalità di Accesso -->
       <div class="welcome-gate-choices">
-        <button type="button" class="gate-choice-btn gate-choice-guest" id="btnEnterAsGuest">
+        <button type="button" class="gate-choice-btn gate-choice-guest gate-choice-disabled" id="btnEnterAsGuest" aria-disabled="true">
           <div style="font-weight:800;font-size:1rem;margin-bottom:3px;">🏍️ Entra come Ospite</div>
-          <div style="font-size:0.8rem;color:#b8c2d8;">Esplora eventi, raduni, store, notizie e convenzioni (nessun account richiesto).</div>
+          <div style="font-size:0.8rem;color:#b8c2d8;">Esplora eventi, raduni, store, notizie e sponsor in sola lettura.</div>
         </button>
 
-        <button type="button" class="gate-choice-btn gate-choice-member" id="btnEnterAsMember">
-          <div style="font-weight:800;font-size:1rem;margin-bottom:3px;color:var(--accent);">🔑 Sono un Membro FGB (Login / Club Key)</div>
-          <div style="font-size:0.8rem;color:#dbeafe;">Accedi col tuo profilo oppure entra subito con la Chiave Membro (FGB-2026-RIDER) o la Club Key.</div>
+        <button type="button" class="gate-choice-btn gate-choice-member gate-choice-disabled" id="btnEnterWithMemberKey" aria-disabled="true">
+          <div style="font-weight:800;font-size:1rem;margin-bottom:3px;color:var(--accent);">🔑 Accesso Membro (Key Membro / Login)</div>
+          <div style="font-size:0.8rem;color:#dbeafe;">Entra col tuo profilo oppure attiva subito la tessera con <strong>FGB-2026-RIDER</strong>.</div>
         </button>
+
+        <button type="button" class="gate-choice-btn gate-choice-vip gate-choice-disabled" id="btnEnterWithVipKey" aria-disabled="true">
+          <div style="font-weight:800;font-size:1rem;margin-bottom:3px;color:#ffd54f;">👑 Accesso VIP / Wildcard</div>
+          <div style="font-size:0.8rem;color:#fef3c7;">Hai la Maglia Ufficiale FGB o una Wildcard? Inserisci la tua Club Key dedicata.</div>
+        </button>
+      </div>
+
+      <!-- Tasto Rapido Richiesta Key su WhatsApp -->
+      <button type="button" class="btn-whatsapp gate-wa-request-btn" id="btnGateRequestKeyWa">
+        💬 Non hai una Key? Richiedila ora su WhatsApp
+      </button>
+    </div>
+  </div>
+
+  <!-- BANNER TEMPORANEO "IN EVIDENZA" GESTITO DA ADMIN (SOPRA A TUTTO) -->
+  <div class="featured-overlay-backdrop hidden" id="featuredBannerOverlay" role="dialog" aria-modal="true" aria-labelledby="featuredOverlayTitle">
+    <div class="featured-overlay-card">
+      <div class="featured-overlay-badge" id="featuredOverlayEyebrow">📢 COMUNICAZIONE UFFICIALE FGB</div>
+      <h2 id="featuredOverlayTitle" style="font-family:var(--font-display);margin:0 0 10px;font-size:1.3rem;color:#fff;"></h2>
+      <p id="featuredOverlayMessage" style="margin:0 0 18px;font-size:0.93rem;line-height:1.55;color:#e2e8f0;white-space:pre-line;"></p>
+      <div class="featured-overlay-actions">
+        <button type="button" class="btn-accent" id="btnFeaturedOverlayCta">Scopri di più</button>
+        <button type="button" class="btn-outline" id="btnCloseFeaturedOverlay">Ho capito, chiudi</button>
       </div>
     </div>
   </div>
@@ -90,10 +125,33 @@
         <h1>Vetrina Club &amp; Albo d'Oro</h1>
       </div>
 
+      <!-- Banner Compatto "Installa l'App" (iOS / Android) -->
+      <div class="glass-card install-app-banner" id="installAppBanner">
+        <div class="install-banner-head">
+          <div>
+            <span class="gear-chip" style="margin-bottom:4px;">WEB APP UFFICIALE</span>
+            <h2 style="margin:2px 0 0;font-size:1rem;">📲 Installa FGB sul tuo Smartphone</h2>
+          </div>
+          <div class="install-banner-controls">
+            <div class="os-switch-pills" role="tablist">
+              <button type="button" class="pill-btn active" data-install-os="ios">iPhone (iOS)</button>
+              <button type="button" class="pill-btn" data-install-os="android">Android</button>
+            </div>
+            <button type="button" class="btn-outline" id="btnDismissInstallBanner" title="Nascondi guida">Nascondi ✕</button>
+          </div>
+        </div>
+        <div class="install-guide-body" id="installGuideIos">
+          Apri il Cockpit in <strong>Safari</strong>, tocca l'icona <strong>Condividi</strong> (quadrato con freccia verso l'alto in basso) e seleziona <strong>"Aggiungi alla schermata Home"</strong> per avere l'icona FGB a schermo intero.
+        </div>
+        <div class="install-guide-body hidden" id="installGuideAndroid">
+          Apri il Cockpit in <strong>Google Chrome</strong>, tocca i <strong>3 puntini in alto a destra</strong> e seleziona <strong>"Installa app"</strong> oppure <strong>"Aggiungi a schermata Home"</strong>.
+        </div>
+      </div>
+
       <!-- Promemoria Insistente Domenica (solo membri loggati che non hanno ancora votato) -->
       <div id="homeSundayReminderSlot"></div>
 
-      <!-- Sondaggio Intelligente in Primo Piano (Giovedì->Ven 20:00 BKLF / Ven 20:00->Sab Anice Chill) -->
+      <!-- Sondaggio Intelligente in Primo Piano -->
       <div id="homeSmartPollSlot"></div>
       <div id="homePinnedInitiativeSlot"></div>
 
@@ -101,9 +159,9 @@
       <div class="glass-card guest-promo-banner" id="guestBanner">
         <div>
           <strong>Sei connesso come Ospite</strong>
-          <p>Esplora eventi, raduni e sponsor. Hai la <strong>Maglia Ufficiale FGB</strong> o una <strong>Wildcard</strong>? Inserisci la Club Key per attivare la tua Tessera Pilota.</p>
+          <p>Esplora eventi, raduni e sponsor. Hai la <strong>Chiave Membro</strong>, la <strong>Maglia Ufficiale FGB</strong> o una <strong>Wildcard</strong>? Attiva subito la tua Tessera Pilota.</p>
         </div>
-        <button type="button" class="btn-accent" id="btnBannerAuth">Inserisci Club Key / Accedi</button>
+        <button type="button" class="btn-accent" id="btnBannerAuth">Inserisci Key / Accedi</button>
       </div>
 
       <!-- Accessi Rapidi Home: Fotografi Weekend & Notizie / Iniziative -->
@@ -137,7 +195,16 @@
         <div class="stats-grid" id="clubStatsGrid"></div>
       </div>
 
-      <!-- Box Dinamico Crescita Livello (WANT TO BECOME VIP? / WANT TO GO FUORIGIRI?) -->
+      <!-- Vetrina Sponsor Ufficiali (Carosello Scorrevole Orizzontale) -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Partner &amp; Sponsor Ufficiali</h2>
+          <button type="button" class="btn-primary-sm" id="btnHomeAllSponsors">Vedi tutti i vantaggi →</button>
+        </div>
+        <div id="homeSponsorCarousel"></div>
+      </div>
+
+      <!-- Box Dinamico Crescita Livello -->
       <div id="homeGrowthBannerSlot"></div>
 
       <!-- Sfida Zone della Campania -->
@@ -364,6 +431,23 @@
       <div id="fuorigiriVaultContainer"></div>
     </section>
 
+    <!-- FOOTER LEGALE & COMPLIANCE SEMPRE VISIBILE -->
+    <footer class="cockpit-legal-footer">
+      <div class="legal-links-row">
+        <button type="button" class="legal-footer-btn" data-open-policy="privacy">Privacy Policy</button>
+        <span aria-hidden="true">·</span>
+        <button type="button" class="legal-footer-btn" data-open-policy="cookie">Cookie Policy</button>
+        <span aria-hidden="true">·</span>
+        <button type="button" class="legal-footer-btn" data-open-policy="regolamento">Regolamento Club</button>
+        <span aria-hidden="true">·</span>
+        <button type="button" class="legal-footer-btn" id="btnFooterInstallApp">📲 Come Installare l'App</button>
+        <button type="button" class="legal-footer-btn hidden" id="btnReopenInstallBanner">Mostra Banner Installa</button>
+      </div>
+      <div class="legal-copy">
+        © 2026 Fuori Giri Bikers · Campania Riders Community · Tutti i diritti riservati.
+      </div>
+    </footer>
+
   </main>
 
   <!-- ==================== DOCK CONTAGIRI IN BASSO A 6 SPICCHI ==================== -->
@@ -413,7 +497,7 @@
 
       <div class="auth-tabs">
         <button type="button" class="auth-tab active" data-auth-mode="login">Accedi</button>
-        <button type="button" class="auth-tab" data-auth-mode="register">Attiva con Club Key</button>
+        <button type="button" class="auth-tab" data-auth-mode="register">Attiva con Key</button>
       </div>
 
       <form id="loginForm" class="stack-form">
@@ -423,7 +507,12 @@
       </form>
 
       <form id="registerForm" class="stack-form hidden">
-        <input type="text" id="regClubKey" placeholder="Chiave Membro (FGB-2026-RIDER) o Club Key *" required style="text-transform:uppercase;border-color:var(--accent);" />
+        <div class="key-preset-row">
+          <button type="button" class="btn-outline" id="btnSetKeyMember">🔑 Key Membro (FGB-2026-RIDER)</button>
+          <button type="button" class="btn-outline" id="btnSetKeyVip">👑 Ho una Key VIP / Wildcard</button>
+        </div>
+        <input type="text" id="regClubKey" placeholder="Inserisci Key Membro o Club Key VIP *" required style="text-transform:uppercase;border-color:var(--accent);" />
+        <div id="regKeyRoleHint" class="hint-text"></div>
         <input type="text" id="regUser" placeholder="Scegli Username (es. rossi46) *" required />
         <input type="text" id="regName" placeholder="Nome o Nickname *" required />
         <input type="tel" id="regPhone" placeholder="Numero WhatsApp (es. 3331234567 o +39...) *" required autocomplete="tel" />
@@ -437,8 +526,8 @@
         </select>
         <input type="text" id="regMoto" placeholder="La tua Moto (es. Kawasaki Z800e)" />
         <input type="password" id="regPass" placeholder="Scegli Password (min. 6 caratteri) *" required />
-        <p class="hint-text">Con la <strong>Chiave Membro</strong> (<code>FGB-2026-RIDER</code>) entri subito in automatico. Con la <strong>Club Key</strong> (Maglia Ufficiale) attivi i vantaggi VIP.</p>
         <button type="submit" class="btn-accent">Attiva Tessera Pilota</button>
+        <button type="button" class="btn-whatsapp" id="btnAuthRequestKeyWa">💬 Chiedi la tua Key su WhatsApp</button>
       </form>
 
       <div id="loggedAccountBox" class="hidden stack-form">
@@ -450,7 +539,7 @@
     </div>
   </div>
 
-  <!-- MODALE LETTURA INTERNA -->
+  <!-- MODALE LETTURA INTERNA (EVENTI, NOTIZIE, PRIVACY, COOKIE, REGOLAMENTO) -->
   <div class="modal-backdrop hidden" id="readerModal">
     <div class="modal-card glass-panel modal-lg">
       <div class="modal-head">
@@ -475,7 +564,7 @@
     </div>
   </div>
 
-  <script src="dati.js?v=24"></script>
-  <script type="module" src="app.js?v=24"></script>
+  <script src="dati.js?v=25"></script>
+  <script type="module" src="app.js?v=25"></script>
 </body>
 </html>

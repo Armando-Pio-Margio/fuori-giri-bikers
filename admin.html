@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=25" />
   <style>
     :root {
       --adm-cyan: #00e5ff;
@@ -477,6 +477,10 @@
         <span>Checklist &amp; Stato</span>
         <span class="adm-pill-count warn" id="navBadgeChecklist">0</span>
       </button>
+      <button type="button" class="adm-nav-btn" data-tab="tab-banner">
+        <span>Banner &amp; Avvisi</span>
+        <span class="adm-pill-count" id="navBadgeBanner">OFF</span>
+      </button>
       <button type="button" class="adm-nav-btn" data-tab="tab-membri">
         <span>Membri &amp; Livelli</span>
         <span class="adm-pill-count" id="navBadgeMembri">0</span>
@@ -514,6 +518,72 @@
         </div>
         <p class="card-desc">Controllo in tempo reale di tutti i moduli dell'app: vedi subito cosa è completo e cosa manca, con accesso rapido alla scheda corrispondente.</p>
         <div id="smartChecklistItems" class="stack-list" style="margin-top:12px;"></div>
+      </div>
+
+      <!-- SCHEDA BANNER IN EVIDENZA & AVVISI -->
+      <div class="adm-panel adm-tab-pane hidden" id="tab-banner">
+        <div class="adm-panel-head">
+          <h2>📢 Banner "In Evidenza" &amp; Comunicazioni Obbligatorie</h2>
+          <span class="badge-tag" id="bannerStatusPill">Stato: Disattivo</span>
+        </div>
+        <p class="card-desc">Quando attivo, questo banner appare in sovrimpressione all'apertura dell'app ai destinatari scelti (Ospiti, Membri, VIP, Fuorigiri o Tutti) finché non premono conferma.</p>
+
+        <div id="featuredBannerEditorBox" class="adm-item" style="margin-top:12px;border-color:rgba(0,229,255,0.38);">
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:0.95rem;">
+            <input type="checkbox" id="admBannerActive" style="width:auto;transform:scale(1.2);" />
+            <span><strong>Attiva Banner "In Evidenza" all'apertura dell'App</strong></span>
+          </label>
+
+          <div class="adm-grid-3">
+            <div class="adm-field">
+              <label>Etichetta Badge (es. COMUNICAZIONE UFFICIALE)</label>
+              <input type="text" id="admBannerBadge" placeholder="IN EVIDENZA · FGB" />
+            </div>
+            <div class="adm-field">
+              <label>Destinatari Visibilità</label>
+              <select id="admBannerAudience">
+                <option value="tutti">Tutti (Ospiti + Membri + VIP + Fuorigiri)</option>
+                <option value="ospite">Solo Ospiti (per invitarli a tesserarsi)</option>
+                <option value="membro">Solo Piloti Tesserati (Membro, VIP, Fuorigiri)</option>
+                <option value="vip">Solo VIP e FUORIGIRI</option>
+                <option value="fuorigiri">Solo FUORIGIRI</option>
+              </select>
+            </div>
+            <div class="adm-field">
+              <label>Azione Pulsante CTA (Marcia Destinazione)</label>
+              <select id="admBannerCtaGear">
+                <option value="0">Nessun salto (solo pulsante Ho Capito)</option>
+                <option value="1">1ª Marcia · Club &amp; Eventi</option>
+                <option value="2">2ª Marcia · Uscite &amp; Sondaggi</option>
+                <option value="3">3ª Marcia · Store &amp; Mercatino</option>
+                <option value="4">4ª Marcia · Partner Ufficiali</option>
+                <option value="5">5ª Marcia · Tessera &amp; Box</option>
+                <option value="6">6ª Marcia · Fuorigiri &amp; Scontrini</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="adm-grid-2">
+            <div class="adm-field">
+              <label>Titolo Banner *</label>
+              <input type="text" id="admBannerTitle" placeholder="es. Raduno Nazionale FGB · Iscrizioni Aperte!" />
+            </div>
+            <div class="adm-field">
+              <label>Testo Pulsante Azione (CTA)</label>
+              <input type="text" id="admBannerCtaText" placeholder="es. Scopri i Dettagli →" />
+            </div>
+          </div>
+
+          <div class="adm-field">
+            <label>Messaggio Completo *</label>
+            <textarea rows="4" id="admBannerMessage" placeholder="Scrivi il testo dell'avviso che apparirà ai piloti..."></textarea>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.08);">
+            <span class="hint-text" id="admBannerIdLabel">ID Versione Banner: -</span>
+            <button type="button" class="btn-outline" id="btnBumpBannerVersion">🔄 Rigenera ID (Rimostra a chi lo aveva già chiuso)</button>
+          </div>
+        </div>
       </div>
 
       <!-- SCHEDA 2: MEMBRI, LIVELLI E GARAGE -->
@@ -680,7 +750,7 @@
     <button type="button" class="btn-accent" id="btnSaveAllAdmin">Salva Tutto sul Cloud</button>
   </div>
 
-    <!-- MODALE PROMEMORIA PRIVATO WHATSAPP RITARDATARI -->
+  <!-- MODALE PROMEMORIA PRIVATO WHATSAPP RITARDATARI -->
   <div class="modal-backdrop hidden" id="waReminderModal" style="position:fixed;inset:0;z-index:9999;background:rgba(4,7,14,0.86);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px;">
     <div class="adm-panel" style="max-width:560px;width:100%;max-height:86vh;overflow-y:auto;">
       <div class="adm-panel-head">
@@ -764,7 +834,7 @@
     };
   </script>
 
-  <script src="dati.js"></script>
-  <script type="module" src="admin.js?v=20"></script>
+  <script src="dati.js?v=25"></script>
+  <script type="module" src="admin.js?v=25"></script>
 </body>
 </html>

@@ -57,7 +57,22 @@ function applyMobileViewportLayoutFix() {
   setTimeout(syncBottomClearance, 1200);
 }
 
-import { mirrorSafeStateToFirebase, readFirebaseMirrorState, readSupabaseBackupState, syncStateToSupabaseBackup, clearSupabaseSpilloverBuffer, readSpilloverRegistrationsFromFirebase, clearSpilloverRegistrationsOnFirebase, readGranularSpilloverQueue, clearGranularSpilloverQueue, applyGranularQueueToState, mergeDeletedTombstones, applyTombstonesToMembers, saveToIndexedDbBackup, loadFromIndexedDbBackup } from "./firebase-sync.js";
+import {
+  mirrorSafeStateToFirebase,
+  readFirebaseMirrorState,
+  readSupabaseBackupState,
+  syncStateToSupabaseBackup,
+  clearSupabaseSpilloverBuffer,
+  readSpilloverRegistrationsFromFirebase,
+  clearSpilloverRegistrationsOnFirebase,
+  readGranularSpilloverQueue,
+  clearGranularSpilloverQueue,
+  applyGranularQueueToState,
+  mergeDeletedTombstones,
+  applyTombstonesToMembers,
+  saveToIndexedDbBackup,
+  loadFromIndexedDbBackup
+} from "./firebase-sync.js?v=25";
 
 const SESSION_KEY = "fgb_admin_session_key_v1";
 const DRAFT_KEY = "fgb_admin_local_draft_v1";
@@ -96,9 +111,7 @@ function saveLocalDraft() {
   try {
     localStorage.setItem(DRAFT_KEY, JSON.stringify(state));
     saveToIndexedDbBackup(DRAFT_KEY, state);
-  } catch (e) {
-    // Se supera la quota localStorage non blocca mai l'app
-  }
+  } catch (e) {}
 }
 
 function clearLocalDraft() {
@@ -131,7 +144,6 @@ function readFileAsDataUrl(file) {
   return compressImageFile(file, 1600, 0.86);
 }
 
-// Pipeline Retina-Ready: ridimensiona il lato lungo a 1600px con downscaling progressivo nitido e salva in WebP ad alta qualità
 function compressImageFile(file, maxLongSide = 1600, quality = 0.86, targetMaxBytes = 230 * 1024) {
   return new Promise((resolve) => {
     if (!file || !String(file.type || "").startsWith("image/")) {
@@ -152,7 +164,6 @@ function compressImageFile(file, maxLongSide = 1600, quality = 0.86, targetMaxBy
         const targetW = Math.max(1, Math.round(origW * scale));
         const targetH = Math.max(1, Math.round(origH * scale));
 
-        // Downscaling progressivo a step per preservare la massima nitidezza dei dettagli
         let curCanvas = document.createElement("canvas");
         curCanvas.width = origW;
         curCanvas.height = origH;
@@ -180,7 +191,6 @@ function compressImageFile(file, maxLongSide = 1600, quality = 0.86, targetMaxBy
         finalCtx.imageSmoothingQuality = "high";
         finalCtx.drawImage(curCanvas, 0, 0, targetW, targetH);
 
-        // Preferisce WebP (stessa nitidezza visiva, 35-50% più leggero di JPEG) con fallback JPEG
         const supportsWebp = finalCanvas.toDataURL("image/webp", 0.5).startsWith("data:image/webp");
         const mime = supportsWebp ? "image/webp" : "image/jpeg";
 
@@ -210,7 +220,6 @@ function compressImageFile(file, maxLongSide = 1600, quality = 0.86, targetMaxBy
   });
 }
 
-// Normalizza foto eventi nel formato { url, testo } mantenendo piena retrocompatibilità
 function normalizeEventPhotos(ev) {
   if (!ev || !Array.isArray(ev.foto)) return [];
   return ev.foto
@@ -464,6 +473,8 @@ function injectSectionSaveBar(containerEl, barId, sectionLabel) {
 }
 
 function ensureAllSectionSaveBars() {
+  injectSectionSaveBar(document.getElementById("featuredBannerEditorBox"), "secSaveBarBanner", "Banner In Evidenza");
+
   const kmInput = document.getElementById("admKmCount");
   if (kmInput) {
     const statsWrapper = kmInput.closest(".adm-grid-3, .adm-grid-2, .card, section") || kmInput.parentElement;
@@ -667,6 +678,104 @@ function lockAdminPortal() {
   document.getElementById("admSessionLabel").textContent = "Accesso Bloccato · Richiesta Password";
 }
 
+// ==================== BANNER IN EVIDENZA ADMIN ====================
+function ensureBannerStateObject() {
+  state.bannerInEvidenza = {
+    attivo: false,
+    id: "banner_default_v1",
+    badge: "IN EVIDENZA · FGB",
+    titolo: "",
+    messaggio: "",
+    destinatari: "tutti",
+    ctaText: "",
+    ctaGear: 0,
+    ...(state.bannerInEvidenza || {})
+  };
+  return state.bannerInEvidenza;
+}
+
+function renderFeaturedBannerAdmin() {
+  const b = ensureBannerStateObject();
+  const activeChk = document.getElementById("admBannerActive");
+  const badgeInp = document.getElementById("admBannerBadge");
+  const audSel = document.getElementById("admBannerAudience");
+  const ctaGearSel = document.getElementById("admBannerCtaGear");
+  const titleInp = document.getElementById("admBannerTitle");
+  const ctaTextInp = document.getElementById("admBannerCtaText");
+  const msgInp = document.getElementById("admBannerMessage");
+  const idLbl = document.getElementById("admBannerIdLabel");
+  const statusPill = document.getElementById("bannerStatusPill");
+  const navPill = document.getElementById("navBadgeBanner");
+
+  const syncStatusUi = () => {
+    const isOn = Boolean(b.attivo && String(b.titolo || "").trim());
+    if (statusPill) {
+      statusPill.textContent = isOn ? "Stato: ATTIVO IN APP" : "Stato: Disattivo";
+      statusPill.style.color = isOn ? "#18e07f" : "";
+    }
+    if (navPill) {
+      navPill.textContent = isOn ? "ON" : "OFF";
+      navPill.className = `adm-pill-count ${isOn ? "ok" : ""}`;
+    }
+    if (idLbl) {
+      idLbl.textContent = `ID Versione Banner: ${b.id || "-"}`;
+    }
+  };
+
+  if (activeChk) {
+    activeChk.checked = Boolean(b.attivo);
+    activeChk.onchange = () => {
+      b.attivo = activeChk.checked;
+      if (b.attivo && (!b.id || b.id === "banner_default_v1")) {
+        b.id = "banner_" + Date.now();
+      }
+      markDirty();
+      syncStatusUi();
+      renderSmartChecklist();
+    };
+  }
+  if (badgeInp) {
+    badgeInp.value = b.badge || "";
+    badgeInp.oninput = () => { b.badge = badgeInp.value; markDirty(); };
+  }
+  if (audSel) {
+    audSel.value = b.destinatari || "tutti";
+    audSel.onchange = () => { b.destinatari = audSel.value; markDirty(); };
+  }
+  if (ctaGearSel) {
+    ctaGearSel.value = String(Number(b.ctaGear || 0));
+    ctaGearSel.onchange = () => { b.ctaGear = Number(ctaGearSel.value || 0); markDirty(); };
+  }
+  if (titleInp) {
+    titleInp.value = b.titolo || "";
+    titleInp.oninput = () => {
+      b.titolo = titleInp.value;
+      markDirty();
+      syncStatusUi();
+      renderSmartChecklist();
+    };
+  }
+  if (ctaTextInp) {
+    ctaTextInp.value = b.ctaText || "";
+    ctaTextInp.oninput = () => { b.ctaText = ctaTextInp.value; markDirty(); };
+  }
+  if (msgInp) {
+    msgInp.value = b.messaggio || "";
+    msgInp.oninput = () => { b.messaggio = msgInp.value; markDirty(); };
+  }
+
+  const bumpBtn = document.getElementById("btnBumpBannerVersion");
+  if (bumpBtn) {
+    bumpBtn.onclick = () => {
+      b.id = "banner_" + Date.now();
+      markDirty();
+      syncStatusUi();
+    };
+  }
+
+  syncStatusUi();
+}
+
 // ==================== TELEMETRIA & CHECKLIST COMPLETA ====================
 function formatBytesSmart(bytes) {
   const b = Math.max(0, Number(bytes || 0));
@@ -701,11 +810,10 @@ function evaluateSystemHealthAndEmergency() {
   const breakdown = [
     { label: "Eventi, Uscite & Foto", bytes: byteSizeOf(state.eventi) + byteSizeOf(state.uscite) },
     { label: "Piloti & Richieste", bytes: byteSizeOf(state.membri) + byteSizeOf(state.pendingMembers) },
-    { label: "Chat Bikers", bytes: byteSizeOf(state.chat) },
     { label: "Store & Ordini", bytes: byteSizeOf(state.storeProdotti) + byteSizeOf(state.ordini) },
-    { label: "Mercatino Usato", bytes: byteSizeOf(state.mercatino) + byteSizeOf(state.mercatinoPending) },
+    { label: "Mercatino Usato", bytes: byteSizeOf(state.mercatinoApprovati) + byteSizeOf(state.mercatinoPending) },
     { label: "Sponsor & Vantaggi", bytes: byteSizeOf(state.partners) },
-    { label: "Notifiche & Sondaggi", bytes: byteSizeOf(state.notifiche) + byteSizeOf(state.sondaggi) + byteSizeOf(state.pollVotes) }
+    { label: "Banner, Iniziative & Sondaggi", bytes: byteSizeOf(state.bannerInEvidenza) + byteSizeOf(state.iniziativeSpeciali) + byteSizeOf(state.votiDomenica) }
   ].sort((a, b) => b.bytes - a.bytes);
 
   let inlineBase64Count = 0;
@@ -740,9 +848,7 @@ function evaluateSystemHealthAndEmergency() {
   }
   pushTs(state._firstTelemetryTs);
   (state._telemetryDailyLog || []).forEach((d) => pushTs(d?.date));
-  (state.chat || []).forEach((c) => pushTs(c?.createdAt || c?.timestamp));
   (state.ordini || []).forEach((o) => pushTs(o?.createdAt));
-  (state.notifiche || []).forEach((n) => pushTs(n?.createdAt));
 
   const oldestTs = timestamps.length > 0 ? Math.min(...timestamps) : nowMs - 86400000;
   const activeDays = Math.max(1, (nowMs - oldestTs) / 86400000);
@@ -772,10 +878,9 @@ function evaluateSystemHealthAndEmergency() {
 
   const totalObservedActions =
     Object.keys(state.membri || {}).length * 2 +
-    (state.chat || []).length +
     (state.ordini || []).length +
-    (state.mercatino || []).length +
-    (state.uscite || []).reduce((acc, u) => acc + (Array.isArray(u?.partecipanti) ? u.partecipanti.length : 0), 0);
+    (state.mercatinoApprovati || []).length +
+    Object.keys(state.votiPerUtente || {}).length;
 
   const realisticWritesPerDay = Math.max(1, Math.round(Math.max(todayWrites, totalObservedActions / activeDays)));
   const realisticReadsPerDay = Math.max(10, Math.round(activeMembersCount * 12 + estimatedGuests * 4));
@@ -824,16 +929,13 @@ function evaluateSystemHealthAndEmergency() {
 
   const alerts = [];
   if (inlineBase64Count > 0) {
-    alerts.push(`Rilevate ${inlineBase64Count} immagini Base64 (${formatBytesSmart(inlineBase64Bytes)}) salvate direttamente nel JSON KV: usa link Google Drive/esterni per risparmiare fino al 98% di spazio.`);
+    alerts.push(`Rilevate ${inlineBase64Count} immagini Base64 (${formatBytesSmart(inlineBase64Bytes)}) salvate nel JSON KV.`);
   }
   if (mobilePct >= 65 || daysToMobileWorst <= 30) {
-    alerts.push(`La cache mobile degli smartphone (limite 5 MB su iOS/Android) sarà il primo consumabile a saturarsi (${formatHorizonDays(daysToMobileWorst)} nello scenario peggiore).`);
+    alerts.push(`La cache mobile degli smartphone (limite 5 MB su iOS/Android) si saturerà in ${formatHorizonDays(daysToMobileWorst)} nello scenario peggiore.`);
   }
   if (worstWritesPerDay >= 800) {
     alerts.push(`In caso di picco raduno (${worstWritesPerDay} scritture/gg), potresti avvicinarti al tetto gratuito di 1.000 scritture/giorno di Cloudflare KV.`);
-  }
-  if ((state.chat || []).length > 150) {
-    alerts.push(`La Chat contiene ${(state.chat || []).length} messaggi: archiviare i più vecchi riduce subito il peso su smartphone.`);
   }
 
   state.emergencyProtocol = state.emergencyProtocol || { manualOverride: "auto", active: false };
@@ -925,7 +1027,7 @@ function renderHealthAndEmergencyBox() {
       <div>
         <strong style="font-size:0.98rem;">🛡️ Telemetria Completa &amp; Previsioni Consumabili</strong>
         <div style="font-size:0.75rem;color:#94a3b8;">
-          Motore reale: <strong>Cloudflare Workers KV</strong> + <strong>Cache Smartphone</strong> &bull; Storico analizzato: <strong>${esc(h.windowLabel)}</strong> &bull; Piloti: <strong>${h.activeMembersCount}</strong> (+~${h.estimatedGuests} ospiti)
+          Motore reale: <strong>Cloudflare Workers KV</strong> + <strong>Firebase &amp; Supabase</strong> &bull; Storico: <strong>${esc(h.windowLabel)}</strong> &bull; Piloti: <strong>${h.activeMembersCount}</strong>
         </div>
       </div>
       <span style="background:${badgeColor};color:#080c14;font-weight:800;padding:4px 11px;border-radius:999px;font-size:0.78rem;">
@@ -938,11 +1040,11 @@ function renderHealthAndEmergencyBox() {
         <div style="font-size:0.75rem;font-weight:800;letter-spacing:0.5px;color:#00e5ff;margin-bottom:8px;">
           1. CONSUMO ATTUALE DI TUTTI I CONSUMABILI
         </div>
-        ${renderMeter("Cache Smartphone (iOS/Android LocalStorage)", formatBytesSmart(h.totalBytes), "4.50 MB (Max 5 MB)", h.current.mobilePct, "Primo limite reale: su iPhone il salvataggio locale si blocca oltre 5 MB")}
+        ${renderMeter("Cache Smartphone (iOS/Android LocalStorage)", formatBytesSmart(h.totalBytes), "4.50 MB (Max 5 MB)", h.current.mobilePct, "Primo limite reale su smartphone")}
         ${renderMeter("Database Cloudflare KV (Chiave Unica State)", formatBytesSmart(h.totalBytes), "25.00 MB", h.current.kvKeyPct, "Limite rigido Cloudflare per singolo record JSON")}
-        ${renderMeter("Scritture Giorniere Cloudflare KV (Oggi)", `${h.current.todayWrites} op`, "1.000 / giorno", h.current.writesTodayPct, `Residue oggi: ${h.current.kvRemaining} (reset ogni notte alle 01:00 italiane)`)}
-        ${renderMeter("Letture Giorniere Cloudflare KV (Stimate)", `${h.current.realisticReadsPerDay} op`, "100.000 / giorno", h.current.readsPct, "Ottimizzate da cache CDN Cloudflare 15s + cache locale client")}
-        ${renderMeter("CPU Worker & Serializzazione JSON", `${h.serializeMs} ms`, "10.00 ms Free", h.current.cpuPct, h.inlineBase64Count > 0 ? `Attenzione: ${h.inlineBase64Count} foto Base64 nel JSON (${formatBytesSmart(h.inlineBase64Bytes)})` : "Nessuna foto pesante Base64 nel JSON (ottimo)")}
+        ${renderMeter("Scritture Giorniere Cloudflare KV (Oggi)", `${h.current.todayWrites} op`, "1.000 / giorno", h.current.writesTodayPct, `Residue oggi: ${h.current.kvRemaining}`)}
+        ${renderMeter("Letture Giorniere Cloudflare KV (Stimate)", `${h.current.realisticReadsPerDay} op`, "100.000 / giorno", h.current.readsPct, "Ottimizzate da cache CDN Cloudflare + cache locale")}
+        ${renderMeter("CPU Worker & Serializzazione JSON", `${h.serializeMs} ms`, "10.00 ms Free", h.current.cpuPct, h.inlineBase64Count > 0 ? `Attenzione: ${h.inlineBase64Count} foto Base64 nel JSON` : "Nessuna foto pesante Base64 nel JSON (ottimo)")}
       </div>
 
       <div style="background:rgba(6,10,20,0.6);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:11px;">
@@ -957,7 +1059,7 @@ function renderHealthAndEmergencyBox() {
           <ul style="margin:0;padding-left:16px;font-size:0.75rem;color:#cbd5e1;line-height:1.45;">
             <li>Autonomia Cache Smartphone (5 MB): <strong>${formatHorizonDays(h.realistic.daysToMobileLimit)}</strong></li>
             <li>Autonomia Database KV (25 MB): <strong>${formatHorizonDays(h.realistic.daysToKvLimit)}</strong></li>
-            <li>Impegno quota scritture KV/giorno: <strong>${h.realistic.writesPct}%</strong> (letture: ${h.realistic.readsPct}%)</li>
+            <li>Impegno quota scritture KV/giorno: <strong>${h.realistic.writesPct}%</strong></li>
           </ul>
         </div>
 
@@ -1025,7 +1127,9 @@ function renderSmartChecklist() {
   const incompletePartners = (state.partners || []).filter((p) => !p.settore || !p.scontoVip || !p.scontoFuorigiri);
   const maglia = (state.storeProdotti || []).find((p) => p.id === "prod_maglia_fgb");
   const pendingCount = Array.isArray(state.pendingMembers) ? state.pendingMembers.length : 0;
+  const receiptsCount = Array.isArray(state.scontriniPending) ? state.scontriniPending.length : 0;
   const mercPendingCount = Array.isArray(state.mercatinoPending) ? state.mercatinoPending.length : 0;
+  const bannerOn = Boolean(state.bannerInEvidenza?.attivo && String(state.bannerInEvidenza?.titolo || "").trim());
 
   const checks = [
     {
@@ -1033,6 +1137,12 @@ function renderSmartChecklist() {
       title: "Numeri Reali del Club",
       detail: "Anno fondazione, raduni, rider attivi e km percorsi nella vetrina.",
       tab: "tab-eventi"
+    },
+    {
+      ok: receiptsCount === 0,
+      title: `Scontrini VIP → FUORIGIRI (${receiptsCount} da verificare)`,
+      detail: receiptsCount > 0 ? "Ci sono scontrini caricati dai membri VIP in attesa di convalida." : "Nessuno scontrino in sospeso.",
+      tab: "tab-membri"
     },
     {
       ok: incompleteEvents.length === 0 && (state.eventi || []).length > 0,
@@ -1063,6 +1173,12 @@ function renderSmartChecklist() {
       title: `Annunci Mercatino da Moderare (${mercPendingCount} in attesa)`,
       detail: mercPendingCount > 0 ? "Approva o scarta gli annunci inviati dai membri." : "Nessun annuncio in coda.",
       tab: "tab-store"
+    },
+    {
+      ok: true,
+      title: bannerOn ? `Banner "In Evidenza" ATTIVO: ${state.bannerInEvidenza.titolo}` : `Banner "In Evidenza" attualmente spento`,
+      detail: "Configura comunicazioni obbligatorie in sovrimpressione per i piloti.",
+      tab: "tab-banner"
     }
   ];
 
@@ -1081,7 +1197,7 @@ function renderSmartChecklist() {
       <div class="chk-row ${c.ok ? "done" : "missing"}">
         <div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="chk-status ${c.ok ? "done" : "missing"}">${c.ok ? "COMPLETO" : "DA COMPLETARE"}</span>
+            <span class="chk-status ${c.ok ? "done" : "missing"}">${c.ok ? "OK" : "DA COMPLETARE"}</span>
             <strong>${esc(c.title)}</strong>
           </div>
           <div class="hint-text" style="margin-top:4px;">${esc(c.detail)}</div>
@@ -1099,10 +1215,12 @@ function renderSmartChecklist() {
 // ==================== CONTATORI SIDEBAR ====================
 function updateSidebarBadges() {
   const pendingMem = (state.pendingMembers || []).length;
+  const pendingRcp = (state.scontriniPending || []).length;
   const totalMem = Object.keys(state.membri || {}).length;
   const navMem = document.getElementById("navBadgeMembri");
-  navMem.textContent = pendingMem > 0 ? `${totalMem} (+${pendingMem})` : `${totalMem}`;
-  navMem.className = `adm-pill-count ${pendingMem > 0 ? "warn" : ""}`;
+  const extraMem = pendingMem + pendingRcp;
+  navMem.textContent = extraMem > 0 ? `${totalMem} (+${extraMem})` : `${totalMem}`;
+  navMem.className = `adm-pill-count ${extraMem > 0 ? "warn" : ""}`;
 
   document.getElementById("navBadgeEventi").textContent = (state.eventi || []).length;
   document.getElementById("navBadgeUscite").textContent = (state.sondaggioMeta?.opzioni || []).length;
@@ -1120,6 +1238,7 @@ function updateSidebarBadges() {
 function renderAdminAll() {
   window.__FGB_ADMIN_STATE__ = state;
   renderHealthAndEmergencyBox();
+  renderFeaturedBannerAdmin();
   renderSmartChecklist();
   updateSidebarBadges();
   renderMembersAdmin();
@@ -2098,6 +2217,8 @@ function buildOfflineDatiJsFile() {
   const stateObj = {
     ...window.FGB_DEFAULT_STATE,
     clubStats: offlineStats,
+    bannerInEvidenza: state.bannerInEvidenza || window.FGB_DEFAULT_STATE.bannerInEvidenza,
+    fuorigiriConfig: state.fuorigiriConfig || window.FGB_DEFAULT_STATE.fuorigiriConfig,
     eventi: eligiblePastEvents,
     storeProdotti: offlineStore,
     partners: eligiblePartners.length ? eligiblePartners : (state.partners || []),

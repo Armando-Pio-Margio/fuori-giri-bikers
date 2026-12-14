@@ -1178,3 +1178,341 @@ textarea {
   border-color: rgba(255, 190, 46, 0.45);
   color: #ffbe2e;
 }
+
+
+/* ==================== V25: COOKIE CHECK, GATE 3 MODALITÀ, BANNER IN EVIDENZA, INSTALL APP, CAROSELLO SPONSOR & FOOTER ==================== */
+.cookie-consent-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+  margin-top: 14px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  font-size: 0.8rem;
+  color: #dbeafe;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.cookie-consent-box.compact {
+  margin-top: 2px;
+  padding: 9px 10px;
+  font-size: 0.77rem;
+}
+
+.cookie-consent-box input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  margin-top: 2px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.inline-policy-link {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.gate-choice-btn:disabled {
+  opacity: 0.44;
+  cursor: not-allowed;
+  filter: grayscale(0.45);
+}
+
+.gate-choice-vip {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(184, 15, 46, 0.22));
+  border: 1px solid rgba(251, 191, 36, 0.58);
+  color: #fff;
+}
+
+.btn-whatsapp-sm-block {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(37, 211, 102, 0.55);
+  background: rgba(37, 211, 102, 0.16);
+  color: #69f0ae;
+  font-family: var(--font-racing);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.15s ease;
+}
+
+.btn-whatsapp-sm-block:hover {
+  background: rgba(37, 211, 102, 0.26);
+}
+
+/* BANNER IN EVIDENZA IN SOVRAIMPRESSIONE (Z-INDEX SOPRA TOPBAR, GATE E CONTAGIRI) */
+.featured-overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  background: rgba(4, 7, 15, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.featured-overlay-card {
+  position: relative;
+  width: min(460px, 100%);
+  border-radius: 22px;
+  padding: 24px 20px 20px;
+  background: linear-gradient(155deg, rgba(16, 26, 48, 0.97), rgba(9, 14, 26, 0.98));
+  border: 1.5px solid var(--accent);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.82), 0 0 34px var(--accent-glow);
+  text-align: left;
+}
+
+.featured-overlay-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid var(--border-glass);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.featured-overlay-title {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: #fff;
+  margin: 8px 0 10px;
+  padding-right: 28px;
+}
+
+.featured-overlay-msg {
+  font-size: 0.92rem;
+  line-height: 1.52;
+  color: #dbeafe;
+  white-space: pre-line;
+  margin-bottom: 16px;
+}
+
+.featured-overlay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+/* BANNER INSTALLA APP IN HOME */
+.install-reopen-chip {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 229, 255, 0.42);
+  background: rgba(0, 229, 255, 0.12);
+  color: var(--accent);
+  font-family: var(--font-racing);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.install-app-banner {
+  padding: 14px 16px;
+  border-color: rgba(0, 229, 255, 0.42);
+  background: linear-gradient(135deg, rgba(12, 22, 42, 0.9), rgba(18, 30, 56, 0.85));
+}
+
+.install-banner-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.os-switch-pills {
+  display: inline-flex;
+  background: rgba(5, 9, 18, 0.7);
+  border: 1px solid var(--border-glass);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.os-pill {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-racing);
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.os-pill.active {
+  background: var(--accent);
+  color: #050811;
+}
+
+.install-close-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--border-glass);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.install-steps-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.install-step-chip {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(6, 10, 20, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.78rem;
+  color: #e2e8f0;
+  line-height: 1.35;
+}
+
+/* VETRINA SPONSOR SCORREVOLE */
+.sponsor-marquee-viewport {
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+  padding: 6px 0;
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+}
+
+.sponsor-marquee-track {
+  display: flex;
+  gap: 12px;
+  width: max-content;
+  animation: sponsorTickerScroll 28s linear infinite;
+}
+
+.sponsor-marquee-viewport:hover .sponsor-marquee-track,
+.sponsor-marquee-viewport:active .sponsor-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes sponsorTickerScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.sponsor-ticker-item {
+  min-width: 195px;
+  max-width: 220px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(7, 12, 24, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.sponsor-ticker-logo {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--accent);
+}
+
+/* FOOTER LEGALE SEMPRE VISIBILE */
+.cockpit-legal-footer {
+  margin-top: 8px;
+  padding: 14px 16px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.legal-footer-brand {
+  font-family: var(--font-racing);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.legal-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.legal-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* CLASSIFICA & PROGRESSIONE IN 6ª FUORIGIRI */
+.level-progress-bar-bg {
+  width: 100%;
+  height: 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  margin: 8px 0;
+}
+
+.level-progress-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), #fbbf24, #ff2a3c);
+  transition: width 0.35s ease;
+}
+
+.leaderboard-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(7, 12, 24, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.leaderboard-row.is-me {
+  border-color: var(--accent);
+  background: rgba(0, 229, 255, 0.1);
+}

@@ -6,15 +6,13 @@ import {
   applyProtectiveMediaMerge,
   syncAtomicVoteToFirebase,
   syncAtomicRsvpToFirebase,
-  pushSpilloverRegistrationToFirebase,
   pushGranularSpilloverToEngines,
   readGranularSpilloverQueue,
   applyGranularQueueToState,
   mergeDeletedTombstones,
   applyTombstonesToMembers,
-  saveToIndexedDbBackup,
-  loadFromIndexedDbBackup
-} from "./firebase-sync.js?v=24";
+  saveToIndexedDbBackup
+} from "./firebase-sync.js?v=25";
 
 const SECTORS = [
   { gear: 1, label: "1ª CLUB" },
@@ -62,6 +60,10 @@ function mergeOfflineAndCloudState(cloudData) {
   merged.storeProdotti = mergeArrayById(base.storeProdotti, cloudData.storeProdotti, (p) => p && (p.id || p.nome));
   merged.partners = mergeArrayById(base.partners, cloudData.partners, (p) => p && (p.id || p.nome));
   merged.vantaggiFuorigiri = mergeArrayById(base.vantaggiFuorigiri, cloudData.vantaggiFuorigiri, (v) => v && (v.id || v.titolo));
+  merged.sitiFotografi = mergeArrayById(base.sitiFotografi, cloudData.sitiFotografi, (s) => s && (s.url || s.nome));
+  merged.fotografiWeekend = mergeArrayById(base.fotografiWeekend, cloudData.fotografiWeekend, (f) => f && (f.id || `${f.luogo}_${f.nome}`));
+  merged.newsMotorsport = mergeArrayById(base.newsMotorsport, cloudData.newsMotorsport, (n) => n && (n.id || n.titolo));
+  merged.puntelliUfficiali = mergeArrayById(base.puntelliUfficiali, cloudData.puntelliUfficiali, (p) => p && (p.id || p.luogo));
   merged.regolamentoClub = Array.isArray(cloudData.regolamentoClub) && cloudData.regolamentoClub.length
     ? cloudData.regolamentoClub
     : (base.regolamentoClub || []);
@@ -78,6 +80,13 @@ function mergeOfflineAndCloudState(cloudData) {
     ...(cloudData.fuorigiriConfig || {})
   };
 
+  if (cloudData.bannerInEvidenza && typeof cloudData.bannerInEvidenza === "object") {
+    merged.bannerInEvidenza = {
+      ...(base.bannerInEvidenza || {}),
+      ...cloudData.bannerInEvidenza
+    };
+  }
+
   return merged;
 }
 
@@ -92,7 +101,9 @@ let vr46QuoteTimer = null;
 
 const RIDER_SESSION_KEY = "fgb_rider_session_v2";
 const STATE_CACHE_KEY = "fgb_cockpit_state_cache_v2";
-const GATE_CHOICE_KEY = "fgb_welcome_gate_choice_v1";
+const GATE_CHOICE_KEY = "fgb_welcome_gate_choice_v2";
+const COOKIE_CONSENT_KEY = "fgb_cookie_consent_v1";
+const INSTALL_DISMISSED_KEY = "fgb_install_banner_dismissed_v1";
 let sessionUser = null;
 let sessionToken = "";
 
@@ -327,10 +338,98 @@ function normalizeEventPhotos(ev) {
     .filter(Boolean);
 }
 
-// ==================== WELCOME GATE INIZIALE ====================
+function openWhatsAppKeyRequest(customName = "") {
+  const cleanName = String(customName || "").trim() || "[Il mio Nome]";
+  const waNum = window.FGB_CONFIG?.officialContacts?.whatsappNumber || "393336614845";
+  const msg = encodeURIComponent(
+    `Ciao! Sono ${cleanName}, vorrei richiedere la mia Key Membro per l'App Fuori Giri Bikers 🏍️🔥`
+  );
+  window.open(`https://wa.me/${waNum}?text=${msg}`, "_blank", "noopener");
+}
+
+function openPolicyModal(policyType) {
+  const type = String(policyType || "").toLowerCase();
+  if (type === "cookie") {
+    openReader(
+      "Cookie Policy · Fuori Giri Bikers",
+      `
+      <p><strong>1. Cookie e Archiviazione Tecnica Strettamente Necessaria</strong></p>
+      <p>Il Digital Cockpit <strong>Fuori Giri Bikers (FGB)</strong> utilizza esclusivamente strumenti di archiviazione locale (<code>localStorage</code>, <code>sessionStorage</code> e <code>IndexedDB</code>) indispensabili per il funzionamento dell'applicazione web:</p>
+      <ul style="padding-left:18px;display:flex;flex-direction:column;gap:6px;">
+        <li><strong>Consenso Cookie &amp; Privacy (<code>fgb_cookie_consent_v1</code>):</strong> memorizza la tua conferma di presa visione per non mostrarti nuovamente il blocco iniziale.</li>
+        <li><strong>Sessione Pilota (<code>fgb_rider_session_v2</code>):</strong> mantiene attivo il login della tua Tessera Pilota e i voti espressi.</li>
+        <li><strong>Cache Offline &amp; Telemetria (<code>fgb_cockpit_state_cache_v2</code>, <code>fgb_map</code>):</strong> consente la consultazione rapida di uscite, sponsor e mappa motore selezionata (ROAD, SPORT, RACE, VR46) anche con segnale debole sui passi montani.</li>
+      </ul>
+      <p><strong>2. Assenza di Cookie di Profilazione Pubblicitaria</strong></p>
+      <p>Questa web app <strong>non utilizza cookie pubblicitari o di tracciamento commerciale di terze parti</strong>. Nessun dato di navigazione viene ceduto a circuiti advertising.</p>
+      `
+    );
+    return;
+  }
+
+  if (type === "privacy") {
+    openReader(
+      "Informativa Privacy & GDPR · Fuori Giri Bikers",
+      `
+      <p><strong>1. Titolare e Finalità del Trattamento (Reg. UE 2016/679 - GDPR)</strong></p>
+      <p>I dati conferiti volontariamente in fase di attivazione della Tessera Pilota (Username, Nome/Nickname, Email, Numero WhatsApp, Provincia, Modello Moto ed eventuali scadenze inserite nel Garage personale) sono trattati esclusivamente per:</p>
+      <ul style="padding-left:18px;display:flex;flex-direction:column;gap:6px;">
+        <li>Gestire l'accesso all'area riservata del Digital Cockpit FGB e verificare i gradi (Membro, VIP, FUORIGIRI).</li>
+        <li>Coordinare i sondaggi delle uscite weekend, le presenze e le comunicazioni operative del gruppo motociclistico.</li>
+        <li>Convalidare gli scontrini caricati per le convenzioni sponsor e i vantaggi riservati.</li>
+      </ul>
+      <p><strong>2. Visibilità e Sicurezza dei Dati</strong></p>
+      <p>Le password sono cifrate tramite algoritmi crittografici (SHA-256) e non sono mai leggibili in chiaro. Il numero di telefono/WhatsApp e l'indirizzo email completo sono visibili esclusivamente allo staff amministrativo FGB per il coordinamento del club.</p>
+      <p><strong>3. Diritti dell'Interessato</strong></p>
+      <p>Puoi richiedere in qualsiasi momento la modifica o la cancellazione definitiva del tuo profilo pilota scrivendo allo staff via email (<strong>${escapeHtml(window.FGB_CONFIG?.officialContacts?.email || "fuorigiribikers@gmail.com")}</strong>) o su WhatsApp ufficiale.</p>
+      `
+    );
+    return;
+  }
+
+  const rules = Array.isArray(appState.regolamentoClub) ? appState.regolamentoClub : [];
+  openReader(
+    "Regolamento Ufficiale · Fuori Giri Bikers",
+    `
+    <p>Ogni rider che partecipa alle uscite e utilizza il Digital Cockpit FGB accetta le seguenti regole di sicurezza e rispetto reciproco:</p>
+    <ol style="padding-left:18px;display:flex;flex-direction:column;gap:8px;">
+      ${rules.map((r) => `<li>${escapeHtml(r)}</li>`).join("")}
+    </ol>
+    `
+  );
+}
+
+// ==================== WELCOME GATE A 3 SCELTE + COOKIE ====================
 function initWelcomeGate() {
   const gate = document.getElementById("welcomeGateModal");
   if (!gate) return;
+
+  const chk = document.getElementById("gateCookieCheckbox");
+  const guestBtn = document.getElementById("btnEnterAsGuest");
+  const memberBtn = document.getElementById("btnEnterWithMemberKey");
+  const vipBtn = document.getElementById("btnEnterWithVipKey");
+
+  if (localStorage.getItem(COOKIE_CONSENT_KEY) === "1" && chk) {
+    chk.checked = true;
+  }
+
+  const syncButtonsEnabled = () => {
+    const ok = !chk || chk.checked;
+    if (ok) localStorage.setItem(COOKIE_CONSENT_KEY, "1");
+    [guestBtn, memberBtn, vipBtn].forEach((b) => {
+      if (!b) return;
+      b.disabled = !ok;
+    });
+  };
+
+  if (chk) {
+    chk.addEventListener("change", syncButtonsEnabled);
+    syncButtonsEnabled();
+  }
+
+  document.getElementById("btnGateRequestKeyWa")?.addEventListener("click", () => {
+    openWhatsAppKeyRequest("");
+  });
 
   if (sessionUser && sessionUser.approved) {
     gate.classList.add("hidden");
@@ -345,16 +444,180 @@ function initWelcomeGate() {
 
   gate.classList.remove("hidden");
 
-  document.getElementById("btnEnterAsGuest")?.addEventListener("click", () => {
+  guestBtn?.addEventListener("click", () => {
+    if (chk && !chk.checked) {
+      showCockpitToast("Spunta prima l'accettazione Privacy e Cookie per proseguire.", true);
+      return;
+    }
     sessionStorage.setItem(GATE_CHOICE_KEY, "guest");
     gate.classList.add("hidden");
+    renderFeaturedBannerOverlay();
   });
 
-  document.getElementById("btnEnterAsMember")?.addEventListener("click", () => {
+  memberBtn?.addEventListener("click", () => {
+    if (chk && !chk.checked) {
+      showCockpitToast("Spunta prima l'accettazione Privacy e Cookie per proseguire.", true);
+      return;
+    }
     sessionStorage.setItem(GATE_CHOICE_KEY, "member_prompt");
+    gate.classList.add("hidden");
+    openAuthModal("register");
+    const keyInp = document.getElementById("regClubKey");
+    if (keyInp && !keyInp.value) {
+      keyInp.value = "FGB-2026-RIDER";
+    }
+  });
+
+  vipBtn?.addEventListener("click", () => {
+    if (chk && !chk.checked) {
+      showCockpitToast("Spunta prima l'accettazione Privacy e Cookie per proseguire.", true);
+      return;
+    }
+    sessionStorage.setItem(GATE_CHOICE_KEY, "vip_prompt");
     gate.classList.add("hidden");
     openAuthModal("login");
   });
+}
+
+// ==================== BANNER "IN EVIDENZA" OBBLIGATORIO ====================
+function renderFeaturedBannerOverlay() {
+  const overlay = document.getElementById("featuredBannerOverlay");
+  if (!overlay) return;
+
+  const gate = document.getElementById("welcomeGateModal");
+  if (gate && !gate.classList.contains("hidden")) {
+    return;
+  }
+
+  const b = appState.bannerInEvidenza;
+  if (!b || !b.attivo || !String(b.titolo || "").trim()) {
+    overlay.classList.add("hidden");
+    return;
+  }
+
+  const bannerId = String(b.id || b.titolo).trim();
+  if (localStorage.getItem(`fgb_ack_featured_${bannerId}`) === "1") {
+    overlay.classList.add("hidden");
+    return;
+  }
+
+  const level = getUserLevel();
+  const aud = String(b.destinatari || "tutti").toLowerCase();
+  let visibleForUser = true;
+  if (aud === "ospite") visibleForUser = level === "Ospite";
+  else if (aud === "membro") visibleForUser = level !== "Ospite";
+  else if (aud === "vip") visibleForUser = level === "VIP" || level === "FUORIGIRI";
+  else if (aud === "fuorigiri") visibleForUser = level === "FUORIGIRI";
+
+  if (!visibleForUser) {
+    overlay.classList.add("hidden");
+    return;
+  }
+
+  const badgeEl = document.getElementById("featuredBannerBadge");
+  const titleEl = document.getElementById("featuredBannerTitle");
+  const msgEl = document.getElementById("featuredBannerMessage");
+  const ctaBtn = document.getElementById("featuredBannerCta");
+  const ackBtn = document.getElementById("btnAckFeaturedBanner");
+  const closeXBtn = document.getElementById("btnCloseFeaturedBannerX");
+
+  if (badgeEl) badgeEl.textContent = b.badge || "📢 IN EVIDENZA · FGB";
+  if (titleEl) titleEl.textContent = b.titolo || "Comunicazione Ufficiale";
+  if (msgEl) msgEl.textContent = b.messaggio || "";
+
+  const targetGear = Number(b.ctaGear || 0);
+  const ctaUrl = String(b.ctaUrl || "").trim();
+
+  if (ctaBtn) {
+    if (targetGear >= 1 && targetGear <= 6) {
+      ctaBtn.classList.remove("hidden");
+      ctaBtn.href = "#";
+      ctaBtn.removeAttribute("target");
+      ctaBtn.textContent = String(b.ctaText || "").trim() || `Vai alla ${targetGear}ª Marcia →`;
+      ctaBtn.onclick = (e) => {
+        e.preventDefault();
+        localStorage.setItem(`fgb_ack_featured_${bannerId}`, "1");
+        overlay.classList.add("hidden");
+        navigateToGear(targetGear);
+      };
+    } else if (ctaUrl) {
+      ctaBtn.classList.remove("hidden");
+      ctaBtn.href = ctaUrl;
+      ctaBtn.target = "_blank";
+      ctaBtn.rel = "noopener";
+      ctaBtn.textContent = String(b.ctaText || "").trim() || "Apri Link →";
+      ctaBtn.onclick = () => {
+        localStorage.setItem(`fgb_ack_featured_${bannerId}`, "1");
+        overlay.classList.add("hidden");
+      };
+    } else {
+      ctaBtn.classList.add("hidden");
+    }
+  }
+
+  const dismissBanner = () => {
+    localStorage.setItem(`fgb_ack_featured_${bannerId}`, "1");
+    overlay.classList.add("hidden");
+  };
+
+  if (ackBtn) ackBtn.onclick = dismissBanner;
+  if (closeXBtn) closeXBtn.onclick = dismissBanner;
+
+  overlay.classList.remove("hidden");
+}
+
+// ==================== BANNER INSTALLAZIONE APP iOS / ANDROID ====================
+function selectInstallOsTab(osName) {
+  const iosSteps = document.getElementById("installStepsIos");
+  const androidSteps = document.getElementById("installStepsAndroid");
+  document.querySelectorAll("[data-install-os]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.installOs === osName);
+  });
+  if (osName === "android") {
+    iosSteps?.classList.add("hidden");
+    androidSteps?.classList.remove("hidden");
+  } else {
+    androidSteps?.classList.add("hidden");
+    iosSteps?.classList.remove("hidden");
+  }
+}
+
+function reopenInstallAppBanner() {
+  localStorage.removeItem(INSTALL_DISMISSED_KEY);
+  const banner = document.getElementById("installAppBanner");
+  if (banner) {
+    banner.classList.remove("hidden");
+    navigateToGear(1);
+    setTimeout(() => banner.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+  }
+}
+
+function initInstallAppBanner() {
+  const banner = document.getElementById("installAppBanner");
+  if (!banner) return;
+
+  const ua = navigator.userAgent || "";
+  const isAndroid = /Android/i.test(ua);
+  selectInstallOsTab(isAndroid ? "android" : "ios");
+
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  if (isStandalone || localStorage.getItem(INSTALL_DISMISSED_KEY) === "1") {
+    banner.classList.add("hidden");
+  } else {
+    banner.classList.remove("hidden");
+  }
+
+  document.querySelectorAll("[data-install-os]").forEach((btn) => {
+    btn.addEventListener("click", () => selectInstallOsTab(btn.dataset.installOs));
+  });
+
+  document.getElementById("btnCloseInstallBanner")?.addEventListener("click", () => {
+    localStorage.setItem(INSTALL_DISMISSED_KEY, "1");
+    banner.classList.add("hidden");
+  });
+
+  document.getElementById("btnReopenInstallBanner")?.addEventListener("click", reopenInstallAppBanner);
+  document.getElementById("btnFooterInstallApp")?.addEventListener("click", reopenInstallAppBanner);
 }
 
 // ==================== CONTAGIRI & STRISCIA LED ====================
@@ -883,6 +1146,43 @@ function renderHomeSmartPanels() {
   }
 }
 
+// ==================== CAROSELLO SPONSOR IN HOME ====================
+function renderHomeSponsorCarousel() {
+  const carousel = document.getElementById("homeSponsorCarousel");
+  const track = document.getElementById("homeSponsorTrack");
+  if (!carousel || !track) return;
+
+  const partners = Array.isArray(appState.partners) ? appState.partners.filter((p) => p && p.nome) : [];
+  if (!partners.length) {
+    carousel.classList.add("hidden");
+    return;
+  }
+
+  carousel.classList.remove("hidden");
+  const loopList = partners.length >= 2 ? [...partners, ...partners] : partners;
+  track.innerHTML = loopList
+    .map((p) => {
+      const initials = String(p.nome || "FGB").trim().slice(0, 2).toUpperCase();
+      return `
+      <div class="sponsor-ticker-item" data-jump-partner="1" style="cursor:pointer;">
+        ${
+          p.logo
+            ? `<img src="${escapeHtml(p.logo)}" alt="${escapeHtml(p.nome)}" class="sponsor-ticker-logo" />`
+            : `<div class="sponsor-ticker-logo">${escapeHtml(initials)}</div>`
+        }
+        <div>
+          <strong style="font-size:0.86rem;color:#fff;display:block;">${escapeHtml(p.nome)}</strong>
+          ${p.settore ? `<span class="muted-tag" style="font-size:0.73rem;">${escapeHtml(p.settore)}</span>` : ""}
+        </div>
+      </div>`;
+    })
+    .join("");
+
+  track.querySelectorAll("[data-jump-partner]").forEach((card) => {
+    card.addEventListener("click", () => navigateToGear(4));
+  });
+}
+
 // ==================== RENDER COMPLETO ====================
 function renderAll() {
   renderHeaderAndAccess();
@@ -893,6 +1193,7 @@ function renderAll() {
   renderPage5Box();
   renderPage6Fuorigiri();
   renderOfficialSundayNotice();
+  renderFeaturedBannerOverlay();
   updateTachoVisual(computeGearRpm(), currentGear);
 }
 
@@ -985,7 +1286,6 @@ function renderHeaderAndAccess() {
   badge.className = `level-pill level-${level.toLowerCase()}`;
 }
 
-
 function getVipReceiptProgress(memberObj) {
   const cfg = { ...DEFAULT_FUORIGIRI_CONFIG, ...(appState.fuorigiriConfig || {}) };
   const required = Math.max(1, Number(cfg.scontriniRichiestiFuorigiri || 3));
@@ -1040,7 +1340,7 @@ function renderHomeGrowthBanner() {
         <div class="growth-en-title">WANT TO GO FUORIGIRI?</div>
         <p class="card-desc" style="margin:0 0 8px;">Hai già la <strong>Maglia Ufficiale FGB</strong>! Usa la tua tessera <strong>${prog.required} volte</strong> presso gli sponsor ufficiali e carica lo scontrino direttamente in app per ottenere la promozione a <strong>FUORIGIRI</strong>.</p>
         <div class="receipt-steps-pills">${pillsHtml}</div>
-        <div class="btn-row" style="margin-top:8px;">
+        <div style="margin-top:8px;">
           <button type="button" class="btn-accent" data-growth-jump="6">📸 Carica Scontrino &amp; Vedi Vantaggi (6ª Marcia)</button>
         </div>
       </div>
@@ -1054,7 +1354,7 @@ function renderHomeGrowthBanner() {
         </div>
         <div class="growth-en-title">WANT TO BECOME VIP?</div>
         <p class="card-desc" style="margin:0 0 10px;">Gli sconti reali presso gli sponsor ufficiali FGB si sbloccano esclusivamente con la <strong>Maglia Ufficiale FGB (16€)</strong>, nel rispetto di tutti i rider che l'hanno già acquistata.</p>
-        <div class="btn-row">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
           <button type="button" class="btn-accent" id="btnWantMagliaWa">👕 Richiedi Maglia Ufficiale (16€)</button>
           <button type="button" class="btn-outline" id="btnToggleMagliaDiscountInfo">Vuoi lo sconto sulla Maglia?</button>
         </div>
@@ -1088,6 +1388,7 @@ function renderHomeGrowthBanner() {
 
 function renderPage1Club() {
   renderHomeSmartPanels();
+  renderHomeSponsorCarousel();
 
   const stats = appState.clubStats || {};
   const statItems = [
@@ -1248,950 +1549,1151 @@ function renderPage2Uscite() {
   }
 
   const autoAlert = document.getElementById("pollAutoAlert");
-  if (autoAddedPlaces.length) {
-    autoAlert.classList.remove("hidden");
-    autoAlert.textContent = `📸 Mete aggiunte automaticamente al sondaggio perché nel weekend saranno presenti i fotografi: ${autoAddedPlaces.join(", ")}.`;
-  } else {
-    autoAlert.classList.add("hidden");
+  if (autoAlert) {
+    if (autoAddedPlaces.length) {
+      autoAlert.classList.remove("hidden");
+      autoAlert.textContent = `📸 Mete aggiunte automaticamente al sondaggio perché nel weekend saranno presenti i fotografi: ${autoAddedPlaces.join(", ")}.`;
+    } else {
+      autoAlert.classList.add("hidden");
+    }
   }
 
-  document.getElementById("pollTitle").textContent = (appState.sondaggioMeta && appState.sondaggioMeta.titolo) || "Sondaggio Uscita Weekend";
+  const pollTitleEl = document.getElementById("pollTitle");
+  if (pollTitleEl) {
+    pollTitleEl.textContent = (appState.sondaggioMeta && appState.sondaggioMeta.titolo) || "Sondaggio Uscita Weekend";
+  }
 
   const pollList = document.getElementById("pollOptionsList");
-  if (appState.sondaggioSilenziatoSettimana) {
-    document.getElementById("pollTitle").textContent = "Sondaggio Domenicale · In Pausa";
-    pollList.innerHTML = `<div class="info-banner">⏸️ <strong>Sondaggio mete domenica in pausa questa settimana</strong> (evento speciale o raduno dedicato in corso). Si riattiverà automaticamente martedì mattina!</div>`;
-    const phListEl = document.getElementById("photographersList");
-    if (phListEl && !(appState.fotografiWeekend || []).length) {
-      phListEl.innerHTML = `<p class="card-desc">Nessun fotografo weekend inserito al momento da Admin.</p>`;
+  if (pollList) {
+    if (appState.sondaggioSilenziatoSettimana) {
+      if (pollTitleEl) pollTitleEl.textContent = "Sondaggio Domenicale · In Pausa";
+      pollList.innerHTML = `<div class="info-banner">⏸️ <strong>Sondaggio mete domenica in pausa questa settimana</strong> (evento speciale o raduno dedicato in corso). Si riattiverà automaticamente martedì mattina!</div>`;
+    } else {
+      const votesMap = appState.votiDomenica || {};
+      const totalVotes = Object.values(votesMap).reduce((acc, n) => acc + (Number(n) || 0), 0);
+      const canVote = Boolean(sessionUser && sessionUser.approved);
+      const pollClosed = Boolean(appState.avvisoUscitaUfficiale && appState.avvisoUscitaUfficiale.attivo);
+      const myVote = canVote ? (appState.votiPerUtente || {})[sessionUser.username] : null;
+
+      const topNotice = !canVote
+        ? `<div class="info-banner" style="margin-bottom:10px;cursor:pointer;" id="pollLoginHint">🔒 Voto riservato ai membri approvati F.G.B. <strong>Tocca qui per accedere</strong> e votare la meta.</div>`
+        : pollClosed
+          ? `<div class="info-banner" style="margin-bottom:10px;">🏁 Sondaggio chiuso: uscita domenicale già confermata!</div>`
+          : `<div class="hint-text" style="margin-bottom:10px;">Tocca una meta per votarla, oppure seleziona "❌ Non ci sono questa domenica" se salti il giro.</div>`;
+
+      pollList.innerHTML = topNotice + baseOptions
+        .map((opt, idx) => {
+          const optPlace = String(opt.luogo || opt.nome || "").trim();
+          const optId = String(opt.id || optPlace || `meta_${idx}`);
+          const matchingPhoto = opt.fixedAbsentOption
+            ? null
+            : photographers.find((ph) => String(ph.luogo || "").trim().toLowerCase() === optPlace.toLowerCase());
+          const count = Number(votesMap[optId] || 0);
+          const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+          const isMyVote = canVote && myVote === optId;
+          const clickable = canVote && !pollClosed;
+
+          return `
+          <div class="poll-option ${isMyVote ? "voted" : ""}"
+               role="${clickable ? "button" : "region"}"
+               tabindex="${clickable ? "0" : "-1"}"
+               data-vote-id="${escapeHtml(optId)}"
+               style="${clickable ? "cursor:pointer;user-select:none;" : "cursor:default;"}">
+            <div class="card-head" style="margin-bottom:4px;">
+              <strong>${isMyVote ? "✅ " : ""}${escapeHtml(opt.nome || optPlace)}</strong>
+              <span>${pct}% (${count} voti)</span>
+            </div>
+            ${
+              matchingPhoto
+                ? `<div class="photo-match-badge">📷 Fotografi presenti ${matchingPhoto.orario ? "· " + escapeHtml(matchingPhoto.orario) : ""} ${matchingPhoto.nome ? "(" + escapeHtml(matchingPhoto.nome) + ")" : ""}</div>`
+                : ""
+            }
+            <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
+          </div>`;
+        })
+        .join("");
+
+      document.getElementById("pollLoginHint")?.addEventListener("click", () => openAuthModal("login"));
+
+      if (canVote && !pollClosed) {
+        const toggleVote = (metaId) => {
+          if (!metaId) return;
+          registerTapAndCheckSpam();
+
+          const uname = sessionUser.username;
+          appState.votiPerUtente = appState.votiPerUtente || {};
+          appState.votiDomenica = appState.votiDomenica || {};
+          const prev = appState.votiPerUtente[uname];
+          let clearVote = false;
+
+          if (prev === metaId) {
+            if (appState.votiDomenica[prev] > 0) appState.votiDomenica[prev] -= 1;
+            delete appState.votiPerUtente[uname];
+            clearVote = true;
+          } else {
+            if (prev && appState.votiDomenica[prev] > 0) appState.votiDomenica[prev] -= 1;
+            appState.votiPerUtente[uname] = metaId;
+            appState.votiDomenica[metaId] = (appState.votiDomenica[metaId] || 0) + 1;
+          }
+
+          saveStateToLocalCache(appState);
+          pendingQueue.vote = { voterId: uname, metaId: clearVote ? null : metaId, clearVote };
+          scheduleQueueFlush();
+          renderPage2Uscite();
+          renderHomeSmartPanels();
+        };
+
+        pollList.querySelectorAll("[data-vote-id]").forEach((el) => {
+          el.addEventListener("click", () => toggleVote(el.dataset.voteId));
+        });
+      }
     }
-    renderSpecialInitiatives();
+  }
+
+  const phListEl = document.getElementById("photographersList");
+  if (phListEl) {
+    if (!photographers.length) {
+      phListEl.innerHTML = `<p class="card-desc">Nessun fotografo weekend inserito al momento da Admin.</p>`;
+    } else {
+      phListEl.innerHTML = photographers
+        .map(
+          (ph) => `
+          <div class="item-card">
+            <div class="card-head" style="margin-bottom:0;">
+              <strong>📍 ${escapeHtml(ph.luogo)}</strong>
+              <span class="badge-tag">${escapeHtml(ph.orario || "Weekend")}</span>
+            </div>
+            <div>${escapeHtml(ph.nome || "Fotografo")} ${ph.note ? "· " + escapeHtml(ph.note) : ""}</div>
+            ${ph.link ? `<a href="${escapeHtml(ph.link)}" target="_blank" rel="noopener" class="ext-chip">Apri Pagina / Galleria</a>` : ""}
+          </div>`
+        )
+        .join("");
+    }
+  }
+
+  const sitesEl = document.getElementById("photographerSitesList");
+  if (sitesEl) {
+    const sites = appState.sitiFotografi || [];
+    sitesEl.innerHTML = sites.length
+      ? sites.map((s) => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener" class="ext-chip">📷 ${escapeHtml(s.nome)}</a>`).join("")
+      : `<span class="muted-tag">Nessun link sito fotografi configurato.</span>`;
+  }
+
+  renderWeekendRsvp();
+  renderSpecialInitiativesRider();
+  renderNewsSection();
+}
+
+function renderSpecialInitiativesRider() {
+  const card = document.getElementById("specialInitiativesCard");
+  const listEl = document.getElementById("specialInitiativesList");
+  if (!card || !listEl) return;
+
+  const list = (Array.isArray(appState.iniziativeSpeciali) ? appState.iniziativeSpeciali : []).filter((it) => it && it.visibile !== false);
+  if (!list.length) {
+    card.classList.add("hidden");
     return;
   }
-  const votesMap = appState.votiDomenica || {};
-  const totalVotes = Object.values(votesMap).reduce((acc, n) => acc + (Number(n) || 0), 0);
-  const canVote = Boolean(sessionUser && sessionUser.approved);
-  const pollClosed = Boolean(appState.avvisoUscitaUfficiale && appState.avvisoUscitaUfficiale.attivo);
-  const myVote = canVote ? (appState.votiPerUtente || {})[sessionUser.username] : null;
+  card.classList.remove("hidden");
 
-  const topNotice = !canVote
-    ? `<div class="info-banner" style="margin-bottom:10px;cursor:pointer;" id="pollLoginHint">🔒 Voto riservato ai membri approvati F.G.B. <strong>Tocca qui per accedere</strong> e votare la meta.</div>`
-    : pollClosed
-      ? `<div class="info-banner" style="margin-bottom:10px;">🏁 Sondaggio chiuso: uscita domenicale già confermata!</div>`
-      : `<div class="hint-text" style="margin-bottom:10px;">Tocca una meta per votarla, oppure seleziona "❌ Non ci sono questa domenica" se salti il giro.</div>`;
+  const isApproved = Boolean(sessionUser && sessionUser.approved);
 
-  pollList.innerHTML = topNotice + baseOptions
-    .map((opt, idx) => {
-      const optPlace = String(opt.luogo || opt.nome || "").trim();
-      const optId = String(opt.id || optPlace || `meta_${idx}`);
-      const matchingPhoto = opt.fixedAbsentOption
-        ? null
-        : photographers.find((ph) => String(ph.luogo || "").trim().toLowerCase() === optPlace.toLowerCase());
-      const count = Number(votesMap[optId] || 0);
-      const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
-      const isMyVote = canVote && myVote === optId;
-      const clickable = canVote && !pollClosed;
+  listEl.innerHTML = list
+    .map((it) => {
+      const risposteObj = it.risposte || {};
+      const risposteList = Object.values(risposteObj);
+      const myResp = isApproved ? risposteObj[sessionUser.username] : null;
+      const isOpen = it.aperto !== false;
+
+      const countsByOpt = {};
+      (it.opzioni || []).forEach((o) => { countsByOpt[o] = 0; });
+      if (it.consentiArrivoDiretto) countsByOpt["📍 Ci vediamo direttamente là"] = 0;
+      risposteList.forEach((r) => {
+        if (r && r.opzione) countsByOpt[r.opzione] = (countsByOpt[r.opzione] || 0) + 1;
+      });
+
+      const statsHtml = Object.entries(countsByOpt)
+        .map(([opt, cnt]) => `<span class="badge-tag">${escapeHtml(opt)}: ${cnt}</span>`)
+        .join(" ");
+
+      const allOpts = [
+        ...(it.opzioni || []),
+        ...(it.consentiArrivoDiretto ? ["📍 Ci vediamo direttamente là"] : [])
+      ];
+
+      const optionsSelectHtml = allOpts
+        .map((o) => `<option value="${escapeHtml(o)}" ${myResp && myResp.opzione === o ? "selected" : ""}>${escapeHtml(o)}</option>`)
+        .join("");
+
+      const fieldsHtml = (it.campiRichiesti || [])
+        .map((fName) => {
+          const prevVal = myResp && myResp.dati ? (myResp.dati[fName] || "") : "";
+          const autoGuess =
+            prevVal ||
+            (fName.toLowerCase().includes("moto") && sessionUser?.moto ? sessionUser.moto : "") ||
+            (fName.toLowerCase().includes("tel") && sessionUser?.telefono ? sessionUser.telefono : "");
+          return `
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <label style="font-size:0.78rem;color:#94a3b8;">${escapeHtml(fName)}</label>
+              <input type="text" data-si-field="${escapeHtml(fName)}" value="${escapeHtml(autoGuess)}" placeholder="Inserisci ${escapeHtml(fName)}..." required />
+            </div>`;
+        })
+        .join("");
 
       return `
-      <div class="poll-option ${isMyVote ? "voted" : ""}"
-           role="${clickable ? "button" : "region"}"
-           tabindex="${clickable ? "0" : "-1"}"
-           data-vote-id="${escapeHtml(optId)}"
-           style="${clickable ? "cursor:pointer;user-select:none;" : "cursor:default;"}">
+      <div class="item-card" style="border-color:rgba(0,229,255,0.35);">
+        ${it.locandina ? `<img src="${escapeHtml(it.locandina)}" alt="${escapeHtml(it.titolo)}" style="width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-bottom:10px;" />` : ""}
         <div class="card-head" style="margin-bottom:4px;">
-          <strong>${isMyVote ? "✅ " : ""}${escapeHtml(opt.nome || optPlace)}</strong>
-          <span>${pct}% (${count} voti)</span>
+          <strong style="font-size:1.05rem;">${escapeHtml(it.titolo)}</strong>
+          <span class="badge-tag">${isOpen ? "🟢 APERTO" : "🔴 CHIUSO"} · ${risposteList.length} iscritti</span>
         </div>
+        ${it.data ? `<div class="muted-tag" style="margin-bottom:4px;">📅 Data: ${escapeHtml(it.data)}</div>` : ""}
+        ${it.puntoIncontro ? `<div style="font-size:0.86rem;color:#e2e8f0;margin-bottom:6px;">📍 Punto di incontro: <strong>${escapeHtml(it.puntoIncontro)}</strong> ${it.mapsUrl ? `<a href="${escapeHtml(it.mapsUrl)}" target="_blank" rel="noopener" class="ext-chip" style="padding:2px 8px;font-size:0.76rem;">Apri Google Maps</a>` : ""}</div>` : ""}
+        <p class="card-desc" style="margin:4px 0 10px;">${escapeHtml(it.descrizione || "")}</p>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">${statsHtml}</div>
+
         ${
-          matchingPhoto
-            ? `<div class="photo-match-badge">📷 Fotografi presenti ${matchingPhoto.orario ? "· " + escapeHtml(matchingPhoto.orario) : ""} ${matchingPhoto.nome ? "(" + escapeHtml(matchingPhoto.nome) + ")" : ""}</div>`
-            : ""
+          !isApproved
+            ? `<div class="info-banner" style="cursor:pointer;" onclick="document.getElementById('btnOpenAuth')?.click()">🔒 Accedi come membro F.G.B. per votare e compilare i dati di partecipazione.</div>`
+            : !isOpen
+              ? `<div class="info-banner">Iscrizioni chiuse dalla Direzione Gara.${myResp ? ` La tua scelta registrata: <strong>${escapeHtml(myResp.opzione)}</strong>.` : ""}</div>`
+              : `
+              <form class="stack-form" data-si-submit="${escapeHtml(it.id)}">
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                  <label style="font-size:0.78rem;color:#94a3b8;">La tua scelta / partecipazione</label>
+                  <select data-si-choice required>${optionsSelectHtml}</select>
+                </div>
+                ${fieldsHtml}
+                <button type="submit" class="btn-accent">${myResp ? "✓ Aggiorna Voto e Dati" : "🏁 Conferma Voto & Dati"}</button>
+              </form>`
         }
-        <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
       </div>`;
     })
     .join("");
 
-  document.getElementById("pollLoginHint")?.addEventListener("click", () => openAuthModal("login"));
+  listEl.querySelectorAll("[data-si-submit]").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!sessionUser || !sessionUser.approved) return;
+      const initId = form.dataset.siSubmit;
+      const choice = form.querySelector("[data-si-choice]")?.value || "";
+      const dati = {};
+      form.querySelectorAll("[data-si-field]").forEach((inp) => {
+        dati[inp.dataset.siField] = inp.value.trim();
+      });
 
-  if (canVote && !pollClosed) {
-    const toggleVote = (metaId) => {
-      if (!metaId) return;
-      registerTapAndCheckSpam();
-
-      const uname = sessionUser.username;
-      appState.votiPerUtente = appState.votiPerUtente || {};
-      appState.votiDomenica = appState.votiDomenica || {};
-      const prev = appState.votiPerUtente[uname];
-      let clearVote = false;
-
-      if (prev === metaId) {
-        if (appState.votiDomenica[prev] > 0) appState.votiDomenica[prev] -= 1;
-        delete appState.votiPerUtente[uname];
-        clearVote = true;
-      } else {
-        if (prev && appState.votiDomenica[prev] > 0) appState.votiDomenica[prev] -= 1;
-        appState.votiPerUtente[uname] = metaId;
-        appState.votiDomenica[metaId] = (appState.votiDomenica[metaId] || 0) + 1;
+      const btn = form.querySelector("button[type='submit']");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Invio in corso...";
       }
 
-      saveStateToLocalCache(appState);
-      pendingQueue.vote = { voterId: uname, metaId: clearVote ? null : metaId, clearVote };
-      scheduleQueueFlush();
-      renderPage2Uscite();
-      renderHomeSmartPanels();
-    };
+      const target = (appState.iniziativeSpeciali || []).find((x) => x.id === initId);
+      if (target) {
+        target.risposte = target.risposte || {};
+        target.risposte[sessionUser.username] = {
+          username: sessionUser.username,
+          nome: sessionUser.nome || sessionUser.username,
+          opzione: choice,
+          dati,
+          updatedAt: new Date().toISOString()
+        };
+        saveStateToLocalCache(appState);
+      }
 
-    pollList.querySelectorAll("[data-vote-id]").forEach((el) => {
-      el.addEventListener("click", () => toggleVote(el.dataset.voteId));
+      const res = await postUserAction("initiative_rsvp", {
+        initiativeId: initId,
+        username: sessionUser.username,
+        nome: sessionUser.nome || sessionUser.username,
+        opzione: choice,
+        dati
+      });
+
+      if (btn) btn.disabled = false;
+      if (res.ok) {
+        showCockpitToast("✓ Adesione e dati registrati con successo!", false);
+        await loadCockpitState();
+      } else {
+        showCockpitToast(res.error || "Errore durante il salvataggio.", true);
+        renderSpecialInitiativesRider();
+      }
     });
-  }
-
-  const phListEl = document.getElementById("photographersList");
-  if (!photographers.length) {
-    phListEl.innerHTML = `<p class="card-desc">Nessun fotografo weekend inserito al momento da Admin.</p>`;
-  } else {
-    phListEl.innerHTML = photographers
-      .map(
-        (ph) => `
-        <div class="item-card">
-          <div class="card-head" style="margin-bottom:0;">
-            <strong>📍 ${escapeHtml(ph.luogo)}</strong>
-            <span class="badge-tag">${escapeHtml(ph.orario || "Weekend")}</span>
-          </div>
-          <div>${escapeHtml(ph.nome || "Fotografo")} ${ph.note ? "· " + escapeHtml(ph.note) : ""}</div>
-          ${ph.link ? `<a href="${escapeHtml(ph.link)}" target="_blank" rel="noopener" class="ext-chip">Apri Pagina / Galleria</a>` : ""}
-        </div>`
-      )
-      .join("");
-  }
-
-  const sitesEl = document.getElementById("photographerSitesList");
-  const defaultPhotoSites = [
-    { nome: "FotoRadar", url: "https://www.fotoradar.it/" },
-    { nome: "Road Shot", url: "https://www.roadshot.it/" }
-  ];
-  const customSites = Array.isArray(appState.sitiFotografi) ? appState.sitiFotografi : [];
-  const mergedSites = [...defaultPhotoSites];
-  customSites.forEach((s) => {
-    const item = typeof s === "string" ? { nome: s, url: s } : s;
-    if (!item || !item.url) return;
-    if (!mergedSites.some((m) => m.url.toLowerCase() === item.url.toLowerCase())) {
-      mergedSites.push(item);
-    }
   });
-  sitesEl.innerHTML = mergedSites
-    .map(
-      (s) =>
-        `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener" class="ext-chip">📸 ${escapeHtml(s.nome || s.url)}</a>`
-    )
-    .join("");
+}
 
-  const allNews = appState.newsMotorsport || [];
-  const filteredNews = allNews.filter((n) => currentNewsCat === "TUTTE" || String(n.categoria || "").toLowerCase() === currentNewsCat.toLowerCase());
-  const newsEl = document.getElementById("newsList");
+function renderWeekendRsvp() {
+  const days = [
+    { key: "venerdi", label: "Venerdì Sera · BKLF Academy" },
+    { key: "sabato", label: "Sabato · Anice Chill Ride" },
+    { key: "domenica", label: "Domenica · Giro Longo / Curvoni" }
+  ];
+  const container = document.getElementById("rsvpGrid");
+  const isApproved = Boolean(sessionUser && sessionUser.approved);
 
-  if (!filteredNews.length) {
-    newsEl.innerHTML = `<p class="card-desc">Nessuna notizia motorsport pubblicata in questa categoria.</p>`;
-  } else {
-    newsEl.innerHTML = filteredNews
-      .map(
-        (n, idx) => `
-        <article class="item-card">
-          <span class="badge-tag">${escapeHtml(n.categoria || "Motorsport")}</span>
-          <h3>${escapeHtml(n.titolo)}</h3>
-          <div class="muted-tag">${escapeHtml(n.data || "")}</div>
-          <p class="card-desc">${escapeHtml((n.contenuto || "").slice(0, 130))}...</p>
-          <button type="button" class="btn-outline" data-read-news="${escapeHtml(n.id || idx)}">Leggi Notizia Completa</button>
-        </article>`
-      )
+  if (container) {
+    container.innerHTML = days
+      .map((d) => {
+        const map = (appState.presenzeSettimana && appState.presenzeSettimana[d.key]) || {};
+        const activeUsers = Object.keys(map).filter((u) => map[u]);
+        const names = activeUsers.map((u) => (appState.membri && appState.membri[u]?.nome) || u);
+        const amIIn = isApproved && Boolean(map[sessionUser.username]);
+
+        return `
+        <div class="rsvp-day">
+          <div style="margin-bottom:8px;">
+            <strong>${d.label}</strong>
+            <div class="muted-tag">${activeUsers.length} confermati ${names.length ? "· " + escapeHtml(names.join(", ")) : ""}</div>
+          </div>
+          ${
+            isApproved
+              ? `<button type="button" class="${amIIn ? "btn-accent" : "btn-outline"}" style="width:100%;" data-rsvp-day="${d.key}">${amIIn ? "✓ Ci Sono" : "Segna Presenza"}</button>`
+              : `<span class="muted-tag">Solo Membri</span>`
+          }
+        </div>`;
+      })
       .join("");
 
-    newsEl.querySelectorAll("[data-read-news]").forEach((btn) => {
+    container.querySelectorAll("[data-rsvp-day]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const id = btn.dataset.readNews;
-        const item = filteredNews.find((x, i) => String(x.id || i) === id);
-        if (!item) return;
-        openReader(
-          item.titolo,
-          `
-          <span class="badge-tag">${escapeHtml(item.categoria || "Motorsport")}</span>
-          <div class="muted-tag">${escapeHtml(item.data || "")}</div>
-          ${item.immagine ? `<img src="${escapeHtml(item.immagine)}" alt="" style="width:100%;border-radius:12px;" />` : ""}
-          <p style="white-space:pre-line;">${escapeHtml(item.contenuto || "")}</p>
-        `
-        );
+        if (!sessionUser || !sessionUser.approved) return;
+        registerTapAndCheckSpam();
+
+        const dayKey = btn.dataset.rsvpDay;
+        const uname = sessionUser.username;
+
+        appState.presenzeSettimana = appState.presenzeSettimana || { venerdi: {}, sabato: {}, domenica: {} };
+        appState.presenzeSettimana[dayKey] = appState.presenzeSettimana[dayKey] || {};
+        const nextVal = !Boolean(appState.presenzeSettimana[dayKey][uname]);
+        appState.presenzeSettimana[dayKey][uname] = nextVal;
+
+        saveStateToLocalCache(appState);
+        pendingQueue.rsvp[dayKey] = { username: uname, dayKey, val: nextVal };
+        scheduleQueueFlush();
+        renderWeekendRsvp();
       });
     });
   }
 
-  const days = [
-    { key: "venerdi", label: "Venerdì (BKLF)" },
-    { key: "sabato", label: "Sabato (Anice Chill)" },
-    { key: "domenica", label: "Domenica (Uscita)" }
-  ];
-  const rsvpGrid = document.getElementById("rsvpGrid");
-  const isApprovedMember = Boolean(sessionUser && sessionUser.approved);
-
-  rsvpGrid.innerHTML = days
-    .map((d) => {
-      const dayMap = (appState.presenzeSettimana && appState.presenzeSettimana[d.key]) || {};
-      const confirmed = Object.keys(dayMap).filter((u) => dayMap[u]);
-      const amIIn = isApprovedMember && Boolean(dayMap[sessionUser.username]);
-      return `
-      <div class="rsvp-day">
-        <div class="card-head">
-          <strong>${d.label}</strong>
-          <span class="badge-tag">${confirmed.length} presenti</span>
+  const puntelliEl = document.getElementById("puntelliBlock");
+  if (puntelliEl) {
+    const puntelli = Array.isArray(appState.puntelliUfficiali) ? appState.puntelliUfficiali : [];
+    if (!puntelli.length) {
+      puntelliEl.innerHTML = "";
+    } else {
+      puntelliEl.innerHTML = `
+        <h3 style="margin:14px 0 8px;font-family:var(--font-racing);font-size:1rem;">📍 Bacheca Puntelli Ufficiali</h3>
+        <div class="stack-list">
+          ${puntelli
+            .map(
+              (pt) => `
+              <div class="item-card">
+                <div class="card-head" style="margin-bottom:2px;">
+                  <strong>${escapeHtml(pt.luogo || "Punto di Ritrovo")}</strong>
+                  ${pt.orario ? `<span class="badge-tag">🕒 ${escapeHtml(pt.orario)}</span>` : ""}
+                </div>
+                ${pt.note ? `<p class="card-desc" style="margin:0;">${escapeHtml(pt.note)}</p>` : ""}
+                ${pt.mapsUrl ? `<a href="${escapeHtml(pt.mapsUrl)}" target="_blank" rel="noopener" class="ext-chip">Apri su Google Maps</a>` : ""}
+              </div>`
+            )
+            .join("")}
         </div>
-        <p class="hint-text">${confirmed.length ? confirmed.map(escapeHtml).join(", ") : "Nessuna presenza confermata"}</p>
-        ${
-          isApprovedMember
-            ? `<button type="button" class="${amIIn ? "btn-accent" : "btn-outline"}" style="margin-top:8px;width:100%;" data-rsvp-day="${d.key}">${amIIn ? "✓ Presente (Annulla)" : "Conferma Presenza"}</button>`
-            : `<p class="hint-text" style="margin-top:8px;">Accedi con Club Key per segnare presenza.</p>`
-        }
-      </div>`;
-    })
+      `;
+    }
+  }
+}
+
+function renderNewsSection() {
+  const news = (appState.newsMotorsport || []).filter(
+    (n) => currentNewsCat === "TUTTE" || String(n.categoria || "").toUpperCase() === currentNewsCat.toUpperCase()
+  );
+  const el = document.getElementById("newsList");
+  if (!el) return;
+  if (!news.length) {
+    el.innerHTML = `<p class="card-desc">Nessuna notizia in questa categoria al momento.</p>`;
+    return;
+  }
+
+  el.innerHTML = news
+    .map(
+      (n, idx) => `
+      <article class="item-card">
+        <div class="card-head" style="margin-bottom:4px;">
+          <span class="badge-tag">${escapeHtml(n.categoria || "MOTORSPORT")}</span>
+          <span class="muted-tag">${escapeHtml(n.data || "")}</span>
+        </div>
+        <h3>${escapeHtml(n.titolo)}</h3>
+        <p class="card-desc">${escapeHtml(String(n.contenuto || "").slice(0, 150))}...</p>
+        <button type="button" class="btn-outline" data-read-news="${escapeHtml(n.id || idx)}">Leggi Articolo Completo</button>
+      </article>`
+    )
     .join("");
 
-  rsvpGrid.querySelectorAll("[data-rsvp-day]").forEach((btn) => {
+  el.querySelectorAll("[data-read-news]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (!isApprovedMember) return;
-      registerTapAndCheckSpam();
-      const dayKey = btn.dataset.rsvpDay;
-      const uname = sessionUser.username;
-      appState.presenzeSettimana = appState.presenzeSettimana || { venerdi: {}, sabato: {}, domenica: {} };
-      appState.presenzeSettimana[dayKey] = appState.presenzeSettimana[dayKey] || {};
-      const nextVal = !Boolean(appState.presenzeSettimana[dayKey][uname]);
-      appState.presenzeSettimana[dayKey][uname] = nextVal;
-
-      saveStateToLocalCache(appState);
-      pendingQueue.rsvp[dayKey] = { username: uname, dayKey, val: nextVal };
-      scheduleQueueFlush();
-      renderPage2Uscite();
-      renderHomeSmartPanels();
+      const id = btn.dataset.readNews;
+      const item = news.find((n, i) => String(n.id || i) === id);
+      if (!item) return;
+      openReader(
+        item.titolo,
+        `<p><span class="badge-tag">${escapeHtml(item.categoria || "Motorsport")}</span> · ${escapeHtml(item.data || "")}</p>
+         <p style="white-space:pre-line;">${escapeHtml(item.contenuto || "")}</p>`
+      );
     });
   });
-
-  renderSpecialInitiatives();
-
-  const puntelli = appState.puntelliUfficiali || [];
-  document.getElementById("puntelliBlock").innerHTML = puntelli.length
-    ? `<h3>Bacheca Puntelli Ufficiali</h3><div class="links-wrap">${puntelli
-        .map((p) => `<span class="ext-chip">📍 ${escapeHtml(p.nome)} ${p.orario ? "(" + escapeHtml(p.orario) + ")" : ""}</span>`)
-        .join("")}</div>`
-    : `<h3>Bacheca Puntelli Ufficiali</h3><p class="hint-text">Orari e punti di ritrovo ufficiali aggiornati dalla Direzione Gara prima di ogni uscita.</p>`;
 }
 
 function renderPage3Store() {
   const products = appState.storeProdotti || [];
-  const storeGrid = document.getElementById("storeGrid");
+  const storeEl = document.getElementById("storeGrid");
+  const level = getUserLevel();
 
-  storeGrid.innerHTML = products
-    .map((prod) => {
-      const sizes = Array.isArray(prod.taglie) ? prod.taglie : [];
-      return `
-      <article class="item-card">
-        ${prod.foto ? `<img src="${escapeHtml(prod.foto)}" alt="${escapeHtml(prod.nome)}" class="item-cover" />` : ""}
-        <div class="card-head" style="margin-bottom:0;">
-          <h3>${escapeHtml(prod.nome)}</h3>
-          <span class="badge-tag">${escapeHtml(prod.prezzo)}</span>
-        </div>
-        ${prod.descrizione ? `<p class="card-desc">${escapeHtml(prod.descrizione)}</p>` : ""}
-        ${
-          sizes.length
-            ? `<select data-size-for="${escapeHtml(prod.id)}">${sizes
-                .map((s) => `<option value="${escapeHtml(s)}">Taglia ${escapeHtml(s)}</option>`)
-                .join("")}</select>`
-            : ""
-        }
-        <button type="button" class="btn-whatsapp" data-order-prod="${escapeHtml(prod.id)}">Prenota su WhatsApp</button>
-      </article>`;
-    })
-    .join("");
+  const cfg = { ...DEFAULT_FUORIGIRI_CONFIG, ...(appState.fuorigiriConfig || {}) };
+  const targetPresenze = Math.max(1, Number(cfg.sogliaPresenzeMaglia || 5));
+  const scontoEuro = Number(cfg.scontoEuroMaglia || 4);
+  const myPresenze = sessionUser ? Number(sessionUser.presenzeCount || 0) : 0;
+  const hasMagliaDiscount = myPresenze >= targetPresenze;
 
-  storeGrid.querySelectorAll("[data-order-prod]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const prod = products.find((p) => p.id === btn.dataset.orderProd);
-      if (!prod) return;
-      const sizeSel = storeGrid.querySelector(`[data-size-for="${prod.id}"]`);
-      const taglia = sizeSel ? ` - Taglia: ${sizeSel.value}` : "";
-      const rider = sessionUser ? sessionUser.nome || sessionUser.username : "Ospite";
-      const msg = encodeURIComponent(`Ciao Staff FGB! Vorrei prenotare: ${prod.nome} (${prod.prezzo})${taglia}. Rider: ${rider}`);
-      window.open(`https://wa.me/${window.FGB_CONFIG.officialContacts.whatsappNumber}?text=${msg}`, "_blank", "noopener");
-    });
-  });
+  const progressBannerHtml = `
+    <div class="glass-card" style="grid-column:1/-1;border-color:rgba(0,229,255,0.35);">
+      <div class="card-head" style="margin-bottom:4px;">
+        <strong style="color:#00e5ff;">👕 Maglia Ufficiale FGB (16€) = Sblocco Livello VIP</strong>
+        <span class="badge-tag">${hasMagliaDiscount ? `✓ Sconto -${scontoEuro}€ Sbloccato!` : `${myPresenze}/${targetPresenze} presenze`}</span>
+      </div>
+      <p class="card-desc" style="margin:0 0 8px;">Con la Maglia Ufficiale diventi subito <strong>Membro VIP</strong> e sblocchi gli sconti presso tutti gli sponsor. Con <strong>${targetPresenze} presenze confermate</strong> alle uscite, la paghi <strong>${Math.max(1, 16 - scontoEuro)}€</strong> invece di 16€!</p>
+      <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${Math.min(100, Math.round((myPresenze / targetPresenze) * 100))}%"></div></div>
+    </div>
+  `;
+
+  if (storeEl) {
+    if (!products.length) {
+      storeEl.innerHTML = progressBannerHtml + `<p class="card-desc">Catalogo Store in allestimento.</p>`;
+    } else {
+      storeEl.innerHTML = progressBannerHtml + products
+        .map((p, idx) => {
+          const sizes = Array.isArray(p.taglie) && p.taglie.length ? p.taglie : ["S", "M", "L", "XL", "XXL"];
+          const isOfficialJersey = p.id === "prod_maglia_fgb" || String(p.nome || "").toLowerCase().includes("maglia");
+          const finalPriceLabel = isOfficialJersey && hasMagliaDiscount
+            ? `${Math.max(1, 16 - scontoEuro)}€ (Scontato ${myPresenze}/${targetPresenze} presenze · listino ${p.prezzo})`
+            : p.prezzo;
+          return `
+          <article class="item-card">
+            ${p.foto ? `<img src="${escapeHtml(p.foto)}" alt="${escapeHtml(p.nome)}" class="item-cover" />` : ""}
+            <div class="card-head" style="margin-bottom:4px;">
+              <h3>${escapeHtml(p.nome)}</h3>
+              <span class="badge-tag">${escapeHtml(finalPriceLabel)}</span>
+            </div>
+            <p class="card-desc">${escapeHtml(p.descrizione || "Articolo ufficiale Fuori Giri Bikers.")}</p>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:auto;">
+              <select id="size-prod-${idx}" aria-label="Taglia ${escapeHtml(p.nome)}">
+                ${sizes.map((s) => `<option value="${escapeHtml(s)}">Taglia ${escapeHtml(s)}</option>`).join("")}
+              </select>
+              <button type="button" class="btn-whatsapp" data-order-idx="${idx}">Ordina su WhatsApp</button>
+            </div>
+          </article>`;
+        })
+        .join("");
+
+      storeEl.querySelectorAll("[data-order-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.orderIdx);
+          const prod = products[idx];
+          const size = document.getElementById(`size-prod-${idx}`)?.value || "L";
+          const isOfficialJersey = prod.id === "prod_maglia_fgb" || String(prod.nome || "").toLowerCase().includes("maglia");
+          const priceNote = isOfficialJersey && hasMagliaDiscount
+            ? `${Math.max(1, 16 - scontoEuro)}€ (sconto Fedeltà ${myPresenze}/${targetPresenze} presenze)`
+            : prod.prezzo;
+          const who = sessionUser ? `${sessionUser.nome} (@${sessionUser.username} - ${level})` : "Ospite App";
+          const text = encodeURIComponent(
+            `Ciao Staff F.G.B.! Vorrei ordinare:\n- Prodotto: ${prod.nome} (${priceNote})\n- Taglia: ${size}\n- Rider: ${who}`
+          );
+          window.open(`https://wa.me/${window.FGB_CONFIG.officialContacts.whatsappNumber}?text=${text}`, "_blank", "noopener");
+        });
+      });
+    }
+  }
 
   const approvedMerc = (appState.mercatinoApprovati || []).filter(
-    (item) => currentMercCat === "Tutti" || item.categoria === currentMercCat
+    (m) => currentMercCat === "Tutti" || m.categoria === currentMercCat
   );
   const mercEl = document.getElementById("mercatinoList");
-
-  if (!approvedMerc.length) {
-    mercEl.innerHTML = `<p class="card-desc">Nessun annuncio approvato presente in questa categoria.</p>`;
-  } else {
-    mercEl.innerHTML = approvedMerc
-      .map(
-        (m) => `
-        <article class="item-card">
-          ${m.foto ? `<img src="${escapeHtml(m.foto)}" alt="${escapeHtml(m.titolo)}" class="item-cover" />` : ""}
-          <span class="badge-tag">${escapeHtml(m.categoria)}</span>
-          <h3>${escapeHtml(m.titolo)}</h3>
-          <strong>${escapeHtml(m.prezzo)}</strong>
-          <p class="card-desc">${escapeHtml(m.descrizione || "")}</p>
-          <div class="muted-tag">Inserzionista: ${escapeHtml(m.autore || "Rider")} · Contatto: ${escapeHtml(m.contatto || "")}</div>
-        </article>`
-      )
-      .join("");
+  if (mercEl) {
+    if (!approvedMerc.length) {
+      mercEl.innerHTML = `<p class="card-desc">Nessun annuncio approvato in questa categoria.</p>`;
+    } else {
+      mercEl.innerHTML = approvedMerc
+        .map(
+          (m) => `
+          <article class="item-card">
+            ${m.foto ? `<img src="${escapeHtml(m.foto)}" alt="${escapeHtml(m.titolo)}" class="item-cover" />` : ""}
+            <div class="card-head" style="margin-bottom:4px;">
+              <span class="badge-tag">${escapeHtml(m.categoria)}</span>
+              <span class="badge-tag">${escapeHtml(m.prezzo)}</span>
+            </div>
+            <h3>${escapeHtml(m.titolo)}</h3>
+            <p class="card-desc">${escapeHtml(m.descrizione)}</p>
+            <div class="muted-tag">Venditore: ${escapeHtml(m.autore || "Rider FGB")} · Contatto: ${escapeHtml(m.contatto)}</div>
+          </article>`
+        )
+        .join("");
+    }
   }
 }
 
 function renderPage4Partners() {
   const level = getUserLevel();
-  const explain = document.getElementById("partnerLevelExplanation");
-  if (level === "Ospite") {
-    explain.innerHTML = `Stai navigando come <strong>Ospite</strong>: gli sconti riservati sono bloccati. Registrati con la Club Key o ottieni la Maglia Ufficiale / una Wildcard per sbloccare i vantaggi <strong>VIP</strong> o <strong>FUORIGIRI</strong>.`;
-  } else if (level === "Membro") {
-    explain.innerHTML = `Livello attivo: <strong>Membro FGB</strong>. Puoi votare le uscite e accumulare presenze per lo sconto maglia; gli sconti presso gli sponsor richiedono il livello <strong>VIP</strong> (Maglia Ufficiale) o <strong>FUORIGIRI</strong>.`;
-  } else if (level === "VIP") {
-    explain.innerHTML = `Livello attivo: <strong>VIP (Maglia Ufficiale)</strong>. Hai sbloccato gli sconti base; i vantaggi superiori del livello massimo <strong>FUORIGIRI</strong> sono visibili nell'Area Riservata (6ª Marcia).`;
-  } else {
-    explain.innerHTML = `Livello attivo: <strong>FUORIGIRI</strong>. Hai sbloccato la tessera massima con tutti i vantaggi e i codici attivi presso gli sponsor ufficiali.`;
+  const partners = appState.partners || [];
+  const el = document.getElementById("partnersGrid");
+  const legendEl = document.getElementById("partnerLevelExplanation");
+
+  if (legendEl) {
+    if (level === "FUORIGIRI") {
+      legendEl.innerHTML = `🔥 <strong>Livello Attivo: FUORIGIRI</strong> — Hai sbloccato tutte le convenzioni massime presso gli sponsor ufficiali FGB.`;
+    } else if (level === "VIP") {
+      legendEl.innerHTML = `⭐ <strong>Livello Attivo: VIP</strong> — Hai sbloccato gli sconti riservati ai possessori di Maglia Ufficiale. Carica 3 scontrini in 6ª Marcia per passare a <strong>FUORIGIRI</strong>.`;
+    } else {
+      legendEl.innerHTML = `🔒 <strong>Livello Attivo: ${escapeHtml(level)}</strong> — Gli sconti sponsor sono riservati ai membri <strong>VIP</strong> (Maglia Ufficiale FGB) e <strong>FUORIGIRI</strong>.`;
+    }
   }
 
-  const grid = document.getElementById("partnersGrid");
-  const partners = appState.partners || [];
+  if (!el) return;
+  if (!partners.length) {
+    el.innerHTML = `<p class="card-desc">Nessun partner ufficiale inserito al momento.</p>`;
+    return;
+  }
 
-  grid.innerHTML = partners
+  el.innerHTML = partners
     .map((p) => {
-      const vipText = p.scontoVip || "Vantaggio VIP riservato ai possessori di Maglia FGB";
-      const fgText = p.scontoFuorigiri || "Vantaggio massimo riservato ai piloti FUORIGIRI";
-
-      let canSeeAttachment = false;
-      if (p.allegato && (p.allegato.url || p.allegato.dataUrl)) {
-        const allowedUsers = Array.isArray(p.allegato.allowedUsers) ? p.allegato.allowedUsers : [];
-        const allowedLevels = Array.isArray(p.allegato.allowedLevels) ? p.allegato.allowedLevels : [];
-        if (sessionUser && allowedUsers.includes(sessionUser.username)) canSeeAttachment = true;
-        if (allowedLevels.includes(level)) canSeeAttachment = true;
+      let discountHtml = "";
+      if (level === "Ospite" || level === "Membro") {
+        discountHtml = `<div class="benefit-box benefit-locked"><span class="lock-x">🔒</span><strong>Sconti riservati a VIP e FUORIGIRI:</strong> sblocca il livello VIP prendendo la <strong>Maglia Ufficiale FGB (16€)</strong> in 3ª Marcia.</div>`;
+      } else if (level === "VIP") {
+        discountHtml = `<div class="benefit-box benefit-unlocked">⭐ <strong>Vantaggio VIP Attivo:</strong> ${escapeHtml(p.scontoVip || "Convenzione base attiva")}<br/><span class="muted-tag">Carica 3 scontrini sponsor nella 6ª Marcia per sbloccare FUORIGIRI: ${escapeHtml(p.scontoFuorigiri || "Top Tier")}</span></div>`;
+      } else {
+        discountHtml = `<div class="benefit-box benefit-fuorigiri">🔥 <strong>Vantaggio Massimo FUORIGIRI Attivo:</strong> ${escapeHtml(p.scontoFuorigiri || p.scontoVip || "Massima convenzione")}</div>`;
       }
 
-      let benefitsHtml = "";
-      if (level === "Ospite" || level === "Membro") {
-        benefitsHtml = `
-          <div class="benefit-box benefit-locked"><span class="lock-x">🔒</span><strong>Vantaggio VIP:</strong> ${escapeHtml(vipText)}</div>
-          <div class="benefit-box benefit-locked"><span class="lock-x">🔒</span><strong>Vantaggio FUORIGIRI:</strong> ${escapeHtml(fgText)}</div>
-        `;
-      } else if (level === "VIP") {
-        benefitsHtml = `
-          <div class="benefit-box benefit-unlocked">✓ <strong>Sconto Base VIP Attivo:</strong> ${escapeHtml(vipText)}</div>
-          <div class="benefit-box benefit-locked"><span class="lock-x">🔒</span><strong>Livello FUORIGIRI:</strong> ${escapeHtml(fgText)}</div>
-        `;
-      } else {
-        benefitsHtml = `
-          <div class="benefit-box benefit-fuorigiri">★ <strong>TESSERA MASSIMA FUORIGIRI ATTIVA:</strong> ${escapeHtml(fgText)}</div>
-        `;
+      let attachmentHtml = "";
+      if (p.allegato && p.allegato.nome && (p.allegato.url || p.allegato.dataUrl)) {
+        const allowedLevels = p.allegato.allowedLevels || [];
+        const allowedUsers = p.allegato.allowedUsers || [];
+        const uname = sessionUser?.username || "";
+        const canSeeAtt =
+          (allowedLevels.length === 0 && allowedUsers.length === 0 && level !== "Ospite") ||
+          allowedLevels.includes(level) ||
+          (uname && allowedUsers.includes(uname));
+
+        if (canSeeAtt) {
+          attachmentHtml = `<a href="${escapeHtml(p.allegato.url || p.allegato.dataUrl)}" target="_blank" rel="noopener" class="ext-chip">📎 ${escapeHtml(p.allegato.nome)}</a>`;
+        }
       }
 
       return `
       <article class="item-card">
-        ${p.logo ? `<img src="${escapeHtml(p.logo)}" alt="${escapeHtml(p.nome)}" class="item-cover" style="height:110px;object-fit:contain;" />` : ""}
-        <div class="card-head" style="margin-bottom:0;">
-          <h3>${escapeHtml(p.nome)}</h3>
-          ${p.settore ? `<span class="badge-tag">${escapeHtml(p.settore)}</span>` : ""}
+        <div class="card-head" style="margin-bottom:4px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            ${p.logo ? `<img src="${escapeHtml(p.logo)}" alt="${escapeHtml(p.nome)}" style="width:44px;height:44px;object-fit:contain;border-radius:10px;background:#fff;padding:4px;" />` : ""}
+            <div>
+              <h3 style="margin:0;">${escapeHtml(p.nome)}</h3>
+              <span class="muted-tag">${escapeHtml(p.settore || "Partner Ufficiale")}</span>
+            </div>
+          </div>
         </div>
-        <p class="card-desc">${escapeHtml(p.descrizione || "Partner ufficiale Fuori Giri Bikers.")}</p>
-        ${benefitsHtml}
-        ${
-          canSeeAttachment
-            ? `<a href="${escapeHtml(p.allegato.url || p.allegato.dataUrl)}" target="_blank" rel="noopener" class="ext-chip">📎 ${escapeHtml(p.allegato.nome || "Allegato Riservato Partner")}</a>`
-            : ""
-        }
+        <p class="card-desc">${escapeHtml(p.descrizione || "")}</p>
+        ${discountHtml}
+        ${attachmentHtml ? `<div class="links-wrap">${attachmentHtml}</div>` : ""}
       </article>`;
     })
     .join("");
 }
 
-// ==================== PAGINA 5: TESSERA PILOTA (RIDER CARD) + FOTO UNA TANTUM ====================
-function buildRiderCardHtml(member, level, isStoryMode = false) {
-  const streak = Math.max(1, Number(member.fuorigiriStreak || 1));
-  const daysLeft = getFuorigiriDaysLeft(member);
-  const isFuorigiri = level === "FUORIGIRI";
-  const isStreak = isFuorigiri && streak >= 2;
-
-  const tierClass = isStreak
-    ? "tier-fuorigiri-streak"
-    : (isFuorigiri ? "tier-fuorigiri-1" : "tier-vip");
-
-  const tierBadge = isStreak
-    ? `<span class="streak-pill-gold">🔥 STREAK ${streak}x · FUORIGIRI</span>`
-    : (isFuorigiri
-      ? `<span class="level-pill level-fuorigiri">FUORIGIRI · CICLO 1x</span>`
-      : (level === "VIP"
-        ? `<span class="level-pill level-vip">OFFICIAL RIDER · MAGLIA FGB</span>`
-        : `<span class="level-pill level-ospite">MEMBRO FGB · RIDER ATTIVO</span>`));
-
-  const photoUrl = member.riderPhotoUrl || "";
-  const locked = Boolean(member.riderPhotoLocked && photoUrl);
-
-  return `
-    <div class="rider-license-card ${tierClass}">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-        <span style="font-family:var(--font-display);font-size:0.74rem;letter-spacing:0.08em;color:#cbd5e1;">
-          FGB RACING LICENSE · ${escapeHtml(member.zona || "CAMPANIA")}
-        </span>
-        ${tierBadge}
-      </div>
-
-      <div class="rider-card-top">
-        <div class="rider-avatar-box">
-          ${
-            photoUrl
-              ? `<img src="${escapeHtml(photoUrl)}" alt="Foto Pilota" />
-                 ${locked ? `<span class="rider-photo-lock-badge">🔒 Verificata</span>` : ""}`
-              : `<div style="text-align:center;padding:6px;font-size:0.7rem;color:#94a3b8;">
-                   <div style="font-size:1.3rem;">🏍️</div>
-                   <div>Foto Pilota</div>
-                 </div>`
-          }
-        </div>
-
-        <div style="min-width:0;flex:1;">
-          <div style="font-family:var(--font-display);font-size:1.12rem;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-            ${escapeHtml(member.nome || member.username)}
-          </div>
-          <div style="font-size:0.82rem;color:var(--accent);font-weight:700;">@${escapeHtml(member.username)}</div>
-          <div style="font-size:0.84rem;color:#e2e8f0;margin-top:4px;">
-            🏍️ ${escapeHtml(member.moto || "Moto non impostata")}
-          </div>
-          <div style="font-size:0.76rem;color:#94a3b8;margin-top:3px;">
-            Presenze certificate: <strong style="color:#fff;">${Number(member.presenzeCount || 0)}</strong>
-          </div>
-        </div>
-      </div>
-
-      ${
-        isFuorigiri && daysLeft !== null
-          ? `<div style="margin-top:12px;padding:8px 12px;border-radius:10px;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;">
-               <span>⏳ Scadenza ciclo bimestrale:</span>
-               <strong style="color:${daysLeft <= 7 ? "#ffbe2e" : "#18e07f"};">${daysLeft} giorni rimanenti</strong>
-             </div>`
-          : ""
-      }
-
-      ${
-        !isStoryMode
-          ? `<div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-               ${
-                 !locked
-                   ? `<label class="btn-accent" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:0.82rem;">
-                        📸 Carica Foto Ufficiale (Una Tantum)
-                        <input type="file" id="riderOncePhotoInput" accept="image/*" style="display:none;" />
-                      </label>`
-                   : `<span class="hint-text">🔒 Foto ufficiale bloccata (sblocco solo da Admin in caso di errore).</span>`
-               }
-               <button type="button" class="btn-outline" id="btnOpenIgStoryCard" style="font-size:0.82rem;">
-                 📲 Condividi Tessera su IG
-               </button>
-             </div>`
-          : `<div style="margin-top:12px;text-align:right;font-size:0.72rem;color:#94a3b8;">
-               @fuori.giri.bikers · Official Digital Cockpit
-             </div>`
-      }
-    </div>
-  `;
-}
-
 function renderPage5Box() {
-  const level = getUserLevel();
-  const passportEl = document.getElementById("passportCard");
-
-  if (!sessionUser || !sessionUser.approved) {
-    passportEl.innerHTML = `
-      <div class="card-head">
-        <h2>Tessera Pilota FGB</h2>
-        <span class="level-pill level-ospite">Ospite · Non Attiva</span>
-      </div>
-      <p class="card-desc">La Tessera Pilota con cornice dinamica (VIP / FUORIGIRI) e foto verificata si attiva inserendo la tua <strong>Club Key</strong> o una <strong>Wildcard</strong>.</p>
-      <button type="button" class="btn-accent" id="btnBoxLogin">Inserisci Club Key / Accedi</button>
-    `;
-    document.getElementById("btnBoxLogin")?.addEventListener("click", () => openAuthModal("register"));
-  } else {
-    passportEl.innerHTML = buildRiderCardHtml(sessionUser, level, false);
-
-    const onceInput = document.getElementById("riderOncePhotoInput");
-    if (onceInput) {
-      onceInput.addEventListener("change", async (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        if (!confirm("Confermi questa foto? Potrai caricarla UNA SOLA VOLTA e verrà bloccata sulla tua Tessera Pilota.")) {
-          e.target.value = "";
-          return;
-        }
-        showCockpitToast("Ottimizzazione foto 300×300px in corso...", false);
-        const compressedDataUrl = await compressImageFile(file, 300, 0.8, 32 * 1024);
-        const uploadedUrl = await uploadImageToSupabaseStorage(compressedDataUrl, `riders/${sessionUser.username}`);
-        const finalUrl = uploadedUrl || compressedDataUrl;
-
-        const res = await postUserAction("rider_photo_once", {
-          username: sessionUser.username,
-          photoUrl: finalUrl
-        });
-
-        if (res && res.ok) {
-          sessionUser.riderPhotoUrl = finalUrl;
-          sessionUser.riderPhotoLocked = true;
-          if (appState.membri && appState.membri[sessionUser.username]) {
-            appState.membri[sessionUser.username].riderPhotoUrl = finalUrl;
-            appState.membri[sessionUser.username].riderPhotoLocked = true;
-          }
-          saveRiderSession(sessionUser);
-          saveStateToLocalCache(appState);
-          showCockpitToast("✓ Foto Pilota verificata e bloccata sulla Tessera!", false);
-          renderPage5Box();
-        } else {
-          showCockpitToast((res && res.error) || "Impossibile salvare la foto. Riprova.", true);
-        }
-      });
-    }
-
-    document.getElementById("btnOpenIgStoryCard")?.addEventListener("click", () => {
-      const modal = document.getElementById("igStoryModal");
-      const target = document.getElementById("igStoryCardTarget");
-      if (modal && target) {
-        target.innerHTML = buildRiderCardHtml(sessionUser, level, true);
-        modal.classList.remove("hidden");
-      }
-    });
-  }
-
-  const garageEl = document.getElementById("garageContent");
-  if (!sessionUser || !sessionUser.approved) {
-    garageEl.innerHTML = `<p class="card-desc">Accedi con la tua Club Key per gestire i dati della tua moto e le scadenze.</p>`;
-  } else {
-    garageEl.innerHTML = `
-      <div class="stats-grid">
-        <div class="stat-box"><div class="stat-val" style="font-size:1rem;">${escapeHtml(sessionUser.moto || "Non impostata")}</div><div class="stat-lbl">Moto</div></div>
-        <div class="stat-box"><div class="stat-val" style="font-size:1rem;">${escapeHtml(sessionUser.motoGomme || "-")}</div><div class="stat-lbl">Gomme / Pressioni</div></div>
-        <div class="stat-box"><div class="stat-val" style="font-size:1rem;">${escapeHtml(sessionUser.scadenzaAssicurazione || "-")}</div><div class="stat-lbl">Scadenza Assicurazione</div></div>
-        <div class="stat-box"><div class="stat-val" style="font-size:1rem;">${escapeHtml(sessionUser.scadenzaRevisione || "-")}</div><div class="stat-lbl">Scadenza Revisione</div></div>
-      </div>
-    `;
-  }
-
-  const cfg = { ...DEFAULT_FUORIGIRI_CONFIG, ...(appState.fuorigiriConfig || {}) };
-  const targetPresenze = Math.max(1, Number(cfg.sogliaPresenzeMaglia || 5));
-  const scontoEuro = Number(cfg.scontoEuroMaglia || 4);
-  const targetScontrini = Math.max(1, Number(cfg.scontriniRichiestiFuorigiri || 3));
-  const myPresenze = sessionUser ? Number(sessionUser.presenzeCount || 0) : 0;
-  const pct = Math.min(100, Math.round((myPresenze / targetPresenze) * 100));
-  const unlockedMaglia = Boolean(sessionUser && myPresenze >= targetPresenze);
-  const vipProg = sessionUser ? getVipReceiptProgress(sessionUser) : { verified: 0, pendingCount: 0, required: targetScontrini };
-  const scontriniPct = Math.min(100, Math.round((vipProg.verified / targetScontrini) * 100));
-
-  const clubRulesEl = document.getElementById("clubRulesList");
-  if (clubRulesEl) {
-    clubRulesEl.innerHTML = `
-      <div class="item-card">
-        <div class="card-head" style="margin-bottom:4px;">
-          <strong>👕 Step 1 · Progressione Sconto Maglia Ufficiale (-${scontoEuro}€)</strong>
-          <span class="badge-tag" style="${unlockedMaglia ? "color:#18e07f;border-color:rgba(24,224,127,0.45);" : ""}">${unlockedMaglia ? "✓ SBLOCCATO · " : ""}${myPresenze} / ${targetPresenze} presenze</span>
-        </div>
-        <p class="card-desc">Partecipa alle uscite ufficiali: raggiunte <strong>${targetPresenze} presenze certificate</strong>, sblocchi uno sconto reale di <strong>-${scontoEuro}€</strong> sulla Maglia Ufficiale FGB (16€ → <strong>${Math.max(1, 16 - scontoEuro)}€</strong>) per attivare il livello <strong>VIP</strong>.</p>
-        <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
-        ${!sessionUser ? `<p class="hint-text" style="margin-top:6px;">Accedi con la tua Club Key per tracciare in automatico le tue presenze.</p>` : ""}
-      </div>
-      <div class="item-card" style="margin-top:8px;">
-        <div class="card-head" style="margin-bottom:4px;">
-          <strong>🔥 Step 2 · Progressione VIP → FUORIGIRI (${targetScontrini} Scontrini)</strong>
-          <span class="badge-tag" style="${level === "FUORIGIRI" ? "color:#18e07f;border-color:rgba(24,224,127,0.45);" : ""}">${level === "FUORIGIRI" ? "✓ FUORIGIRI ATTIVO" : `${vipProg.verified} / ${targetScontrini} verificati`}</span>
-        </div>
-        <p class="card-desc">Con la Maglia Ufficiale attiva, utilizza la tessera presso gli sponsor ufficiali <strong>${targetScontrini} volte</strong> e carica gli scontrini nella <strong>6ª Marcia</strong> per ottenere la promozione a <strong>FUORIGIRI</strong> (codici convenzione esclusivi, turni pista e priorità gadget).</p>
-        <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${level === "FUORIGIRI" ? 100 : scontriniPct}%"></div></div>
-      </div>
-    `;
-  }
-}
-
-// ==================== PAGINA 6: AREA RISERVATA FUORIGIRI & 3 STRADE PER SALIRE ====================
-function renderPage6Fuorigiri() {
-  const level = getUserLevel();
-  const isFuorigiri = level === "FUORIGIRI";
-  const isVip = level === "VIP";
-  const container = document.getElementById("fuorigiriVaultContainer");
-  const perks = appState.vantaggiFuorigiri || [];
-  const cfg = { ...DEFAULT_FUORIGIRI_CONFIG, ...(appState.fuorigiriConfig || {}) };
-  const targetPresenze = Math.max(1, Number(cfg.sogliaPresenzeMaglia || 5));
-  const scontoEuro = Number(cfg.scontoEuroMaglia || 4);
-  const promoCodesText = String(cfg.codiciPromo || "").trim();
-  const partners = Array.isArray(appState.partners) ? appState.partners : [];
-
-  const perksHtml = perks.length
-    ? perks
-        .map((pk) => {
-          const codeDisplay = isFuorigiri
-            ? `<span style="display:inline-block;margin-top:6px;padding:4px 10px;border-radius:8px;background:rgba(24,224,127,0.18);border:1px solid rgba(24,224,127,0.45);color:#18e07f;font-weight:800;font-size:0.82rem;">✓ CODICE ATTIVO: ${escapeHtml(pk.codice || "MOSTRA TESSERA FUORIGIRI")}</span>`
-            : `<span style="display:inline-block;margin-top:6px;padding:4px 10px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.16);color:#94a3b8;font-weight:700;font-size:0.78rem;">[🔒 SBLOCCA CON GRADO FUORIGIRI]</span>`;
-          return `
-          <div class="item-card" style="border-color:${isFuorigiri ? "rgba(251,191,36,0.45)" : "rgba(255,255,255,0.1)"};">
-            <strong>★ ${escapeHtml(pk.titolo)}</strong>
-            <p class="card-desc" style="margin:4px 0;">${escapeHtml(pk.descrizione || "")}</p>
-            <div>${codeDisplay}</div>
-          </div>`;
-        })
-        .join("")
-    : `<p class="card-desc">I vantaggi esclusivi FUORIGIRI sono configurati dallo staff e visibili qui in tempo reale.</p>`;
-
-  const extraCodesBox = promoCodesText
-    ? `<div class="item-card" style="margin-top:10px;border-color:${isFuorigiri ? "#18e07f" : "rgba(255,255,255,0.14)"};">
-         <strong>🎟️ Codici Convenzione &amp; Turni Pista del Bimestre</strong>
-         <p class="card-desc" style="white-space:pre-line;margin-top:6px;">
-           ${isFuorigiri ? escapeHtml(promoCodesText) : "[🔒 SBLOCCA CON GRADO FUORIGIRI] — I codici sconto riservati e le prenotazioni turni pista sono visibili ai piloti Fuorigiri attivi."}
-         </p>
-       </div>`
-    : "";
-
-  let vipReceiptSectionHtml = "";
-  if (isVip && sessionUser) {
-    const prog = getVipReceiptProgress(sessionUser);
-    const pillsHtml = Array.from({ length: prog.required }, (_, i) => {
-      if (i < prog.verified) {
-        return `<div class="receipt-step-pill verified">✓ Scontrino ${i + 1} Approvato</div>`;
-      }
-      if (i < prog.verified + prog.pendingCount) {
-        return `<div class="receipt-step-pill pending">⏳ Scontrino ${i + 1} In Verifica</div>`;
-      }
-      return `<div class="receipt-step-pill">🔒 Scontrino ${i + 1}</div>`;
-    }).join("");
-
-    const partnerOptions = partners
-      .map((p) => `<option value="${escapeHtml(p.nome)}">${escapeHtml(p.nome)}${p.settore ? ` (${escapeHtml(p.settore)})` : ""}</option>`)
+  const rulesListEl = document.getElementById("clubRulesList");
+  if (rulesListEl) {
+    rulesListEl.innerHTML = (appState.regolamentoClub || [])
+      .map((r, idx) => `<div class="item-card" style="padding:10px 12px;"><strong>${idx + 1}.</strong> ${escapeHtml(r)}</div>`)
       .join("");
-
-    const pendingListHtml = prog.myPending.length
-      ? `<div class="sub-block">
-           <strong>Scontrini in attesa di verifica Admin (${prog.myPending.length}):</strong>
-           <div class="stack-list" style="margin-top:6px;">
-             ${prog.myPending
-               .map(
-                 (r) => `
-               <div class="item-card" style="padding:10px;">
-                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                   <strong>🧾 ${escapeHtml(r.sponsor)}</strong>
-                   <span class="badge-tag" style="color:#ffbe2e;">⏳ In Verifica</span>
-                 </div>
-                 ${r.note ? `<div class="hint-text">${escapeHtml(r.note)}</div>` : ""}
-               </div>`
-               )
-               .join("")}
-           </div>
-         </div>`
-      : "";
-
-    vipReceiptSectionHtml = `
-      <div class="glass-card growth-banner-card vip-mode">
-        <div class="card-head" style="margin-bottom:2px;">
-          <span class="gear-chip" style="border-color:rgba(251,191,36,0.5);color:#fbbf24;">PROMOZIONE VIP → FUORIGIRI</span>
-          <span class="badge-tag">${prog.verified} / ${prog.required} scontrini verificati</span>
-        </div>
-        <div class="growth-en-title">WANT TO GO FUORIGIRI?</div>
-        <p class="card-desc">Usa la tua Tessera VIP <strong>${prog.required} volte</strong> presso gli sponsor ufficiali FGB e carica qui lo scatto dello scontrino dal telefono. Al <strong>3° scontrino verificato dall'Admin</strong> ottieni la promozione a <strong>FUORIGIRI</strong>!</p>
-
-        <div class="receipt-steps-pills">${pillsHtml}</div>
-
-        ${
-          prog.verified >= prog.required
-            ? `<div class="info-banner" style="border-color:#18e07f;color:#18e07f;">🎉 Hai raggiunto ${prog.verified}/${prog.required} scontrini verificati! L'Admin sta completando la promozione del tuo profilo a FUORIGIRI.</div>`
-            : `<form id="vipReceiptUploadForm" class="stack-form" style="margin-top:12px;">
-                 <label style="font-size:0.84rem;font-weight:700;color:#e2e8f0;">1. Seleziona lo Sponsor Ufficiale *</label>
-                 <select id="receiptSponsorSelect" required>
-                   <option value="">-- Scegli Sponsor FGB --</option>
-                   ${partnerOptions}
-                   <option value="Altro Partner Ufficiale FGB">Altro Partner Ufficiale FGB</option>
-                 </select>
-                 <input type="text" id="receiptNoteInput" placeholder="Note opzionali (es. data acquisto o servizio effettuato)" />
-                 <label class="file-label">
-                   2. Scatta o carica foto dello scontrino *:
-                   <input type="file" id="receiptPhotoInput" accept="image/*" capture="environment" required />
-                 </label>
-                 <button type="submit" class="btn-accent" id="btnSubmitReceipt">📤 Invia Scontrino in Verifica (${prog.verified}/${prog.required})</button>
-               </form>`
-        }
-        ${pendingListHtml}
-      </div>
-    `;
-  } else if (!isFuorigiri) {
-    vipReceiptSectionHtml = `
-      <div class="glass-card growth-banner-card">
-        <div class="card-head" style="margin-bottom:2px;">
-          <span class="gear-chip">ACCESSO AL PERCORSO FUORIGIRI</span>
-          <span class="badge-tag">Step 1: Maglia Ufficiale (16€)</span>
-        </div>
-        <div class="growth-en-title">WANT TO BECOME VIP FIRST?</div>
-        <p class="card-desc">Per sbloccare gli sconti sponsor e accedere al percorso dei <strong>3 scontrini verso FUORIGIRI</strong>, serve prima la <strong>Maglia Ufficiale FGB (16€)</strong> (oppure accumulare ${targetPresenze} presenze per lo sconto di -${scontoEuro}€).</p>
-        <button type="button" class="btn-accent" id="btnP6GetMagliaWa">👕 Richiedi Maglia Ufficiale allo Staff</button>
-      </div>
-    `;
   }
 
-  container.innerHTML = `
-    ${vipReceiptSectionHtml}
+  const level = getUserLevel();
+  const cardEl = document.getElementById("passportCard");
+  const garageEl = document.getElementById("garageContent");
+  const garageTagEl = document.getElementById("garageOwnerTag");
 
-    <div class="glass-card" style="border-color:${isFuorigiri ? "#fbbf24" : "rgba(0,229,255,0.3)"};">
-      <div class="card-head">
-        <h2>${isFuorigiri ? "🔥 Grado FUORIGIRI Attivo" : "🔒 Anteprima Vantaggi & Convenzioni FUORIGIRI"}</h2>
-        <span class="level-pill level-${level.toLowerCase()}">Tuo grado: ${escapeHtml(level)}</span>
-      </div>
-      <p class="card-desc">
-        ${
-          isFuorigiri
-            ? "Tutti i codici convenzione sponsor, turni pista e priorità gadget sono sbloccati per il tuo ciclo attivo."
-            : "Qui puoi leggere in anteprima tutti i vantaggi reali riservati ai piloti con grado FUORIGIRI attivo."
-        }
-      </p>
-      <div class="stack-list" style="margin-top:10px;">
-        ${perksHtml}
-      </div>
-      ${extraCodesBox}
-    </div>
-
-    <div class="glass-card">
-      <div class="card-head">
-        <h2>Come Salire di Grado (Le 3 Strade FGB)</h2>
-        <span class="muted-tag">Percorso Ufficiale</span>
-      </div>
-      <div class="stack-list">
-        <div class="item-card">
-          <strong>1️⃣ Strada 1 — 3 Scontrini Sponsor (Riservata ai VIP con Maglia)</strong>
-          <p class="card-desc">Usa la tua tessera VIP presso gli sponsor ufficiali FGB <strong>3 volte</strong> e carica la foto dello scontrino dall'app: alla 3ª verifica Admin ottieni la promozione a <strong>FUORIGIRI</strong>.</p>
+  if (!sessionUser || !sessionUser.approved) {
+    if (garageTagEl) garageTagEl.textContent = "Area Riservata";
+    if (cardEl) {
+      cardEl.innerHTML = `
+        <div class="card-head">
+          <span class="badge-tag">OSPITE NON AUTENTICATO</span>
+          <span class="muted-tag">F.G.B.</span>
         </div>
-        <div class="item-card">
-          <strong>2️⃣ Strada 2 — Il Merito su Strada &amp; Wildcard Bimestrale</strong>
-          <p class="card-desc">Ogni bimestre premiamo anche il <strong>1° VIP in classifica presenze</strong> e mettiamo in palio <strong>1 Wildcard Fuorigiri (60 giorni)</strong> tramite contest IG (@fuori.giri.bikers).</p>
-        </div>
-        <div class="item-card">
-          <strong>3️⃣ Strada 3 — Progressione Sconto Maglia (-${scontoEuro}€)</strong>
-          <p class="card-desc">Partecipando alle uscite confermate accumuli presenze nella tua scheda: raggiunte <strong>${targetPresenze} presenze verificate</strong>, sblocchi uno sconto reale di <strong>-${scontoEuro}€</strong> sulla Maglia Ufficiale FGB (16€ → ${Math.max(1, 16 - scontoEuro)}€).</p>
-        </div>
-      </div>
-    </div>
-  `;
-
-  document.getElementById("btnP6GetMagliaWa")?.addEventListener("click", () => {
-    const who = sessionUser ? `${sessionUser.nome || sessionUser.username} (@${sessionUser.username})` : "Ospite";
-    const msg = encodeURIComponent(`Ciao Staff FGB! Vorrei prendere la Maglia Ufficiale FGB (16€) per attivare il livello VIP. Rider: ${who}`);
-    window.open(`https://wa.me/${window.FGB_CONFIG.officialContacts.whatsappNumber}?text=${msg}`, "_blank", "noopener");
-  });
-
-  const receiptForm = document.getElementById("vipReceiptUploadForm");
-  if (receiptForm) {
-    receiptForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const sponsor = document.getElementById("receiptSponsorSelect")?.value.trim();
-      const note = document.getElementById("receiptNoteInput")?.value.trim();
-      const fileInp = document.getElementById("receiptPhotoInput");
-      const submitBtn = document.getElementById("btnSubmitReceipt");
-      if (!sponsor || !fileInp?.files?.[0]) {
-        showCockpitToast("Seleziona lo sponsor e carica la foto dello scontrino.", true);
-        return;
-      }
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = "Compressione e invio foto...";
-      }
-      try {
-        const compressed = await compressImageFile(fileInp.files[0], 1100, 0.82, 110 * 1024);
-        const sbUrl = await uploadImageToSupabaseStorage(compressed, `scontrini/${sessionUser.username}`);
-        const finalUrl = sbUrl || compressed;
-
-        const res = await postUserAction("receipt_submit", {
-          username: sessionUser.username,
-          nome: sessionUser.nome || sessionUser.username,
-          sponsor,
-          note,
-          photoUrl: finalUrl
-        });
-
-        if (res && res.ok) {
-          appState.scontriniPending = Array.isArray(appState.scontriniPending) ? appState.scontriniPending : [];
-          if (!res.spillover) {
-            appState.scontriniPending.unshift({
-              id: "rcp_" + Date.now(),
-              username: sessionUser.username,
-              nome: sessionUser.nome || sessionUser.username,
-              sponsor,
-              note,
-              photoUrl: finalUrl,
-              createdAt: new Date().toISOString()
-            });
-          }
-          saveStateToLocalCache(appState);
-          showCockpitToast("✓ Scontrino inviato in verifica all'Admin!", false);
-          renderAll();
-        } else {
-          showCockpitToast((res && res.error) || "Errore durante l'invio dello scontrino.", true);
-        }
-      } finally {
-        if (submitBtn) {
-          submitBtn.disabled = false;
-        }
-      }
-    });
-  }
-}
-
-// ==================== MODALI, AUTH & UPLOAD SUPABASE STORAGE ====================
-function openAuthModal(mode = "login") {
-  const modal = document.getElementById("authModal");
-  const feedback = document.getElementById("authFeedback");
-  feedback.textContent = "";
-  modal.classList.remove("hidden");
-
-  if (sessionUser && sessionUser.approved) {
-    document.getElementById("loginForm").classList.add("hidden");
-    document.getElementById("registerForm").classList.add("hidden");
-    document.querySelector(".auth-tabs").classList.add("hidden");
-    const box = document.getElementById("loggedAccountBox");
-    box.classList.remove("hidden");
-    document.getElementById("loggedAccountSummary").innerHTML = `Connesso come <strong>${escapeHtml(sessionUser.nome || sessionUser.username)}</strong> · Grado: <strong>${escapeHtml(getUserLevel())}</strong>`;
+        <h3 style="margin-bottom:6px;">Nessuna Tessera Attiva</h3>
+        <p class="card-desc">Entra con la <strong>Key Membro</strong> (<code>FGB-2026-RIDER</code>) per creare subito il tuo profilo pilota, oppure effettua il login se hai già un account approvato.</p>
+        <button type="button" class="btn-accent" id="btnTesseraOpenAuth">Accedi / Attiva Tessera con Key</button>
+      `;
+      document.getElementById("btnTesseraOpenAuth")?.addEventListener("click", () => openAuthModal("login"));
+    }
+    if (garageEl) {
+      garageEl.innerHTML = `<p class="card-desc" style="margin:0;">Accedi con il tuo profilo pilota per gestire modello moto, gomme, pressioni, km e scadenze assicurazione/revisione.</p>`;
+    }
     return;
   }
 
-  document.querySelector(".auth-tabs").classList.remove("hidden");
-  document.getElementById("loggedAccountBox").classList.add("hidden");
-  switchAuthTab(mode);
+  if (garageTagEl) garageTagEl.textContent = `@${sessionUser.username}`;
+
+  const tierClass = level === "FUORIGIRI"
+    ? (Number(sessionUser.fuorigiriStreak || 0) >= 2 ? "tier-fuorigiri-streak" : "tier-fuorigiri-1")
+    : "tier-vip";
+
+  const fgDays = level === "FUORIGIRI" ? getFuorigiriDaysLeft(sessionUser) : null;
+  const expiryBadge = fgDays !== null
+    ? `<div style="margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(24,224,127,0.14);border:1px solid rgba(24,224,127,0.4);font-size:0.82rem;color:#86efac;">⏳ <strong>Status FUORIGIRI valido per altri ${fgDays} giorni</strong> (poi torna automaticamente a ${escapeHtml(sessionUser.previousLevel || "VIP")})</div>`
+    : "";
+
+  const photoHtml = sessionUser.riderPhotoUrl
+    ? `<img src="${escapeHtml(sessionUser.riderPhotoUrl)}" alt="Foto Pilota" />${sessionUser.riderPhotoLocked ? `<span class="rider-photo-lock-badge">✓ VERIFICATA</span>` : ""}`
+    : `<span style="font-size:1.8rem;">🏍️</span>`;
+
+  const cardInnerHtml = `
+    <div class="rider-license-card ${tierClass}">
+      <div class="rider-card-top">
+        <div class="rider-avatar-box">${photoHtml}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px;">
+            <span class="level-pill level-${level.toLowerCase()}">LIVELLO ${escapeHtml(level)}</span>
+            <span class="muted-tag">@${escapeHtml(sessionUser.username)}</span>
+          </div>
+          <h3 style="margin:2px 0 4px;font-family:var(--font-display);font-size:1.1rem;">${escapeHtml(sessionUser.nome || sessionUser.username)}</h3>
+          <div class="muted-tag">🏍️ ${escapeHtml(sessionUser.moto || "Moto non inserita")} · 📍 ${escapeHtml(sessionUser.zona || "Caserta")}</div>
+          <div class="muted-tag" style="margin-top:2px;">🏁 Presenze Ufficiali: <strong>${Number(sessionUser.presenzeCount || 0)}</strong></div>
+        </div>
+      </div>
+      ${sessionUser.noteAdmin ? `<div class="badge-tag" style="margin-top:10px;">Ruolo: ${escapeHtml(sessionUser.noteAdmin)}</div>` : ""}
+      ${expiryBadge}
+    </div>
+  `;
+
+  if (cardEl) {
+    cardEl.innerHTML = `
+      ${cardInnerHtml}
+      ${
+        !sessionUser.riderPhotoLocked
+          ? `<form id="riderPhotoOnceForm" class="stack-form" style="margin-top:12px;">
+               <label class="hint-text">Carica la tua Foto Pilota ufficiale sulla Tessera (inserimento singolo protetto):
+                 <input type="file" id="riderPhotoInput" accept="image/*" required style="margin-top:6px;" />
+               </label>
+               <button type="submit" class="btn-primary-sm">Salva Foto sulla Tessera</button>
+             </form>`
+          : ""
+      }
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+        <button type="button" class="btn-accent" id="btnShareIgStory">📸 Anteprima Storie IG</button>
+        <button type="button" class="btn-outline" id="btnLogoutRider">Esci dal Profilo</button>
+      </div>
+    `;
+
+    document.getElementById("btnLogoutRider")?.addEventListener("click", () => {
+      clearRiderSession();
+      renderAll();
+    });
+
+    document.getElementById("btnShareIgStory")?.addEventListener("click", () => {
+      const target = document.getElementById("igStoryCardTarget");
+      const overlay = document.getElementById("igStoryModal");
+      if (target && overlay) {
+        target.innerHTML = cardInnerHtml;
+        overlay.classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("riderPhotoOnceForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const file = document.getElementById("riderPhotoInput")?.files?.[0];
+      if (!file) return;
+      const compressed = await compressPhotoForUpload(file);
+      const cloudUrl = await uploadImageToSupabaseStorage(compressed, "tessera").catch(() => null);
+      const finalUrl = cloudUrl || compressed;
+
+      const res = await postUserAction("rider_photo_once", {
+        username: sessionUser.username,
+        photoUrl: finalUrl
+      });
+      if (res.ok) {
+        saveRiderSession({ ...sessionUser, riderPhotoUrl: finalUrl, riderPhotoLocked: true });
+        showCockpitToast("✓ Foto Tessera Pilota salvata!", false);
+        renderAll();
+      } else {
+        showCockpitToast(res.error || "Errore salvataggio foto tessera.", true);
+      }
+    });
+  }
+
+  if (garageEl) {
+    garageEl.innerHTML = `
+      <form id="garageForm" class="stack-form">
+        <div class="form-row">
+          <div>
+            <label class="hint-text">Modello Moto</label>
+            <input type="text" id="garageBikeModel" value="${escapeHtml(sessionUser.moto || "")}" placeholder="es. Kawasaki Z800e" />
+          </div>
+          <div>
+            <label class="hint-text">Provincia Campania</label>
+            <select id="garageZone">
+              ${CAMPANIA_ZONES.map((z) => `<option value="${z}" ${(sessionUser.zona || "Caserta") === z ? "selected" : ""}>${z}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label class="hint-text">Gomme Montate</label>
+            <input type="text" id="garageTyres" value="${escapeHtml(sessionUser.motoGomme || "")}" placeholder="es. Pirelli Diablo Rosso IV" />
+          </div>
+          <div>
+            <label class="hint-text">Pressioni (Ant / Post)</label>
+            <input type="text" id="garagePressures" value="${escapeHtml(sessionUser.motoPressioni || "")}" placeholder="es. 2.3 / 2.5 bar" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label class="hint-text">Chilometri Attuali</label>
+            <input type="text" id="garageKm" value="${escapeHtml(sessionUser.kmAttuali || "")}" placeholder="es. 18.500 km" />
+          </div>
+          <div>
+            <label class="hint-text">Scadenza Assicurazione</label>
+            <input type="date" id="garageAssic" value="${escapeHtml(sessionUser.scadenzaAssicurazione || "")}" />
+          </div>
+          <div>
+            <label class="hint-text">Scadenza Revisione</label>
+            <input type="date" id="garageRev" value="${escapeHtml(sessionUser.scadenzaRevisione || "")}" />
+          </div>
+        </div>
+        <button type="submit" class="btn-accent">Salva Scheda Moto nel Cloud</button>
+        <div id="garageFeedback" class="feedback-msg"></div>
+      </form>
+    `;
+
+    document.getElementById("garageForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!sessionUser || !sessionUser.approved) return;
+      const fb = document.getElementById("garageFeedback");
+      fb.textContent = "Salvataggio scheda moto...";
+
+      const updates = {
+        moto: document.getElementById("garageBikeModel").value.trim(),
+        motoGomme: document.getElementById("garageTyres").value.trim(),
+        motoPressioni: document.getElementById("garagePressures").value.trim(),
+        kmAttuali: document.getElementById("garageKm").value.trim(),
+        scadenzaAssicurazione: document.getElementById("garageAssic").value.trim(),
+        scadenzaRevisione: document.getElementById("garageRev").value.trim(),
+        zona: document.getElementById("garageZone")?.value || "Caserta"
+      };
+
+      const res = await postUserAction("profile_update", {
+        username: sessionUser.username,
+        ...updates
+      });
+
+      if (res.ok) {
+        saveRiderSession({ ...sessionUser, ...updates });
+        fb.textContent = "✓ Scheda moto salvata nel cloud!";
+        renderAll();
+      } else {
+        fb.textContent = res.error || "Errore durante il salvataggio.";
+      }
+    });
+  }
 }
 
-function switchAuthTab(mode) {
-  document.querySelectorAll(".auth-tab").forEach((t) => t.classList.toggle("active", t.dataset.authMode === mode));
-  document.getElementById("loginForm").classList.toggle("hidden", mode !== "login");
-  document.getElementById("registerForm").classList.toggle("hidden", mode !== "register");
+function renderPage6Fuorigiri() {
+  const container = document.getElementById("fuorigiriVaultContainer");
+  if (!container) return;
+
+  const level = getUserLevel();
+  const cfg = { ...DEFAULT_FUORIGIRI_CONFIG, ...(appState.fuorigiriConfig || {}) };
+  const targetPresenze = Math.max(1, Number(cfg.sogliaPresenzeMaglia || 5));
+  const scontoEuro = Number(cfg.scontoEuroMaglia || 4);
+  const myPresenze = sessionUser ? Number(sessionUser.presenzeCount || 0) : 0;
+  const perks = appState.vantaggiFuorigiri || [];
+
+  // 1. Vantaggi & Convenzioni FUORIGIRI in cima
+  const perksHtml = perks.length
+    ? perks
+        .map((v) => {
+          const unlocked = level === "FUORIGIRI";
+          return `
+          <div class="item-card">
+            <div class="card-head" style="margin-bottom:4px;">
+              <strong>${escapeHtml(v.titolo)}</strong>
+              <span class="badge-tag">${unlocked ? "SBLOCCATO" : "SOLO FUORIGIRI"}</span>
+            </div>
+            <p class="card-desc">${escapeHtml(v.descrizione)}</p>
+            ${
+              unlocked && v.codice
+                ? `<div class="info-banner">Codice Riservato: <strong>${escapeHtml(v.codice)}</strong></div>`
+                : `<div class="muted-tag">Contenuto e codice riservato ai membri livello FUORIGIRI</div>`
+            }
+          </div>`;
+        })
+        .join("")
+    : `<p class="card-desc">Nessun vantaggio extra configurato al momento.</p>`;
+
+  // 2. Calcolo progressione personale in base al livello account
+  let personalProgressHtml = "";
+  let vipReceiptFormHtml = "";
+
+  if (level === "FUORIGIRI") {
+    const fgDays = getFuorigiriDaysLeft(sessionUser);
+    personalProgressHtml = `
+      <div class="vault-unlocked" style="margin-bottom:14px;">
+        <div class="card-head" style="margin-bottom:4px;">
+          <strong>🔥 STATUS FUORIGIRI ATTIVO</strong>
+          <span class="badge-tag">100% SBLOCCATO</span>
+        </div>
+        <p class="card-desc" style="margin:0;color:#fff3cd;">Hai sbloccato tutti i vantaggi massimi del club${fgDays !== null ? ` (validità residua: <strong>${fgDays} giorni</strong>)` : ""}.</p>
+        <div class="level-progress-bar-bg"><div class="level-progress-bar-fill" style="width:100%;"></div></div>
+      </div>
+    `;
+  } else if (level === "VIP") {
+    const prog = getVipReceiptProgress(sessionUser);
+    const missingReceipts = Math.max(0, prog.required - prog.verified);
+    const pct = Math.min(100, Math.round((prog.verified / prog.required) * 100));
+    const stepsHtml = Array.from({ length: prog.required }, (_, i) => {
+      if (i < prog.verified) return `<div class="receipt-step-pill verified">✓ Scontrino ${i + 1} Verificato</div>`;
+      if (i < prog.verified + prog.pendingCount) return `<div class="receipt-step-pill pending">⏳ Scontrino ${i + 1} In Verifica</div>`;
+      return `<div class="receipt-step-pill">🔒 Scontrino ${i + 1}</div>`;
+    }).join("");
+
+    personalProgressHtml = `
+      <div class="glass-card" style="margin-bottom:14px;border-color:rgba(251,191,36,0.45);">
+        <div class="card-head" style="margin-bottom:4px;">
+          <strong>⭐ Progressione VIP → FUORIGIRI</strong>
+          <span class="badge-tag">${prog.verified} / ${prog.required} scontrini</span>
+        </div>
+        <p class="card-desc" style="margin:0;">${
+          missingReceipts === 0
+            ? "Hai raggiunto i requisiti! Attendi la conferma finale dell'Admin."
+            : `Ti mancano <strong>${missingReceipts} scontrini verificati</strong> presso gli sponsor ufficiali per sbloccare il grado <strong>FUORIGIRI</strong>.`
+        }</p>
+        <div class="level-progress-bar-bg"><div class="level-progress-bar-fill" style="width:${pct}%;"></div></div>
+        <div class="receipt-steps-pills">${stepsHtml}</div>
+      </div>
+    `;
+
+    vipReceiptFormHtml = `
+      <form id="vipReceiptUploadForm" class="glass-card stack-form" style="margin-bottom:14px;border-color:rgba(251,191,36,0.35);">
+        <strong style="color:#fbbf24;">📸 Carica Scontrino / Prova Acquisto Sponsor (${prog.verified}/${prog.required} verificati)</strong>
+        <input type="text" id="rcpSponsorName" placeholder="Nome Sponsor / Officina (es. CS Selleria) *" required />
+        <input type="text" id="rcpNote" placeholder="Nota opzionale (es. data acquisto o lavorazione)" />
+        <label class="hint-text">Foto Scontrino o Ricevuta * <input type="file" id="rcpPhotoFile" accept="image/*" required style="margin-top:6px;" /></label>
+        <button type="submit" class="btn-accent" id="btnSubmitVipReceipt">Invia Scontrino alla Direzione Gara</button>
+        <div id="rcpUploadFeedback" class="feedback-msg"></div>
+      </form>
+    `;
+  } else {
+    const missingRides = Math.max(0, targetPresenze - myPresenze);
+    const pct = Math.min(100, Math.round((myPresenze / targetPresenze) * 100));
+    personalProgressHtml = `
+      <div class="glass-card" style="margin-bottom:14px;border-color:rgba(0,229,255,0.4);">
+        <div class="card-head" style="margin-bottom:4px;">
+          <strong>🎯 La Tua Progressione (${escapeHtml(level)})</strong>
+          <span class="badge-tag">${myPresenze} / ${targetPresenze} uscite</span>
+        </div>
+        <p class="card-desc" style="margin:0;">${
+          missingRides === 0
+            ? `Hai sbloccato lo <strong>sconto di -${scontoEuro}€</strong> sulla Maglia Ufficiale FGB (12€ invece di 16€) per diventare subito <strong>VIP</strong>!`
+            : `Ti mancano <strong>${missingRides} uscite verificate</strong> per sbloccare lo sconto di <strong>-${scontoEuro}€ sulla Maglia Ufficiale</strong> (oppure prendila subito a 16€ nello Store per diventare VIP).`
+        }</p>
+        <div class="level-progress-bar-bg"><div class="level-progress-bar-fill" style="width:${pct}%;"></div></div>
+      </div>
+    `;
+  }
+
+  // 3. Classifica Presenze Membri
+  const membersArr = Object.values(appState.membri || {})
+    .filter((m) => m && m.approved)
+    .sort((a, b) => Number(b.presenzeCount || 0) - Number(a.presenzeCount || 0));
+
+  const leaderboardHtml = membersArr.length
+    ? membersArr
+        .slice(0, 15)
+        .map((m, idx) => {
+          const lvl = m.livello || "Membro";
+          const pres = Number(m.presenzeCount || 0);
+          const isMe = sessionUser && String(m.username).toLowerCase() === String(sessionUser.username).toLowerCase();
+          const medal = idx === 0 ? "🥇 " : idx === 1 ? "🥈 " : idx === 2 ? "🥉 " : `${idx + 1}. `;
+          return `
+          <div class="leaderboard-row ${isMe ? "is-me" : ""}">
+            <div>
+              <strong>${medal}${escapeHtml(m.nome || m.username)}</strong>
+              <span class="badge-tag" style="margin-left:6px;">${escapeHtml(lvl)}</span>
+            </div>
+            <span class="muted-tag">${pres} uscite</span>
+          </div>`;
+        })
+        .join("")
+    : `<p class="card-desc">Classifica in aggiornamento.</p>`;
+
+  container.innerHTML = `
+    <div class="glass-card" style="margin-bottom:14px;">
+      <div class="card-head">
+        <h2>🔥 Vantaggi &amp; Convenzioni FUORIGIRI</h2>
+        <span class="muted-tag">${level === "FUORIGIRI" ? "Sbloccati" : "Anteprima"}</span>
+      </div>
+      <div class="stack-list">${perksHtml}</div>
+    </div>
+
+    ${personalProgressHtml}
+    ${vipReceiptFormHtml}
+
+    <div class="glass-card">
+      <div class="card-head">
+        <h2>🏆 Classifica Presenze &amp; Uscite Verificate</h2>
+        <span class="muted-tag">Top Rider FGB</span>
+      </div>
+      <div class="stack-list">${leaderboardHtml}</div>
+    </div>
+  `;
+
+  document.getElementById("vipReceiptUploadForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!sessionUser || !sessionUser.approved) return;
+    const sponsor = document.getElementById("rcpSponsorName").value.trim();
+    const note = document.getElementById("rcpNote").value.trim();
+    const file = document.getElementById("rcpPhotoFile").files?.[0];
+    const fb = document.getElementById("rcpUploadFeedback");
+    const btn = document.getElementById("btnSubmitVipReceipt");
+
+    if (!sponsor || !file) {
+      fb.textContent = "Inserisci il nome dello sponsor e seleziona la foto dello scontrino.";
+      return;
+    }
+
+    btn.disabled = true;
+    fb.textContent = "Compressione e caricamento scontrino in corso...";
+
+    const compressedDataUrl = await compressPhotoForUpload(file);
+    const uploadedUrl = await uploadImageToSupabaseStorage(compressedDataUrl, "scontrini").catch(() => null);
+    const finalPhoto = uploadedUrl || compressedDataUrl;
+
+    const receiptObj = {
+      id: "rcp_" + Date.now(),
+      username: sessionUser.username,
+      nome: sessionUser.nome || sessionUser.username,
+      sponsor,
+      note,
+      photoUrl: finalPhoto,
+      createdAt: new Date().toISOString()
+    };
+
+    const res = await postUserAction("receipt_submit", receiptObj);
+    btn.disabled = false;
+
+    if (res.ok) {
+      fb.textContent = "✓ Scontrino inviato! Riceverai la convalida dall'Admin a breve.";
+      e.target.reset();
+      await loadCockpitState();
+    } else {
+      fb.textContent = res.error || "Errore durante l'invio dello scontrino.";
+    }
+  });
 }
 
+// ==================== READER & AUTH MODAL ====================
 function openReader(title, bodyHtml) {
   document.getElementById("readerTitle").textContent = title;
   document.getElementById("readerBody").innerHTML = bodyHtml;
   document.getElementById("readerModal").classList.remove("hidden");
 }
 
-function compressImageFile(file, maxLongSide = 1280, quality = 0.84, targetMaxBytes = 180 * 1024) {
-  return new Promise((resolve) => {
-    if (!file || !String(file.type || "").startsWith("image/")) {
-      const fallbackReader = new FileReader();
-      fallbackReader.onload = (ev) => resolve(ev.target.result);
-      fallbackReader.readAsDataURL(file);
-      return;
-    }
-
-    const objectUrl = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const origW = img.naturalWidth || img.width || maxLongSide;
-        const origH = img.naturalHeight || img.height || maxLongSide;
-        const longSide = Math.max(origW, origH);
-        const scale = Math.min(1, maxLongSide / longSide);
-        const targetW = Math.max(1, Math.round(origW * scale));
-        const targetH = Math.max(1, Math.round(origH * scale));
-
-        let curCanvas = document.createElement("canvas");
-        curCanvas.width = origW;
-        curCanvas.height = origH;
-        let curCtx = curCanvas.getContext("2d");
-        curCtx.imageSmoothingEnabled = true;
-        curCtx.imageSmoothingQuality = "high";
-        curCtx.drawImage(img, 0, 0, origW, origH);
-
-        while (curCanvas.width * 0.5 >= targetW && curCanvas.height * 0.5 >= targetH) {
-          const halfCanvas = document.createElement("canvas");
-          halfCanvas.width = Math.round(curCanvas.width * 0.5);
-          halfCanvas.height = Math.round(curCanvas.height * 0.5);
-          const halfCtx = halfCanvas.getContext("2d");
-          halfCtx.imageSmoothingEnabled = true;
-          halfCtx.imageSmoothingQuality = "high";
-          halfCtx.drawImage(curCanvas, 0, 0, halfCanvas.width, halfCanvas.height);
-          curCanvas = halfCanvas;
-        }
-
-        const finalCanvas = document.createElement("canvas");
-        finalCanvas.width = targetW;
-        finalCanvas.height = targetH;
-        const finalCtx = finalCanvas.getContext("2d");
-        finalCtx.imageSmoothingEnabled = true;
-        finalCtx.imageSmoothingQuality = "high";
-        finalCtx.drawImage(curCanvas, 0, 0, targetW, targetH);
-
-        const supportsWebp = finalCanvas.toDataURL("image/webp", 0.5).startsWith("data:image/webp");
-        const mime = supportsWebp ? "image/webp" : "image/jpeg";
-
-        let q = quality;
-        let dataUrl = finalCanvas.toDataURL(mime, q);
-        while (dataUrl.length * 0.75 > targetMaxBytes && q > 0.65) {
-          q = Number((q - 0.05).toFixed(2));
-          dataUrl = finalCanvas.toDataURL(mime, q);
-        }
-
-        URL.revokeObjectURL(objectUrl);
-        resolve(dataUrl);
-      } catch (err) {
-        URL.revokeObjectURL(objectUrl);
-        const r = new FileReader();
-        r.onload = (ev) => resolve(ev.target.result);
-        r.readAsDataURL(file);
-      }
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      const r = new FileReader();
-      r.onload = (ev) => resolve(ev.target.result);
-      r.readAsDataURL(file);
-    };
-    img.src = objectUrl;
-  });
+function closeReader() {
+  document.getElementById("readerModal").classList.add("hidden");
 }
 
-function triggerSosGps() {
-  const waNum = window.FGB_CONFIG.officialContacts.whatsappNumber;
-  const who = sessionUser ? `${sessionUser.nome || sessionUser.username} (${sessionUser.moto || "Moto non indicata"})` : "Ospite FGB";
+function openAuthModal(defaultTab = "login") {
+  document.getElementById("authModal").classList.remove("hidden");
+  document.getElementById("authFeedback").textContent = "";
 
-  if (!navigator.geolocation) {
-    const msg = encodeURIComponent(`🆘 SOS STRADA FGB · Rider: ${who}. GPS non disponibile sul dispositivo, contattatemi subito!`);
-    window.open(`https://wa.me/${waNum}?text=${msg}`, "_blank", "noopener");
+  const loginForm = document.getElementById("loginForm");
+  const regForm = document.getElementById("registerForm");
+  const loggedBox = document.getElementById("loggedAccountBox");
+
+  if (sessionUser && sessionUser.approved) {
+    loginForm.classList.add("hidden");
+    regForm.classList.add("hidden");
+    loggedBox?.classList.remove("hidden");
+    const summary = document.getElementById("loggedAccountSummary");
+    if (summary) {
+      summary.innerHTML = `Sei connesso come <strong>${escapeHtml(sessionUser.nome || sessionUser.username)}</strong> (@${escapeHtml(sessionUser.username)}) · Livello <strong>${escapeHtml(getUserLevel())}</strong>.`;
+    }
     return;
   }
 
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      const { latitude, longitude } = pos.coords;
-      const mapsLink = `https://maps.google.com/?q=${latitude},${longitude}`;
-      const msg = encodeURIComponent(`🆘 SOS STRADA FGB · Rider: ${who}\nPosizione GPS: ${mapsLink}`);
-      window.open(`https://wa.me/${waNum}?text=${msg}`, "_blank", "noopener");
-    },
-    () => {
-      const msg = encodeURIComponent(`🆘 SOS STRADA FGB · Rider: ${who}. Impossibile rilevare coordinate automatiche, contattatemi subito!`);
-      window.open(`https://wa.me/${waNum}?text=${msg}`, "_blank", "noopener");
-    },
-    { enableHighAccuracy: true, timeout: 8000 }
-  );
+  loggedBox?.classList.add("hidden");
+  const isLogin = defaultTab === "login";
+  loginForm.classList.toggle("hidden", !isLogin);
+  regForm.classList.toggle("hidden", isLogin);
+  document.querySelectorAll("[data-auth-mode]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.authMode === defaultTab);
+  });
+
+  if (localStorage.getItem(COOKIE_CONSENT_KEY) === "1") {
+    const lChk = document.getElementById("loginCookieCheckbox");
+    const rChk = document.getElementById("regCookieCheckbox");
+    if (lChk) lChk.checked = true;
+    if (rChk) rChk.checked = true;
+  }
 }
 
-// ==================== EVENT LISTENERS INIZIALIZZAZIONE ====================
-document.addEventListener("DOMContentLoaded", () => {
+function closeAuthModal() {
+  document.getElementById("authModal").classList.add("hidden");
+}
+
+function compressPhotoForUpload(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const maxW = 1000;
+        const scale = Math.min(1, maxW / img.width);
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.78));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function computeClientPasswordHash(username, password) {
+  const cleanUser = String(username || "").trim().toLowerCase();
+  const raw = `FGB_COCKPIT_V1::${cleanUser}::${String(password || "")}`;
+  const data = new TextEncoder().encode(raw);
+  const hashBuf = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(hashBuf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function attemptLocalFallbackLogin(username, passHash) {
+  const cleanUser = String(username || "").trim().toLowerCase();
+  const member = appState.membri && appState.membri[cleanUser];
+  if (!member || !member.approved) {
+    return { ok: false, error: "Utente non trovato o in attesa di approvazione." };
+  }
+  if (member.passwordClientHash && member.passwordClientHash === passHash) {
+    return { ok: true, member, fallback: true };
+  }
+  if (!member.passwordClientHash) {
+    member.passwordClientHash = passHash;
+    saveStateToLocalCache(appState);
+    return { ok: true, member, fallback: true };
+  }
+  return { ok: false, error: "Password errata." };
+}
+
+// ==================== INIT EVENT LISTENERS ====================
+document.addEventListener("DOMContentLoaded", async () => {
   buildTachometerSectors();
-  applyEngineMap(prevNonVr46Map);
+
+  const savedMap = localStorage.getItem("fgb_map") || "ROAD";
+  applyEngineMap(savedMap);
+
   initWelcomeGate();
+  initInstallAppBanner();
+  renderAll();
   runDoubleStartupCheck();
+
   loadCockpitState();
 
-  window.addEventListener("scroll", () => {
-    updateTachoVisual(computeGearRpm(), currentGear);
-  }, { passive: true });
+  // Policy links (Privacy, Cookie, Regolamento)
+  document.querySelectorAll("[data-open-policy]").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openPolicyModal(el.dataset.openPolicy);
+    });
+  });
 
-  document.querySelectorAll("[data-map-btn]").forEach((btn) => {
+  // Tasto Richiedi Key su WhatsApp nel modale Auth
+  document.getElementById("btnAuthRequestKeyWa")?.addEventListener("click", () => {
+    const typedName = document.getElementById("regName")?.value || document.getElementById("regUser")?.value || "";
+    openWhatsAppKeyRequest(typedName);
+  });
+
+  // Mappe motore & VR46
+  document.querySelectorAll(".map-btn[data-map-btn]").forEach((btn) => {
     btn.addEventListener("click", () => applyEngineMap(btn.dataset.mapBtn));
   });
-  document.getElementById("btnVr46").addEventListener("click", () => applyEngineMap("46"));
-  document.getElementById("btnExitVr46").addEventListener("click", () => applyEngineMap(prevNonVr46Map || "ROAD"));
 
+  document.getElementById("btnVr46")?.addEventListener("click", () => {
+    const isAlready46 = document.documentElement.getAttribute("data-map") === "46";
+    if (isAlready46) {
+      applyEngineMap(prevNonVr46Map || "ROAD");
+    } else {
+      applyEngineMap("46");
+    }
+  });
+
+  document.getElementById("btnExitVr46")?.addEventListener("click", () => {
+    applyEngineMap(prevNonVr46Map || "ROAD");
+  });
+
+  // Jump tra sezioni e marce
+  document.querySelectorAll("[data-jump-page]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetGear = Number(btn.dataset.jumpPage);
+      const targetSection = btn.dataset.scrollTarget || null;
+      document.getElementById("quickActionMenu")?.classList.add("hidden");
+      document.getElementById("btnQuickFab")?.classList.remove("open");
+      navigateToGear(targetGear, targetSection);
+    });
+  });
+
+  // Quick FAB menu (+ accanto al contagiri)
+  const fabBtn = document.getElementById("btnQuickFab");
+  const fabMenu = document.getElementById("quickActionMenu");
+  fabBtn?.addEventListener("click", () => {
+    fabBtn.classList.toggle("open");
+    fabMenu?.classList.toggle("hidden");
+  });
+
+  document.getElementById("btnQuickWa")?.addEventListener("click", () => {
+    const waNum = window.FGB_CONFIG?.officialContacts?.whatsappNumber || "393336614845";
+    window.open(`https://wa.me/${waNum}`, "_blank", "noopener");
+  });
+
+  document.getElementById("btnQuickWaGroup")?.addEventListener("click", () => {
+    window.open("https://chat.whatsapp.com/BSJu4Nxtct177UZXEaVQyP", "_blank", "noopener");
+  });
+
+  document.getElementById("btnQuickSos")?.addEventListener("click", () => {
+    const waNum = window.FGB_CONFIG?.officialContacts?.whatsappNumber || "393336614845";
+    const who = sessionUser ? `${sessionUser.nome || sessionUser.username} (${sessionUser.moto || "Moto"})` : "Rider FGB";
+    if (!navigator.geolocation) {
+      const msg = encodeURIComponent(`🆘 SOS STRADA FGB! Rider: ${who}. Ho bisogno di supporto.`);
+      window.open(`https://wa.me/${waNum}?text=${msg}`, "_blank", "noopener");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const mapsLink = `https://maps.google.com/?q=${pos.coords.latitude},${pos.coords.longitude}`;
+        const msg = encodeURIComponent(`🆘 SOS STRADA FGB! Rider: ${who}.\nPosizione GPS esatta: ${mapsLink}`);
+        window.open(`https://wa.me/${waNum}?text=${msg}`, "_blank", "noopener");
+      },
+      () => {
+        const msg = encodeURIComponent(`🆘 SOS STRADA FGB! Rider: ${who}. Posizione GPS non disponibile, ti scrivo subito.`);
+        window.open(`https://wa.me/${waNum}?text=${msg}`, "_blank", "noopener");
+      },
+      { timeout: 5000 }
+    );
+  });
+
+  // Filtri Eventi, News, Mercatino
   document.querySelectorAll("[data-event-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {
       currentEventFilter = btn.dataset.eventFilter;
@@ -2204,7 +2706,7 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.addEventListener("click", () => {
       currentNewsCat = btn.dataset.newsCat;
       document.querySelectorAll("[data-news-cat]").forEach((b) => b.classList.toggle("active", b === btn));
-      renderPage2Uscite();
+      renderNewsSection();
     });
   });
 
@@ -2216,135 +2718,89 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  document.getElementById("btnPartnerWa").addEventListener("click", () => {
-    const brand = document.getElementById("inqBrand").value.trim();
-    const sector = document.getElementById("inqSector").value.trim();
-    const note = document.getElementById("inqNote").value.trim();
-    const text = encodeURIComponent(`Richiesta Partnership FGB\nAzienda: ${brand}\nSettore: ${sector}\nNote: ${note}`);
-    window.open(`https://wa.me/${window.FGB_CONFIG.officialContacts.whatsappNumber}?text=${text}`, "_blank", "noopener");
+  // Partner Inquiry & Upgrade WhatsApp
+  document.getElementById("btnPartnerWa")?.addEventListener("click", () => {
+    const brand = document.getElementById("inqBrand")?.value.trim();
+    const sector = document.getElementById("inqSector")?.value.trim();
+    const note = document.getElementById("inqNote")?.value.trim();
+    if (!brand || !sector) {
+      showCockpitToast("Inserisci Nome Azienda e Settore prima di inviare.", true);
+      return;
+    }
+    const waNum = window.FGB_CONFIG?.officialContacts?.whatsappNumber || "393336614845";
+    const msg = encodeURIComponent(
+      `Ciao Staff FGB! Richiesta Partnership Ufficiale:\n- Brand/Officina: ${brand}\n- Settore: ${sector}\n- Proposta: ${note || "Contatto conoscitivo"}`
+    );
+    window.open(`https://wa.me/${waNum}?text=${msg}`, "_blank", "noopener");
   });
 
-  document.getElementById("btnPartnerMail").addEventListener("click", () => {
-    const brand = document.getElementById("inqBrand").value.trim();
-    const sector = document.getElementById("inqSector").value.trim();
-    const note = document.getElementById("inqNote").value.trim();
+  document.getElementById("btnPartnerMail")?.addEventListener("click", () => {
+    const brand = document.getElementById("inqBrand")?.value.trim() || "Nuovo Partner";
+    const sector = document.getElementById("inqSector")?.value.trim() || "";
+    const note = document.getElementById("inqNote")?.value.trim() || "";
+    const email = window.FGB_CONFIG?.officialContacts?.email || "fuorigiribikers@gmail.com";
     const subject = encodeURIComponent(`Richiesta Partnership FGB · ${brand}`);
     const body = encodeURIComponent(`Azienda: ${brand}\nSettore: ${sector}\nMessaggio: ${note}`);
-    window.location.href = `mailto:${window.FGB_CONFIG.officialContacts.email}?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
   });
 
-  document.getElementById("btnToggleMercatinoForm").addEventListener("click", () => {
-    document.getElementById("mercatinoForm").classList.toggle("hidden");
+  document.getElementById("btnRequestUpgradeWa")?.addEventListener("click", () => {
+    const waNum = window.FGB_CONFIG?.officialContacts?.whatsappNumber || "393336614845";
+    const who = sessionUser ? `${sessionUser.nome || sessionUser.username} (@${sessionUser.username})` : "Rider";
+    const msg = encodeURIComponent(`Ciao Staff FGB! Vorrei informazioni per la Maglia Ufficiale / Club Key (${who}).`);
+    window.open(`https://wa.me/${waNum}?text=${msg}`, "_blank", "noopener");
   });
 
-  document.getElementById("mercatinoForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const fileInput = document.getElementById("mercPhotoInput");
-    let fotoData = "";
-    if (fileInput.files && fileInput.files[0]) {
-      const compressed = await compressImageFile(fileInput.files[0], 1000, 0.82, 140 * 1024);
-      const sbUrl = await uploadImageToSupabaseStorage(compressed, "mercatino");
-      fotoData = sbUrl || compressed;
+  // Toggle form Mercatino
+  document.getElementById("btnToggleMercatinoForm")?.addEventListener("click", () => {
+    if (!sessionUser || !sessionUser.approved) {
+      showCockpitToast("Accedi con la tua Key Membro per pubblicare un annuncio nel mercatino.", true);
+      openAuthModal("login");
+      return;
     }
-    await postUserAction("mercatino_add", {
-      titolo: document.getElementById("mercTitle").value.trim(),
-      categoria: document.getElementById("mercCat").value,
-      prezzo: document.getElementById("mercPrice").value.trim(),
-      contatto: document.getElementById("mercContact").value.trim(),
-      descrizione: document.getElementById("mercDesc").value.trim(),
-      autore: sessionUser ? sessionUser.nome || sessionUser.username : "Ospite",
-      foto: fotoData
-    });
-    e.target.reset();
-    e.target.classList.add("hidden");
-    openReader("Annuncio Inviato", "<p>Il tuo annuncio è stato inviato al Portale Admin e sarà visibile dopo l'approvazione.</p>");
+    document.getElementById("mercatinoForm")?.classList.toggle("hidden");
   });
 
-  document.getElementById("btnRequestUpgradeWa").addEventListener("click", () => {
-    const who = sessionUser ? `${sessionUser.nome || sessionUser.username} (livello attuale: ${getUserLevel()})` : "Ospite";
-    const text = encodeURIComponent(`Ciao Staff FGB! Vorrei informazioni per Maglia Ufficiale / Club Key. Rider: ${who}`);
-    window.open(`https://wa.me/${window.FGB_CONFIG.officialContacts.whatsappNumber}?text=${text}`, "_blank", "noopener");
+  // Modali Open / Close
+  document.getElementById("btnOpenAuth")?.addEventListener("click", () => {
+    if (sessionUser && sessionUser.approved) {
+      navigateToGear(5);
+    } else {
+      openAuthModal("login");
+    }
   });
-
-  const fabBtn = document.getElementById("btnQuickFab");
-  const quickMenu = document.getElementById("quickActionMenu");
-  fabBtn.addEventListener("click", () => {
-    fabBtn.classList.toggle("open");
-    quickMenu.classList.toggle("hidden");
+  document.getElementById("btnBannerAuth")?.addEventListener("click", () => openAuthModal("login"));
+  document.getElementById("btnLogout")?.addEventListener("click", () => {
+    clearRiderSession();
+    closeAuthModal();
+    renderAll();
   });
-
-  document.getElementById("btnQuickSos").addEventListener("click", () => {
-    fabBtn.classList.remove("open");
-    quickMenu.classList.add("hidden");
-    triggerSosGps();
-  });
-
-  document.getElementById("btnQuickWa").addEventListener("click", () => {
-    window.open(`https://wa.me/${window.FGB_CONFIG.officialContacts.whatsappNumber}`, "_blank", "noopener");
-  });
-
-  document.getElementById("btnQuickWaGroup")?.addEventListener("click", () => {
-    window.open(window.FGB_CONFIG.officialContacts.whatsappGroupUrl || "https://chat.whatsapp.com/BSJu4Nxtct177UZXEaVQyP", "_blank", "noopener");
-  });
-
-  document.querySelectorAll("[data-jump-page]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      fabBtn.classList.remove("open");
-      quickMenu.classList.add("hidden");
-      navigateToGear(Number(btn.dataset.jumpPage), btn.dataset.scrollTarget || null);
-    });
-  });
-
-  document.getElementById("btnOpenAuth").addEventListener("click", () => openAuthModal("login"));
-  document.getElementById("btnBannerAuth").addEventListener("click", () => openAuthModal("register"));
   document.getElementById("btnCloseIgStory")?.addEventListener("click", () => {
     document.getElementById("igStoryModal")?.classList.add("hidden");
   });
 
-  document.querySelectorAll(".auth-tab").forEach((t) => {
-    t.addEventListener("click", () => switchAuthTab(t.dataset.authMode));
-  });
-
   document.querySelectorAll("[data-close-modal]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.getElementById(btn.dataset.closeModal).classList.add("hidden");
+      const targetId = btn.dataset.closeModal;
+      if (targetId === "authModal") closeAuthModal();
+      else if (targetId === "readerModal") closeReader();
+      else document.getElementById(targetId)?.classList.add("hidden");
     });
   });
 
-  async function computeClientPassHash(password) {
-    const enc = new TextEncoder().encode("fgb_client_v1:" + String(password));
-    const buf = await crypto.subtle.digest("SHA-256", enc);
-    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-  }
+  document.querySelectorAll("[data-auth-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => openAuthModal(btn.dataset.authMode));
+  });
 
-  function saveLocalAuthVerifier(username, passHash) {
-    try {
-      const map = JSON.parse(localStorage.getItem("fgb_local_auth_verifiers_v1") || "{}");
-      map[username] = passHash;
-      localStorage.setItem("fgb_local_auth_verifiers_v1", JSON.stringify(map));
-    } catch (e) {}
-  }
-
-  function getLocalAuthVerifier(username) {
-    try {
-      const map = JSON.parse(localStorage.getItem("fgb_local_auth_verifiers_v1") || "{}");
-      return map[username] || "";
-    } catch (e) {
-      return "";
-    }
-  }
-
-  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  // Login Form
+  document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const feedback = document.getElementById("authFeedback");
-    const uname = document.getElementById("loginUser").value.trim().toLowerCase();
-    const pass = document.getElementById("loginPass").value;
-    if (!uname || !pass) {
-      feedback.textContent = "Inserisci username e password.";
-      return;
-    }
-    feedback.textContent = "Verifica credenziali...";
-    const passHash = await computeClientPassHash(pass);
+    const fb = document.getElementById("authFeedback");
+    localStorage.setItem(COOKIE_CONSENT_KEY, "1");
+    fb.textContent = "Verifica credenziali in corso...";
+    const username = document.getElementById("loginUser").value.trim().toLowerCase();
+    const password = document.getElementById("loginPass").value;
+    const passHash = await computeClientPasswordHash(username, password);
 
     try {
       const ctrl = new AbortController();
@@ -2353,317 +2809,185 @@ document.addEventListener("DOMContentLoaded", () => {
         method: "POST",
         signal: ctrl.signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          role: "member",
-          username: uname,
-          password: pass
-        })
+        body: JSON.stringify({ role: "member", username, password, passHash })
       });
       clearTimeout(tid);
       const data = await res.json();
-      if (!data.ok) {
-        feedback.textContent = data.error || "Accesso negato.";
+      if (!res.ok || !data.ok) {
+        const localCheck = attemptLocalFallbackLogin(username, passHash);
+        if (localCheck.ok) {
+          saveRiderSession(localCheck.member, "");
+          closeAuthModal();
+          renderAll();
+          return;
+        }
+        fb.textContent = data.error || localCheck.error || "Accesso negato.";
         return;
       }
-      saveLocalAuthVerifier(uname, passHash);
-      saveRiderSession(data.member, data.token || "");
-      document.getElementById("authModal").classList.add("hidden");
-      renderAll();
-      return;
+      const memberWithHash = { ...data.member, passwordClientHash: passHash };
+      saveRiderSession(memberWithHash, data.token || "");
+      closeAuthModal();
+      await loadCockpitState();
     } catch (err) {
-      const cloudMember = appState.membri && appState.membri[uname];
-      const savedVerifier = getLocalAuthVerifier(uname);
-      if (cloudMember && cloudMember.approved === true && savedVerifier && savedVerifier === passHash) {
-        saveRiderSession(cloudMember, "fallback_session");
-        document.getElementById("authModal").classList.add("hidden");
+      const localCheck = attemptLocalFallbackLogin(username, passHash);
+      if (localCheck.ok) {
+        saveRiderSession(localCheck.member, "");
+        closeAuthModal();
         renderAll();
-        return;
+      } else {
+        fb.textContent = localCheck.error || "Connessione assente: impossibile verificare account.";
       }
-      feedback.textContent = "Connessione al server di autenticazione lenta o non disponibile. Riprova tra poco.";
     }
   });
 
-  document.getElementById("registerForm").addEventListener("submit", async (e) => {
+  // Register Form (allineato con worker.js POST /auth { role: "register" })
+  document.getElementById("registerForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const feedback = document.getElementById("authFeedback");
-    const clubKey = (document.getElementById("regClubKey")?.value || "").trim().toUpperCase();
-    const rawUser = document.getElementById("regUser").value.trim().toLowerCase();
-    const rawName = document.getElementById("regName").value.trim();
-    const rawPhone = (document.getElementById("regPhone")?.value || "").trim();
-    const rawEmail = (document.getElementById("regEmail")?.value || "").trim().toLowerCase();
-    const rawZona = document.getElementById("regZona")?.value || "Caserta";
+    const fb = document.getElementById("authFeedback");
+    localStorage.setItem(COOKIE_CONSENT_KEY, "1");
+    fb.textContent = "Verifica Key e attivazione profilo...";
+    const username = document.getElementById("regUser").value.trim().toLowerCase();
+    const password = document.getElementById("regPass").value;
+    const passHash = await computeClientPasswordHash(username, password);
 
-    if (!clubKey) {
-      feedback.textContent = "Inserisci la Chiave Membro (FGB-2026-RIDER) o la Club Key.";
-      return;
-    }
-    if (!rawPhone || rawPhone.replace(/\D/g, "").length < 9) {
-      feedback.textContent = "Inserisci un numero di telefono WhatsApp valido.";
-      return;
-    }
-    if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
-      feedback.textContent = "Inserisci un indirizzo email valido.";
-      return;
-    }
-
-    feedback.textContent = "Attivazione tessera sul server...";
-    const regPayload = {
+    const payload = {
       role: "register",
-      clubKey,
-      username: rawUser,
-      nome: rawName,
-      telefono: rawPhone,
-      email: rawEmail,
-      zona: rawZona,
+      clubKey: document.getElementById("regClubKey").value.trim(),
+      nome: document.getElementById("regName").value.trim(),
+      username,
+      password,
+      passHash,
+      email: document.getElementById("regEmail").value.trim(),
+      telefono: document.getElementById("regPhone").value.trim(),
       moto: document.getElementById("regMoto").value.trim(),
-      password: document.getElementById("regPass").value
+      zona: document.getElementById("regZona")?.value || "Caserta"
     };
-    const clientHash = await computeClientPassHash(regPayload.password);
-    saveLocalAuthVerifier(rawUser, clientHash);
 
     try {
       const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 6500);
+      const tid = setTimeout(() => ctrl.abort(), 5000);
       const res = await fetch(`${window.FGB_CONFIG.workerUrl}/auth`, {
         method: "POST",
         signal: ctrl.signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(regPayload)
+        body: JSON.stringify(payload)
       });
       clearTimeout(tid);
       const data = await res.json();
-      if (data.ok) {
-        if (data.autoApproved && data.member) {
-          appState.membri = appState.membri || {};
-          appState.membri[data.member.username] = data.member;
-          saveRiderSession(data.member, data.token || "");
-          saveStateToLocalCache(appState);
-          e.target.reset();
-          document.getElementById("authModal").classList.add("hidden");
-          showCockpitToast(data.message || "✓ Tessera attivata! Benvenuto in FGB.", false);
-          renderAll();
-          return;
+      if (!res.ok || !data.ok) {
+        if (res.status === 429 || data.quotaExceeded) {
+          throw new Error("SPILLOVER_REG");
         }
-        feedback.textContent = data.message;
-        e.target.reset();
+        fb.textContent = data.error || "Errore durante la registrazione.";
         return;
       }
-      feedback.textContent = data.error || "Chiave non valida o dati già registrati.";
+      if (data.autoApproved && data.member) {
+        saveRiderSession({ ...data.member, passwordClientHash: passHash }, data.token || "");
+        fb.textContent = data.message || "Accesso attivato! Benvenuto nel Digital Cockpit FGB.";
+        e.target.reset();
+        setTimeout(() => closeAuthModal(), 800);
+        await loadCockpitState();
+      } else {
+        fb.textContent = data.message || "Richiesta inviata! Attendi l'approvazione dell'Admin.";
+        e.target.reset();
+      }
     } catch (err) {
-      feedback.textContent = "Impossibile verificare la chiave online in questo momento. Riprova tra qualche secondo.";
+      const cleanKey = String(payload.clubKey || "").toUpperCase();
+      const isRiderInstant = cleanKey === "FGB-2026-RIDER";
+      const isVipKey = cleanKey === "FGB-2026-RACING" || cleanKey === "FGB-2026-CLUB" || cleanKey === "FGB-FUORIGIRI-2026";
+      if (!isRiderInstant && !isVipKey) {
+        fb.textContent = "Key non valida. Usa la Key Membro (FGB-2026-RIDER) o richiedila su WhatsApp.";
+        return;
+      }
+
+      const record = {
+        username: payload.username,
+        nome: payload.nome || payload.username,
+        email: payload.email || "",
+        telefono: payload.telefono || "",
+        whatsapp: payload.telefono || "",
+        moto: payload.moto || "",
+        zona: payload.zona || "Caserta",
+        livello: isRiderInstant ? "Membro" : "VIP",
+        approved: isRiderInstant,
+        approvedAt: isRiderInstant ? Date.now() : undefined,
+        passwordClientHash: passHash,
+        createdAt: new Date().toISOString()
+      };
+
+      const spillOk = await pushGranularSpilloverToEngines(
+        isRiderInstant ? "member_upsert" : "pending_register",
+        record,
+        isRiderInstant ? record : [...(appState.pendingMembers || []), record]
+      );
+
+      if (spillOk) {
+        if (isRiderInstant) {
+          appState.membri = appState.membri || {};
+          appState.membri[record.username] = record;
+          saveStateToLocalCache(appState);
+          saveRiderSession(record, "");
+          fb.textContent = "✓ Account Membro attivato subito! Benvenuto nel Digital Cockpit FGB.";
+          e.target.reset();
+          setTimeout(() => closeAuthModal(), 800);
+          renderAll();
+        } else {
+          appState.pendingMembers = appState.pendingMembers || [];
+          appState.pendingMembers.push(record);
+          saveStateToLocalCache(appState);
+          fb.textContent = "✓ Richiesta VIP/Fuorigiri salvata in coda! L'Admin la vedrà automaticamente.";
+          e.target.reset();
+        }
+      } else {
+        fb.textContent = "Errore di rete durante l'invio della richiesta.";
+      }
     }
   });
 
-  document.getElementById("btnLogout").addEventListener("click", () => {
-    clearRiderSession();
-    document.getElementById("authModal").classList.add("hidden");
-    renderAll();
+  // Mercatino Form
+  document.getElementById("mercatinoForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!sessionUser || !sessionUser.approved) return;
+
+    let photoData = "";
+    const fileInput = document.getElementById("mercPhotoInput");
+    if (fileInput?.files && fileInput.files[0]) {
+      const compressed = await compressPhotoForUpload(fileInput.files[0]);
+      const cloudUrl = await uploadImageToSupabaseStorage(compressed, "mercatino").catch(() => null);
+      photoData = cloudUrl || compressed;
+    }
+
+    const res = await postUserAction("mercatino_add", {
+      titolo: document.getElementById("mercTitle").value.trim(),
+      categoria: document.getElementById("mercCat").value,
+      prezzo: document.getElementById("mercPrice").value.trim(),
+      contatto: document.getElementById("mercContact").value.trim(),
+      descrizione: document.getElementById("mercDesc").value.trim(),
+      foto: photoData,
+      autore: sessionUser.nome || sessionUser.username,
+      username: sessionUser.username
+    });
+
+    if (res.ok) {
+      e.target.reset();
+      e.target.classList.add("hidden");
+      showCockpitToast("Annuncio inviato in moderazione! Sarà visibile appena approvato dall'Admin.", false);
+    } else {
+      showCockpitToast(res.error || "Errore durante l'invio dell'annuncio.", true);
+    }
   });
-});
 
-function renderSpecialInitiatives() {
-  const card = document.getElementById("specialInitiativesCard");
-  const container = document.getElementById("specialInitiativesList");
-  if (!card || !container) return;
-
-  const initiatives = (Array.isArray(appState.iniziativeSpeciali) ? appState.iniziativeSpeciali : []).filter(
-    (it) => it && it.visibile !== false
+  let scrollTicking = false;
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (scrollTicking || gearAnimFrame) return;
+      scrollTicking = true;
+      requestAnimationFrame(() => {
+        updateTachoVisual(computeGearRpm(), currentGear);
+        scrollTicking = false;
+      });
+    },
+    { passive: true }
   );
-
-  if (!initiatives.length) {
-    card.classList.add("hidden");
-    return;
-  }
-
-  card.classList.remove("hidden");
-  const isApproved = Boolean(sessionUser && sessionUser.approved);
-
-  container.innerHTML = initiatives
-    .map((it) => {
-      const options = Array.isArray(it.opzioni) && it.opzioni.length ? it.opzioni : ["Partecipo", "In forse"];
-      const fields = Array.isArray(it.campiRichiesti) ? it.campiRichiesti : [];
-      const risposteMap = it.risposte || {};
-      const entries = Object.values(risposteMap);
-      const myResp = isApproved ? risposteMap[sessionUser.username] : null;
-      const isOpen = it.aperto !== false;
-      const savedData = myResp?.dati || {};
-      const savedLogistica = String(savedData["Logistica Ritrovo"] || "");
-
-      const countsHtml = options
-        .map((opt) => {
-          const c = entries.filter((r) => r && r.opzione === opt).length;
-          return `<span class="badge-tag">${escapeHtml(opt)}: <strong>${c}</strong></span>`;
-        })
-        .join(" ");
-
-      const participantsPreview = entries.length
-        ? `<div class="hint-text" style="margin-top:6px;"><strong>Aderenti (${entries.length}):</strong> ${entries
-            .map((r) => {
-              const logInfo = r?.dati?.["Logistica Ritrovo"] ? ` · ${r.dati["Logistica Ritrovo"]}` : "";
-              return `${escapeHtml(r.nome || r.username)} (${escapeHtml(r.opzione || "")}${escapeHtml(logInfo)})`;
-            })
-            .join(", ")}</div>`
-        : `<div class="hint-text" style="margin-top:6px;">Ancora nessun iscritto: sii il primo!</div>`;
-
-      const logisticsSelect = it.consentiArrivoDiretto
-        ? `<div class="adm-field" style="margin:4px 0;">
-             <label style="font-size:0.78rem;color:#94a3b8;">Logistica Ritrovo:</label>
-             <select data-init-field="Logistica Ritrovo">
-               <option value="Parto con il gruppo dal punto di incontro" ${savedLogistica.includes("gruppo") ? "selected" : ""}>🏍️ Parto con il gruppo dal punto di incontro</option>
-               <option value="Ci vediamo direttamente sul posto" ${savedLogistica.includes("direttamente") ? "selected" : ""}>📍 Ci vediamo direttamente sul posto</option>
-             </select>
-           </div>`
-        : "";
-
-      let actionBlock = "";
-      if (!isOpen) {
-        actionBlock = `
-          <div class="info-banner" style="margin-top:8px;">
-            🏁 Iscrizioni chiuse per questa iniziativa.
-            ${myResp ? `<div style="margin-top:4px;color:#18e07f;font-weight:700;">✓ Risulti iscritto (${escapeHtml(myResp.opzione || "Confermato")}${savedLogistica ? ` · ${escapeHtml(savedLogistica)}` : ""})</div>` : ""}
-          </div>`;
-      } else if (!isApproved) {
-        const previewFields = fields.length
-          ? `<div class="hint-text" style="margin-top:4px;">Dati richiesti per l'adesione: <strong>${fields.map((f) => escapeHtml(f)).join(", ")}</strong>${it.consentiArrivoDiretto ? " + scelta punto di ritrovo" : ""}.</div>`
-          : "";
-        actionBlock = `
-          <div class="info-banner" style="margin-top:8px;cursor:pointer;" data-init-login="1">
-            🔒 Accedi con la tua <strong>Club Key</strong> per confermare la presenza e inviare i tuoi dati.
-            ${previewFields}
-          </div>`;
-      } else {
-        const selectedOpt = myResp?.opzione || options[0];
-
-        const optsRadios = options
-          .map(
-            (opt) => `
-            <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid ${selectedOpt === opt ? "var(--accent)" : "rgba(255,255,255,0.1)"};cursor:pointer;">
-              <input type="radio" name="init_opt_${escapeHtml(it.id)}" value="${escapeHtml(opt)}" ${selectedOpt === opt ? "checked" : ""} style="width:auto;" />
-              <span>${escapeHtml(opt)}</span>
-            </label>`
-          )
-          .join("");
-
-        const inputsHtml = fields
-          .map((fLabel) => {
-            const defaultVal =
-              savedData[fLabel] !== undefined
-                ? savedData[fLabel]
-                : fLabel.toLowerCase().includes("moto")
-                  ? sessionUser.moto || ""
-                  : "";
-            return `
-            <input type="text"
-                   data-init-field="${escapeHtml(fLabel)}"
-                   placeholder="${escapeHtml(fLabel)} *"
-                   value="${escapeHtml(defaultVal)}"
-                   required />`;
-          })
-          .join("");
-
-        actionBlock = `
-          <form class="stack-form" data-init-form="${escapeHtml(it.id)}" style="margin-top:10px;">
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;">
-              ${optsRadios}
-            </div>
-            ${logisticsSelect}
-            ${inputsHtml}
-            <div class="btn-row">
-              <button type="submit" class="btn-accent">${myResp ? "✓ Aggiorna Adesione & Dati" : "Conferma Adesione & Invia Dati"}</button>
-              ${
-                myResp
-                  ? `<button type="button" class="btn-outline" data-init-cancel="${escapeHtml(it.id)}">Annulla Iscrizione</button>`
-                  : ""
-              }
-            </div>
-          </form>`;
-      }
-
-      return `
-      <article class="item-card" style="border-color:rgba(0,229,255,0.35);">
-        ${it.locandina ? `<img src="${escapeHtml(it.locandina)}" alt="${escapeHtml(it.titolo)}" class="item-cover" style="max-height:260px;object-fit:cover;" />` : ""}
-        <div class="card-head" style="margin-bottom:4px;">
-          <h3>${escapeHtml(it.titolo)}</h3>
-          ${it.data ? `<span class="badge-tag">📅 ${escapeHtml(it.data)}</span>` : ""}
-        </div>
-        ${it.puntoIncontro ? `<div style="font-size:0.86rem;color:#e2e8f0;margin-bottom:6px;">📍 Ritrovo: <strong>${escapeHtml(it.puntoIncontro)}</strong> ${it.mapsUrl ? `<a href="${escapeHtml(it.mapsUrl)}" target="_blank" rel="noopener" class="ext-chip" style="padding:3px 9px;font-size:0.78rem;">🗺️ Apri su Google Maps</a>` : ""}</div>` : ""}
-        ${it.descrizione ? `<p class="card-desc" style="white-space:pre-line;">${escapeHtml(it.descrizione)}</p>` : ""}
-        <div class="links-wrap" style="margin-top:6px;">${countsHtml}</div>
-        ${participantsPreview}
-        ${actionBlock}
-      </article>`;
-    })
-    .join("");
-
-  container.querySelectorAll("[data-init-login]").forEach((el) => {
-    el.addEventListener("click", () => openAuthModal("login"));
-  });
-
-  container.querySelectorAll("[data-init-form]").forEach((form) => {
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!isApproved) return;
-      const initId = form.dataset.initForm;
-      const checkedRadio = form.querySelector(`input[name="init_opt_${initId}"]:checked`);
-      const chosenOpt = checkedRadio ? checkedRadio.value : "";
-      const dati = {};
-      form.querySelectorAll("[data-init-field]").forEach((inp) => {
-        dati[inp.dataset.initField] = inp.value.trim();
-      });
-
-      const submitBtn = form.querySelector('button[type="submit"]');
-      if (submitBtn) submitBtn.disabled = true;
-
-      const res = await postUserAction("initiative_rsvp", {
-        initiativeId: initId,
-        username: sessionUser.username,
-        opzione: chosenOpt,
-        dati
-      });
-
-      if (res && res.ok) {
-        const target = (appState.iniziativeSpeciali || []).find((x) => x.id === initId);
-        if (target) {
-          target.risposte = target.risposte || {};
-          target.risposte[sessionUser.username] = {
-            username: sessionUser.username,
-            nome: sessionUser.nome || sessionUser.username,
-            opzione: chosenOpt,
-            dati,
-            updatedAt: new Date().toISOString()
-          };
-        }
-        saveStateToLocalCache(appState);
-        showCockpitToast("✓ Adesione e dati registrati con successo!", false);
-        renderSpecialInitiatives();
-      } else {
-        showCockpitToast((res && res.error) || "Errore durante l'invio. Riprova.", true);
-        if (submitBtn) submitBtn.disabled = false;
-      }
-    });
-  });
-
-  container.querySelectorAll("[data-init-cancel]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      if (!isApproved) return;
-      const initId = btn.dataset.initCancel;
-      btn.disabled = true;
-      const res = await postUserAction("initiative_rsvp", {
-        initiativeId: initId,
-        username: sessionUser.username,
-        remove: true
-      });
-      if (res && res.ok) {
-        const target = (appState.iniziativeSpeciali || []).find((x) => x.id === initId);
-        if (target && target.risposte) {
-          delete target.risposte[sessionUser.username];
-        }
-        saveStateToLocalCache(appState);
-        showCockpitToast("Iscrizione annullata.", false);
-        renderSpecialInitiatives();
-      } else {
-        btn.disabled = false;
-      }
-    });
-  });
-}
+});

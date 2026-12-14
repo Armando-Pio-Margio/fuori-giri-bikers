@@ -116,6 +116,7 @@ export async function mirrorSafeStateToFirebase(publicState) {
   try {
     const clean = JSON.parse(JSON.stringify(publicState));
     delete clean.clubKey;
+    delete clean.memberKey;
     delete clean.wildcardKeys;
     if (clean.membri && typeof clean.membri === "object") {
       for (const k of Object.keys(clean.membri)) {
@@ -299,6 +300,7 @@ export async function syncStateToSupabaseBackup(publicState) {
   try {
     const clean = JSON.parse(JSON.stringify(publicState));
     delete clean.clubKey;
+    delete clean.memberKey;
     delete clean.wildcardKeys;
     if (clean.membri && typeof clean.membri === "object") {
       for (const k of Object.keys(clean.membri)) {
@@ -356,13 +358,18 @@ export async function pushSpilloverRegistrationToFirebase(regObj) {
     if (currentList.some((x) => x.username === normU || String(x.nome || "").trim().toLowerCase().replace(/\s+/g, " ") === normN)) {
       return "DUPLICATE";
     }
+    const cleanTel = String(regObj.telefono || regObj.whatsapp || "").replace(/[^0-9+\s-]/g, "").trim();
     currentList.push({
       id: "req_fb_" + Date.now(),
       username: normU,
       nome: regObj.nome || normU,
       email: regObj.email || "",
+      telefono: cleanTel,
+      whatsapp: cleanTel,
       moto: regObj.moto || "",
       zona: regObj.zona || "Caserta",
+      keyType: regObj.keyType || "CLUB_KEY",
+      requestedLevel: regObj.requestedLevel || "VIP",
       passwordClientHash: regObj.passwordClientHash || "",
       createdAt: new Date().toISOString()
     });
@@ -584,6 +591,9 @@ export function applyGranularQueueToState(targetState, queue) {
     } else if (item.scope === "profile_update" && p.username) {
       const u = String(p.username).trim().toLowerCase();
       if (targetState.membri && targetState.membri[u]) {
+        const cleanTel = p.telefono !== undefined
+          ? String(p.telefono || "").replace(/[^0-9+\s-]/g, "").trim()
+          : undefined;
         Object.assign(targetState.membri[u], {
           moto: p.moto ?? targetState.membri[u].moto,
           motoAnno: p.motoAnno ?? targetState.membri[u].motoAnno,
@@ -591,7 +601,8 @@ export function applyGranularQueueToState(targetState, queue) {
           motoPressioni: p.motoPressioni ?? targetState.membri[u].motoPressioni,
           kmAttuali: p.kmAttuali ?? targetState.membri[u].kmAttuali,
           scadenzaAssicurazione: p.scadenzaAssicurazione ?? targetState.membri[u].scadenzaAssicurazione,
-          scadenzaRevisione: p.scadenzaRevisione ?? targetState.membri[u].scadenzaRevisione
+          scadenzaRevisione: p.scadenzaRevisione ?? targetState.membri[u].scadenzaRevisione,
+          ...(cleanTel !== undefined ? { telefono: cleanTel, whatsapp: cleanTel } : {})
         });
         applied = true;
       }
@@ -604,10 +615,31 @@ export function applyGranularQueueToState(targetState, queue) {
       }
     } else if (item.scope === "register_member" && p.username) {
       const u = String(p.username).trim().toLowerCase();
-      targetState.pendingMembers = targetState.pendingMembers || [];
-      if (!targetState.pendingMembers.some((x) => x.username === u) && !(targetState.membri && targetState.membri[u])) {
-        targetState.pendingMembers.push(p);
-        applied = true;
+      const cleanTel = String(p.telefono || p.whatsapp || "").replace(/[^0-9+\s-]/g, "").trim();
+      const normalizedEntry = {
+        ...p,
+        username: u,
+        telefono: cleanTel,
+        whatsapp: cleanTel
+      };
+      if (normalizedEntry.autoApproved || normalizedEntry.livello === "Membro" || normalizedEntry.keyType === "MEMBER_KEY") {
+        targetState.membri = targetState.membri || {};
+        if (!targetState.membri[u]) {
+          targetState.membri[u] = {
+            ...normalizedEntry,
+            livello: "Membro",
+            approved: true,
+            approvedAt: normalizedEntry.approvedAt || item.ts || Date.now(),
+            usciteCount: Number(normalizedEntry.usciteCount || 0)
+          };
+          applied = true;
+        }
+      } else {
+        targetState.pendingMembers = targetState.pendingMembers || [];
+        if (!targetState.pendingMembers.some((x) => x.username === u) && !(targetState.membri && targetState.membri[u])) {
+          targetState.pendingMembers.push(normalizedEntry);
+          applied = true;
+        }
       }
     }
   }
@@ -670,6 +702,23 @@ export function applyProtectiveMediaMerge(incomingState, localCacheState) {
       }
       return pt;
     });
+  }
+
+  // 5. Protegge e unisce le sezioni di 2ª USCITE (Fotografi, News Motorsport, Puntelli)
+  if ((!Array.isArray(merged.sitiFotografi) || merged.sitiFotografi.length === 0) && Array.isArray(localCacheState.sitiFotografi) && localCacheState.sitiFotografi.length > 0) {
+    merged.sitiFotografi = [...localCacheState.sitiFotografi];
+  }
+  if ((!Array.isArray(merged.fotografiWeekend) || merged.fotografiWeekend.length === 0) && Array.isArray(localCacheState.fotografiWeekend) && localCacheState.fotografiWeekend.length > 0) {
+    merged.fotografiWeekend = [...localCacheState.fotografiWeekend];
+  }
+  if ((!Array.isArray(merged.newsMotorsport) || merged.newsMotorsport.length === 0) && Array.isArray(localCacheState.newsMotorsport) && localCacheState.newsMotorsport.length > 0) {
+    merged.newsMotorsport = [...localCacheState.newsMotorsport];
+  }
+  if ((!Array.isArray(merged.puntelliUfficiali) || merged.puntelliUfficiali.length === 0) && Array.isArray(localCacheState.puntelliUfficiali) && localCacheState.puntelliUfficiali.length > 0) {
+    merged.puntelliUfficiali = [...localCacheState.puntelliUfficiali];
+  }
+  if (!merged.bannerInEvidenza && localCacheState.bannerInEvidenza) {
+    merged.bannerInEvidenza = { ...localCacheState.bannerInEvidenza };
   }
 
   return merged;
