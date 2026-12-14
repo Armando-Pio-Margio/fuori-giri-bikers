@@ -1,10 +1,15 @@
-const CACHE_NAME = "fgb-cockpit-v19";
+const CACHE_NAME = "fgb-cockpit-v21";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
   "./admin.html",
+  "./vetrina.html",
+  "./policy.html",
   "./style.css",
-  "./logo-fgb.png"
+  "./vetrina.css",
+  "./logo-fgb.png",
+  "./vr46.png",
+  "./cockpit-bg.svg"
 ];
 
 self.addEventListener("install", (event) => {

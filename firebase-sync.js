@@ -4,6 +4,11 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteField } from "https
 
 let dbInstance = null;
 
+function getEnvPrefix() {
+  return (typeof window !== "undefined" && window.FGB_CONFIG?.envPrefix) ? String(window.FGB_CONFIG.envPrefix) : "";
+}
+
+
 export function initFgbFirebase() {
   try {
     if (!window.FGB_CONFIG || !window.FGB_CONFIG.firebaseConfig) return null;
@@ -22,7 +27,7 @@ export async function readFirebaseConfigDoc() {
   const db = initFgbFirebase();
   if (!db) return null;
   try {
-    const snap = await getDoc(doc(db, "fgb_app", "main_state"));
+    const snap = await getDoc(doc(db, "fgb_app", `${getEnvPrefix()}main_state`));
     return snap.exists() ? snap.data() : null;
   } catch (err) {
     console.warn("Lettura Firestore main_state saltata:", err);
@@ -35,9 +40,9 @@ export async function readFirebaseMirrorState() {
   if (!db) return null;
   try {
     const [mirrorSnap, votesSnap, rsvpSnap] = await Promise.all([
-      getDoc(doc(db, "fgb_app", "cockpit_public_mirror")),
-      getDoc(doc(db, "fgb_live", "votes")).catch(() => null),
-      getDoc(doc(db, "fgb_live", "rsvp")).catch(() => null)
+      getDoc(doc(db, "fgb_app", `${getEnvPrefix()}cockpit_public_mirror`)),
+      getDoc(doc(db, "fgb_live", `${getEnvPrefix()}votes`)).catch(() => null),
+      getDoc(doc(db, "fgb_live", `${getEnvPrefix()}rsvp`)).catch(() => null)
     ]);
 
     const base = mirrorSnap.exists() && mirrorSnap.data()?.payload
@@ -83,7 +88,7 @@ export async function syncAtomicVoteToFirebase(username, metaId) {
   const db = initFgbFirebase();
   if (!db || !username) return false;
   try {
-    const ref = doc(db, "fgb_live", "votes");
+    const ref = doc(db, "fgb_live", `${getEnvPrefix()}votes`);
     await setDoc(ref, { updatedAt: Date.now() }, { merge: true });
     if (metaId) {
       await updateDoc(ref, { [`byUser.${username}`]: metaId });
@@ -101,7 +106,7 @@ export async function syncAtomicRsvpToFirebase(username, dayKey, val) {
   const db = initFgbFirebase();
   if (!db || !username || !dayKey) return false;
   try {
-    const ref = doc(db, "fgb_live", "rsvp");
+    const ref = doc(db, "fgb_live", `${getEnvPrefix()}rsvp`);
     await setDoc(ref, { [dayKey]: { [username]: Boolean(val) }, updatedAt: Date.now() }, { merge: true });
     return true;
   } catch (err) {
@@ -150,7 +155,7 @@ export async function mirrorSafeStateToFirebase(publicState) {
       }
     }
     await setDoc(
-      doc(db, "fgb_app", "cockpit_public_mirror"),
+      doc(db, "fgb_app", `${getEnvPrefix()}cockpit_public_mirror`),
       {
         updatedAt: Date.now(),
         payload: clean
@@ -297,7 +302,7 @@ export async function readSupabaseBackupState() {
   const sb = getSupabaseHeaders();
   if (!sb) return null;
   try {
-    const res = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup?id=eq.main&select=payload`, {
+    const res = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup?id=eq.${getEnvPrefix()}main&select=payload`, {
       headers: sb.headers
     });
     if (checkSupabaseAuth(res) || !res.ok) return null;
@@ -332,7 +337,7 @@ export async function syncStateToSupabaseBackup(publicState) {
         ...sb.headers,
         "Prefer": "resolution=merge-duplicates,return=minimal"
       },
-      body: JSON.stringify([{ id: "main", updated_at: new Date().toISOString(), payload: { ...clean, _syncTs: clean._syncTs || Date.now() } }])
+      body: JSON.stringify([{ id: `${getEnvPrefix()}main`, updated_at: new Date().toISOString(), payload: { ...clean, _syncTs: clean._syncTs || Date.now() } }])
     });
     if (!checkSupabaseAuth(res)) {
       window._fgbEngineDiag.supabase = res.ok ? "OK" : `HTTP ${res.status}`;
@@ -348,7 +353,7 @@ export async function clearSupabaseSpilloverBuffer() {
   const sb = getSupabaseHeaders();
   if (!sb) return false;
   try {
-    const res = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup?id=eq.main`, {
+    const res = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup?id=eq.${getEnvPrefix()}main`, {
       method: "PATCH",
       headers: sb.headers,
       body: JSON.stringify({
@@ -366,7 +371,7 @@ export async function pushSpilloverRegistrationToFirebase(regObj) {
   const db = initFgbFirebase();
   if (!db || !regObj || !regObj.username) return false;
   try {
-    const ref = doc(db, "fgb_live", "pending_spillover");
+    const ref = doc(db, "fgb_live", `${getEnvPrefix()}pending_spillover`);
     const snap = await getDoc(ref).catch(() => null);
     const currentList = snap && snap.exists() && Array.isArray(snap.data()?.items) ? snap.data().items : [];
     const normU = String(regObj.username).trim().toLowerCase();
@@ -400,7 +405,7 @@ export async function readSpilloverRegistrationsFromFirebase() {
   const db = initFgbFirebase();
   if (!db) return [];
   try {
-    const snap = await getDoc(doc(db, "fgb_live", "pending_spillover"));
+    const snap = await getDoc(doc(db, "fgb_live", `${getEnvPrefix()}pending_spillover`));
     return snap.exists() && Array.isArray(snap.data()?.items) ? snap.data().items : [];
   } catch (e) {
     return [];
@@ -411,7 +416,7 @@ export async function clearSpilloverRegistrationsOnFirebase() {
   const db = initFgbFirebase();
   if (!db) return false;
   try {
-    await setDoc(doc(db, "fgb_live", "pending_spillover"), { items: [], clearedAt: Date.now() });
+    await setDoc(doc(db, "fgb_live", `${getEnvPrefix()}pending_spillover`), { items: [], clearedAt: Date.now() });
     return true;
   } catch (e) {
     return false;
@@ -431,7 +436,7 @@ export async function pushGranularSpilloverToEngines(scope, itemPayload, localSl
     const db = initFgbFirebase();
     if (!db) return false;
     try {
-      const ref = doc(db, "fgb_live", "granular_spillover");
+      const ref = doc(db, "fgb_live", `${getEnvPrefix()}granular_spillover`);
       const snap = await getDoc(ref).catch(() => null);
       const list = snap && snap.exists() && Array.isArray(snap.data()?.queue) ? snap.data().queue : [];
       list.push(entry);
@@ -447,7 +452,7 @@ export async function pushGranularSpilloverToEngines(scope, itemPayload, localSl
     const sb = getSupabaseHeaders();
     if (!sb) return false;
     try {
-      const resGet = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup?id=eq.spillover_queue&select=payload`, {
+      const resGet = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup?id=eq.${getEnvPrefix()}spillover_queue&select=payload`, {
         headers: sb.headers
       }).catch(() => null);
       let list = [];
@@ -466,7 +471,7 @@ export async function pushGranularSpilloverToEngines(scope, itemPayload, localSl
           "Prefer": "resolution=merge-duplicates,return=minimal"
         },
         body: JSON.stringify([{
-          id: "spillover_queue",
+          id: `${getEnvPrefix()}spillover_queue`,
           updated_at: new Date().toISOString(),
           payload: { queue: trimmed, updatedAt: Date.now() }
         }])
@@ -486,7 +491,7 @@ export async function readGranularSpilloverQueue() {
     const db = initFgbFirebase();
     if (!db) return [];
     try {
-      const snap = await getDoc(doc(db, "fgb_live", "granular_spillover"));
+      const snap = await getDoc(doc(db, "fgb_live", `${getEnvPrefix()}granular_spillover`));
       return snap.exists() && Array.isArray(snap.data()?.queue) ? snap.data().queue : [];
     } catch (e) {
       return [];
@@ -497,7 +502,7 @@ export async function readGranularSpilloverQueue() {
     const sb = getSupabaseHeaders();
     if (!sb) return [];
     try {
-      const res = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup?id=eq.spillover_queue&select=payload`, {
+      const res = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup?id=eq.${getEnvPrefix()}spillover_queue&select=payload`, {
         headers: sb.headers
       });
       if (checkSupabaseAuth(res) || !res.ok) return [];
@@ -521,7 +526,7 @@ export async function clearGranularSpilloverQueue() {
     const db = initFgbFirebase();
     if (!db) return false;
     try {
-      await setDoc(doc(db, "fgb_live", "granular_spillover"), { queue: [], clearedAt: Date.now() });
+      await setDoc(doc(db, "fgb_live", `${getEnvPrefix()}granular_spillover`), { queue: [], clearedAt: Date.now() });
       return true;
     } catch (e) {
       return false;
@@ -539,7 +544,7 @@ export async function clearGranularSpilloverQueue() {
           "Prefer": "resolution=merge-duplicates,return=minimal"
         },
         body: JSON.stringify([{
-          id: "spillover_queue",
+          id: `${getEnvPrefix()}spillover_queue`,
           updated_at: new Date().toISOString(),
           payload: { queue: [], clearedAt: Date.now() }
         }])
@@ -657,6 +662,12 @@ export function applyGranularQueueToState(targetState, queue) {
           targetState.pendingMembers.push(normalizedEntry);
           applied = true;
         }
+      }
+    } else if (item.scope === "password_reset_local" && p.username && p.passHash) {
+      const u = String(p.username).trim().toLowerCase();
+      if (targetState.membri && targetState.membri[u]) {
+        targetState.membri[u].passwordClientHash = p.passHash;
+        applied = true;
       }
     } else if (item.scope === "initiative_rsvp" && p.initiativeId && p.username) {
       const u = String(p.username).trim().toLowerCase();

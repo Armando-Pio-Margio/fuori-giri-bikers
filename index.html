@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#070b14" />
   <title>Fuori Giri Bikers · Digital Cockpit</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="logo-fgb.png?v=3" />
-  <link rel="apple-touch-icon" href="logo-fgb.png?v=3" />
+  <link rel="icon" type="image/png" href="logo-fgb.png?v=4" />
+  <link rel="apple-touch-icon" href="logo-fgb.png?v=4" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=32" />
+  <link rel="stylesheet" href="style.css?v=34" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -20,7 +20,7 @@
   <div class="welcome-gate-backdrop hidden" id="welcomeGateModal">
     <div class="welcome-gate-card">
       <div class="welcome-gate-logo">
-        <img src="logo-fgb.png?v=3" alt="Fuori Giri Bikers" />
+        <img src="logo-fgb.png?v=4" alt="Fuori Giri Bikers" />
       </div>
       <span class="gear-chip">CAMPANIA RIDERS COMMUNITY</span>
       <h2 style="font-family:var(--font-display);margin:10px 0 6px;font-size:1.35rem;color:#fff;">FUORI GIRI BIKERS</h2>
@@ -82,8 +82,8 @@
   <!-- TOPBAR TELEMETRIA -->
   <header class="topbar glass-panel">
     <div class="brand-cluster">
-      <div class="brand-emblem" style="width: 44px; height: 44px; padding: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;">
-        <img src="logo-fgb.png?v=3" alt="Logo FGB" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block;" />
+      <div class="brand-emblem" style="width: 44px; height: 44px; padding: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; background: linear-gradient(145deg, #050a16, #0d1a33); border: 1px solid rgba(0, 229, 255, 0.45);">
+        <img src="logo-fgb.png?v=4" alt="Logo FGB" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block; filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.45));" />
       </div>
       <div>
         <div class="brand-title">FUORI GIRI BIKERS</div>
@@ -495,7 +495,7 @@
     </div>
   </div>
 
-  <!-- MODALE LOGIN / REGISTRAZIONE CON CLUB KEY -->
+  <!-- MODALE LOGIN / REGISTRAZIONE CON CLUB KEY & RECUPERO -->
   <div class="modal-backdrop hidden" id="authModal">
     <div class="modal-card glass-panel">
       <div class="modal-head">
@@ -506,17 +506,25 @@
       <div class="auth-tabs">
         <button type="button" class="auth-tab active" data-auth-mode="login">Accedi</button>
         <button type="button" class="auth-tab" data-auth-mode="register">Attiva con Key</button>
+        <button type="button" class="auth-tab" data-auth-mode="recover">Recupera</button>
       </div>
 
       <form id="loginForm" class="stack-form">
-        <input type="text" id="loginUser" placeholder="Username *" required autocomplete="username" />
+        <input type="text" id="loginUser" placeholder="Username o Email *" required autocomplete="username" />
         <input type="password" id="loginPass" placeholder="Password *" required autocomplete="current-password" />
         <button type="submit" class="btn-accent">Entra nel Cockpit</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;">
+          <button type="button" class="legal-footer-btn" id="btnSwitchToRecover">🔑 Password o Key dimenticata?</button>
+          <button type="button" class="legal-footer-btn" id="btnSwitchToRegister">Nuovo Rider? Attiva Tessera →</button>
+        </div>
       </form>
 
       <form id="registerForm" class="stack-form hidden">
+        <div class="info-banner" style="font-size:0.8rem;padding:8px 10px;">
+          Hai già creato un profilo in passato? <button type="button" class="inline-policy-link" id="btnAlreadyRegisteredSwitch" style="background:none;border:none;cursor:pointer;font-weight:800;padding:0;">Vai subito ad ACCEDI →</button>
+        </div>
         <div class="key-preset-row">
-          <button type="button" class="btn-outline" id="btnSetKeyMember">🔑 Key Membro (FGB-2026-RIDER)</button>
+          <button type="button" class="btn-outline" id="btnSetKeyMember" data-fill-key="FGB-2026-RIDER">🔑 Key Membro (FGB-2026-RIDER)</button>
           <button type="button" class="btn-outline" id="btnSetKeyVip">👑 Ho una Key VIP / Wildcard</button>
         </div>
         <input type="text" id="regClubKey" placeholder="Inserisci Key Membro o Club Key VIP *" required style="text-transform:uppercase;border-color:var(--accent);" />
@@ -536,6 +544,17 @@
         <input type="password" id="regPass" placeholder="Scegli Password (min. 6 caratteri) *" required />
         <button type="submit" class="btn-accent">Attiva Tessera Pilota</button>
         <button type="button" class="btn-whatsapp" id="btnAuthRequestKeyWa">💬 Chiedi la tua Key su WhatsApp</button>
+      </form>
+
+      <form id="recoverForm" class="stack-form hidden">
+        <p class="card-desc" style="margin:0;font-size:0.83rem;">
+          Inserisci il tuo <strong>Username</strong> e l'<strong>Email o Numero WhatsApp</strong> registrato per reimpostare subito la password e recuperare l'accesso.
+        </p>
+        <input type="text" id="recUser" placeholder="Il tuo Username *" required />
+        <input type="text" id="recContact" placeholder="Email o Telefono registrato *" required />
+        <input type="password" id="recNewPass" placeholder="Nuova Password (min. 6 caratteri) *" minlength="6" required />
+        <button type="submit" class="btn-accent">Reimposta Password e Accedi</button>
+        <button type="button" class="btn-whatsapp" id="btnForgotPassWa">💬 Non ricordi i dati? Chiedi Reset su WhatsApp</button>
       </form>
 
       <div id="loggedAccountBox" class="hidden stack-form">
@@ -572,7 +591,7 @@
     </div>
   </div>
 
-  <script src="dati.js?v=32"></script>
-  <script type="module" src="app.js?v=32"></script>
+  <script src="dati.js?v=33"></script>
+  <script type="module" src="app.js?v=33"></script>
 </body>
 </html>

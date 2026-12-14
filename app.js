@@ -12,7 +12,7 @@ import {
   mergeDeletedTombstones,
   applyTombstonesToMembers,
   saveToIndexedDbBackup
-} from "./firebase-sync.js?v=32";
+} from "./firebase-sync.js?v=33";
 
 const SECTORS = [
   { gear: 1, label: "1ª CLUB" },
@@ -99,9 +99,10 @@ let currentMercCat = "Tutti";
 let prevNonVr46Map = localStorage.getItem("fgb_map") || "ROAD";
 let vr46QuoteTimer = null;
 
-const RIDER_SESSION_KEY = "fgb_rider_session_v2";
-const STATE_CACHE_KEY = "fgb_cockpit_state_cache_v2";
-const GATE_CHOICE_KEY = "fgb_welcome_gate_choice_v2";
+const ENV_PREFIX = window.FGB_CONFIG?.envPrefix || "";
+const RIDER_SESSION_KEY = `${ENV_PREFIX}fgb_rider_session_v2`;
+const STATE_CACHE_KEY = `${ENV_PREFIX}fgb_cockpit_state_cache_v2`;
+const GATE_CHOICE_KEY = `${ENV_PREFIX}fgb_welcome_gate_choice_v2`;
 const COOKIE_CONSENT_KEY = "fgb_cookie_consent_v1";
 const INSTALL_DISMISSED_KEY = "fgb_install_banner_dismissed_v1";
 let sessionUser = null;
@@ -956,6 +957,11 @@ async function loadCockpitState() {
 }
 
 async function postUserAction(type, payload) {
+  const enrichedPayload = {
+    ...payload,
+    ...(sessionUser?.username ? { username: sessionUser.username } : {})
+  };
+
   const workerPromise = (async () => {
     const ctrl = new AbortController();
     const tid = setTimeout(() => ctrl.abort(), 4500);
@@ -967,7 +973,12 @@ async function postUserAction(type, payload) {
           "Content-Type": "application/json",
           ...(sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {})
         },
-        body: JSON.stringify({ type, token: sessionToken, payload })
+        body: JSON.stringify({
+          type,
+          token: sessionToken,
+          username: sessionUser?.username || enrichedPayload.username || "",
+          payload: enrichedPayload
+        })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return { ok: false, status: res.status, error: data.error };
@@ -983,8 +994,22 @@ async function postUserAction(type, payload) {
   if (wRes && wRes.ok) {
     return wRes;
   }
-  if (wRes && (wRes.status === 401 || wRes.status === 403 || wRes.status === 400)) {
+
+  const uname = String(sessionUser?.username || "").trim().toLowerCase();
+  const cloudMember = uname && appState.membri ? appState.membri[uname] : null;
+  const isLocallyApproved = Boolean(
+    sessionUser &&
+    sessionUser.approved &&
+    (!cloudMember || cloudMember.approved !== false)
+  );
+
+  if (wRes && wRes.status === 400 && !isLocallyApproved) {
     return wRes;
+  }
+  if ((wRes?.status === 401 || wRes?.status === 403) && !isLocallyApproved) {
+    clearRiderSession();
+    renderAll();
+    return { ok: false, error: "Sessione non valida. Effettua nuovamente l'accesso." };
   }
 
   let sliceSnapshot = null;
@@ -992,21 +1017,21 @@ async function postUserAction(type, payload) {
   if (type === "proposal_add") sliceSnapshot = appState.proposteGiri || [];
   if (type === "receipt_submit") sliceSnapshot = appState.scontriniPending || [];
   if (type === "initiative_rsvp") sliceSnapshot = appState.iniziativeSpeciali || [];
-  if (type === "profile_update" && payload?.username) sliceSnapshot = appState.membri?.[payload.username] || null;
+  if (type === "profile_update" && enrichedPayload?.username) sliceSnapshot = appState.membri?.[enrichedPayload.username] || null;
 
   const spillOk = await pushGranularSpilloverToEngines(type, {
-    ...payload,
-    id: payload?.id || ("item_" + Date.now()),
+    ...enrichedPayload,
+    id: enrichedPayload?.id || ("item_" + Date.now()),
     createdAt: new Date().toISOString()
   }, sliceSnapshot);
 
   if (spillOk) {
-    applyGranularQueueToState(appState, [{ scope: type, payload, ts: Date.now() }]);
+    applyGranularQueueToState(appState, [{ scope: type, payload: enrichedPayload, ts: Date.now() }]);
     saveStateToLocalCache(appState);
     return { ok: true, spillover: true };
   }
 
-  return { ok: false, error: "Server momentaneamente occupato o offline." };
+  return { ok: false, error: wRes?.error || "Server momentaneamente occupato o offline." };
 }
 
 // ==================== SONDAGGI INTELLIGENTI & TIMING ITALIA ====================
@@ -1426,7 +1451,7 @@ function renderGuestShowcaseView() {
     ${nextEventHtml}
 
     <div class="glass-card guest-hero-showcase">
-      <img src="logo-fgb.png?v=3" alt="Fuori Giri Bikers" class="guest-hero-logo" />
+      <img src="logo-fgb.png?v=4" alt="Fuori Giri Bikers" class="guest-hero-logo" />
       <span class="gear-chip">CAMPANIA RIDERS COMMUNITY</span>
       <h1 style="font-family:var(--font-display);font-size:1.45rem;margin:8px 0 6px;color:#fff;">FUORI GIRI BIKERS</h1>
       <p class="card-desc" style="max-width:560px;margin:0 auto 14px;">
@@ -2713,11 +2738,13 @@ function openAuthModal(defaultTab = "login") {
 
   const loginForm = document.getElementById("loginForm");
   const regForm = document.getElementById("registerForm");
+  const recForm = document.getElementById("recoverForm");
   const loggedBox = document.getElementById("loggedAccountBox");
 
   if (sessionUser && sessionUser.approved) {
     loginForm.classList.add("hidden");
     regForm.classList.add("hidden");
+    recForm?.classList.add("hidden");
     loggedBox?.classList.remove("hidden");
     const summary = document.getElementById("loggedAccountSummary");
     if (summary) {
@@ -2727,11 +2754,12 @@ function openAuthModal(defaultTab = "login") {
   }
 
   loggedBox?.classList.add("hidden");
-  const isLogin = defaultTab === "login";
-  loginForm.classList.toggle("hidden", !isLogin);
-  regForm.classList.toggle("hidden", isLogin);
+  const mode = ["login", "register", "recover"].includes(defaultTab) ? defaultTab : "login";
+  loginForm.classList.toggle("hidden", mode !== "login");
+  regForm.classList.toggle("hidden", mode !== "register");
+  recForm?.classList.toggle("hidden", mode !== "recover");
   document.querySelectorAll("[data-auth-mode]").forEach((b) => {
-    b.classList.toggle("active", b.dataset.authMode === defaultTab);
+    b.classList.toggle("active", b.dataset.authMode === mode);
   });
 
   if (localStorage.getItem(COOKIE_CONSENT_KEY) === "1") {
@@ -3059,14 +3087,87 @@ document.addEventListener("DOMContentLoaded", async () => {
     window.open(`https://wa.me/${waNum}?text=${msg}`, "_blank", "noopener");
   });
 
+  // Switch rapidi nel modale Auth & Recupero Accesso
+  document.getElementById("btnSwitchToRecover")?.addEventListener("click", () => {
+    const typedUser = document.getElementById("loginUser")?.value.trim() || "";
+    openAuthModal("recover");
+    const recU = document.getElementById("recUser");
+    if (recU && typedUser && !typedUser.includes("@")) recU.value = typedUser;
+  });
+  document.getElementById("btnSwitchToRegister")?.addEventListener("click", () => openAuthModal("register"));
+  document.getElementById("btnAlreadyRegisteredSwitch")?.addEventListener("click", () => openAuthModal("login"));
+
+  document.getElementById("recoverForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fb = document.getElementById("authFeedback");
+    const username = document.getElementById("recUser").value.trim().toLowerCase();
+    const contact = document.getElementById("recContact").value.trim().toLowerCase();
+    const newPassword = document.getElementById("recNewPass").value;
+    const newPassHash = await computeClientPasswordHash(username, newPassword);
+
+    fb.textContent = "Verifica dati e aggiornamento password...";
+    try {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 5000);
+      const res = await fetch(`${window.FGB_CONFIG.workerUrl}/auth`, {
+        method: "POST",
+        signal: ctrl.signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          role: "recover",
+          username,
+          contact,
+          newPassword,
+          newPassHash
+        })
+      });
+      clearTimeout(tid);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok && data.member) {
+        saveRiderSession({ ...data.member, passwordClientHash: newPassHash }, data.token || "");
+        fb.textContent = "✓ Password aggiornata! Accesso eseguito.";
+        setTimeout(() => closeAuthModal(), 800);
+        await loadCockpitState();
+        return;
+      }
+
+      const localMem = appState.membri?.[username];
+      const normPhone = (v) => String(v || "").replace(/\D/g, "").slice(-9);
+      const matchEmail = localMem?.email && localMem.email.trim().toLowerCase() === contact;
+      const matchPhone = localMem?.telefono && normPhone(localMem.telefono) && normPhone(localMem.telefono) === normPhone(contact);
+      if (localMem && localMem.approved && (matchEmail || matchPhone)) {
+        localMem.passwordClientHash = newPassHash;
+        await postUserAction("password_reset_local", { username, passHash: newPassHash });
+        saveRiderSession(localMem, "");
+        fb.textContent = "✓ Identità verificata! Password aggiornata e accesso eseguito.";
+        setTimeout(() => closeAuthModal(), 800);
+        renderAll();
+        return;
+      }
+
+      fb.textContent = data.error || "Username o Email/Telefono non corrispondenti. Usa il tasto WhatsApp qui sotto se hai bisogno di supporto.";
+    } catch (err) {
+      fb.textContent = "Connessione assente: usa il tasto WhatsApp qui sotto per il reset immediato.";
+    }
+  });
+
   // Register Form (allineato con worker.js POST /auth { role: "register" })
   document.getElementById("registerForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const fb = document.getElementById("authFeedback");
     localStorage.setItem(COOKIE_CONSENT_KEY, "1");
-    fb.textContent = "Verifica Key e attivazione profilo...";
     const username = document.getElementById("regUser").value.trim().toLowerCase();
     const password = document.getElementById("regPass").value;
+
+    if (appState.membri && appState.membri[username]) {
+      openAuthModal("login");
+      const loginInp = document.getElementById("loginUser");
+      if (loginInp) loginInp.value = username;
+      fb.innerHTML = `⚠️ <strong>Account @${escapeHtml(username)} già registrato!</strong> Inserisci la tua password qui per accedere oppure usa <em>"Password o Key dimenticata?"</em>.`;
+      return;
+    }
+
+    fb.textContent = "Verifica Key e attivazione profilo...";
     const passHash = await computeClientPasswordHash(username, password);
 
     const payload = {
@@ -3094,10 +3195,18 @@ document.addEventListener("DOMContentLoaded", async () => {
       clearTimeout(tid);
       const data = await res.json();
       if (!res.ok || !data.ok) {
+        const errText = String(data.error || "");
+        if (/già registrat|esiste già|already/i.test(errText)) {
+          openAuthModal("login");
+          const loginInp = document.getElementById("loginUser");
+          if (loginInp) loginInp.value = username;
+          fb.innerHTML = `⚠️ <strong>Sei già registrato (@${escapeHtml(username)})!</strong> Inserisci la tua password qui per accedere oppure clicca su <em>"Password o Key dimenticata?"</em>.`;
+          return;
+        }
         if (res.status === 429 || data.quotaExceeded) {
           throw new Error("SPILLOVER_REG");
         }
-        fb.textContent = data.error || "Errore durante la registrazione.";
+        fb.textContent = errText || "Errore durante la registrazione.";
         return;
       }
       if (data.autoApproved && data.member) {

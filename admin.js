@@ -1867,7 +1867,7 @@ function renderEventsAdmin() {
       await new Promise((res) => {
         logoImg.onload = res;
         logoImg.onerror = res;
-        logoImg.src = "logo-fgb.png?v=35";
+        logoImg.src = "logo-fgb.png?v=45";
       });
       if (logoImg.complete && logoImg.naturalWidth > 0) {
         ctx.drawImage(logoImg, 440, 82, 200, 200);
