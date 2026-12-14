@@ -2919,4 +2919,91 @@ function renderSpecialInitiativesAdmin() {
       renderSpecialInitiativesAdmin();
     });
   });
+  async function optimizeAllStateImages(btnEl = null) {
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = "Ottimizzazione in corso...";
+  }
+
+  // Converte dataURL in Blob WebP ad alta nitidezza per mobile (max 1280px, q=0.84)
+  const reencodeToWebpBlob = (dataUrl, maxDim = 1280, quality = 0.84) =>
+    new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, 0, 0, w, h);
+        canvas.toBlob(
+          (blob) => (blob ? resolve(blob) : reject(new Error("Errore WebP"))),
+          "image/webp",
+          quality
+        );
+      };
+      img.onerror = reject;
+      img.src = dataUrl;
+    });
+
+  let converted = 0;
+
+  const walkAndOptimize = async (node, pathHint = "img") => {
+    if (!node) return node;
+    if (typeof node === "string" && node.startsWith("data:image/")) {
+      try {
+        const webpBlob = await reencodeToWebpBlob(node, 1280, 0.84);
+        // Se hai l'helper upload su Supabase Storage (es. uploadBlobToSupabaseStorage), usa quello:
+        if (typeof uploadBlobToSupabaseStorage === "function") {
+          const publicUrl = await uploadBlobToSupabaseStorage(
+            webpBlob,
+            `optimized/${pathHint}_${Date.now()}_${converted}.webp`,
+            "image/webp"
+          );
+          if (publicUrl) {
+            converted++;
+            return publicUrl;
+          }
+        }
+        // Fallback: se Storage non è attivo, salva comunque il WebP compresso nel JSON
+        const compactDataUrl = await new Promise((res) => {
+          const fr = new FileReader();
+          fr.onload = () => res(fr.result);
+          fr.readAsDataURL(webpBlob);
+        });
+        converted++;
+        return compactDataUrl;
+      } catch (err) {
+        console.warn("Skip immagine:", err);
+        return node;
+      }
+    }
+    if (Array.isArray(node)) {
+      for (let i = 0; i < node.length; i++) {
+        node[i] = await walkAndOptimize(node[i], `${pathHint}_${i}`);
+      }
+      return node;
+    }
+    if (typeof node === "object") {
+      for (const k of Object.keys(node)) {
+        node[k] = await walkAndOptimize(node[k], k);
+      }
+    }
+    return node;
+  };
+
+  await walkAndOptimize(state);
+  markDirty();
+  renderAdminAll();
+  if (typeof saveAllToCloud === "function") await saveAllToCloud();
+
+  if (btnEl) {
+    btnEl.disabled = false;
+    btnEl.textContent = `✓ ${converted} immagini ottimizzate`;
+  }
+}
 }
