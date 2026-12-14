@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=32" />
+  <link rel="stylesheet" href="style.css?v=35" />
   <style>
     :root {
       --adm-cyan: #00e5ff;
@@ -490,7 +490,7 @@
         <span class="adm-pill-count" id="navBadgeEventi">0</span>
       </button>
       <button type="button" class="adm-nav-btn" data-tab="tab-uscite">
-        <span>Uscite &amp; Fotografi</span>
+        <span>Iniziative &amp; Fotografi</span>
         <span class="adm-pill-count" id="navBadgeUscite">0</span>
       </button>
       <button type="button" class="adm-nav-btn" data-tab="tab-news">
@@ -665,48 +665,55 @@
         <div id="adminEventsList" class="stack-list"></div>
       </div>
 
-      <!-- SCHEDA 4: USCITE & FOTOGRAFI -->
+      <!-- SCHEDA 4: INIZIATIVE, USCITE & FOTOGRAFI -->
       <div class="adm-panel adm-tab-pane hidden" id="tab-uscite">
         <div class="adm-panel-head">
-          <h2>Sondaggio Uscite &amp; Fotografi sui Passi</h2>
+          <h2>Iniziative, Uscite &amp; Fotografi sui Passi</h2>
           <div class="btn-row">
-            <button type="button" class="btn-primary-sm" id="btnAddPollOpt">+ Meta Sondaggio</button>
+            <button type="button" class="btn-primary-sm" id="btnAddSpecialInit">+ Nuova Iniziativa / Cena / Evento</button>
             <button type="button" class="btn-primary-sm" id="btnAddPhotoSpot">+ Fotografo</button>
             <button type="button" class="btn-primary-sm" id="btnAddPhotoSite">+ Sito Foto</button>
           </div>
         </div>
 
-        <div class="adm-item" style="margin-bottom:12px;border-color:rgba(37,211,102,0.4);">
-          <div class="adm-grid-2">
-            <div class="adm-field">
-              <label>Titolo Sondaggio Settimanale</label>
-              <input type="text" id="admPollTitle" placeholder="Uscita Domenicale FGB" />
-            </div>
-            <div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn-whatsapp" onclick="openWhatsAppReminderModal('Sondaggio Domenicale', 'poll')">📲 Avvisa Ritardatari su WhatsApp</button>
-              <button type="button" class="btn-primary-sm" onclick="sharePollCallToGroupWhatsApp()">📢 Lancia Sondaggio nel Gruppo</button>
+        <div class="adm-item" style="margin-bottom:14px;border-color:rgba(0,229,255,0.4);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <div>
+              <h3 class="adm-subhead" style="margin:0;">Iniziative Attive, Cene &amp; Sondaggi Piloti</h3>
+              <p class="card-desc" style="margin:3px 0 0;">Gestisci qui le iniziative aperte (es. cene, scelte data, adesioni con Nome/Cognome) o creale direttamente da <strong>Club &amp; Eventi</strong> con <em>➕ Crea Iniziativa Collegata</em>.</p>
             </div>
           </div>
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:6px;">
-            <input type="checkbox" id="admSilenceWeeklyPoll" style="width:auto;" />
-            <span>⏸️ <strong>Silenzia sondaggio domenica per questa settimana</strong> (si riattiva da solo martedì mattina)</span>
-          </label>
+          <div id="adminSpecialInitiativesList" class="stack-list" style="margin-top:8px;"></div>
         </div>
-
-        <h3 class="adm-subhead">Mete in Votazione</h3>
-        <div id="adminPollList" class="stack-list"></div>
-
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:16px;">
-          <h3 class="adm-subhead" style="margin:0;">Iniziative, Pista &amp; Campionato (Sondaggi + Raccolta Dati Piloti)</h3>
-          <button type="button" class="btn-primary-sm" id="btnAddSpecialInit">+ Nuova Iniziativa / Campionato</button>
-        </div>
-        <div id="adminSpecialInitiativesList" class="stack-list" style="margin-top:8px;"></div>
 
         <h3 class="adm-subhead">Fotografi nel Weekend (abbinati per luogo)</h3>
         <div id="adminPhotographersList" class="stack-list"></div>
 
         <h3 class="adm-subhead">Siti &amp; Pagine Fotografi</h3>
         <div id="adminPhotoSitesList" class="stack-list"></div>
+
+        <details class="adm-item" style="margin-top:16px;border-color:rgba(148,163,184,0.3);">
+          <summary style="cursor:pointer;font-weight:700;color:#94a3b8;">Archivio / Legacy: Vecchio Sondaggio Mete Domenicali (sostituito in App dal Reminder Calendario)</summary>
+          <div style="margin-top:12px;">
+            <div class="adm-grid-2">
+              <div class="adm-field">
+                <label>Titolo Sondaggio Settimanale</label>
+                <input type="text" id="admPollTitle" placeholder="Uscita Domenicale FGB" />
+              </div>
+              <div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn-primary-sm" id="btnAddPollOpt">+ Meta Sondaggio</button>
+                <button type="button" class="btn-whatsapp" onclick="openWhatsAppReminderModal('Sondaggio Domenicale', 'poll')">📲 Avvisa Ritardatari su WhatsApp</button>
+                <button type="button" class="btn-primary-sm" onclick="sharePollCallToGroupWhatsApp()">📢 Lancia Sondaggio nel Gruppo</button>
+              </div>
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:6px;">
+              <input type="checkbox" id="admSilenceWeeklyPoll" style="width:auto;" />
+              <span>⏸️ <strong>Silenzia sondaggio domenica per questa settimana</strong> (si riattiva da solo martedì mattina)</span>
+            </label>
+            <h4 class="adm-subhead" style="margin-top:10px;">Mete in Votazione (Legacy)</h4>
+            <div id="adminPollList" class="stack-list"></div>
+          </div>
+        </details>
       </div>
 
       <!-- SCHEDA 5: NEWS MOTORSPORT -->
@@ -834,7 +841,7 @@
     };
   </script>
 
-  <script src="dati.js?v=32"></script>
-  <script type="module" src="admin.js?v=32"></script>
+  <script src="dati.js?v=35"></script>
+  <script type="module" src="admin.js?v=35"></script>
 </body>
 </html>

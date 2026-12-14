@@ -169,10 +169,14 @@ export async function mirrorSafeStateToFirebase(publicState) {
 // ============================================================================
 // SUPABASE REST + SUPABASE STORAGE (ZERO PESO MORTO NEL DATABASE)
 // ============================================================================
+let _supabaseAuthBlocked = false;
+
 function getSupabaseHeaders(contentType = "application/json") {
+  if (_supabaseAuthBlocked) return null;
   const cfg = window.FGB_CONFIG?.supabaseConfig;
   if (!cfg || !cfg.url || !cfg.anonKey) return null;
   const key = String(cfg.anonKey).trim();
+  if (!key) return null;
   const headers = {
     "apikey": key
   };
@@ -187,6 +191,16 @@ function getSupabaseHeaders(contentType = "application/json") {
     bucket: cfg.storageBucket || "fgb-media",
     headers
   };
+}
+
+function checkSupabaseAuth(res) {
+  if (res && (res.status === 401 || res.status === 403)) {
+    _supabaseAuthBlocked = true;
+    window._fgbEngineDiag = window._fgbEngineDiag || {};
+    window._fgbEngineDiag.supabase = `Pausa (HTTP ${res.status})`;
+    return true;
+  }
+  return false;
 }
 
 function dataUrlToBlob(dataUrl) {
@@ -286,7 +300,7 @@ export async function readSupabaseBackupState() {
     const res = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup?id=eq.main&select=payload`, {
       headers: sb.headers
     });
-    if (!res.ok) return null;
+    if (checkSupabaseAuth(res) || !res.ok) return null;
     const rows = await res.json();
     return Array.isArray(rows) && rows[0]?.payload ? rows[0].payload : null;
   } catch (e) {
@@ -320,7 +334,9 @@ export async function syncStateToSupabaseBackup(publicState) {
       },
       body: JSON.stringify([{ id: "main", updated_at: new Date().toISOString(), payload: { ...clean, _syncTs: clean._syncTs || Date.now() } }])
     });
-    window._fgbEngineDiag.supabase = res.ok ? "OK" : `HTTP ${res.status}`;
+    if (!checkSupabaseAuth(res)) {
+      window._fgbEngineDiag.supabase = res.ok ? "OK" : `HTTP ${res.status}`;
+    }
     return res.ok;
   } catch (e) {
     window._fgbEngineDiag.supabase = e?.message || "Errore rete";
@@ -484,7 +500,7 @@ export async function readGranularSpilloverQueue() {
       const res = await fetch(`${sb.baseUrl}/rest/v1/fgb_kv_backup?id=eq.spillover_queue&select=payload`, {
         headers: sb.headers
       });
-      if (!res.ok) return [];
+      if (checkSupabaseAuth(res) || !res.ok) return [];
       const rows = await res.json().catch(() => []);
       return Array.isArray(rows) && Array.isArray(rows[0]?.payload?.queue) ? rows[0].payload.queue : [];
     } catch (e) {
@@ -528,6 +544,7 @@ export async function clearGranularSpilloverQueue() {
           payload: { queue: [], clearedAt: Date.now() }
         }])
       });
+      checkSupabaseAuth(res);
       return res.ok;
     } catch (e) {
       return false;

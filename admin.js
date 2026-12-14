@@ -72,7 +72,7 @@ import {
   applyTombstonesToMembers,
   saveToIndexedDbBackup,
   loadFromIndexedDbBackup
-} from "./firebase-sync.js?v=32";
+} from "./firebase-sync.js?v=35";
 
 const SESSION_KEY = "fgb_admin_session_key_v1";
 const DRAFT_KEY = "fgb_admin_local_draft_v1";
@@ -1867,7 +1867,7 @@ function renderEventsAdmin() {
       await new Promise((res) => {
         logoImg.onload = res;
         logoImg.onerror = res;
-        logoImg.src = "logo-fgb.png?v=32";
+        logoImg.src = "logo-fgb.png?v=35";
       });
       if (logoImg.complete && logoImg.naturalWidth > 0) {
         ctx.drawImage(logoImg, 440, 82, 200, 200);
