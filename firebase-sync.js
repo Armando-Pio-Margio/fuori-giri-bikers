@@ -658,6 +658,25 @@ export function applyGranularQueueToState(targetState, queue) {
           applied = true;
         }
       }
+    } else if (item.scope === "initiative_rsvp" && p.initiativeId && p.username) {
+      const u = String(p.username).trim().toLowerCase();
+      targetState.iniziativeSpeciali = Array.isArray(targetState.iniziativeSpeciali) ? targetState.iniziativeSpeciali : [];
+      const targetInit = targetState.iniziativeSpeciali.find((x) => x && String(x.id) === String(p.initiativeId));
+      if (targetInit) {
+        targetInit.risposte = targetInit.risposte || {};
+        if (p.remove) {
+          delete targetInit.risposte[u];
+        } else {
+          targetInit.risposte[u] = {
+            username: u,
+            nome: p.nome || u,
+            opzione: String(p.opzione || "").trim(),
+            dati: p.dati && typeof p.dati === "object" ? p.dati : {},
+            updatedAt: p.updatedAt || new Date(item.ts || Date.now()).toISOString()
+          };
+          applied = true;
+        }
+      }
     }
   }
 

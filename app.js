@@ -788,16 +788,44 @@ function runDoubleStartupCheck() {
   requestAnimationFrame(frame);
 }
 
+function isGuestUser() {
+  return !(sessionUser && sessionUser.approved);
+}
+
+function blockGuestNavigation(targetGear = null) {
+  if (currentGear !== 1) {
+    currentGear = 1;
+    document.querySelectorAll(".cockpit-page").forEach((sec) => {
+      sec.classList.toggle("active", Number(sec.dataset.gear) === 1);
+    });
+    document.querySelectorAll(".sector-wedge").forEach((w) => {
+      w.classList.toggle("active", Number(w.dataset.gear) === 1);
+    });
+    updateTachoVisual(computeGearRpm(), 1);
+  }
+  const label = targetGear && targetGear >= 2 && targetGear <= 6
+    ? `La ${targetGear}ª Marcia è riservata ai rider FGB.`
+    : "Questa sezione è riservata ai rider FGB.";
+  showCockpitToast(`🔒 ${label} Accedi o usa la Key Membro per sbloccarla.`, true);
+  openAuthModal("login");
+}
+
 function navigateToGear(gear, scrollTargetId = null) {
+  const numericGear = Number(gear) || 1;
+  if (isGuestUser() && numericGear !== 1) {
+    blockGuestNavigation(numericGear);
+    return;
+  }
+
   flushPendingQueue(false);
   const prevGear = currentGear;
   const startRpm = displayedRpm || computeGearRpm();
-  currentGear = gear;
+  currentGear = numericGear;
   document.querySelectorAll(".cockpit-page").forEach((sec) => {
-    sec.classList.toggle("active", Number(sec.dataset.gear) === gear);
+    sec.classList.toggle("active", Number(sec.dataset.gear) === currentGear);
   });
   document.querySelectorAll(".sector-wedge").forEach((w) => {
-    w.classList.toggle("active", Number(w.dataset.gear) === gear);
+    w.classList.toggle("active", Number(w.dataset.gear) === currentGear);
   });
   if (scrollTargetId) {
     setTimeout(() => {
@@ -806,7 +834,7 @@ function navigateToGear(gear, scrollTargetId = null) {
   } else {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
-  animateGearShift(startRpm, computeGearRpm(), currentGear, gear >= prevGear);
+  animateGearShift(startRpm, computeGearRpm(), currentGear, currentGear >= prevGear);
 }
 
 // ==================== MAPPE MOTORE & VR46 ====================
@@ -963,6 +991,7 @@ async function postUserAction(type, payload) {
   if (type === "mercatino_add") sliceSnapshot = appState.mercatinoPending || [];
   if (type === "proposal_add") sliceSnapshot = appState.proposteGiri || [];
   if (type === "receipt_submit") sliceSnapshot = appState.scontriniPending || [];
+  if (type === "initiative_rsvp") sliceSnapshot = appState.iniziativeSpeciali || [];
   if (type === "profile_update" && payload?.username) sliceSnapshot = appState.membri?.[payload.username] || null;
 
   const spillOk = await pushGranularSpilloverToEngines(type, {
@@ -1268,6 +1297,12 @@ function renderHeaderAndAccess() {
   const isLogged = Boolean(sessionUser && sessionUser.approved);
 
   document.body.classList.toggle("guest-showcase-mode", !isLogged);
+  document.querySelectorAll(".cockpit-page").forEach((sec) => {
+    const g = Number(sec.dataset.gear);
+    const lockedForGuest = !isLogged && g !== 1;
+    sec.classList.toggle("guest-page-locked", lockedForGuest);
+    if (lockedForGuest) sec.classList.remove("active");
+  });
 
   if (isLogged) {
     greeting.textContent = `Ciao ${sessionUser.nome || sessionUser.username} · Tessera Attiva`;
@@ -1277,12 +1312,13 @@ function renderHeaderAndAccess() {
     greeting.textContent = "Ospite · Vetrina Ufficiale";
     btnAuth.textContent = "Entra in FGB";
     guestBanner?.classList.add("hidden");
-    if (currentGear !== 1) {
-      currentGear = 1;
-      document.querySelectorAll(".cockpit-page").forEach((sec) => {
-        sec.classList.toggle("active", Number(sec.dataset.gear) === 1);
-      });
-    }
+    currentGear = 1;
+    document.querySelectorAll(".cockpit-page").forEach((sec) => {
+      sec.classList.toggle("active", Number(sec.dataset.gear) === 1);
+    });
+    document.querySelectorAll(".sector-wedge").forEach((w) => {
+      w.classList.toggle("active", Number(w.dataset.gear) === 1);
+    });
     renderGuestShowcaseView();
   }
 
@@ -1324,9 +1360,40 @@ function renderGuestShowcaseView() {
       </div>`
     : "";
 
+  const cockpitModulesHtml = `
+    <div class="glass-card">
+      <div class="card-head">
+        <h2>🎛️ Sezioni del Digital Cockpit</h2>
+        <span class="muted-tag">Blocco Ospite Attivo</span>
+      </div>
+      <div class="guest-teaser-grid">
+        <div class="guest-teaser-card" data-guest-lock-gear="2" style="cursor:pointer;">
+          <strong style="color:#fff;display:block;margin-bottom:4px;">2ª USCITE &amp; INIZIATIVE</strong>
+          <p class="card-desc" style="margin:0 0 8px;font-size:0.82rem;">Sondaggi, presenze weekend, fotografi sui passi e adesioni iniziative.</p>
+          <span class="guest-lock-pill">🔒 Riservato Membri FGB</span>
+        </div>
+        <div class="guest-teaser-card" data-guest-lock-gear="3" style="cursor:pointer;">
+          <strong style="color:#fff;display:block;margin-bottom:4px;">3ª STORE &amp; MERCATINO</strong>
+          <p class="card-desc" style="margin:0 0 8px;font-size:0.82rem;">Maglia Ufficiale FGB, merchandising e annunci tra rider.</p>
+          <span class="guest-lock-pill">🔒 Riservato Membri FGB</span>
+        </div>
+        <div class="guest-teaser-card" data-guest-lock-gear="4" style="cursor:pointer;">
+          <strong style="color:#fff;display:block;margin-bottom:4px;">4ª PARTNER &amp; CONVENZIONI</strong>
+          <p class="card-desc" style="margin:0 0 8px;font-size:0.82rem;">Sconti dedicati su officine, gomme, abbigliamento e ricambi.</p>
+          <span class="guest-lock-pill">🔒 Sblocco con Profilo / VIP</span>
+        </div>
+        <div class="guest-teaser-card" data-guest-lock-gear="5" style="cursor:pointer;">
+          <strong style="color:#fff;display:block;margin-bottom:4px;">5ª BOX &amp; TESSERA PILOTA</strong>
+          <p class="card-desc" style="margin:0 0 8px;font-size:0.82rem;">Tessera digitale, scheda moto, gomme, pressioni e scadenze.</p>
+          <span class="guest-lock-pill">🔒 Riservato Membri FGB</span>
+        </div>
+      </div>
+    </div>
+  `;
+
   const sponsorPreviewHtml = partners.length
     ? partners.slice(0, 6).map((p) => `
-        <div class="guest-teaser-card" data-guest-cta="register" style="cursor:pointer;">
+        <div class="guest-teaser-card" data-guest-lock-gear="4" style="cursor:pointer;">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
             ${p.logo ? `<img src="${escapeHtml(p.logo)}" alt="${escapeHtml(p.nome)}" style="width:40px;height:40px;object-fit:contain;background:#fff;border-radius:8px;padding:3px;" />` : ""}
             <div>
@@ -1389,6 +1456,8 @@ function renderGuestShowcaseView() {
       </div>
     </div>
 
+    ${cockpitModulesHtml}
+
     <div class="glass-card">
       <div class="card-head">
         <h2>Sponsor &amp; Partner Ufficiali</h2>
@@ -1422,6 +1491,12 @@ function renderGuestShowcaseView() {
         const keyInp = document.getElementById("regClubKey");
         if (keyInp && !keyInp.value) keyInp.value = "FGB-2026-RIDER";
       }
+    });
+  });
+
+  page1.querySelectorAll("[data-guest-lock-gear]").forEach((card) => {
+    card.addEventListener("click", () => {
+      blockGuestNavigation(Number(card.dataset.guestLockGear));
     });
   });
 }
