@@ -141,61 +141,10 @@ function markSaved() {
 }
 
 function readFileAsDataUrl(file) {
-  return compressImageFile(file, 720, 0.66, 22 * 1024);
+  return compressImageFile(file, 1600, 0.86);
 }
 
-function renderCompressedImageElement(img, maxLongSide = 720, quality = 0.66, targetMaxBytes = 22 * 1024) {
-  const origW = img.naturalWidth || img.width || maxLongSide;
-  const origH = img.naturalHeight || img.height || maxLongSide;
-  const longSide = Math.max(origW, origH);
-  const scale = Math.min(1, maxLongSide / longSide);
-  const targetW = Math.max(1, Math.round(origW * scale));
-  const targetH = Math.max(1, Math.round(origH * scale));
-
-  let curCanvas = document.createElement("canvas");
-  curCanvas.width = origW;
-  curCanvas.height = origH;
-  let curCtx = curCanvas.getContext("2d");
-  curCtx.imageSmoothingEnabled = true;
-  curCtx.imageSmoothingQuality = "high";
-  curCtx.drawImage(img, 0, 0, origW, origH);
-
-  while (curCanvas.width * 0.5 >= targetW && curCanvas.height * 0.5 >= targetH) {
-    const halfCanvas = document.createElement("canvas");
-    halfCanvas.width = Math.round(curCanvas.width * 0.5);
-    halfCanvas.height = Math.round(curCanvas.height * 0.5);
-    const halfCtx = halfCanvas.getContext("2d");
-    halfCtx.imageSmoothingEnabled = true;
-    halfCtx.imageSmoothingQuality = "high";
-    halfCtx.drawImage(curCanvas, 0, 0, halfCanvas.width, halfCanvas.height);
-    curCanvas = halfCanvas;
-  }
-
-  const finalCanvas = document.createElement("canvas");
-  finalCanvas.width = targetW;
-  finalCanvas.height = targetH;
-  const finalCtx = finalCanvas.getContext("2d");
-  finalCtx.imageSmoothingEnabled = true;
-  finalCtx.imageSmoothingQuality = "high";
-  finalCtx.drawImage(curCanvas, 0, 0, targetW, targetH);
-
-  const supportsWebp = finalCanvas.toDataURL("image/webp", 0.5).startsWith("data:image/webp");
-  const mime = supportsWebp ? "image/webp" : "image/jpeg";
-
-  let q = quality;
-  let dataUrl = finalCanvas.toDataURL(mime, q);
-  while (dataUrl.length * 0.75 > targetMaxBytes && q > 0.42) {
-    q = Number((q - 0.06).toFixed(2));
-    dataUrl = finalCanvas.toDataURL(mime, q);
-  }
-  return dataUrl;
-}
-
-function compressImageFile(file, maxLongSide = 720, quality = 0.66, targetMaxBytes = 22 * 1024) {
-  const safeMaxSide = Math.min(Number(maxLongSide) || 720, 760);
-  const safeQuality = Math.min(Number(quality) || 0.66, 0.70);
-  const safeTarget = Math.min(Number(targetMaxBytes) || 22 * 1024, 24 * 1024);
-
+function compressImageFile(file, maxLongSide = 1600, quality = 0.86, targetMaxBytes = 230 * 1024) {
   return new Promise((resolve) => {
     if (!file || !String(file.type || "").startsWith("image/")) {
       const fallbackReader = new FileReader();
@@ -208,7 +157,50 @@ function compressImageFile(file, maxLongSide = 720, quality = 0.66, targetMaxByt
     const img = new Image();
     img.onload = () => {
       try {
-        const dataUrl = renderCompressedImageElement(img, safeMaxSide, safeQuality, safeTarget);
+        const origW = img.naturalWidth || img.width || maxLongSide;
+        const origH = img.naturalHeight || img.height || maxLongSide;
+        const longSide = Math.max(origW, origH);
+        const scale = Math.min(1, maxLongSide / longSide);
+        const targetW = Math.max(1, Math.round(origW * scale));
+        const targetH = Math.max(1, Math.round(origH * scale));
+
+        let curCanvas = document.createElement("canvas");
+        curCanvas.width = origW;
+        curCanvas.height = origH;
+        let curCtx = curCanvas.getContext("2d");
+        curCtx.imageSmoothingEnabled = true;
+        curCtx.imageSmoothingQuality = "high";
+        curCtx.drawImage(img, 0, 0, origW, origH);
+
+        while (curCanvas.width * 0.5 >= targetW && curCanvas.height * 0.5 >= targetH) {
+          const halfCanvas = document.createElement("canvas");
+          halfCanvas.width = Math.round(curCanvas.width * 0.5);
+          halfCanvas.height = Math.round(curCanvas.height * 0.5);
+          const halfCtx = halfCanvas.getContext("2d");
+          halfCtx.imageSmoothingEnabled = true;
+          halfCtx.imageSmoothingQuality = "high";
+          halfCtx.drawImage(curCanvas, 0, 0, halfCanvas.width, halfCanvas.height);
+          curCanvas = halfCanvas;
+        }
+
+        const finalCanvas = document.createElement("canvas");
+        finalCanvas.width = targetW;
+        finalCanvas.height = targetH;
+        const finalCtx = finalCanvas.getContext("2d");
+        finalCtx.imageSmoothingEnabled = true;
+        finalCtx.imageSmoothingQuality = "high";
+        finalCtx.drawImage(curCanvas, 0, 0, targetW, targetH);
+
+        const supportsWebp = finalCanvas.toDataURL("image/webp", 0.5).startsWith("data:image/webp");
+        const mime = supportsWebp ? "image/webp" : "image/jpeg";
+
+        let q = quality;
+        let dataUrl = finalCanvas.toDataURL(mime, q);
+        while (dataUrl.length * 0.75 > targetMaxBytes && q > 0.68) {
+          q = Number((q - 0.05).toFixed(2));
+          dataUrl = finalCanvas.toDataURL(mime, q);
+        }
+
         URL.revokeObjectURL(objectUrl);
         resolve(dataUrl);
       } catch (err) {
@@ -226,67 +218,6 @@ function compressImageFile(file, maxLongSide = 720, quality = 0.66, targetMaxByt
     };
     img.src = objectUrl;
   });
-}
-
-function compressDataUrlString(dataUrl, maxLongSide = 720, quality = 0.64, targetMaxBytes = 20 * 1024) {
-  return new Promise((resolve) => {
-    if (!dataUrl || typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) {
-      resolve(dataUrl);
-      return;
-    }
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const out = renderCompressedImageElement(img, maxLongSide, quality, targetMaxBytes);
-        resolve(out && out.length < dataUrl.length ? out : dataUrl);
-      } catch (_) {
-        resolve(dataUrl);
-      }
-    };
-    img.onerror = () => resolve(dataUrl);
-    img.src = dataUrl;
-  });
-}
-
-async function recompressAllStateImages() {
-  let convertedCount = 0;
-  let beforeBytes = 0;
-  let afterBytes = 0;
-
-  async function walkAndCompress(node, hintSide = 720, hintTarget = 20 * 1024) {
-    if (!node) return node;
-    if (typeof node === "string") {
-      if (node.startsWith("data:image/") && node.length > 2000) {
-        beforeBytes += node.length;
-        const next = await compressDataUrlString(node, hintSide, 0.64, hintTarget);
-        afterBytes += next.length;
-        if (next.length < node.length) convertedCount += 1;
-        return next;
-      }
-      return node;
-    }
-    if (Array.isArray(node)) {
-      for (let i = 0; i < node.length; i++) {
-        node[i] = await walkAndCompress(node[i], hintSide, hintTarget);
-      }
-      return node;
-    }
-    if (typeof node === "object") {
-      for (const k of Object.keys(node)) {
-        const isLogoOrThumb = /logo|avatar|thumb|icon/i.test(k);
-        node[k] = await walkAndCompress(
-          node[k],
-          isLogoOrThumb ? 380 : hintSide,
-          isLogoOrThumb ? 12 * 1024 : hintTarget
-        );
-      }
-      return node;
-    }
-    return node;
-  }
-
-  await walkAndCompress(state, 720, 20 * 1024);
-  return { convertedCount, beforeBytes, afterBytes };
 }
 
 function normalizeEventPhotos(ev) {
@@ -989,19 +920,16 @@ function evaluateSystemHealthAndEmergency() {
     horizonRisk * 0.65
   )));
 
-  const heavyBase64 = inlineBase64Bytes > 240 * 1024;
-  const moderateBase64 = inlineBase64Bytes > 120 * 1024;
-
   let level = "VERDE";
-  if (overallRiskPct >= 80 || mobilePct >= 80 || writesTodayPct >= 85 || heavyBase64) {
+  if (overallRiskPct >= 80 || mobilePct >= 80 || writesTodayPct >= 85 || inlineBase64Count >= 4) {
     level = "ROSSO";
-  } else if (overallRiskPct >= 50 || mobilePct >= 50 || writesTodayPct >= 60 || moderateBase64) {
+  } else if (overallRiskPct >= 50 || mobilePct >= 50 || writesTodayPct >= 60 || inlineBase64Count > 0) {
     level = "GIALLO";
   }
 
   const alerts = [];
-  if (inlineBase64Count > 0 && moderateBase64) {
-    alerts.push(`Rilevate ${inlineBase64Count} immagini Base64 (${formatBytesSmart(inlineBase64Bytes)}) salvate nel JSON KV. Usa il pulsante di compressione qui sotto per portarle sotto i 100 KB.`);
+  if (inlineBase64Count > 0) {
+    alerts.push(`Rilevate ${inlineBase64Count} immagini Base64 (${formatBytesSmart(inlineBase64Bytes)}) salvate nel JSON KV.`);
   }
   if (mobilePct >= 65 || daysToMobileWorst <= 30) {
     alerts.push(`La cache mobile degli smartphone (limite 5 MB su iOS/Android) si saturerà in ${formatHorizonDays(daysToMobileWorst)} nello scenario peggiore.`);
@@ -1166,17 +1094,6 @@ function renderHealthAndEmergencyBox() {
       </div>
     ` : ""}
 
-    ${h.inlineBase64Count > 0 ? `
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;padding:9px 11px;border-radius:10px;background:rgba(0,240,255,0.07);border:1px solid rgba(0,240,255,0.28);">
-        <div style="font-size:0.78rem;color:#e2e8f0;">
-          <strong>🗜️ Ottimizzatore Foto WebP:</strong> ${h.inlineBase64Count} immagini nel JSON (${formatBytesSmart(h.inlineBase64Bytes)})
-        </div>
-        <button type="button" id="admRecompressAllBtn" class="btn-primary-sm" style="white-space:nowrap;">
-          ⚡ Comprimi tutte le foto ora
-        </button>
-      </div>
-    ` : ""}
-
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">
       <div>
         <strong>🚨 Protocollo di Emergenza (Salva-Faccia):</strong>
@@ -1191,37 +1108,6 @@ function renderHealthAndEmergencyBox() {
       </select>
     </div>
   `;
-
-  const recompBtn = document.getElementById("admRecompressAllBtn");
-  if (recompBtn) {
-    recompBtn.onclick = async () => {
-      recompBtn.disabled = true;
-      recompBtn.textContent = "⏳ Compressione WebP in corso...";
-      try {
-        const res = await recompressAllStateImages();
-        markDirty();
-        renderAdminAll();
-        if (typeof saveSingleSection === "function") {
-          await saveSingleSection("Ottimizzazione Foto WebP", null, true);
-        }
-        alert(
-          `Ottimizzazione completata!\n` +
-          `Immagini ricompresse: ${res.convertedCount}\n` +
-          `Peso prima: ${formatBytesSmart(res.beforeBytes)}\n` +
-          `Peso dopo: ${formatBytesSmart(res.afterBytes)}`
-        );
-      } catch (err) {
-        console.error(err);
-        alert("Errore durante la compressione delle immagini.");
-      } finally {
-        const btnAfter = document.getElementById("admRecompressAllBtn");
-        if (btnAfter) {
-          btnAfter.disabled = false;
-          btnAfter.textContent = "⚡ Comprimi tutte le foto ora";
-        }
-      }
-    };
-  }
 
   const sel = document.getElementById("admEmergencyOverrideSel");
   if (sel) {
