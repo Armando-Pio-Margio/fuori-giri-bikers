@@ -1,4 +1,4 @@
-const CACHE_NAME = "fgb-cockpit-v23";
+const CACHE_NAME = "fgb-cockpit-v24";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
