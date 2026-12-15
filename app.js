@@ -133,6 +133,19 @@ function clearRiderSession() {
   } catch (e) {}
 }
 
+function getNormalizedSessionUsername() {
+  return String(sessionUser?.username || "").trim().toLowerCase();
+}
+
+function findMemberRecordCaseInsensitive(membriMap, rawUsername) {
+  if (!membriMap || typeof membriMap !== "object") return null;
+  const clean = String(rawUsername || "").trim().toLowerCase();
+  if (!clean) return null;
+  if (membriMap[clean]) return membriMap[clean];
+  const matchedKey = Object.keys(membriMap).find((k) => String(k).trim().toLowerCase() === clean);
+  return matchedKey ? membriMap[matchedKey] : null;
+}
+
 function saveStateToLocalCache(st) {
   try {
     localStorage.setItem(STATE_CACHE_KEY, JSON.stringify(st));
@@ -536,8 +549,8 @@ function renderFeaturedBannerOverlay() {
 
 // ==================== BANNER INSTALLAZIONE APP iOS / ANDROID ====================
 function selectInstallOsTab(osName) {
-  const iosSteps = document.getElementById("installStepsIos");
-  const androidSteps = document.getElementById("installStepsAndroid");
+  const iosSteps = document.getElementById("installGuideIos") || document.getElementById("installStepsIos");
+  const androidSteps = document.getElementById("installGuideAndroid") || document.getElementById("installStepsAndroid");
   document.querySelectorAll("[data-install-os]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.installOs === osName);
   });
@@ -572,6 +585,24 @@ function detectClientOsForInstall() {
   return /Win|Linux|X11/i.test(platform) ? "android" : "ios";
 }
 
+let deferredAndroidInstallPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredAndroidInstallPrompt = e;
+  const nativeBtn = document.getElementById("btnNativeAndroidInstall");
+  if (nativeBtn) nativeBtn.classList.remove("hidden");
+  if (detectClientOsForInstall() === "android") {
+    selectInstallOsTab("android");
+  }
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredAndroidInstallPrompt = null;
+  document.getElementById("btnNativeAndroidInstall")?.classList.add("hidden");
+  document.getElementById("installAppBanner")?.classList.add("hidden");
+});
+
 function initInstallAppBanner() {
   const banner = document.getElementById("installAppBanner");
   if (!banner) return;
@@ -579,19 +610,35 @@ function initInstallAppBanner() {
   selectInstallOsTab(detectClientOsForInstall());
 
   const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  const reopenBtn = document.getElementById("btnReopenInstallBanner");
   if (isStandalone || localStorage.getItem(INSTALL_DISMISSED_KEY) === "1") {
     banner.classList.add("hidden");
+    if (!isStandalone) reopenBtn?.classList.remove("hidden");
   } else {
     banner.classList.remove("hidden");
+    reopenBtn?.classList.add("hidden");
   }
 
   document.querySelectorAll("[data-install-os]").forEach((btn) => {
     btn.addEventListener("click", () => selectInstallOsTab(btn.dataset.installOs));
   });
 
-  document.getElementById("btnCloseInstallBanner")?.addEventListener("click", () => {
+  const dismissHandler = () => {
     localStorage.setItem(INSTALL_DISMISSED_KEY, "1");
     banner.classList.add("hidden");
+    reopenBtn?.classList.remove("hidden");
+  };
+  document.getElementById("btnCloseInstallBanner")?.addEventListener("click", dismissHandler);
+  document.getElementById("btnDismissInstallBanner")?.addEventListener("click", dismissHandler);
+
+  document.getElementById("btnNativeAndroidInstall")?.addEventListener("click", async () => {
+    if (!deferredAndroidInstallPrompt) return;
+    deferredAndroidInstallPrompt.prompt();
+    try {
+      await deferredAndroidInstallPrompt.userChoice;
+    } catch (_) {}
+    deferredAndroidInstallPrompt = null;
+    document.getElementById("btnNativeAndroidInstall")?.classList.add("hidden");
   });
 
   document.getElementById("btnReopenInstallBanner")?.addEventListener("click", reopenInstallAppBanner);
@@ -890,6 +937,11 @@ async function loadCockpitState() {
   const cached = loadStateFromLocalCache();
   if (cached && typeof cached === "object") {
     appState = mergeOfflineAndCloudState(cached);
+    const normCachedUser = getNormalizedSessionUsername();
+    const cachedMember = normCachedUser ? findMemberRecordCaseInsensitive(appState.membri, normCachedUser) : null;
+    if (sessionUser && normCachedUser && cachedMember && cachedMember.approved) {
+      saveRiderSession({ ...sessionUser, ...cachedMember, username: normCachedUser, approved: true });
+    }
     renderAll();
   }
 
@@ -936,10 +988,13 @@ async function loadCockpitState() {
     loadedFromCloud = true;
   }
 
-  if (sessionUser && sessionUser.username && appState.membri && appState.membri[sessionUser.username]) {
-    const freshMember = appState.membri[sessionUser.username];
+  const normSessionUser = getNormalizedSessionUsername();
+  const freshMember = normSessionUser ? findMemberRecordCaseInsensitive(appState.membri, normSessionUser) : null;
+  if (sessionUser && normSessionUser && freshMember) {
     if (freshMember.approved) {
-      saveRiderSession({ ...sessionUser, ...freshMember });
+      saveRiderSession({ ...sessionUser, ...freshMember, username: normSessionUser, approved: true });
+    } else if (freshMember.approved === false) {
+      saveRiderSession({ ...sessionUser, ...freshMember, username: normSessionUser, approved: false });
     }
   }
 
@@ -1062,8 +1117,9 @@ function renderHomeSmartPanels() {
     const nextEvent = upcomingEvents.length
       ? [...upcomingEvents].sort((a, b) => String(a.data || "9999-99-99").localeCompare(String(b.data || "9999-99-99")))[0]
       : null;
+    const normU = getNormalizedSessionUsername();
     const rsvpMap = appState.rsvpUscita || {};
-    const myRsvp = isApproved ? rsvpMap[sessionUser.username] || null : null;
+    const myRsvp = isApproved ? (rsvpMap[normU] || rsvpMap[sessionUser.username] || null) : null;
 
     if (isApproved && nextEvent && !myRsvp) {
       reminderSlot.innerHTML = `
@@ -1143,8 +1199,14 @@ function renderHomeSmartPanels() {
       pinnedSlot.innerHTML = "";
     } else {
       pinnedSlot.innerHTML = pinnedList.map((it) => {
-        const risposte = Object.values(it.risposte || {});
-        const myResp = isApproved ? (it.risposte || {})[sessionUser.username] : null;
+        const risposteObj = it.risposte || {};
+        const risposte = Object.values(risposteObj);
+        const normUser = getNormalizedSessionUsername();
+        const myResp = isApproved
+          ? (risposteObj[normUser] ||
+             Object.values(risposteObj).find((r) => String(r?.username || "").trim().toLowerCase() === normUser) ||
+             null)
+          : null;
         return `
           <div class="smart-poll-banner" style="border-color:rgba(0,229,255,0.5);">
             ${it.locandina ? `<img src="${escapeHtml(it.locandina)}" alt="${escapeHtml(it.titolo)}" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:10px;" />` : ""}
@@ -1776,8 +1838,9 @@ function renderPage2Uscite() {
       ? [...upcomingEvents].sort((a, b) => String(a.data || "9999-99-99").localeCompare(String(b.data || "9999-99-99")))[0]
       : null;
 
+    const normU = getNormalizedSessionUsername();
     const rsvpMap = appState.rsvpUscita || {};
-    const myRsvp = sessionUser && sessionUser.approved ? rsvpMap[sessionUser.username] || null : null;
+    const myRsvp = sessionUser && sessionUser.approved ? (rsvpMap[normU] || rsvpMap[sessionUser.username] || null) : null;
     const yesCount = Object.values(rsvpMap).filter((v) => v === "yes").length;
     const noCount = Object.values(rsvpMap).filter((v) => v === "no").length;
 
@@ -1822,11 +1885,16 @@ function renderPage2Uscite() {
         btn.addEventListener("click", () => {
           registerTapAndCheckSpam();
           const choice = btn.dataset.rsvpChoice;
+          const cleanU = getNormalizedSessionUsername();
+          if (!cleanU) return;
           appState.rsvpUscita = appState.rsvpUscita || {};
-          if (appState.rsvpUscita[sessionUser.username] === choice) {
+          if (sessionUser.username && sessionUser.username !== cleanU) {
             delete appState.rsvpUscita[sessionUser.username];
+          }
+          if (appState.rsvpUscita[cleanU] === choice) {
+            delete appState.rsvpUscita[cleanU];
           } else {
-            appState.rsvpUscita[sessionUser.username] = choice;
+            appState.rsvpUscita[cleanU] = choice;
           }
           saveStateToLocalCache(appState);
           renderPage2Uscite();
@@ -1925,7 +1993,12 @@ function renderSpecialInitiativesRider() {
     .map((it) => {
       const risposteObj = it.risposte || {};
       const risposteList = Object.values(risposteObj);
-      const myResp = isApproved ? risposteObj[sessionUser.username] : null;
+      const normUser = getNormalizedSessionUsername();
+      const myResp = isApproved
+        ? (risposteObj[normUser] ||
+           Object.values(risposteObj).find((r) => String(r?.username || "").trim().toLowerCase() === normUser) ||
+           null)
+        : null;
       const isOpen = it.aperto !== false;
 
       const countsByOpt = {};
@@ -2011,12 +2084,18 @@ function renderSpecialInitiativesRider() {
         btn.textContent = "Invio in corso...";
       }
 
+      const normUser = getNormalizedSessionUsername();
+      if (!normUser) {
+        if (btn) btn.disabled = false;
+        return;
+      }
+
       const target = (appState.iniziativeSpeciali || []).find((x) => x.id === initId);
       if (target) {
         target.risposte = target.risposte || {};
-        target.risposte[sessionUser.username] = {
-          username: sessionUser.username,
-          nome: sessionUser.nome || sessionUser.username,
+        target.risposte[normUser] = {
+          username: normUser,
+          nome: sessionUser.nome || normUser,
           opzione: choice,
           dati,
           updatedAt: new Date().toISOString()
@@ -2026,8 +2105,8 @@ function renderSpecialInitiativesRider() {
 
       const res = await postUserAction("initiative_rsvp", {
         initiativeId: initId,
-        username: sessionUser.username,
-        nome: sessionUser.nome || sessionUser.username,
+        username: normUser,
+        nome: sessionUser.nome || normUser,
         opzione: choice,
         dati
       });
@@ -2035,7 +2114,10 @@ function renderSpecialInitiativesRider() {
       if (btn) btn.disabled = false;
       if (res.ok) {
         showCockpitToast("✓ Adesione e dati registrati con successo!", false);
-        await loadCockpitState();
+        renderAll();
+        if (!res.spillover) {
+          await loadCockpitState();
+        }
       } else {
         showCockpitToast(res.error || "Errore durante il salvataggio.", true);
         renderSpecialInitiativesRider();

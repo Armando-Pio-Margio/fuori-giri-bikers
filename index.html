@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=34" />
+  <link rel="stylesheet" href="style.css?v=38" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -142,14 +142,17 @@
               <button type="button" class="pill-btn active" data-install-os="ios">iPhone (iOS)</button>
               <button type="button" class="pill-btn" data-install-os="android">Android</button>
             </div>
-            <button type="button" class="btn-outline" id="btnDismissInstallBanner" title="Nascondi guida">Nascondi ✕</button>
+            <button type="button" class="btn-outline" id="btnCloseInstallBanner" title="Nascondi guida">Nascondi ✕</button>
           </div>
         </div>
         <div class="install-guide-body" id="installGuideIos">
           Apri il Cockpit in <strong>Safari</strong>, tocca l'icona <strong>Condividi</strong> (quadrato con freccia verso l'alto in basso) e seleziona <strong>"Aggiungi alla schermata Home"</strong> per avere l'icona FGB a schermo intero.
         </div>
         <div class="install-guide-body hidden" id="installGuideAndroid">
-          Apri il Cockpit in <strong>Google Chrome</strong>, tocca i <strong>3 puntini in alto a destra</strong> e seleziona <strong>"Installa app"</strong> oppure <strong>"Aggiungi a schermata Home"</strong>.
+          <div>Apri il Cockpit in <strong>Google Chrome</strong>, tocca i <strong>3 puntini in alto a destra</strong> e seleziona <strong>"Installa app"</strong> oppure <strong>"Aggiungi a schermata Home"</strong>.</div>
+          <div style="margin-top:8px;">
+            <button type="button" class="btn-primary-sm hidden" id="btnNativeAndroidInstall">📲 Installa Subito su Android</button>
+          </div>
         </div>
       </div>
 
@@ -592,6 +595,9 @@
   </div>
 
   <script src="dati.js?v=33"></script>
-  <script type="module" src="app.js?v=33"></script>
+  <script type="module" src="app.js?v=34"></script>
+  <script src="fx-3d.js?v=38" defer></script>
+  <script src="fgb-cockpit-pro.js?v=38" defer></script>
+  <script src="fgb-meteo.js?v=38" defer></script>
 </body>
 </html>

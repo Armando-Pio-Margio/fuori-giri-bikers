@@ -33,8 +33,45 @@ let state = {
     : FALLBACK_RULES
 };
 
+let selectedCalScope = "programma";
 let selectedMonth = "ALL";
 let selectedEventIndex = 0;
+let deferredVetrinaPrompt = null;
+
+function detectVetrinaClientOs() {
+  const ua = navigator.userAgent || "";
+  const platform = navigator.platform || "";
+  const maxTouchPoints = navigator.maxTouchPoints || 0;
+  if (/Android/i.test(ua)) return "android";
+  const isIPhoneOrIPod = /iPhone|iPod/i.test(ua);
+  const isIPad = /iPad/i.test(ua) || (/Macintosh/i.test(ua) && maxTouchPoints > 1) || platform === "iPad";
+  if (isIPhoneOrIPod || isIPad) return "ios";
+  return /Win|Linux|X11/i.test(platform) ? "android" : "ios";
+}
+
+function selectVetrinaInstallOs(osName) {
+  const iosEl = document.getElementById("vetrinaInstallIos");
+  const androidEl = document.getElementById("vetrinaInstallAndroid");
+  document.querySelectorAll("[data-vetrina-os]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.vetrinaOs === osName);
+  });
+  if (osName === "android") {
+    iosEl?.classList.add("hidden");
+    androidEl?.classList.remove("hidden");
+  } else {
+    androidEl?.classList.add("hidden");
+    iosEl?.classList.remove("hidden");
+  }
+}
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredVetrinaPrompt = e;
+  document.getElementById("btnVetrinaNativeInstall")?.classList.remove("hidden");
+  if (detectVetrinaClientOs() === "android") {
+    selectVetrinaInstallOs("android");
+  }
+});
 
 function esc(v) {
   return String(v ?? "")
@@ -164,29 +201,24 @@ function renderCalendarSection() {
   const panelEl = document.getElementById("calendarPhotoPreview");
   if (!listEl || !panelEl) return;
 
+  const todayIso = new Date().toISOString().slice(0, 10);
   const baseEvents = (state.eventi || []).filter((ev) => ev && ev.stato !== "da_confermare");
   const filtered = baseEvents.filter((ev) => {
-    const parts = String(ev.data || "").split("-");
-    const matchesMonth = selectedMonth === "ALL" || (parts.length >= 2 && parts[1] === selectedMonth);
-    if (!matchesMonth) return false;
-    if (selectedMonth !== "ALL") {
-      return ev.stato === "programma";
-    }
-    return true;
+    const evDate = String(ev.data || "").trim();
+    const isPastByDate = /^\d{4}-\d{2}-\d{2}$/.test(evDate) && evDate < todayIso;
+    const effectiveScope = ev.stato === "passato" || isPastByDate ? "passato" : "programma";
+    if (effectiveScope !== selectedCalScope) return false;
+
+    const parts = evDate.split("-");
+    return selectedMonth === "ALL" || (parts.length >= 2 && parts[1] === selectedMonth);
   });
 
   if (!filtered.length) {
-    const pastInMonth = selectedMonth !== "ALL"
-      ? baseEvents.filter((ev) => {
-          const parts = String(ev.data || "").split("-");
-          return ev.stato === "passato" && parts.length >= 2 && parts[1] === selectedMonth;
-        })
-      : [];
-    const extraNote = pastInMonth.length
-      ? ` (Gli eventi già svolti in questo mese restano nello storico Albo d'Oro, visibili su TUTTO).`
-      : "";
-    listEl.innerHTML = `<div class="info-box"><p style="color:#9aa8c7;">Nessun evento in programma caricato per questo mese.${extraNote}</p></div>`;
-    panelEl.innerHTML = `<p class="sec-note">Nessun evento in programma per il mese selezionato.</p>`;
+    const labelEmpty = selectedCalScope === "programma"
+      ? "Nessun evento in programma caricato per questo filtro."
+      : "Nessun evento storico nell'Albo d'Oro per questo mese.";
+    listEl.innerHTML = `<div class="info-box"><p style="color:#9aa8c7;">${labelEmpty}</p></div>`;
+    panelEl.innerHTML = `<p class="sec-note">${labelEmpty}</p>`;
     return;
   }
 
@@ -268,8 +300,30 @@ function renderRulesSection() {
 
 document.addEventListener("DOMContentLoaded", () => {
   initCookieGate();
+  selectVetrinaInstallOs(detectVetrinaClientOs());
   renderAllVetrina();
   syncCloudData();
+
+  document.querySelectorAll("[data-vetrina-os]").forEach((btn) => {
+    btn.addEventListener("click", () => selectVetrinaInstallOs(btn.dataset.vetrinaOs));
+  });
+
+  document.getElementById("btnVetrinaNativeInstall")?.addEventListener("click", async () => {
+    if (!deferredVetrinaPrompt) return;
+    deferredVetrinaPrompt.prompt();
+    try { await deferredVetrinaPrompt.userChoice; } catch (_) {}
+    deferredVetrinaPrompt = null;
+    document.getElementById("btnVetrinaNativeInstall")?.classList.add("hidden");
+  });
+
+  document.querySelectorAll("[data-cal-scope]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedCalScope = btn.dataset.calScope;
+      selectedEventIndex = 0;
+      document.querySelectorAll("[data-cal-scope]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderCalendarSection();
+    });
+  });
 
   document.querySelectorAll("[data-month]").forEach((btn) => {
     btn.addEventListener("click", () => {
