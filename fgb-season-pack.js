@@ -1,12 +1,17 @@
 /* ============================================================
-   FUORI GIRI BIKERS · fgb-season-pack.js v5.0
+   FUORI GIRI BIKERS · fgb-season-pack.js v5.1
    Standalone module — plug & play per vetrina.html e index.html
 
    • vetrina.html only: Roadbook a serpentina (LISTA | PERCORSO)
      con geometria che cambia per mese + export .ics
    • entrambi: Countdown Live, Christmas Cyber-Racing Edition,
      Easter Egg (3 tap cappellino, "natale"/"46", long-press)
-   • Zero emoji: solo SVG custom e <canvas> ad alta risoluzione
+   • ZERO EMOJI: solo SVG custom e <canvas> ad alta risoluzione
+   • NEW in v5.1: FGB Sound Engine — motore 4-cilindri sportiva
+     sintetizzato via Web Audio API (3 oscillatori detunati +
+     WaveShaper overdrive + filtro dinamico + LFO meccanico +
+     noise airbox + backfire pops) con chime telemetrico,
+     launch control, pit beep e switch click aeronautico.
    • Zero modifiche ad altri file
    ============================================================ */
 (function () {
@@ -26,6 +31,7 @@
   const SLEIGH_FIRST_DELAY = 3000;
   const TOAST_MS = 5000;
   const LONG_PRESS_MS = 1500;
+  const MAX_RPM = 13500;
 
   const MONTH_SHORT = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
   const MONTH_FULL = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno",
@@ -313,7 +319,10 @@
     monthBar.parentNode.insertBefore(sw, monthBar.nextSibling);
 
     sw.querySelectorAll(".fgb-vs-btn").forEach((b) => {
-      b.addEventListener("click", () => setView(b.dataset.view));
+      b.addEventListener("click", () => {
+        playSwitchClick();
+        setView(b.dataset.view);
+      });
     });
 
     const split = document.querySelector(".calendar-split");
@@ -404,7 +413,6 @@
     ];
     const pathD = buildSmoothPath(pathPts, cfg.bend);
 
-    // Next-path (highlight from start to nextIdx)
     let nextPathD = "";
     if (nextIdx > 0 && positions.length > 1) {
       const nextPts = [
@@ -480,32 +488,25 @@
               <stop offset="1" stop-color="#04060c"/>
             </linearGradient>
           </defs>
-          <!-- Curbs: red & white alternating -->
           <path d="${pathD}" fill="none" stroke="#ff3b00" stroke-width="44" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 8"/>
           <path d="${pathD}" fill="none" stroke="#ffffff" stroke-width="44" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 8" stroke-dashoffset="8"/>
-          <!-- Asphalt -->
           <path d="${pathD}" fill="none" stroke="url(#fgbRbRoadShadow)" stroke-width="34" stroke-linejoin="round" stroke-linecap="round"/>
-          <!-- Outer accent glow -->
           <path d="${pathD}" fill="none" stroke="${accent}" stroke-width="50" opacity="0.12" stroke-linejoin="round"/>
-          <!-- Center line -->
           <path d="${pathD}" fill="none" stroke="${accent}" stroke-width="2" stroke-dasharray="6 10" opacity="0.55" stroke-linejoin="round"/>
           ${nextPathD ? `<path d="${nextPathD}" fill="none" stroke="${accent}" stroke-width="34" opacity="0.18" stroke-linejoin="round" stroke-linecap="round"/>` : ""}
 
-          <!-- START portal -->
           <g transform="translate(${centerX}, 20)">
             <rect x="-48" y="-14" width="96" height="28" rx="4" fill="#0a0f1c" stroke="${accent}" stroke-width="2"/>
             <rect x="-48" y="-14" width="96" height="28" rx="4" fill="none" stroke="${accent}" stroke-width="1" opacity="0.4"/>
             <text x="0" y="4" text-anchor="middle" font-family="'Orbitron',sans-serif" font-size="11" font-weight="800" fill="${accent}" letter-spacing="0.15em">START</text>
           </g>
 
-          <!-- FINISH checkerboard -->
           <g transform="translate(${centerX}, ${H - 20})">
             <rect x="-48" y="-9" width="96" height="18" fill="url(#fgbRbChecker)"/>
             <rect x="-48" y="-9" width="96" height="18" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.5"/>
             <text x="0" y="24" text-anchor="middle" font-family="'Orbitron',sans-serif" font-size="10" font-weight="800" fill="#ffd54f" letter-spacing="0.15em">FINISH</text>
           </g>
 
-          <!-- Event nodes -->
           ${nodesHtml}
         </svg>
       </div>
@@ -515,6 +516,7 @@
       const activate = () => {
         const idx = parseInt(g.dataset.idx, 10);
         if (isNaN(idx) || !rows[idx]) return;
+        playPitBeep();
         rows[idx].click();
         setTimeout(() => { renderRoadbook(); attachIcsButton(); }, 80);
       };
@@ -630,6 +632,7 @@
     if (btn) {
       btn.addEventListener("click", () => {
         if (longPressConsumed) { longPressConsumed = false; return; }
+        playSwitchClick();
         setXmas(!xmasOn);
       });
       btn.addEventListener("pointerdown", () => {
@@ -712,7 +715,6 @@
       const rim = document.createElement("div");
       rim.className = "fgb-snow-rim";
       rim.setAttribute("aria-hidden", "true");
-      // Add a couple of icicles
       rim.innerHTML = `
         <span class="fgb-icicle" style="left:12%"></span>
         <span class="fgb-icicle" style="left:38%"></span>
@@ -886,21 +888,16 @@
             <stop offset="1" stop-color="#ffb300"/>
           </linearGradient>
         </defs>
-        <!-- Trail -->
         <path d="M 60 24 Q 20 20 0 26 Q -6 28 0 24 Q 20 16 48 18 Z" fill="url(#fgbSleighFire)" opacity="0.9"/>
         <path d="M 56 28 Q 24 28 4 34 Q -4 36 -2 30 Q 14 24 40 24 Z" fill="#ffb300" opacity="0.55"/>
-        <!-- Body -->
         <path d="M 60 24 L 130 20 Q 170 18 195 12 Q 210 8 215 10 Q 220 18 210 24 L 190 30 Q 150 36 108 36 L 70 36 Q 58 34 56 28 Z" fill="url(#fgbSleighBody)" stroke="url(#fgbSleighGold)" stroke-width="1"/>
-        <!-- Skis -->
         <path d="M 213 16 Q 224 10 230 4 Q 234 0 236 4 Q 234 12 218 20" fill="none" stroke="#c0c0c0" stroke-width="2.2" stroke-linecap="round"/>
         <path d="M 52 30 Q 40 32 32 28 Q 28 24 34 22" fill="none" stroke="#c0c0c0" stroke-width="2.2" stroke-linecap="round"/>
-        <!-- Santa -->
         <ellipse cx="130" cy="8" rx="13" ry="10" fill="#b80f2e"/>
         <circle cx="128" cy="-4" r="9" fill="#b80f2e" stroke="#7a0010" stroke-width="0.6"/>
         <path d="M 120 -4 Q 128 -8 138 -4 Q 138 2 128 2 Q 120 2 120 -4 Z" fill="#1a2a4a"/>
         <path d="M 122 -12 Q 128 -20 142 -16 Q 138 -13 132 -13 Z" fill="#b80f2e"/>
         <circle cx="142" cy="-16" r="2.2" fill="#ffffff"/>
-        <!-- Accents -->
         <circle cx="180" cy="20" r="1.4" fill="#ffd54f"/>
         <circle cx="160" cy="24" r="1.1" fill="#ffd54f"/>
         <circle cx="24" cy="22" r="1.8" fill="#ffd54f" opacity="0.85"/>
@@ -943,7 +940,6 @@
 
     if (xmasOn) {
       document.body.classList.add("fgb-xmas-on");
-      // LEDs
       const bar = document.getElementById("fgbXmasBar");
       if (bar) requestAnimationFrame(() => refreshLedString(bar));
       injectHeaderLed();
@@ -964,7 +960,12 @@
     updateXmasLabel();
   };
 
-  // ==================== EASTER EGGS ====================
+  // ==================== AUDIO ENGINE · FGB SOUND ENGINE v5.1 ====================
+  // Synthesized 4-cylinder sportbike engine + motorsport SFX.
+  // No MP3, no toy sounds: 3 detuned oscillators → WaveShaper overdrive
+  // → dynamic lowpass filter + formant → LFO mechanical roughness
+  // → airbox noise + backfire pops on release.
+
   const ensureAudio = () => {
     try {
       if (!audioCtx) {
@@ -977,46 +978,427 @@
     } catch (e) { return null; }
   };
 
-  const playJingle = () => {
+  const attachAudioUnlock = () => {
+    let unlocked = false;
+    const unlock = () => {
+      if (unlocked) return;
+      unlocked = true;
+      const c = ensureAudio();
+      if (c && c.state === "suspended") {
+        c.resume().then(() => {
+          try {
+            const silent = c.createBufferSource();
+            const buf = c.createBuffer(1, 1, c.sampleRate);
+            silent.buffer = buf;
+            silent.connect(c.destination);
+            silent.start(0);
+          } catch (e) {}
+        }).catch(() => {});
+      }
+      document.removeEventListener("pointerdown", unlock);
+      document.removeEventListener("touchstart", unlock);
+      document.removeEventListener("keydown", unlock);
+    };
+    document.addEventListener("pointerdown", unlock, { passive: true });
+    document.addEventListener("touchstart", unlock, { passive: true });
+    document.addEventListener("keydown", unlock, { passive: true });
+  };
+
+  // Core engine voice: 4-cylinder inline (like CBR/R1/ZX-10R)
+  const createEngineVoice = () => {
     const c = ensureAudio();
-    if (!c) return;
-    const now = c.currentTime;
-    [1046.5, 1318.5, 1568, 2093].forEach((f, i) => {
-      try {
-        const o = c.createOscillator();
-        const g = c.createGain();
-        o.type = "sine";
-        o.frequency.setValueAtTime(f, now);
-        const t = now + i * 0.06;
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(0.12, t + 0.008);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
-        o.connect(g); g.connect(c.destination);
-        o.start(t); o.stop(t + 1.3);
-      } catch (e) {}
-    });
-    // Exhaust rev
+    if (!c) return null;
+
+    const masterGain = c.createGain();
+    masterGain.gain.value = 0;
+    masterGain.connect(c.destination);
+
+    // WaveShaper soft-clipping overdrive (metal exhaust grain)
+    const ws = c.createWaveShaper();
+    const curveSize = 4096;
+    const curve = new Float32Array(curveSize);
+    for (let i = 0; i < curveSize; i++) {
+      const x = (i * 2) / curveSize - 1;
+      curve[i] = Math.tanh(x * 2.2);
+    }
+    ws.curve = curve;
+    ws.oversample = "4x";
+
+    // Dynamic lowpass filter (opens with RPM)
+    const filter = c.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 400;
+    filter.Q.value = 7;
+
+    // Formant for the scream / exhaust resonance
+    const formant = c.createBiquadFilter();
+    formant.type = "peaking";
+    formant.frequency.value = 900;
+    formant.Q.value = 4;
+    formant.gain.value = 10;
+
+    // Oscillators: 2 saws detuned ±6 cents, 1 triangle sub-octave, 1 sine sub-sub
+    const osc1 = c.createOscillator();
+    osc1.type = "sawtooth";
+    osc1.frequency.value = 50;
+    osc1.detune.value = -6;
+
+    const osc2 = c.createOscillator();
+    osc2.type = "sawtooth";
+    osc2.frequency.value = 50;
+    osc2.detune.value = +6;
+
+    const osc3 = c.createOscillator();
+    osc3.type = "triangle";
+    osc3.frequency.value = 25;
+    osc3.detune.value = -3;
+
+    const osc4 = c.createOscillator();
+    osc4.type = "sine";
+    osc4.frequency.value = 12.5;
+
+    // Sub-mix (into waveshaper)
+    const mix = c.createGain();
+    mix.gain.value = 0.22;
+
+    osc1.connect(mix);
+    osc2.connect(mix);
+    osc3.connect(mix);
+    osc4.connect(mix);
+
+    // Chain: mix → ws → filter → formant → masterGain → destination
+    mix.connect(ws);
+    ws.connect(filter);
+    filter.connect(formant);
+    formant.connect(masterGain);
+
+    // LFO for mechanical roughness (28 Hz)
+    const lfo = c.createOscillator();
+    lfo.type = "sine";
+    lfo.frequency.value = 28;
+    const lfoGain = c.createGain();
+    lfoGain.gain.value = 35;
+    lfo.connect(lfoGain);
+    lfoGain.connect(filter.frequency);
+
+    // Airbox noise (bandpass filtered)
+    const noiseBuf = c.createBuffer(1, Math.floor(c.sampleRate * 3), c.sampleRate);
+    const noiseData = noiseBuf.getChannelData(0);
+    for (let i = 0; i < noiseData.length; i++) {
+      noiseData[i] = Math.random() * 2 - 1;
+    }
+    const noise = c.createBufferSource();
+    noise.buffer = noiseBuf;
+    noise.loop = true;
+    const noiseFilter = c.createBiquadFilter();
+    noiseFilter.type = "bandpass";
+    noiseFilter.frequency.value = 1400;
+    noiseFilter.Q.value = 0.7;
+    const noiseGain = c.createGain();
+    noiseGain.gain.value = 0.012;
+    noise.connect(noiseFilter);
+    noiseFilter.connect(noiseGain);
+    noiseGain.connect(masterGain);
+
+    // Start all nodes
+    osc1.start();
+    osc2.start();
+    osc3.start();
+    osc4.start();
+    lfo.start();
+    noise.start();
+
+    const setRPM = (rpm, when) => {
+      const t = when != null ? when : c.currentTime;
+      const f = Math.max(15, rpm / 30); // Firing frequency: RPM/60 * 2 = RPM/30
+      osc1.frequency.linearRampToValueAtTime(f, t);
+      osc2.frequency.linearRampToValueAtTime(f, t);
+      osc3.frequency.linearRampToValueAtTime(f * 0.5, t);
+      osc4.frequency.linearRampToValueAtTime(Math.max(8, f * 0.25), t);
+
+      // Filter tracks RPM
+      const norm = Math.min(1, rpm / MAX_RPM);
+      const filterFreq = 300 + norm * norm * 5200;
+      filter.frequency.linearRampToValueAtTime(filterFreq, t);
+      formant.frequency.linearRampToValueAtTime(600 + norm * 1300, t);
+      formant.gain.linearRampToValueAtTime(6 + norm * 14, t);
+      noiseGain.gain.linearRampToValueAtTime(0.008 + norm * 0.05, t);
+    };
+
+    const stop = (afterMs) => {
+      setTimeout(() => {
+        try { osc1.stop(); } catch (e) {}
+        try { osc2.stop(); } catch (e) {}
+        try { osc3.stop(); } catch (e) {}
+        try { osc4.stop(); } catch (e) {}
+        try { lfo.stop(); } catch (e) {}
+        try { noise.stop(); } catch (e) {}
+      }, afterMs || 0);
+    };
+
+    return { masterGain, setRPM, stop, ctx: c };
+  };
+
+  // Exhaust backfire pop (short noise burst with bandpass)
+  const scheduleBackfirePop = (c, when) => {
     try {
-      const o = c.createOscillator();
-      const filt = c.createBiquadFilter();
-      const g = c.createGain();
-      o.type = "sawtooth";
-      o.frequency.setValueAtTime(55, now + 0.7);
-      o.frequency.linearRampToValueAtTime(190, now + 1.0);
-      o.frequency.linearRampToValueAtTime(75, now + 1.4);
-      filt.type = "lowpass";
-      filt.frequency.value = 900;
-      filt.Q.value = 4;
-      g.gain.setValueAtTime(0.0001, now + 0.7);
-      g.gain.exponentialRampToValueAtTime(0.11, now + 0.75);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 1.55);
-      o.connect(filt); filt.connect(g); g.connect(c.destination);
-      o.start(now + 0.7); o.stop(now + 1.7);
+      const t = when;
+      const bufSize = Math.floor(c.sampleRate * 0.08);
+      const buf = c.createBuffer(1, bufSize, c.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 2.5);
+      }
+      const noise = c.createBufferSource();
+      noise.buffer = buf;
+
+      const filter = c.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 180 + Math.random() * 300;
+      filter.Q.value = 2.5;
+
+      const gain = c.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.26, t + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(c.destination);
+
+      noise.start(t);
+      noise.stop(t + 0.1);
     } catch (e) {}
   };
 
+  // Metallic telemetry chime (NOT toy bells - high harmonic shimmer)
+  const scheduleTelemetryChime = (c, when) => {
+    try {
+      [1760, 2637, 3520].forEach((freq, i) => {
+        const osc = c.createOscillator();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        const gain = c.createGain();
+        const t = when + i * 0.04;
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.09, t + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(t);
+        osc.stop(t + 1.0);
+      });
+      // High shimmer
+      const osc = c.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = 5274;
+      const gain = c.createGain();
+      gain.gain.setValueAtTime(0.0001, when + 0.1);
+      gain.gain.exponentialRampToValueAtTime(0.05, when + 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.8);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(when + 0.1);
+      osc.stop(when + 0.9);
+    } catch (e) {}
+  };
+
+  // ===== Easter Egg 1: Double rev-limiter + backfire + chime =====
+  const playTurboSound = () => {
+    if (prefersReduced || document.hidden) return;
+    const c = ensureAudio();
+    if (!c) return;
+
+    const engine = createEngineVoice();
+    if (!engine) return;
+
+    const t0 = c.currentTime;
+    const mg = engine.masterGain;
+
+    // Clean attack
+    mg.gain.setValueAtTime(0.0001, t0);
+    mg.gain.exponentialRampToValueAtTime(0.34, t0 + 0.04);
+
+    // Idle
+    engine.setRPM(2500, t0);
+
+    // ===== REV 1 =====
+    engine.setRPM(MAX_RPM, t0 + 0.65);
+    // Limiter bounce 1 (5 rapid ignition cuts)
+    for (let i = 0; i < 5; i++) {
+      const t = t0 + 0.65 + i * 0.055;
+      mg.gain.setValueAtTime(0.34, t);
+      mg.gain.setValueAtTime(0.09, t + 0.022);
+      mg.gain.setValueAtTime(0.34, t + 0.048);
+    }
+
+    // ===== DROP =====
+    const dropT = t0 + 0.65 + 5 * 0.055;
+    engine.setRPM(6500, dropT + 0.18);
+
+    // ===== REV 2 =====
+    const rev2T = dropT + 0.22;
+    engine.setRPM(MAX_RPM, rev2T + 0.42);
+    // Limiter bounce 2
+    for (let i = 0; i < 5; i++) {
+      const t = rev2T + 0.42 + i * 0.055;
+      mg.gain.setValueAtTime(0.34, t);
+      mg.gain.setValueAtTime(0.09, t + 0.022);
+      mg.gain.setValueAtTime(0.34, t + 0.048);
+    }
+
+    // ===== RELEASE =====
+    const releaseT = rev2T + 0.42 + 5 * 0.055;
+    engine.setRPM(1500, releaseT + 0.45);
+    mg.gain.setValueAtTime(0.34, releaseT);
+    mg.gain.exponentialRampToValueAtTime(0.08, releaseT + 0.5);
+    mg.gain.exponentialRampToValueAtTime(0.0001, releaseT + 1.1);
+
+    // Backfire pops on release (4 clean pops)
+    for (let i = 0; i < 4; i++) {
+      scheduleBackfirePop(c, releaseT + 0.06 + i * 0.09);
+    }
+
+    // Metallic telemetry chime
+    scheduleTelemetryChime(c, releaseT + 0.35);
+
+    // Stop engine (fade ends, then release nodes)
+    engine.stop(Math.max(2600, (releaseT - t0 + 1.5) * 1000));
+  };
+
+  // ===== Easter Egg 2: Launch control / Pit-lane limiter =====
+  const playBoostSound = () => {
+    if (prefersReduced || document.hidden) return;
+    const c = ensureAudio();
+    if (!c) return;
+
+    const engine = createEngineVoice();
+    if (!engine) return;
+
+    const t0 = c.currentTime;
+    const mg = engine.masterGain;
+
+    mg.gain.setValueAtTime(0.0001, t0);
+    mg.gain.exponentialRampToValueAtTime(0.32, t0 + 0.05);
+
+    // Idle
+    engine.setRPM(3000, t0);
+    // Launch target ~5500 RPM
+    engine.setRPM(5500, t0 + 0.35);
+
+    // Launch limiter flutter (8 rapid cuts)
+    for (let i = 0; i < 8; i++) {
+      const t = t0 + 0.4 + i * 0.06;
+      mg.gain.setValueAtTime(0.32, t);
+      mg.gain.setValueAtTime(0.1, t + 0.025);
+      mg.gain.setValueAtTime(0.32, t + 0.05);
+    }
+
+    // Progression to race pace
+    const progT = t0 + 0.4 + 8 * 0.06;
+    engine.setRPM(10500, progT + 0.5);
+
+    // Fade out
+    const fadeT = progT + 0.55;
+    mg.gain.setValueAtTime(0.32, fadeT);
+    mg.gain.exponentialRampToValueAtTime(0.15, fadeT + 0.4);
+    mg.gain.exponentialRampToValueAtTime(0.0001, fadeT + 1.2);
+
+    // Occasional exhaust pop
+    scheduleBackfirePop(c, fadeT + 0.15);
+    scheduleBackfirePop(c, fadeT + 0.35);
+
+    engine.stop(Math.max(2400, (fadeT - t0 + 1.6) * 1000));
+  };
+
+  // ===== Pit-wall / F1 semaforo beep (90ms) =====
+  const playPitBeep = () => {
+    if (prefersReduced || document.hidden) return;
+    const c = ensureAudio();
+    if (!c) return;
+
+    const t0 = c.currentTime;
+
+    // Crystal 2-partial tone
+    const osc = c.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1900, t0);
+    osc.frequency.exponentialRampToValueAtTime(1500, t0 + 0.08);
+
+    const osc2 = c.createOscillator();
+    osc2.type = "sine";
+    osc2.frequency.setValueAtTime(2850, t0);
+    osc2.frequency.exponentialRampToValueAtTime(2250, t0 + 0.08);
+
+    const gain = c.createGain();
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(0.13, t0 + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
+
+    const gain2 = c.createGain();
+    gain2.gain.setValueAtTime(0.0001, t0);
+    gain2.gain.exponentialRampToValueAtTime(0.055, t0 + 0.006);
+    gain2.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.08);
+
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc2.connect(gain2);
+    gain2.connect(c.destination);
+
+    osc.start(t0);
+    osc.stop(t0 + 0.11);
+    osc2.start(t0);
+    osc2.stop(t0 + 0.1);
+  };
+
+  // ===== Mechanical switch click (aeronautic/centralina) 45ms =====
+  const playSwitchClick = () => {
+    if (prefersReduced || document.hidden) return;
+    const c = ensureAudio();
+    if (!c) return;
+
+    const t0 = c.currentTime;
+
+    const osc = c.createOscillator();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(1200, t0);
+    osc.frequency.exponentialRampToValueAtTime(400, t0 + 0.035);
+
+    const filter = c.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 2200;
+    filter.Q.value = 3;
+
+    const gain = c.createGain();
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(0.15, t0 + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.045);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(c.destination);
+
+    osc.start(t0);
+    osc.stop(t0 + 0.055);
+
+    // Short high-frequency transient for the "click"
+    try {
+      const click = c.createOscillator();
+      click.type = "square";
+      click.frequency.value = 3200;
+      const cg = c.createGain();
+      cg.gain.setValueAtTime(0.0001, t0);
+      cg.gain.exponentialRampToValueAtTime(0.05, t0 + 0.002);
+      cg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.012);
+      click.connect(cg);
+      cg.connect(c.destination);
+      click.start(t0);
+      click.stop(t0 + 0.02);
+    } catch (e) {}
+  };
+
+  // ==================== EASTER EGGS ====================
   const sparkRain = (count) => {
-    const symbols = [];
     for (let i = 0; i < count; i++) {
       setTimeout(() => {
         const s = document.createElement("div");
@@ -1057,7 +1439,7 @@
   };
 
   const triggerTurbo = () => {
-    playJingle();
+    playTurboSound();
     sparkRain(70);
     showToast("MAPPA RENNA TURBO +46 CV · OVERBOOST");
     document.body.classList.add("fgb-turbo-boost");
@@ -1067,7 +1449,7 @@
 
   const triggerBoost = () => {
     if (!xmasOn) setXmas(true);
-    playJingle();
+    playBoostSound();
     document.body.classList.add("fgb-xmas-boost");
     if (boostTimer) clearTimeout(boostTimer);
     boostTimer = setTimeout(() => { document.body.classList.remove("fgb-xmas-boost"); }, 5000);
@@ -1162,7 +1544,6 @@
     const s = document.createElement("style");
     s.id = "fgb-season-pack-styles";
     s.textContent = [
-      /* === COUNTDOWN === */
       ".fgb-cd-banner { position: relative; margin: 16px 0; display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 12px 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(10,16,30,0.94), rgba(16,24,44,0.9)); border: 1px solid var(--border-strong, rgba(0,240,255,0.48)); box-shadow: 0 0 30px var(--accent-glow, rgba(0,240,255,0.48)), inset 0 1px 0 rgba(255,255,255,0.06); overflow: hidden; }",
       ".fgb-cd-banner > * { position: relative; z-index: 1; }",
       "@media (max-width: 720px) { .fgb-cd-banner { grid-template-columns: 1fr; gap: 10px; text-align: center; padding: 12px; } .fgb-cd-lights, .fgb-cd-timer { justify-self: center; } }",
@@ -1179,13 +1560,9 @@
       ".fgb-cd-cell span { font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 1.15rem; font-weight: 900; line-height: 1; color: var(--accent, #00f0ff); text-shadow: 0 0 12px var(--accent-glow, rgba(0,240,255,0.48)); }",
       ".fgb-cd-cell small { font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-size: 0.5rem; font-weight: 700; letter-spacing: 0.1em; color: var(--text-muted, #8aa0c0); margin-top: 2px; }",
       ".fgb-cd-sep { font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 1rem; font-weight: 900; color: var(--accent, #00f0ff); opacity: 0.5; }",
-
-      /* === VIEW SWITCH === */
       ".fgb-view-switch { display: inline-flex; gap: 4px; margin-bottom: 10px; padding: 3px; border-radius: 999px; background: rgba(4,8,16,0.72); border: 1px solid var(--border-glass, rgba(0,240,255,0.18)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }",
       ".fgb-vs-btn { border: none; background: transparent; color: var(--text-muted, #8aa0c0); font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-weight: 700; font-size: 0.72rem; padding: 7px 14px; border-radius: 999px; cursor: pointer; transition: all 0.2s ease; min-height: 32px; letter-spacing: 0.06em; }",
       ".fgb-vs-btn.active { background: var(--accent, #00f0ff); color: #041018; box-shadow: 0 0 16px var(--accent-glow, rgba(0,240,255,0.48)); }",
-
-      /* === ROADBOOK === */
       ".calendar-split > .calendar-list, .calendar-split > #fgbCircuitView { grid-column: 1; grid-row: 1; }",
       ".calendar-split > .calendar-photo-panel { grid-column: 2; grid-row: 1; }",
       "@media (max-width: 820px) { .calendar-split > .calendar-list, .calendar-split > #fgbCircuitView, .calendar-split > .calendar-photo-panel { grid-column: 1; grid-row: auto; } }",
@@ -1207,12 +1584,8 @@
       ".fgb-rb-flag, .fgb-rb-card, .fgb-rb-guide { pointer-events: none; }",
       ".fgb-rb-title { font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-size: 10px; font-weight: 700; }",
       ".fgb-rb-loc { font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-size: 8px; font-weight: 600; }",
-
-      /* === ICS BUTTON === */
       ".fgb-ics-btn { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; padding: 9px 14px; border-radius: 12px; border: 1px solid var(--border-strong, rgba(0,240,255,0.48)); background: rgba(0,240,255,0.08); color: var(--accent, #00f0ff); font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-weight: 700; font-size: 0.76rem; cursor: pointer; transition: all 0.2s ease; min-height: 40px; letter-spacing: 0.04em; }",
       ".fgb-ics-btn:hover { background: var(--accent, #00f0ff); color: #041018; box-shadow: 0 0 22px var(--accent-glow, rgba(0,240,255,0.48)); transform: translateY(-1px); }",
-
-      /* === XMAS BAR === */
       ".fgb-xmas-bar { position: relative; z-index: 120; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 18px 16px; margin: 0 auto; max-width: 1120px; width: calc(100% - 24px); border-radius: 0 0 14px 14px; background: linear-gradient(135deg, rgba(255,213,79,0.12), rgba(255,59,0,0.12)); border: 1px solid rgba(255,213,79,0.4); border-top: none; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 6px 20px rgba(0,0,0,0.4); font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-size: 0.74rem; color: #fff; letter-spacing: 0.06em; }",
       "@media (max-width: 640px) { .fgb-xmas-bar { padding: 6px 12px 14px; font-size: 0.68rem; gap: 8px; } }",
       ".fgb-xmas-label { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }",
@@ -1224,52 +1597,30 @@
       ".fgb-xmas-switch[aria-pressed='true'] .fgb-xmas-switch-knob { left: 24px; background: linear-gradient(135deg, #ffd54f, #ff9500); box-shadow: 0 0 10px #ffd54f; }",
       ".fgb-xmas-switch-label { font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 0.68rem; font-weight: 900; color: var(--text-muted, #8aa0c0); letter-spacing: 0.08em; min-width: 24px; text-align: left; }",
       ".fgb-xmas-switch[aria-pressed='true'] .fgb-xmas-switch-label { color: #ffd54f; text-shadow: 0 0 8px rgba(255,213,79,0.6); }",
-
-      /* === LED STRING === */
       ".fgb-led-string { position: absolute; left: 6px; right: 6px; bottom: 0; height: 12px; pointer-events: none; z-index: 2; }",
       ".fgb-led-string svg { display: block; width: 100%; height: 100%; }",
       ".fgb-led-bulb { filter: drop-shadow(0 0 2px currentColor); animation: fgbLedPulse 1.4s ease-in-out infinite; }",
       "@keyframes fgbLedPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }",
       ".fgb-header-led { position: absolute; left: 0; right: 0; bottom: -1px; height: 10px; pointer-events: none; z-index: 62; overflow: hidden; }",
       ".fgb-header-led .fgb-led-string { position: relative; left: 0; right: 0; bottom: 0; height: 10px; }",
-
-      /* === SNOW RIM + ICICLES === */
       ".fgb-snow-rim { position: absolute; top: 0; left: 0; right: 0; height: 12px; pointer-events: none; z-index: 3; border-radius: inherit; background: linear-gradient(to bottom, rgba(255,255,255,0.95) 0%, rgba(220,240,255,0.55) 40%, rgba(220,240,255,0.15) 75%, transparent 100%); box-shadow: 0 1px 0 rgba(255,255,255,0.6), 0 2px 6px rgba(200,230,255,0.35); overflow: visible; }",
       ".fgb-icicle { position: absolute; top: 10px; width: 3px; height: 12px; background: linear-gradient(to bottom, rgba(220,240,255,0.9), rgba(220,240,255,0.35) 65%, transparent); border-radius: 0 0 50% 50%; pointer-events: none; }",
-
-      /* === SANTA HAT === */
       ".fgb-santa-hat { position: absolute; top: -14px; left: -8px; width: 30px; height: 22px; z-index: 10; cursor: pointer; transform: rotate(-18deg); transform-origin: bottom right; filter: drop-shadow(0 0 6px rgba(255,213,79,0.6)); transition: transform 0.2s ease; }",
       ".fgb-santa-hat:hover { transform: rotate(-18deg) scale(1.15); }",
       ".fgb-santa-hat svg { width: 100%; height: 100%; display: block; pointer-events: none; }",
-
-      /* === SNOW CANVAS === */
       ".fgb-snow-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 9990; opacity: 0.9; }",
-
-      /* === SLEIGH === */
       ".fgb-sleigh { position: fixed; top: 6px; left: -300px; width: 300px; height: 32px; pointer-events: none; z-index: 9991; opacity: 0.85; filter: drop-shadow(0 0 10px rgba(255,213,79,0.7)) drop-shadow(0 0 18px rgba(255,59,0,0.4)); animation: fgbSleighFly 12s linear forwards; }",
       ".fgb-sleigh svg { width: 100%; height: 100%; display: block; }",
       "@keyframes fgbSleighFly { 0% { left: -300px; } 100% { left: 100vw; } }",
-
-      /* === SPARK === */
       ".fgb-spark { position: fixed; border-radius: 50%; pointer-events: none; z-index: 9992; animation: fgbSparkFly 1.9s cubic-bezier(0.2, 0.6, 0.4, 1) forwards; }",
       "@keyframes fgbSparkFly { 0% { transform: translate(0,0) scale(1); opacity: 1; } 70% { opacity: 0.8; } 100% { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; } }",
-
-      /* === TOAST === */
       ".fgb-toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); padding: 12px 22px; border-radius: 14px; background: linear-gradient(135deg, rgba(255,213,79,0.95), rgba(255,59,0,0.95)); color: #041018; font-family: var(--font-display, 'Orbitron', sans-serif); font-weight: 800; font-size: 0.82rem; letter-spacing: 0.03em; box-shadow: 0 12px 30px rgba(0,0,0,0.6), 0 0 30px rgba(255,213,79,0.5); opacity: 0; transition: opacity 0.4s ease, transform 0.4s ease; z-index: 10001; text-align: center; max-width: 90vw; pointer-events: none; }",
       ".fgb-toast.is-show { opacity: 1; transform: translate(-50%, 0); }",
-
-      /* === CARD GLOW WHEN XMAS ON === */
       "body.fgb-xmas-on .glass-card, body.fgb-xmas-on .hero-box, body.fgb-xmas-on .info-box, body.fgb-xmas-on .cal-row, body.fgb-xmas-on .item-card { outline: 1px solid rgba(255,213,79,0.28); outline-offset: 2px; }",
-
-      /* === TURBO BOOST === */
       "body.fgb-turbo-boost .glass-card, body.fgb-turbo-boost .hero-box, body.fgb-turbo-boost .info-box, body.fgb-turbo-boost .cal-row, body.fgb-turbo-boost .item-card { animation: fgbTurboGlow 0.6s ease-in-out infinite alternate; }",
       "@keyframes fgbTurboGlow { from { box-shadow: 0 0 20px rgba(255,213,79,0.5), inset 0 0 15px rgba(255,213,79,0.15); } to { box-shadow: 0 0 30px rgba(255,213,79,0.85), inset 0 0 25px rgba(255,213,79,0.3); } }",
-
-      /* === XMAS BOOST (STROBO BORDER) === */
       "body.fgb-xmas-boost .glass-card, body.fgb-xmas-boost .hero-box, body.fgb-xmas-boost .info-box, body.fgb-xmas-boost .cal-row, body.fgb-xmas-boost .item-card { animation: fgbXmasBoostBorder 0.5s ease-in-out infinite alternate; }",
       "@keyframes fgbXmasBoostBorder { from { outline: 2px solid #ffd54f; outline-offset: 3px; } to { outline: 2px solid #ff3b00; outline-offset: 3px; } }",
-
-      /* === REDUCED MOTION === */
       "@media (prefers-reduced-motion: reduce) { .fgb-f1-bulb, .fgb-rb-pulse, .fgb-sleigh, .fgb-spark, .fgb-toast, .fgb-led-bulb, body.fgb-turbo-boost .glass-card, body.fgb-xmas-boost .glass-card, body.fgb-turbo-boost .hero-box, body.fgb-xmas-boost .hero-box, body.fgb-turbo-boost .info-box, body.fgb-xmas-boost .info-box, body.fgb-turbo-boost .cal-row, body.fgb-xmas-boost .cal-row, body.fgb-turbo-boost .item-card, body.fgb-xmas-boost .item-card { animation: none !important; } .fgb-snow-canvas, .fgb-snow-rim, .fgb-icicle { display: none !important; } }"
     ].join("\n");
     document.head.appendChild(s);
@@ -1283,6 +1634,7 @@
     } catch (e) { prefersReduced = false; }
 
     injectStyles();
+    attachAudioUnlock();
 
     if (IS_VETRINA) {
       injectViewSwitch();
@@ -1318,7 +1670,7 @@
   // ==================== DEBUG API ====================
   if (typeof window !== "undefined") {
     window.__FGB_SEASON_PACK__ = {
-      version: "5.0.0",
+      version: "5.1.0",
       isVetrina: IS_VETRINA,
       parseDate: parseDate,
       getEvents: getAllEvents,
@@ -1330,7 +1682,13 @@
         if (IS_VETRINA && currentView === "roadbook") renderRoadbook();
       },
       launchSleigh: launchSleigh,
-      playJingle: playJingle,
+      // Sound engine API
+      playTurboSound: playTurboSound,
+      playBoostSound: playBoostSound,
+      playPitBeep: playPitBeep,
+      playSwitchClick: playSwitchClick,
+      playJingle: playTurboSound, // legacy alias
+      // Easter eggs
       triggerTurbo: triggerTurbo,
       triggerBoost: triggerBoost
     };
