@@ -948,7 +948,7 @@
       "  .fgb-ics-btn:hover { transform: none; }",
       "}",
     ].join("\n");
-    document.head.appendChild(style);
+    document.head.appendChild(s);
   }
 
   // ==================== OBSERVERS ====================
