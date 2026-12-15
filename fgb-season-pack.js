@@ -1,5 +1,5 @@
 /* ============================================================
-   FUORI GIRI BIKERS · fgb-season-pack.js v5.1
+   FUORI GIRI BIKERS · fgb-season-pack.js v5.2
    Standalone module — plug & play per vetrina.html e index.html
 
    • vetrina.html only: Roadbook a serpentina (LISTA | PERCORSO)
@@ -7,11 +7,9 @@
    • entrambi: Countdown Live, Christmas Cyber-Racing Edition,
      Easter Egg (3 tap cappellino, "natale"/"46", long-press)
    • ZERO EMOJI: solo SVG custom e <canvas> ad alta risoluzione
-   • NEW in v5.1: FGB Sound Engine — motore 4-cilindri sportiva
-     sintetizzato via Web Audio API (3 oscillatori detunati +
-     WaveShaper overdrive + filtro dinamico + LFO meccanico +
-     noise airbox + backfire pops) con chime telemetrico,
-     launch control, pit beep e switch click aeronautico.
+   • FGB Sound Engine v5.2: motore 4-cilindri sportiva +
+     FGB SEQUENTIAL GEARBOX SFX (Quickshifter Up + Blipper Down)
+     con event delegation automatico su site + app.
    • Zero modifiche ad altri file
    ============================================================ */
 (function () {
@@ -32,6 +30,8 @@
   const TOAST_MS = 5000;
   const LONG_PRESS_MS = 1500;
   const MAX_RPM = 13500;
+  const MIN_SOUND_GAP = 90;
+  const MAX_GAIN = 0.24;
 
   const MONTH_SHORT = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
   const MONTH_FULL = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno",
@@ -84,6 +84,7 @@
   let rbTimer = null;
   let ledResizeTimer = null;
   let audioCtx = null;
+  let lastSoundTime = 0;
 
   // ==================== UTILITIES ====================
   const pad2 = (n) => String(Math.max(0, Number(n) || 0)).padStart(2, "0");
@@ -320,7 +321,8 @@
 
     sw.querySelectorAll(".fgb-vs-btn").forEach((b) => {
       b.addEventListener("click", () => {
-        playSwitchClick();
+        if (b.dataset.view === "roadbook") playGearUp(2);
+        else playGearDown(1);
         setView(b.dataset.view);
       });
     });
@@ -334,7 +336,6 @@
       split.appendChild(rb);
     }
 
-    // Watch month buttons for re-render
     const mo = new MutationObserver(() => {
       if (currentView !== "roadbook") return;
       if (rbTimer) clearTimeout(rbTimer);
@@ -516,7 +517,7 @@
       const activate = () => {
         const idx = parseInt(g.dataset.idx, 10);
         if (isNaN(idx) || !rows[idx]) return;
-        playPitBeep();
+        // The sound is triggered by cal-row delegation
         rows[idx].click();
         setTimeout(() => { renderRoadbook(); attachIcsButton(); }, 80);
       };
@@ -632,7 +633,8 @@
     if (btn) {
       btn.addEventListener("click", () => {
         if (longPressConsumed) { longPressConsumed = false; return; }
-        playSwitchClick();
+        if (!xmasOn) playGearUp(6);
+        else playGearDown(1);
         setXmas(!xmasOn);
       });
       btn.addEventListener("pointerdown", () => {
@@ -960,11 +962,17 @@
     updateXmasLabel();
   };
 
-  // ==================== AUDIO ENGINE · FGB SOUND ENGINE v5.1 ====================
-  // Synthesized 4-cylinder sportbike engine + motorsport SFX.
-  // No MP3, no toy sounds: 3 detuned oscillators → WaveShaper overdrive
-  // → dynamic lowpass filter + formant → LFO mechanical roughness
-  // → airbox noise + backfire pops on release.
+  // ==================== AUDIO ENGINE · FGB SOUND ENGINE v5.2 ====================
+  // Synthesized 4-cylinder sportbike engine + Sequential Gearbox SFX.
+  // Throttle: min 90ms between sounds. Master gain cap: 0.24.
+
+  const canPlaySound = () => {
+    if (prefersReduced || document.hidden) return false;
+    const now = performance.now();
+    if (now - lastSoundTime < MIN_SOUND_GAP) return false;
+    lastSoundTime = now;
+    return true;
+  };
 
   const ensureAudio = () => {
     try {
@@ -1004,7 +1012,7 @@
     document.addEventListener("keydown", unlock, { passive: true });
   };
 
-  // Core engine voice: 4-cylinder inline (like CBR/R1/ZX-10R)
+  // Core engine voice: 4-cylinder inline
   const createEngineVoice = () => {
     const c = ensureAudio();
     if (!c) return null;
@@ -1013,7 +1021,7 @@
     masterGain.gain.value = 0;
     masterGain.connect(c.destination);
 
-    // WaveShaper soft-clipping overdrive (metal exhaust grain)
+    // WaveShaper soft-clipping overdrive
     const ws = c.createWaveShaper();
     const curveSize = 4096;
     const curve = new Float32Array(curveSize);
@@ -1024,20 +1032,20 @@
     ws.curve = curve;
     ws.oversample = "4x";
 
-    // Dynamic lowpass filter (opens with RPM)
+    // Dynamic lowpass filter
     const filter = c.createBiquadFilter();
     filter.type = "lowpass";
     filter.frequency.value = 400;
     filter.Q.value = 7;
 
-    // Formant for the scream / exhaust resonance
+    // Formant for exhaust resonance
     const formant = c.createBiquadFilter();
     formant.type = "peaking";
     formant.frequency.value = 900;
     formant.Q.value = 4;
     formant.gain.value = 10;
 
-    // Oscillators: 2 saws detuned ±6 cents, 1 triangle sub-octave, 1 sine sub-sub
+    // Oscillators
     const osc1 = c.createOscillator();
     osc1.type = "sawtooth";
     osc1.frequency.value = 50;
@@ -1057,7 +1065,6 @@
     osc4.type = "sine";
     osc4.frequency.value = 12.5;
 
-    // Sub-mix (into waveshaper)
     const mix = c.createGain();
     mix.gain.value = 0.22;
 
@@ -1066,13 +1073,12 @@
     osc3.connect(mix);
     osc4.connect(mix);
 
-    // Chain: mix → ws → filter → formant → masterGain → destination
     mix.connect(ws);
     ws.connect(filter);
     filter.connect(formant);
     formant.connect(masterGain);
 
-    // LFO for mechanical roughness (28 Hz)
+    // LFO for mechanical roughness
     const lfo = c.createOscillator();
     lfo.type = "sine";
     lfo.frequency.value = 28;
@@ -1081,7 +1087,7 @@
     lfo.connect(lfoGain);
     lfoGain.connect(filter.frequency);
 
-    // Airbox noise (bandpass filtered)
+    // Airbox noise
     const noiseBuf = c.createBuffer(1, Math.floor(c.sampleRate * 3), c.sampleRate);
     const noiseData = noiseBuf.getChannelData(0);
     for (let i = 0; i < noiseData.length; i++) {
@@ -1100,7 +1106,6 @@
     noiseFilter.connect(noiseGain);
     noiseGain.connect(masterGain);
 
-    // Start all nodes
     osc1.start();
     osc2.start();
     osc3.start();
@@ -1110,13 +1115,12 @@
 
     const setRPM = (rpm, when) => {
       const t = when != null ? when : c.currentTime;
-      const f = Math.max(15, rpm / 30); // Firing frequency: RPM/60 * 2 = RPM/30
+      const f = Math.max(15, rpm / 30);
       osc1.frequency.linearRampToValueAtTime(f, t);
       osc2.frequency.linearRampToValueAtTime(f, t);
       osc3.frequency.linearRampToValueAtTime(f * 0.5, t);
       osc4.frequency.linearRampToValueAtTime(Math.max(8, f * 0.25), t);
 
-      // Filter tracks RPM
       const norm = Math.min(1, rpm / MAX_RPM);
       const filterFreq = 300 + norm * norm * 5200;
       filter.frequency.linearRampToValueAtTime(filterFreq, t);
@@ -1139,6 +1143,33 @@
     return { masterGain, setRPM, stop, ctx: c };
   };
 
+  // Mechanical selector clack (desmodromic gear drum engagement)
+  const scheduleMechanicalClack = (c, when, intensity) => {
+    const inten = intensity == null ? 1 : intensity;
+    try {
+      const osc = c.createOscillator();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(1800, when);
+      osc.frequency.exponentialRampToValueAtTime(600, when + 0.015);
+
+      const filter = c.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 2400;
+      filter.Q.value = 8;
+
+      const gain = c.createGain();
+      gain.gain.setValueAtTime(0.0001, when);
+      gain.gain.exponentialRampToValueAtTime(0.14 * inten, when + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.025);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(c.destination);
+      osc.start(when);
+      osc.stop(when + 0.04);
+    } catch (e) {}
+  };
+
   // Exhaust backfire pop (short noise burst with bandpass)
   const scheduleBackfirePop = (c, when) => {
     try {
@@ -1159,7 +1190,7 @@
 
       const gain = c.createGain();
       gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.26, t + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.22, t + 0.004);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
 
       noise.connect(filter);
@@ -1171,7 +1202,7 @@
     } catch (e) {}
   };
 
-  // Metallic telemetry chime (NOT toy bells - high harmonic shimmer)
+  // Metallic telemetry chime
   const scheduleTelemetryChime = (c, when) => {
     try {
       [1760, 2637, 3520].forEach((freq, i) => {
@@ -1181,20 +1212,19 @@
         const gain = c.createGain();
         const t = when + i * 0.04;
         gain.gain.setValueAtTime(0.0001, t);
-        gain.gain.exponentialRampToValueAtTime(0.09, t + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.08, t + 0.005);
         gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
         osc.connect(gain);
         gain.connect(c.destination);
         osc.start(t);
         osc.stop(t + 1.0);
       });
-      // High shimmer
       const osc = c.createOscillator();
       osc.type = "sine";
       osc.frequency.value = 5274;
       const gain = c.createGain();
       gain.gain.setValueAtTime(0.0001, when + 0.1);
-      gain.gain.exponentialRampToValueAtTime(0.05, when + 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.04, when + 0.12);
       gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.8);
       osc.connect(gain);
       gain.connect(c.destination);
@@ -1203,123 +1233,129 @@
     } catch (e) {}
   };
 
-  // ===== Easter Egg 1: Double rev-limiter + backfire + chime =====
-  const playTurboSound = () => {
-    if (prefersReduced || document.hidden) return;
+  // ==================== SEQUENTIAL GEARBOX SFX ====================
+
+  // Quickshifter UPSHIFT (1ª → 2ª → 3ª → 4ª → 5ª → 6ª)
+  const playGearUp = (gearIndex) => {
+    if (!canPlaySound()) return;
     const c = ensureAudio();
     if (!c) return;
 
     const engine = createEngineVoice();
     if (!engine) return;
 
+    const gear = Math.max(1, Math.min(6, gearIndex || 2));
+    const baseRPM = 4000 + (gear - 1) * 1500;
+
     const t0 = c.currentTime;
     const mg = engine.masterGain;
 
-    // Clean attack
+    // Attack
     mg.gain.setValueAtTime(0.0001, t0);
-    mg.gain.exponentialRampToValueAtTime(0.34, t0 + 0.04);
+    mg.gain.exponentialRampToValueAtTime(0.22, t0 + 0.02);
 
-    // Idle
-    engine.setRPM(2500, t0);
+    // Pre-shift RPM
+    engine.setRPM(baseRPM + 2000, t0);
 
-    // ===== REV 1 =====
-    engine.setRPM(MAX_RPM, t0 + 0.65);
-    // Limiter bounce 1 (5 rapid ignition cuts)
-    for (let i = 0; i < 5; i++) {
-      const t = t0 + 0.65 + i * 0.055;
-      mg.gain.setValueAtTime(0.34, t);
-      mg.gain.setValueAtTime(0.09, t + 0.022);
-      mg.gain.setValueAtTime(0.34, t + 0.048);
-    }
+    // 75ms ignition cut
+    engine.setRPM(baseRPM, t0 + 0.03);
+    mg.gain.setValueAtTime(0.22, t0 + 0.03);
+    mg.gain.exponentialRampToValueAtTime(0.02, t0 + 0.05);
+    mg.gain.setValueAtTime(0.02, t0 + 0.10);
 
-    // ===== DROP =====
-    const dropT = t0 + 0.65 + 5 * 0.055;
-    engine.setRPM(6500, dropT + 0.18);
+    // Mechanical clack at cut moment
+    scheduleMechanicalClack(c, t0 + 0.05, 1);
 
-    // ===== REV 2 =====
-    const rev2T = dropT + 0.22;
-    engine.setRPM(MAX_RPM, rev2T + 0.42);
-    // Limiter bounce 2
-    for (let i = 0; i < 5; i++) {
-      const t = rev2T + 0.42 + i * 0.055;
-      mg.gain.setValueAtTime(0.34, t);
-      mg.gain.setValueAtTime(0.09, t + 0.022);
-      mg.gain.setValueAtTime(0.34, t + 0.048);
-    }
+    // Resume at higher gear
+    mg.gain.exponentialRampToValueAtTime(0.22, t0 + 0.12);
+    engine.setRPM(baseRPM + 1800, t0 + 0.25);
 
-    // ===== RELEASE =====
-    const releaseT = rev2T + 0.42 + 5 * 0.055;
-    engine.setRPM(1500, releaseT + 0.45);
-    mg.gain.setValueAtTime(0.34, releaseT);
-    mg.gain.exponentialRampToValueAtTime(0.08, releaseT + 0.5);
-    mg.gain.exponentialRampToValueAtTime(0.0001, releaseT + 1.1);
+    // Exhaust pop
+    scheduleBackfirePop(c, t0 + 0.10);
 
-    // Backfire pops on release (4 clean pops)
-    for (let i = 0; i < 4; i++) {
-      scheduleBackfirePop(c, releaseT + 0.06 + i * 0.09);
-    }
+    // Fade
+    mg.gain.setValueAtTime(0.22, t0 + 0.35);
+    mg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55);
 
-    // Metallic telemetry chime
-    scheduleTelemetryChime(c, releaseT + 0.35);
-
-    // Stop engine (fade ends, then release nodes)
-    engine.stop(Math.max(2600, (releaseT - t0 + 1.5) * 1000));
+    engine.stop(1200);
   };
 
-  // ===== Easter Egg 2: Launch control / Pit-lane limiter =====
-  const playBoostSound = () => {
-    if (prefersReduced || document.hidden) return;
+  // Auto-blipper DOWNSHIFT (6ª → 5ª → ... → 1ª)
+  const playGearDown = (gearIndex) => {
+    if (!canPlaySound()) return;
     const c = ensureAudio();
     if (!c) return;
 
     const engine = createEngineVoice();
     if (!engine) return;
 
+    const gear = Math.max(1, Math.min(6, gearIndex || 1));
+    const baseRPM = 4000 + (gear - 1) * 1500;
+
     const t0 = c.currentTime;
     const mg = engine.masterGain;
 
+    // Attack
     mg.gain.setValueAtTime(0.0001, t0);
-    mg.gain.exponentialRampToValueAtTime(0.32, t0 + 0.05);
+    mg.gain.exponentialRampToValueAtTime(0.20, t0 + 0.02);
 
-    // Idle
-    engine.setRPM(3000, t0);
-    // Launch target ~5500 RPM
-    engine.setRPM(5500, t0 + 0.35);
+    // Current gear
+    engine.setRPM(baseRPM + 2500, t0);
 
-    // Launch limiter flutter (8 rapid cuts)
-    for (let i = 0; i < 8; i++) {
-      const t = t0 + 0.4 + i * 0.06;
-      mg.gain.setValueAtTime(0.32, t);
-      mg.gain.setValueAtTime(0.1, t + 0.025);
-      mg.gain.setValueAtTime(0.32, t + 0.05);
-    }
+    // Blipper gas blip (110ms)
+    engine.setRPM(baseRPM + 4000, t0 + 0.08);
+    engine.setRPM(baseRPM + 1800, t0 + 0.14);
 
-    // Progression to race pace
-    const progT = t0 + 0.4 + 8 * 0.06;
-    engine.setRPM(10500, progT + 0.5);
+    // Clack at end of blip
+    scheduleMechanicalClack(c, t0 + 0.13, 0.9);
 
-    // Fade out
-    const fadeT = progT + 0.55;
-    mg.gain.setValueAtTime(0.32, fadeT);
-    mg.gain.exponentialRampToValueAtTime(0.15, fadeT + 0.4);
-    mg.gain.exponentialRampToValueAtTime(0.0001, fadeT + 1.2);
+    // Backfire pops
+    scheduleBackfirePop(c, t0 + 0.15);
+    scheduleBackfirePop(c, t0 + 0.22);
 
-    // Occasional exhaust pop
-    scheduleBackfirePop(c, fadeT + 0.15);
-    scheduleBackfirePop(c, fadeT + 0.35);
+    // Fade
+    mg.gain.setValueAtTime(0.20, t0 + 0.30);
+    mg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55);
 
-    engine.stop(Math.max(2400, (fadeT - t0 + 1.6) * 1000));
+    engine.stop(1200);
   };
 
-  // ===== Pit-wall / F1 semaforo beep (90ms) =====
+  // Quick shift tap (UI feedback)
+  const playQuickShiftTap = () => {
+    if (!canPlaySound()) return;
+    const c = ensureAudio();
+    if (!c) return;
+
+    const t0 = c.currentTime;
+    scheduleMechanicalClack(c, t0, 0.6);
+
+    // Tiny exhaust burble
+    try {
+      const osc = c.createOscillator();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(180, t0);
+      osc.frequency.exponentialRampToValueAtTime(90, t0 + 0.04);
+
+      const gain = c.createGain();
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.07, t0 + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.05);
+
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.06);
+    } catch (e) {}
+  };
+
+  // Pit-wall / F1 semaforo beep (90ms)
   const playPitBeep = () => {
-    if (prefersReduced || document.hidden) return;
+    if (!canPlaySound()) return;
     const c = ensureAudio();
     if (!c) return;
 
     const t0 = c.currentTime;
 
-    // Crystal 2-partial tone
     const osc = c.createOscillator();
     osc.type = "sine";
     osc.frequency.setValueAtTime(1900, t0);
@@ -1351,9 +1387,9 @@
     osc2.stop(t0 + 0.1);
   };
 
-  // ===== Mechanical switch click (aeronautic/centralina) 45ms =====
+  // Mechanical switch click (aeronautic/centralina) 45ms
   const playSwitchClick = () => {
-    if (prefersReduced || document.hidden) return;
+    if (!canPlaySound()) return;
     const c = ensureAudio();
     if (!c) return;
 
@@ -1381,7 +1417,6 @@
     osc.start(t0);
     osc.stop(t0 + 0.055);
 
-    // Short high-frequency transient for the "click"
     try {
       const click = c.createOscillator();
       click.type = "square";
@@ -1395,6 +1430,258 @@
       click.start(t0);
       click.stop(t0 + 0.02);
     } catch (e) {}
+  };
+
+  // ==================== TURBO FULL PULL (Easter Egg 1) ====================
+  // Full 1→2→3→4 pull with quickshifter cuts + rev limiter + backfire pops
+  const playTurboFullPull = () => {
+    if (prefersReduced || document.hidden) return;
+    const c = ensureAudio();
+    if (!c) return;
+
+    const engine = createEngineVoice();
+    if (!engine) return;
+
+    const t0 = c.currentTime;
+    const mg = engine.masterGain;
+
+    // 1st gear pull from idle
+    mg.gain.setValueAtTime(0.0001, t0);
+    mg.gain.exponentialRampToValueAtTime(MAX_GAIN, t0 + 0.02);
+    engine.setRPM(2800, t0);
+    engine.setRPM(9500, t0 + 0.4);
+
+    // Upshift 1→2
+    mg.gain.setValueAtTime(MAX_GAIN, t0 + 0.4);
+    mg.gain.exponentialRampToValueAtTime(0.02, t0 + 0.42);
+    mg.gain.setValueAtTime(0.02, t0 + 0.47);
+    mg.gain.exponentialRampToValueAtTime(MAX_GAIN, t0 + 0.52);
+    scheduleMechanicalClack(c, t0 + 0.42, 1);
+    scheduleBackfirePop(c, t0 + 0.47);
+    engine.setRPM(7000, t0 + 0.52);
+    engine.setRPM(10500, t0 + 0.85);
+
+    // Upshift 2→3
+    mg.gain.setValueAtTime(MAX_GAIN, t0 + 0.85);
+    mg.gain.exponentialRampToValueAtTime(0.02, t0 + 0.87);
+    mg.gain.setValueAtTime(0.02, t0 + 0.92);
+    mg.gain.exponentialRampToValueAtTime(MAX_GAIN, t0 + 0.97);
+    scheduleMechanicalClack(c, t0 + 0.87, 1);
+    scheduleBackfirePop(c, t0 + 0.92);
+    engine.setRPM(8500, t0 + 0.97);
+    engine.setRPM(11500, t0 + 1.3);
+
+    // Upshift 3→4
+    mg.gain.setValueAtTime(MAX_GAIN, t0 + 1.3);
+    mg.gain.exponentialRampToValueAtTime(0.02, t0 + 1.32);
+    mg.gain.setValueAtTime(0.02, t0 + 1.37);
+    mg.gain.exponentialRampToValueAtTime(MAX_GAIN, t0 + 1.42);
+    scheduleMechanicalClack(c, t0 + 1.32, 1);
+    scheduleBackfirePop(c, t0 + 1.37);
+    engine.setRPM(9500, t0 + 1.42);
+    engine.setRPM(MAX_RPM, t0 + 1.75);
+
+    // Rev limiter bounce at 13.500 RPM
+    for (let i = 0; i < 5; i++) {
+      const t = t0 + 1.75 + i * 0.055;
+      mg.gain.setValueAtTime(MAX_GAIN, t);
+      mg.gain.setValueAtTime(0.08, t + 0.022);
+      mg.gain.setValueAtTime(MAX_GAIN, t + 0.048);
+    }
+
+    // Finale
+    const releaseT = t0 + 1.75 + 5 * 0.055;
+    mg.gain.exponentialRampToValueAtTime(0.0001, releaseT + 0.4);
+    scheduleBackfirePop(c, releaseT + 0.05);
+    scheduleBackfirePop(c, releaseT + 0.15);
+    scheduleTelemetryChime(c, releaseT + 0.2);
+
+    engine.stop(Math.max(3500, (releaseT - t0 + 0.7) * 1000));
+  };
+
+  // ==================== BOOST LAUNCH + 2 SHIFTS (Easter Egg 2) ====================
+  const playBoostLaunchWithShifts = () => {
+    if (prefersReduced || document.hidden) return;
+    const c = ensureAudio();
+    if (!c) return;
+
+    const engine = createEngineVoice();
+    if (!engine) return;
+
+    const t0 = c.currentTime;
+    const mg = engine.masterGain;
+
+    // Launch control hold
+    mg.gain.setValueAtTime(0.0001, t0);
+    mg.gain.exponentialRampToValueAtTime(MAX_GAIN, t0 + 0.05);
+    engine.setRPM(3000, t0);
+    engine.setRPM(5500, t0 + 0.35);
+
+    // Launch limiter flutter
+    for (let i = 0; i < 8; i++) {
+      const t = t0 + 0.4 + i * 0.06;
+      mg.gain.setValueAtTime(MAX_GAIN, t);
+      mg.gain.setValueAtTime(0.08, t + 0.025);
+      mg.gain.setValueAtTime(MAX_GAIN, t + 0.05);
+    }
+
+    const launchT = t0 + 0.4 + 8 * 0.06;
+
+    // Progression to 1st gear redline
+    engine.setRPM(9500, launchT + 0.4);
+
+    // Upshift 1→2
+    mg.gain.setValueAtTime(MAX_GAIN, launchT + 0.4);
+    mg.gain.exponentialRampToValueAtTime(0.02, launchT + 0.42);
+    mg.gain.setValueAtTime(0.02, launchT + 0.47);
+    mg.gain.exponentialRampToValueAtTime(MAX_GAIN, launchT + 0.52);
+    scheduleMechanicalClack(c, launchT + 0.42, 1);
+    scheduleBackfirePop(c, launchT + 0.47);
+    engine.setRPM(7500, launchT + 0.52);
+    engine.setRPM(10500, launchT + 0.85);
+
+    // Upshift 2→3
+    mg.gain.setValueAtTime(MAX_GAIN, launchT + 0.85);
+    mg.gain.exponentialRampToValueAtTime(0.02, launchT + 0.87);
+    mg.gain.setValueAtTime(0.02, launchT + 0.92);
+    mg.gain.exponentialRampToValueAtTime(MAX_GAIN, launchT + 0.97);
+    scheduleMechanicalClack(c, launchT + 0.87, 1);
+    scheduleBackfirePop(c, launchT + 0.92);
+    engine.setRPM(9000, launchT + 0.97);
+    engine.setRPM(11000, launchT + 1.4);
+
+    // Fade out
+    mg.gain.exponentialRampToValueAtTime(0.0001, launchT + 1.9);
+
+    engine.stop(Math.max(3500, (launchT - t0 + 2.2) * 1000));
+  };
+
+  // ==================== GLOBAL EVENT DELEGATION ====================
+  const attachGearboxSFX = () => {
+    // 1. Gear display observer (primary for cockpit gear changes)
+    const gearNumEl = document.getElementById("gearNumberDisplay");
+    if (gearNumEl) {
+      let lastGear = parseInt(gearNumEl.textContent, 10) || 1;
+      new MutationObserver(() => {
+        const newGear = parseInt(gearNumEl.textContent, 10);
+        if (newGear && newGear !== lastGear) {
+          if (newGear > lastGear) playGearUp(newGear);
+          else playGearDown(newGear);
+          lastGear = newGear;
+        }
+      }).observe(gearNumEl, { childList: true, characterData: true, subtree: true });
+    }
+
+    // 2. data-jump-page buttons (backup for gear detection)
+    let lastJumpGear = 1;
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-jump-page]");
+      if (btn) {
+        const newGear = parseInt(btn.dataset.jumpPage, 10);
+        if (newGear && newGear !== lastJumpGear) {
+          if (newGear > lastJumpGear) playGearUp(newGear);
+          else playGearDown(newGear);
+          lastJumpGear = newGear;
+        }
+      }
+    });
+
+    // 3. sector-wedge (tachometer) — fallback feedback
+    document.addEventListener("click", (e) => {
+      const wedge = e.target.closest(".sector-wedge");
+      if (wedge) {
+        setTimeout(() => {
+          if (performance.now() - lastSoundTime > 30) {
+            playQuickShiftTap();
+          }
+        }, 10);
+      }
+    });
+
+    // 4. Navigation links (section order = gear direction)
+    const getNavOrder = () => {
+      const links = document.querySelectorAll(".nav-menu a");
+      const order = [];
+      links.forEach((a) => {
+        const href = a.getAttribute("href");
+        if (href && href.startsWith("#")) order.push(href);
+      });
+      return order;
+    };
+
+    let lastNavIdx = -1;
+    document.addEventListener("click", (e) => {
+      const link = e.target.closest(".nav-menu a");
+      if (link) {
+        const order = getNavOrder();
+        const href = link.getAttribute("href");
+        const idx = order.indexOf(href);
+        if (idx >= 0 && idx !== lastNavIdx) {
+          if (idx > lastNavIdx) playGearUp(Math.min(6, idx + 2));
+          else playGearDown(Math.max(1, idx + 2));
+          lastNavIdx = idx;
+        }
+      }
+    });
+
+    // 5. Month filters
+    const monthOrder = ["ALL", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"];
+    let lastMonthIdx = 0;
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("#monthFilterBar .m-btn");
+      if (btn && btn.dataset.month) {
+        const idx = monthOrder.indexOf(btn.dataset.month);
+        if (idx >= 0 && idx !== lastMonthIdx) {
+          if (idx > lastMonthIdx) playGearUp(Math.min(6, idx));
+          else playGearDown(Math.max(1, idx));
+          lastMonthIdx = idx;
+        }
+      }
+    });
+
+    // 6. Calendar scope filters (programma/passato)
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("#calScopeBar .m-btn");
+      if (btn && btn.dataset.calScope) {
+        if (btn.dataset.calScope === "programma") playGearUp(2);
+        else playGearDown(1);
+      }
+    });
+
+    // 7. Calendar rows (includes roadbook node clicks via row.click())
+    let lastCalRowIdx = -1;
+    document.addEventListener("click", (e) => {
+      const row = e.target.closest(".cal-row");
+      if (row) {
+        const rows = Array.from(document.querySelectorAll(".cal-row"));
+        const idx = rows.indexOf(row);
+        if (idx >= 0) {
+          if (lastCalRowIdx === -1 || idx > lastCalRowIdx) playGearUp(Math.min(6, idx + 2));
+          else if (idx < lastCalRowIdx) playGearDown(Math.max(1, idx + 2));
+          else playQuickShiftTap();
+          lastCalRowIdx = idx;
+        }
+      }
+    });
+
+    // 8. Main buttons — quickShiftTap
+    document.addEventListener("click", (e) => {
+      // Exclusions
+      if (e.target.closest("#fgbXmasToggle")) return;
+      if (e.target.closest(".fgb-vs-btn")) return;
+      if (e.target.closest("#monthFilterBar .m-btn")) return;
+      if (e.target.closest("#calScopeBar .m-btn")) return;
+      if (e.target.closest(".cal-row")) return;
+      if (e.target.closest(".fgb-rb-node")) return;
+      if (e.target.closest("[data-jump-page]")) return;
+      if (e.target.closest(".sector-wedge")) return;
+      if (e.target.closest(".nav-menu a")) return;
+      if (e.target.closest(".brand-link, .brand-cluster")) return;
+      if (e.target.closest(".fgb-santa-hat")) return;
+
+      const btn = e.target.closest(".btn-primary, .btn-ghost, .fgb-ics-btn, .btn-cyan, .btn-accent, .btn-outline, .btn-wa, .btn-whatsapp, .btn-primary-sm, .btn-danger-sm, .pill-btn, .home-cta-tile");
+      if (btn) playQuickShiftTap();
+    });
   };
 
   // ==================== EASTER EGGS ====================
@@ -1439,7 +1726,7 @@
   };
 
   const triggerTurbo = () => {
-    playTurboSound();
+    playTurboFullPull();
     sparkRain(70);
     showToast("MAPPA RENNA TURBO +46 CV · OVERBOOST");
     document.body.classList.add("fgb-turbo-boost");
@@ -1449,7 +1736,7 @@
 
   const triggerBoost = () => {
     if (!xmasOn) setXmas(true);
-    playBoostSound();
+    playBoostLaunchWithShifts();
     document.body.classList.add("fgb-xmas-boost");
     if (boostTimer) clearTimeout(boostTimer);
     boostTimer = setTimeout(() => { document.body.classList.remove("fgb-xmas-boost"); }, 5000);
@@ -1653,6 +1940,9 @@
       if (currentView === "roadbook") setTimeout(() => setView("roadbook"), 400);
     }
 
+    // Attach gearbox SFX delegation
+    attachGearboxSFX();
+
     initObservers();
 
     setTimeout(renderCountdown, 800);
@@ -1670,7 +1960,7 @@
   // ==================== DEBUG API ====================
   if (typeof window !== "undefined") {
     window.__FGB_SEASON_PACK__ = {
-      version: "5.1.0",
+      version: "5.2.0",
       isVetrina: IS_VETRINA,
       parseDate: parseDate,
       getEvents: getAllEvents,
@@ -1682,12 +1972,16 @@
         if (IS_VETRINA && currentView === "roadbook") renderRoadbook();
       },
       launchSleigh: launchSleigh,
-      // Sound engine API
-      playTurboSound: playTurboSound,
-      playBoostSound: playBoostSound,
+      // Sequential gearbox SFX
+      playGearUp: playGearUp,
+      playGearDown: playGearDown,
+      playQuickShiftTap: playQuickShiftTap,
+      // Full pulls
+      playTurboFullPull: playTurboFullPull,
+      playBoostLaunchWithShifts: playBoostLaunchWithShifts,
+      // Utility
       playPitBeep: playPitBeep,
       playSwitchClick: playSwitchClick,
-      playJingle: playTurboSound, // legacy alias
       // Easter eggs
       triggerTurbo: triggerTurbo,
       triggerBoost: triggerBoost
