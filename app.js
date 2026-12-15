@@ -585,6 +585,24 @@ function detectClientOsForInstall() {
   return /Win|Linux|X11/i.test(platform) ? "android" : "ios";
 }
 
+let deferredAndroidInstallPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredAndroidInstallPrompt = e;
+  const nativeBtn = document.getElementById("btnNativeAndroidInstall");
+  if (nativeBtn) nativeBtn.classList.remove("hidden");
+  if (detectClientOsForInstall() === "android") {
+    selectInstallOsTab("android");
+  }
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredAndroidInstallPrompt = null;
+  document.getElementById("btnNativeAndroidInstall")?.classList.add("hidden");
+  document.getElementById("installAppBanner")?.classList.add("hidden");
+});
+
 function initInstallAppBanner() {
   const banner = document.getElementById("installAppBanner");
   if (!banner) return;
@@ -592,19 +610,35 @@ function initInstallAppBanner() {
   selectInstallOsTab(detectClientOsForInstall());
 
   const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  const reopenBtn = document.getElementById("btnReopenInstallBanner");
   if (isStandalone || localStorage.getItem(INSTALL_DISMISSED_KEY) === "1") {
     banner.classList.add("hidden");
+    if (!isStandalone) reopenBtn?.classList.remove("hidden");
   } else {
     banner.classList.remove("hidden");
+    reopenBtn?.classList.add("hidden");
   }
 
   document.querySelectorAll("[data-install-os]").forEach((btn) => {
     btn.addEventListener("click", () => selectInstallOsTab(btn.dataset.installOs));
   });
 
-  document.getElementById("btnCloseInstallBanner")?.addEventListener("click", () => {
+  const dismissHandler = () => {
     localStorage.setItem(INSTALL_DISMISSED_KEY, "1");
     banner.classList.add("hidden");
+    reopenBtn?.classList.remove("hidden");
+  };
+  document.getElementById("btnCloseInstallBanner")?.addEventListener("click", dismissHandler);
+  document.getElementById("btnDismissInstallBanner")?.addEventListener("click", dismissHandler);
+
+  document.getElementById("btnNativeAndroidInstall")?.addEventListener("click", async () => {
+    if (!deferredAndroidInstallPrompt) return;
+    deferredAndroidInstallPrompt.prompt();
+    try {
+      await deferredAndroidInstallPrompt.userChoice;
+    } catch (_) {}
+    deferredAndroidInstallPrompt = null;
+    document.getElementById("btnNativeAndroidInstall")?.classList.add("hidden");
   });
 
   document.getElementById("btnReopenInstallBanner")?.addEventListener("click", reopenInstallAppBanner);
@@ -1083,8 +1117,9 @@ function renderHomeSmartPanels() {
     const nextEvent = upcomingEvents.length
       ? [...upcomingEvents].sort((a, b) => String(a.data || "9999-99-99").localeCompare(String(b.data || "9999-99-99")))[0]
       : null;
+    const normU = getNormalizedSessionUsername();
     const rsvpMap = appState.rsvpUscita || {};
-    const myRsvp = isApproved ? rsvpMap[sessionUser.username] || null : null;
+    const myRsvp = isApproved ? (rsvpMap[normU] || rsvpMap[sessionUser.username] || null) : null;
 
     if (isApproved && nextEvent && !myRsvp) {
       reminderSlot.innerHTML = `
@@ -1803,8 +1838,9 @@ function renderPage2Uscite() {
       ? [...upcomingEvents].sort((a, b) => String(a.data || "9999-99-99").localeCompare(String(b.data || "9999-99-99")))[0]
       : null;
 
+    const normU = getNormalizedSessionUsername();
     const rsvpMap = appState.rsvpUscita || {};
-    const myRsvp = sessionUser && sessionUser.approved ? rsvpMap[sessionUser.username] || null : null;
+    const myRsvp = sessionUser && sessionUser.approved ? (rsvpMap[normU] || rsvpMap[sessionUser.username] || null) : null;
     const yesCount = Object.values(rsvpMap).filter((v) => v === "yes").length;
     const noCount = Object.values(rsvpMap).filter((v) => v === "no").length;
 
@@ -1849,11 +1885,16 @@ function renderPage2Uscite() {
         btn.addEventListener("click", () => {
           registerTapAndCheckSpam();
           const choice = btn.dataset.rsvpChoice;
+          const cleanU = getNormalizedSessionUsername();
+          if (!cleanU) return;
           appState.rsvpUscita = appState.rsvpUscita || {};
-          if (appState.rsvpUscita[sessionUser.username] === choice) {
+          if (sessionUser.username && sessionUser.username !== cleanU) {
             delete appState.rsvpUscita[sessionUser.username];
+          }
+          if (appState.rsvpUscita[cleanU] === choice) {
+            delete appState.rsvpUscita[cleanU];
           } else {
-            appState.rsvpUscita[sessionUser.username] = choice;
+            appState.rsvpUscita[cleanU] = choice;
           }
           saveStateToLocalCache(appState);
           renderPage2Uscite();

@@ -108,6 +108,29 @@
       </div>
     </section>
 
+    <!-- BANNER INSTALLAZIONE APP iOS / ANDROID -->
+    <section class="sec-block" id="vetrinaInstallBanner" style="padding-top:0;">
+      <div class="info-box" style="border-color:rgba(0,229,255,0.35);">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+          <div>
+            <span class="badge-cyan">WEB APP UFFICIALE</span>
+            <h3 style="margin:6px 0 0;">📲 Installa FGB sul tuo Smartphone</h3>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="m-btn active" data-vetrina-os="ios">iPhone (iOS)</button>
+            <button type="button" class="m-btn" data-vetrina-os="android">Android</button>
+          </div>
+        </div>
+        <p id="vetrinaInstallIos" style="font-size:0.9rem;color:#cbd5e1;margin:0;">
+          Apri il sito o il Digital Cockpit in <strong>Safari</strong>, tocca l'icona <strong>Condividi</strong> (quadrato con freccia verso l'alto in basso) e seleziona <strong>"Aggiungi alla schermata Home"</strong> per avere l'icona FGB a schermo intero.
+        </p>
+        <div id="vetrinaInstallAndroid" class="hidden" style="font-size:0.9rem;color:#cbd5e1;margin:0;">
+          <p style="margin:0;">Apri il sito o il Digital Cockpit in <strong>Google Chrome</strong>, tocca i <strong>3 puntini in alto a destra</strong> e seleziona <strong>"Installa app"</strong> oppure <strong>"Aggiungi a schermata Home"</strong>.</p>
+          <button type="button" class="btn-cyan hidden" id="btnVetrinaNativeInstall" style="margin-top:10px;">📲 Installa Subito su Android</button>
+        </div>
+      </div>
+    </section>
+
     <!-- STRISCIA SPONSOR SCORREVOLE DA DESTRA A SINISTRA -->
     <section class="marquee-band" aria-label="Sponsor Ufficiali">
       <div class="marquee-header">
@@ -129,6 +152,11 @@
             Calendario in costante aggiornamento: fino a 2 uscite al mese tarate su meteo e sicurezza (meno giri in inverno, più cene e brindisi nelle festività), raduni al BKLF e attività con MCM Racing School in definizione.
           </p>
         </div>
+      </div>
+
+      <div class="month-bar" id="calScopeBar" role="tablist" aria-label="Filtra per stato" style="margin-bottom:8px;">
+        <button type="button" class="m-btn active" data-cal-scope="programma">IN PROGRAMMA (FUTURI)</button>
+        <button type="button" class="m-btn" data-cal-scope="passato">ALBO D'ORO / STORICO</button>
       </div>
 
       <div class="month-bar" id="monthFilterBar" role="tablist" aria-label="Filtra per mese">
@@ -304,6 +332,6 @@
   </footer>
 
   <script src="dati.js?v=33"></script>
-  <script type="module" src="vetrina.js?v=33"></script>
+  <script type="module" src="vetrina.js?v=34"></script>
 </body>
 </html>
