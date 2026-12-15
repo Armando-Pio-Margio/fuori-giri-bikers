@@ -1,1514 +1,1147 @@
 /* ============================================================
-   FUORI GIRI BIKERS · fgb-season-pack.js v3.0 AAA Edition
-   Season Pack per vetrina.html e index.html.
-   ZERO EMOJI · SVG/CANVAS VETTORIALI CUSTOM.
+   FUORI GIRI BIKERS · fgb-season-pack.js v4.0.0
+   Standalone module — vetrina.html + index.html
 
-   MODULO 1 — CALENDARIO "GP CIRCUIT TELEMETRY"
-     · Banner pit-wall con 5 luci F1 SVG + countdown 7-seg
-     · Vista 📋 Lista | 🏁 Circuito (tracciato SVG realistico)
-     · Waypoints tappe con radar pulse (--accent) e bandiera a scacchi
-     · Export .ics in #calendarPhotoPreview
-
-   MODULO 2 — CHRISTMAS CYBER-RACING EDITION
-     · Neve 3D sui tetti delle card (SVG gradient + ghiaccioli)
-     · Canvas nevicata con 3 piani di profondità + scroll modulation
-     · Badge SVG Santa Biker (casco racing + cappello) in topbar
-     · Moto-Slitta SVG volante ogni 40s con scia infuocata
-     · Easter Egg 1: 3 tap sul casco -> Web Audio + spark storm + HUD
-     · Easter Egg 2: "natale" / "46" / 1.5s long-press -> strobo boost
-     · Switch racing ON/OFF persistente, default ON a dicembre
-     · prefers-reduced-motion rispettato
-
-   Zero modifiche a vetrina.js / app.js / admin.js / dati.js.
+   ARCHITETTURA:
+   • Solo vetrina.html (#calendario + .calendar-split): switch
+     LISTA | PERCORSO (Roadbook a settori) + esportazione .ics.
+   • Su entrambi: Countdown Live Prossimo Evento, Christmas
+     Edition (barra ON/OFF, brina sui bordi card, nevicata
+     canvas, cappellino sul logo, slitta discreta) + Easter Egg.
+   • Zero modifiche ad altri file; tutti gli stili in
+     <style id="fgb-season-pack-styles">; solo CSS vars esistenti.
    ============================================================ */
 (function () {
   "use strict";
 
+  // ==================== PAGE DETECTION ====================
+  const isVetrinaPage = () => !!(
+    document.getElementById("calendario") &&
+    document.querySelector(".calendar-split")
+  );
+  let IS_VETRINA = isVetrinaPage();
+
   // ==================== CONFIG ====================
-  var LS_XMAS = "fgb_season_xmas_on";
-  var LS_VIEW = "fgb_season_cal_view";
-  var SLEIGH_INTERVAL = 40000;
-  var SLEIGH_FIRST_DELAY = 4000;
-  var TOAST_MS = 5000;
-  var LONG_PRESS_MS = 1500;
+  const LS_XMAS = "fgb_season_xmas_on";
+  const LS_VIEW = "fgb_season_cal_view";
+  const SLEIGH_INTERVAL = 45000;
+  const SLEIGH_FIRST_DELAY = 3000;
+  const TOAST_MS = 5000;
+  const LONG_PRESS_MS = 1500;
+  const MONTHS_SHORT = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
+  const MONTHS_FULL = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno",
+                       "Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
 
   // ==================== STATE ====================
-  var currentView = "list";
-  var xmasOn = false;
-  var prefersReduced = false;
-  var snowRaf = null;
-  var snowCanvas = null;
-  var snowCtx = null;
-  var snowFlakes = [];
-  var scrollVelocity = 0;
-  var lastScrollY = 0;
-  var santaTapTimes = [];
-  var secretBuffer = "";
-  var secretTimer = null;
-  var longPressTimer = null;
-  var audioCtx = null;
-  var cdTimer = null;
-  var sleighTimer = null;
-  var firstSleighTimer = null;
-  var updTimer = null;
-  var toastTimer = null;
-  var boostTimer = null;
-  var snowRafActive = false;
+  let currentView = "list";
+  let xmasOn = false;
+  let prefersReduced = false;
+  let canvas = null;
+  let ctx = null;
+  let flakes = [];
+  let rafId = null;
+  let cdTimer = null;
+  let sleighTimer = null;
+  let firstSleighTimer = null;
+  let toastTimer = null;
+  let boostTimer = null;
+  let logoClicks = [];
+  let secretBuffer = "";
+  let secretTimer = null;
+  let longPressTimer = null;
+  let longPressConsumed = false;
+  let currentSelectedIdx = -1;
+  let updTimer = null;
+  let audioCtx = null;
 
   // ==================== UTILS ====================
-  function pad2(n) {
-    var v = Number(n) || 0;
-    return v < 10 ? "0" + v : "" + v;
-  }
-  function pad4(n) {
-    return String(Number(n) || 0).padStart(4, "0");
-  }
-  function esc(s) {
-    return String(s == null ? "" : s)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-  function dateKey(d) {
-    if (!d || !d.getTime) return "";
-    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
-  }
-  function formatItDate(d) {
-    if (!d) return "";
-    var M = [
-      "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
-      "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"
-    ];
-    return d.getDate() + " " + M[d.getMonth()] + " " + d.getFullYear();
-  }
-  function formatShortDate(d) {
-    if (!d) return "";
-    return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1);
-  }
-  function slugify(s) {
-    return (
-      String(s || "evento")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "")
-        .slice(0, 40) || "evento"
-    );
-  }
-  function hasDirectChild(el, cls) {
-    if (!el || !el.children) return false;
-    for (var i = 0; i < el.children.length; i++) {
-      if (el.children[i].classList && el.children[i].classList.contains(cls)) {
-        return true;
-      }
-    }
-    return false;
-  }
-  function rafLoop() {
-    return window.requestAnimationFrame ||
-      window.webkitRequestAnimationFrame ||
-      function (cb) { return setTimeout(cb, 16); };
-  }
-  function rafCancel() {
-    return window.cancelAnimationFrame ||
-      window.webkitCancelAnimationFrame ||
-      function (id) { clearTimeout(id); };
-  }
+  const pad2 = (n) => String(Math.max(0, Number(n) || 0)).padStart(2, "0");
+  const esc = (s) => String(s == null ? "" : s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+  const raf = () => window.requestAnimationFrame || window.webkitRequestAnimationFrame || ((cb) => setTimeout(cb, 16));
+  const caf = () => window.cancelAnimationFrame || window.webkitCancelAnimationFrame || clearTimeout;
 
-  // ==================== DATE PARSER ====================
-  var MONTHS_IT = {
-    "gennaio": 0, "gen": 0,
-    "febbraio": 1, "feb": 1,
-    "marzo": 2, "mar": 2,
-    "aprile": 3, "apr": 3,
-    "maggio": 4, "mag": 4,
-    "giugno": 5, "giu": 5,
-    "luglio": 6, "lug": 6,
-    "agosto": 7, "ago": 7,
-    "settembre": 8, "set": 8,
-    "ottobre": 9, "ott": 9,
-    "novembre": 10, "nov": 10,
-    "dicembre": 11, "dic": 11
-  };
-  var MONTH_RE = Object.keys(MONTHS_IT).join("|");
-
-  function parseDateText(text) {
+  const parseDate = (text) => {
     if (!text) return null;
-    var t = String(text);
-    var m = t.match(/(\d{4})-(\d{2})-(\d{2})/);
+    const t = String(text);
+    let m = t.match(/(\d{4})-(\d{2})-(\d{2})/);
     if (m) {
-      var d0 = new Date(+m[1], +m[2] - 1, +m[3]);
-      if (!isNaN(d0.getTime())) return d0;
-    }
-    m = t.match(/(\d{1,2})[\/\.\-](\d{1,2})(?:[\/\.\-](\d{2,4}))?/);
-    if (m) {
-      var day = +m[1];
-      var mon = +m[2] - 1;
-      var yr = m[3] ? +m[3] : new Date().getFullYear();
-      if (yr < 100) yr += 2000;
-      if (day >= 1 && day <= 31 && mon >= 0 && mon <= 11) {
-        var d1 = new Date(yr, mon, day);
-        if (!isNaN(d1.getTime())) return d1;
-      }
-    }
-    var re = new RegExp(
-      "(\\d{1,2})(?:\\s*[\\-–]\\s*\\d{1,2})?\\s+(" + MONTH_RE + ")(?:\\s+(\\d{4}))?",
-      "i"
-    );
-    m = t.match(re);
-    if (m) {
-      var dd = +m[1];
-      var mm = MONTHS_IT[(m[2] || "").toLowerCase()];
-      var yy = m[3] ? +m[3] : new Date().getFullYear();
-      if (mm !== undefined && dd >= 1 && dd <= 31) {
-        var d2 = new Date(yy, mm, dd);
-        if (!isNaN(d2.getTime())) return d2;
-      }
+      const d = new Date(+m[1], +m[2] - 1, +m[3]);
+      if (!isNaN(d.getTime())) return d;
     }
     return null;
-  }
+  };
+
+  const formatFullDate = (d) => {
+    if (!d) return "";
+    return d.getDate() + " " + MONTHS_FULL[d.getMonth()] + " " + d.getFullYear();
+  };
+
+  const slugify = (s) =>
+    String(s || "evento").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "evento";
 
   // ==================== EVENT EXTRACTION ====================
-  function extractEventFromCalRow(el) {
-    if (!el) return null;
-    var dateText = "";
-    var top = el.querySelector(".cal-row-top");
-    if (top && top.children.length >= 1) {
-      dateText = (top.children[0].textContent || "").trim();
+  const extractCalRow = (el) => {
+    const top = el.querySelector(".cal-row-top");
+    let dateText = "";
+    if (top && top.children[0]) dateText = top.children[0].textContent.trim();
+    const strong = el.querySelector("strong, h3, h4");
+    const title = strong ? strong.textContent.trim() : "Evento FGB";
+    let loc = "";
+    const spans = el.querySelectorAll("span");
+    for (let i = spans.length - 1; i >= 0; i--) {
+      if (top && top.contains(spans[i])) continue;
+      const t = spans[i].textContent.trim();
+      if (t && t.length >= 2 && !/^\d{4}-\d{2}-\d{2}$/.test(t)) { loc = t; break; }
     }
-    if (!dateText) dateText = el.textContent || "";
-    var title = "Evento FGB";
-    var tEl = el.querySelector("strong, h3, h4");
-    if (tEl) title = (tEl.textContent || "").trim() || title;
-    var loc = "";
-    var spans = el.querySelectorAll("span");
-    for (var i = 0; i < spans.length; i++) {
-      var sp = spans[i];
-      if (top && top.contains(sp)) continue;
-      var s = (sp.textContent || "").trim();
-      if (s && s.length >= 2 && !parseDateText(s)) { loc = s; break; }
-    }
-    var date = parseDateText(dateText);
-    return { date: date, dateText: dateText, title: title, location: loc, el: el };
-  }
+    return { date: parseDate(dateText), dateText, title, location: loc, el };
+  };
 
-  function extractEventFromItemCard(el) {
-    if (!el) return null;
-    var text = (el.textContent || "").replace(/\s+/g, " ").trim();
-    var date = parseDateText(text);
+  const extractCockpitCard = (el) => {
+    const text = (el.textContent || "").replace(/\s+/g, " ").trim();
+    const date = parseDate(text);
     if (!date) return null;
-    var title = "Evento FGB";
-    var tEl = el.querySelector("h3, h4, strong, .item-title");
-    if (tEl) title = (tEl.textContent || "").trim() || title;
-    var locM = text.match(/(?:localit[àa]|luogo|dove|presso)\s*[:\-]?\s*([^\n,;•|\.]{2,60})/i);
-    var loc = locM ? locM[1].trim() : "";
-    return { date: date, title: title, location: loc, el: el };
-  }
+    const titleEl = el.querySelector("h3, h4, strong, .item-title");
+    const title = titleEl ? titleEl.textContent.trim() : "Evento FGB";
+    const locM = text.match(/(?:localit[àa]|luogo|dove|presso)\s*[:\-]?\s*([^\n,;•|\.]{2,60})/i);
+    return { date, title, location: locM ? locM[1].trim() : "" };
+  };
 
-  function extractEventFromPhotoPanel(panel) {
-    if (!panel) return null;
-    var h3 = panel.querySelector("h3");
-    if (!h3) return null;
-    var title = (h3.textContent || "").trim();
-    var metaEl = h3.nextElementSibling;
-    var metaText = metaEl ? (metaEl.textContent || "").trim() : "";
-    var date = parseDateText(metaText);
-    var loc = "";
-    var parts = metaText.split("·");
-    if (parts.length > 1) loc = parts.slice(1).join("·").trim();
-    return { date: date, title: title, location: loc };
-  }
-
-  function getVetrinaEvents() {
-    var rows = document.querySelectorAll(".cal-row");
-    var out = [];
-    rows.forEach(function (r) {
-      var ev = extractEventFromCalRow(r);
-      if (ev && ev.date) out.push(ev);
+  const getVetrinaEvents = () => {
+    const out = [];
+    document.querySelectorAll(".cal-row").forEach((r) => {
+      const e = extractCalRow(r);
+      if (e.date) out.push(e);
     });
     return out;
-  }
-  function getCockpitEvents() {
-    var cards = document.querySelectorAll("#eventsGallery .item-card, #eventsGallery .featured-event");
-    var out = [];
-    cards.forEach(function (c) {
-      var ev = extractEventFromItemCard(c);
-      if (ev) out.push(ev);
+  };
+
+  const getCockpitEvents = () => {
+    const out = [];
+    document.querySelectorAll("#eventsGallery .item-card, #eventsGallery .featured-event").forEach((c) => {
+      const e = extractCockpitCard(c);
+      if (e) out.push(e);
     });
     return out;
-  }
-  function getEvents() {
-    var v = getVetrinaEvents();
-    if (v.length) return v;
-    return getCockpitEvents();
-  }
+  };
 
-  // ==================== MODULE 1 · COUNTDOWN HUD ====================
-  function getActiveScope() {
-    var b = document.querySelector(".m-btn[data-cal-scope].active");
-    return b ? (b.dataset.calScope || "programma") : "programma";
-  }
+  const getAllEvents = () => IS_VETRINA ? getVetrinaEvents() : getCockpitEvents();
 
-  function buildF1LightsSvg() {
-    return (
-      '<svg class="fgb-f1-lights" viewBox="0 0 300 46" aria-hidden="true">' +
-        "<defs>" +
-          '<radialGradient id="fgbLightOn" cx="0.5" cy="0.4" r="0.6">' +
-            '<stop offset="0%" stop-color="#ffb3b3"/>' +
-            '<stop offset="35%" stop-color="#ff1744"/>' +
-            '<stop offset="100%" stop-color="#7a0010"/>' +
-          "</radialGradient>" +
-          '<radialGradient id="fgbLightGlass" cx="0.35" cy="0.25" r="0.5">' +
-            '<stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>' +
-            '<stop offset="60%" stop-color="#ffffff" stop-opacity="0"/>' +
-          "</radialGradient>" +
-          '<filter id="fgbLightGlow" x="-60%" y="-60%" width="220%" height="220%">' +
-            '<feGaussianBlur stdDeviation="3" result="blur"/>' +
-            "<feMerge>" +
-              '<feMergeNode in="blur"/>' +
-              '<feMergeNode in="SourceGraphic"/>' +
-            "</feMerge>" +
-          "</filter>" +
-        "</defs>" +
-        '<rect x="0" y="0" width="300" height="46" rx="6" fill="#0a0f1c" stroke="rgba(0,240,255,0.25)" stroke-width="1"/>' +
-        [30, 90, 150, 210, 270].map(function (cx, i) {
-          return (
-            '<g transform="translate(' + cx + " 23)\">" +
-              '<circle r="16" fill="#141a2a" stroke="#2a3448" stroke-width="1.5"/>' +
-              '<circle class="fgb-light-on" r="12" fill="url(#fgbLightOn)" filter="url(#fgbLightGlow)" style="animation-delay:' + (i * 0.18) + 's"/>' +
-              '<ellipse cx="-3" cy="-5" rx="4" ry="2" fill="url(#fgbLightGlass)"/>' +
-            "</g>"
-          );
-        }).join("") +
-      "</svg>"
-    );
-  }
+  // ==================== MODULE 2 · COUNTDOWN BANNER ====================
+  const buildF1Lights = () => {
+    return `<svg class="fgb-f1-lights" viewBox="0 0 200 30" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <radialGradient id="fgbLigOn" cx="50%" cy="35%" r="55%">
+          <stop offset="0%" stop-color="#ffcccc"/>
+          <stop offset="40%" stop-color="#ff1744"/>
+          <stop offset="100%" stop-color="#66000a"/>
+        </radialGradient>
+        <radialGradient id="fgbLigGlass" cx="50%" cy="30%" r="40%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      ${[20, 55, 100, 145, 180].map((cx, i) => `
+        <g>
+          <circle cx="${cx}" cy="15" r="11" fill="#1a1a1e" stroke="#2a2a30" stroke-width="1.5"/>
+          <circle cx="${cx}" cy="15" r="8" fill="url(#fgbLigOn)" class="fgb-f1-bulb" style="animation-delay:${i * 0.18}s"/>
+          <ellipse cx="${cx - 2}" cy="11" rx="3" ry="1.5" fill="url(#fgbLigGlass)"/>
+        </g>
+      `).join("")}
+    </svg>`;
+  };
 
-  function renderCountdownBanner() {
-    var scope = getActiveScope();
-    var existing = document.getElementById("fgbCountdownBanner");
-    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
-    if (scope === "passato") return;
-
-    var events = getEvents();
-    if (!events.length) return;
-    var now = Date.now();
-    var future = events.filter(function (e) { return e.date && e.date.getTime() > now; });
-    future.sort(function (a, b) { return a.date - b.date; });
-
-    var banner = document.createElement("div");
-    banner.id = "fgbCountdownBanner";
-    banner.className = "fgb-countdown-banner";
-
-    if (!future.length) {
-      banner.innerHTML =
-        '<div class="fgb-hud-inner">' +
-          '<div class="fgb-hud-lights">' + buildF1LightsSvg() + "</div>" +
-          '<div class="fgb-hud-empty">Nessuna uscita in programma al momento</div>' +
-        "</div>";
-    } else {
-      var next = future[0];
-      banner.innerHTML =
-        '<div class="fgb-hud-inner">' +
-          '<div class="fgb-hud-lights">' + buildF1LightsSvg() + "</div>" +
-          '<div class="fgb-hud-info">' +
-            '<div class="fgb-hud-label">PROSSIMO GP · APPUNTAMENTO UFFICIALE</div>' +
-            '<div class="fgb-hud-title">' + esc(next.title) + "</div>" +
-            '<div class="fgb-hud-meta">' +
-              esc(formatItDate(next.date)) +
-              (next.location ? " · " + esc(next.location) : "") +
-            "</div>" +
-          "</div>" +
-          '<div class="fgb-hud-countdown" data-fgb-cd="' + next.date.getTime() + '">' +
-            '<div class="fgb-hud-cell"><span class="fgb-hud-val" data-unit="d">00</span><span class="fgb-hud-lbl">GIORNI</span></div>' +
-            '<div class="fgb-hud-sep">:</div>' +
-            '<div class="fgb-hud-cell"><span class="fgb-hud-val" data-unit="h">00</span><span class="fgb-hud-lbl">ORE</span></div>' +
-            '<div class="fgb-hud-sep">:</div>' +
-            '<div class="fgb-hud-cell"><span class="fgb-hud-val" data-unit="m">00</span><span class="fgb-hud-lbl">MIN</span></div>' +
-            '<div class="fgb-hud-sep">:</div>' +
-            '<div class="fgb-hud-cell"><span class="fgb-hud-val" data-unit="s">00</span><span class="fgb-hud-lbl">SEC</span></div>' +
-          "</div>" +
-        "</div>";
+  const renderCountdown = () => {
+    // Hide if vetrina filter scope is "passato"
+    if (IS_VETRINA) {
+      const scopeBtn = document.querySelector(".m-btn[data-cal-scope].active");
+      if (scopeBtn && scopeBtn.dataset.calScope === "passato") {
+        const old = document.getElementById("fgbCountdownBanner");
+        if (old) old.remove();
+        return;
+      }
     }
 
-    var calSection = document.getElementById("calendario");
-    if (calSection) {
-      var secTop = calSection.querySelector(".sec-top");
-      if (secTop && secTop.nextSibling) {
-        calSection.insertBefore(banner, secTop.nextSibling);
-      } else {
-        calSection.insertBefore(banner, calSection.firstChild);
-      }
+    const events = getAllEvents()
+      .filter((e) => e.date && e.date.getTime() > Date.now())
+      .sort((a, b) => a.date - b.date);
+
+    const old = document.getElementById("fgbCountdownBanner");
+    if (old) old.remove();
+
+    if (!events.length) return;
+    const next = events[0];
+
+    const banner = document.createElement("div");
+    banner.id = "fgbCountdownBanner";
+    banner.className = "fgb-cd-banner";
+    banner.innerHTML = `
+      <div class="fgb-cd-lights">${buildF1Lights()}</div>
+      <div class="fgb-cd-info">
+        <div class="fgb-cd-eyebrow">PROSSIMO EVENTO FGB</div>
+        <div class="fgb-cd-title">${esc(next.title)}</div>
+        <div class="fgb-cd-meta">${esc(formatFullDate(next.date))}${next.location ? " · " + esc(next.location) : ""}</div>
+      </div>
+      <div class="fgb-cd-timer" data-target="${next.date.getTime()}">
+        <div class="fgb-cd-cell"><span data-unit="d">00</span><small>GG</small></div>
+        <span class="fgb-cd-sep">:</span>
+        <div class="fgb-cd-cell"><span data-unit="h">00</span><small>HH</small></div>
+        <span class="fgb-cd-sep">:</span>
+        <div class="fgb-cd-cell"><span data-unit="m">00</span><small>MM</small></div>
+        <span class="fgb-cd-sep">:</span>
+        <div class="fgb-cd-cell"><span data-unit="s">00</span><small>SS</small></div>
+      </div>
+    `;
+
+    if (IS_VETRINA) {
+      const cal = document.getElementById("calendario");
+      const secTop = cal.querySelector(".sec-top");
+      if (secTop && secTop.nextSibling) cal.insertBefore(banner, secTop.nextSibling);
+      else cal.insertBefore(banner, cal.firstChild);
     } else {
-      var eg = document.getElementById("eventsGallery");
+      const eg = document.getElementById("eventsGallery");
       if (eg) {
-        var card = eg.closest(".glass-card");
+        const card = eg.closest(".glass-card");
         if (card && card.parentNode) card.parentNode.insertBefore(banner, card);
+        else if (eg.parentNode) eg.parentNode.insertBefore(banner, eg);
       } else {
-        var page1 = document.getElementById("page-1");
-        if (page1) {
-          var ph = page1.querySelector(".page-header");
-          if (ph && ph.nextSibling) page1.insertBefore(banner, ph.nextSibling);
-          else page1.insertBefore(banner, page1.firstChild);
+        const p1 = document.getElementById("page-1");
+        if (p1) {
+          const hdr = p1.querySelector(".page-header");
+          if (hdr && hdr.nextSibling) p1.insertBefore(banner, hdr.nextSibling);
+          else p1.insertBefore(banner, p1.firstChild);
         }
       }
     }
-    startCountdownTick();
-  }
 
-  function startCountdownTick() {
+    startCountdownTick();
+  };
+
+  const startCountdownTick = () => {
     if (cdTimer) clearInterval(cdTimer);
-    var tick = function () {
-      var els = document.querySelectorAll("[data-fgb-cd]");
-      els.forEach(function (el) {
-        var target = parseInt(el.dataset.fgbCd, 10);
+    const tick = () => {
+      document.querySelectorAll("[data-target]").forEach((el) => {
+        const target = parseInt(el.dataset.target, 10);
         if (!target) return;
-        var diff = target - Date.now();
+        let diff = target - Date.now();
         if (diff < 0) diff = 0;
-        var s = Math.floor(diff / 1000);
-        var dd = Math.floor(s / 86400);
-        var hh = Math.floor((s % 86400) / 3600);
-        var mm = Math.floor((s % 3600) / 60);
-        var ss = s % 60;
-        var map = { d: dd, h: hh, m: mm, s: ss };
-        el.querySelectorAll(".fgb-hud-val").forEach(function (v) {
-          var u = v.dataset.unit;
-          if (u in map) v.textContent = pad2(map[u]);
+        const s = Math.floor(diff / 1000);
+        const d = Math.floor(s / 86400);
+        const h = Math.floor((s % 86400) / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const ss = s % 60;
+        const map = { d: d, h: h, m: m, s: ss };
+        el.querySelectorAll("[data-unit]").forEach((u) => {
+          const v = map[u.dataset.unit];
+          if (v !== undefined) u.textContent = pad2(v);
         });
       });
     };
     tick();
     cdTimer = setInterval(tick, 1000);
-  }
+  };
 
-  // ==================== MODULE 1 · VIEW SWITCH ====================
-  function injectViewSwitch() {
+  // ==================== MODULE 1 · ROADBOOK (vetrina only) ====================
+  const injectViewSwitch = () => {
+    if (!IS_VETRINA) return;
     if (document.getElementById("fgbViewSwitch")) return;
-    var monthBar = document.getElementById("monthFilterBar");
-    var eg = document.getElementById("eventsGallery");
-    var targetAnchor = monthBar || eg;
-    if (!targetAnchor || !targetAnchor.parentNode) return;
+    const monthBar = document.getElementById("monthFilterBar");
+    if (!monthBar || !monthBar.parentNode) return;
 
-    var sw = document.createElement("div");
+    const sw = document.createElement("div");
     sw.id = "fgbViewSwitch";
     sw.className = "fgb-view-switch";
     sw.setAttribute("role", "tablist");
-    sw.setAttribute("aria-label", "Modalita vista calendario");
+    sw.innerHTML = `
+      <button type="button" class="fgb-vs-btn active" data-view="list" role="tab" aria-selected="true">LISTA</button>
+      <button type="button" class="fgb-vs-btn" data-view="roadbook" role="tab" aria-selected="false">PERCORSO</button>
+    `;
+    monthBar.parentNode.insertBefore(sw, monthBar.nextSibling);
 
-    var listBtn = document.createElement("button");
-    listBtn.type = "button";
-    listBtn.className = "fgb-vs-btn active";
-    listBtn.dataset.view = "list";
-    listBtn.setAttribute("role", "tab");
-    listBtn.setAttribute("aria-selected", "true");
-    listBtn.textContent = "LISTA";
-
-    var circuitBtn = document.createElement("button");
-    circuitBtn.type = "button";
-    circuitBtn.className = "fgb-vs-btn";
-    circuitBtn.dataset.view = "circuit";
-    circuitBtn.setAttribute("role", "tab");
-    circuitBtn.setAttribute("aria-selected", "false");
-    circuitBtn.innerHTML =
-      '<svg viewBox="0 0 24 12" width="20" height="10" aria-hidden="true" style="vertical-align:middle;margin-right:4px;">' +
-        '<rect x="0" y="0" width="3" height="3" fill="currentColor"/>' +
-        '<rect x="6" y="0" width="3" height="3" fill="currentColor"/>' +
-        '<rect x="12" y="0" width="3" height="3" fill="currentColor"/>' +
-        '<rect x="18" y="0" width="3" height="3" fill="currentColor"/>' +
-        '<rect x="3" y="3" width="3" height="3" fill="currentColor"/>' +
-        '<rect x="9" y="3" width="3" height="3" fill="currentColor"/>' +
-        '<rect x="15" y="3" width="3" height="3" fill="currentColor"/>' +
-        '<rect x="21" y="3" width="3" height="3" fill="currentColor"/>' +
-        '<rect x="0" y="6" width="3" height="3" fill="currentColor"/>' +
-        '<rect x="6" y="6" width="3" height="3" fill="currentColor"/>' +
-        '<rect x="12" y="6" width="3" height="3" fill="currentColor"/>' +
-        '<rect x="18" y="6" width="3" height="3" fill="currentColor"/>' +
-        '<rect x="3" y="9" width="3" height="3" fill="currentColor"/>' +
-        '<rect x="9" y="9" width="3" height="3" fill="currentColor"/>' +
-        '<rect x="15" y="9" width="3" height="3" fill="currentColor"/>' +
-        '<rect x="21" y="9" width="3" height="3" fill="currentColor"/>' +
-      "</svg>CIRCUITO";
-
-    sw.appendChild(listBtn);
-    sw.appendChild(circuitBtn);
-    if (monthBar) {
-      monthBar.parentNode.insertBefore(sw, monthBar.nextSibling);
-    } else if (eg) {
-      eg.parentNode.insertBefore(sw, eg);
-    }
-
-    sw.querySelectorAll(".fgb-vs-btn").forEach(function (btn) {
-      btn.addEventListener("click", function () { setViewMode(btn.dataset.view); });
+    sw.querySelectorAll(".fgb-vs-btn").forEach((b) => {
+      b.addEventListener("click", () => setView(b.dataset.view));
     });
 
-    var split = document.querySelector(".calendar-split");
+    const split = document.querySelector(".calendar-split");
     if (split && !document.getElementById("fgbCircuitView")) {
-      var circuit = document.createElement("div");
-      circuit.id = "fgbCircuitView";
-      circuit.className = "fgb-circuit-view";
-      circuit.style.display = "none";
-      split.appendChild(circuit);
-    } else if (eg && !document.getElementById("fgbCircuitView")) {
-      var circuitCk = document.createElement("div");
-      circuitCk.id = "fgbCircuitView";
-      circuitCk.className = "fgb-circuit-view";
-      circuitCk.style.display = "none";
-      circuitCk.style.marginTop = "10px";
-      eg.parentNode.insertBefore(circuitCk, eg);
+      const rb = document.createElement("div");
+      rb.id = "fgbCircuitView";
+      rb.className = "fgb-rb-view";
+      rb.style.display = "none";
+      split.appendChild(rb);
     }
-  }
+  };
 
-  function setViewMode(mode) {
-    currentView = mode === "circuit" ? "circuit" : "list";
-    try { localStorage.setItem(LS_VIEW, currentView); } catch (_) {}
+  const setView = (mode) => {
+    if (!IS_VETRINA) return;
+    currentView = mode === "roadbook" ? "roadbook" : "list";
+    try { localStorage.setItem(LS_VIEW, currentView); } catch (e) {}
 
-    var list = document.getElementById("calendarItemsList") || document.getElementById("eventsGallery");
-    var circuit = document.getElementById("fgbCircuitView");
-    if (list) list.style.display = currentView === "circuit" ? "none" : "";
-    if (circuit) circuit.style.display = currentView === "circuit" ? "block" : "none";
+    const list = document.getElementById("calendarItemsList");
+    const rb = document.getElementById("fgbCircuitView");
+    if (list) list.style.display = currentView === "roadbook" ? "none" : "";
+    if (rb) rb.style.display = currentView === "roadbook" ? "block" : "none";
 
-    document.querySelectorAll(".fgb-vs-btn").forEach(function (b) {
-      var active = b.dataset.view === currentView;
+    document.querySelectorAll(".fgb-vs-btn").forEach((b) => {
+      const active = b.dataset.view === currentView;
       b.classList.toggle("active", active);
       b.setAttribute("aria-selected", active ? "true" : "false");
     });
 
-    if (currentView === "circuit") renderCircuit();
-    else syncCircuitSelection();
-  }
+    if (currentView === "roadbook") renderRoadbook();
+  };
 
-  // ==================== MODULE 1 · CIRCUIT SVG ====================
-  // Realistic track path (viewBox 0 0 1000 560)
-  var TRACK_OUTER_D =
-    "M 200 90 L 700 90 " +
-    "C 810 90 860 140 860 220 " +
-    "L 860 340 " +
-    "C 860 420 810 470 700 470 " +
-    "L 550 470 " +
-    "C 520 470 500 460 495 440 " +
-    "C 490 420 480 420 470 440 " +
-    "C 460 460 440 470 410 470 " +
-    "L 320 470 " +
-    "C 210 470 160 420 160 340 " +
-    "L 160 220 " +
-    "C 160 140 210 90 320 90 Z";
+  const computeNodePositions = (count, w, h) => {
+    if (count === 0) return [];
+    if (count === 1) return [{ x: w * 0.5, y: h * 0.5 }];
+    if (count === 2) return [
+      { x: w * 0.25, y: h * 0.5 },
+      { x: w * 0.75, y: h * 0.5 }
+    ];
+    if (count === 3) return [
+      { x: w * 0.18, y: h * 0.35 },
+      { x: w * 0.5,  y: h * 0.62 },
+      { x: w * 0.82, y: h * 0.35 }
+    ];
 
-  var TRACK_INNER_D =
-    "M 220 130 L 680 130 " +
-    "C 760 130 800 160 800 220 " +
-    "L 800 340 " +
-    "C 800 400 760 430 680 430 " +
-    "L 560 430 " +
-    "C 540 430 520 420 515 405 " +
-    "C 510 390 500 390 495 405 " +
-    "C 490 420 470 430 450 430 " +
-    "L 340 430 " +
-    "C 260 430 220 400 220 340 " +
-    "L 220 220 " +
-    "C 220 160 260 130 340 130 Z";
-
-  var TRACK_CENTER_D =
-    "M 210 110 L 690 110 " +
-    "C 785 110 830 150 830 220 " +
-    "L 830 340 " +
-    "C 830 410 785 450 690 450 " +
-    "L 555 450 " +
-    "C 530 450 510 440 505 422 " +
-    "C 500 408 490 408 485 422 " +
-    "C 480 440 460 450 430 450 " +
-    "L 330 450 " +
-    "C 235 450 190 410 190 340 " +
-    "L 190 220 " +
-    "C 190 150 235 110 330 110 Z";
-
-  var CIRCUIT_WP = [
-    { x: 760, y: 110, label: "T1" },
-    { x: 830, y: 220, label: "T2" },
-    { x: 830, y: 340, label: "T3" },
-    { x: 700, y: 450, label: "T4" },
-    { x: 500, y: 450, label: "T5" },
-    { x: 300, y: 450, label: "T6" },
-    { x: 190, y: 340, label: "T7" },
-    { x: 190, y: 220, label: "T8" }
-  ];
-
-  function renderCircuit() {
-    var container = document.getElementById("fgbCircuitView");
-    if (!container) return;
-    var events = getEvents();
-    var now = Date.now();
-    var nextIdx = -1;
-    for (var i = 0; i < events.length; i++) {
-      if (events[i].date && events[i].date.getTime() > now) { nextIdx = i; break; }
+    const perRow = 3;
+    const rows = Math.ceil(count / perRow);
+    const rowH = h / rows;
+    const positions = [];
+    for (let i = 0; i < count; i++) {
+      const row = Math.floor(i / perRow);
+      const col = i % perRow;
+      const isRev = row % 2 === 1;
+      const colIdx = isRev ? (perRow - 1 - col) : col;
+      const x = ((colIdx + 0.5) / perRow) * w;
+      const y = (row + 0.5) * rowH;
+      positions.push({ x, y });
     }
-    container.innerHTML = buildCircuitSvg(events, nextIdx);
-    container.querySelectorAll(".fgb-circuit-marker").forEach(function (g) {
-      g.addEventListener("click", function () {
-        var idx = parseInt(g.dataset.evIdx, 10);
-        if (!isNaN(idx)) selectEventByIndex(idx);
+    return positions;
+  };
+
+  const renderRoadbook = () => {
+    if (!IS_VETRINA) return;
+    const container = document.getElementById("fgbCircuitView");
+    if (!container) return;
+
+    const rows = Array.from(document.querySelectorAll(".cal-row"));
+    const events = rows.map(extractCalRow);
+
+    if (!events.length) {
+      container.innerHTML = `<div class="fgb-rb-empty">Nessuna tappa visibile. Modifica il filtro mese o stato per vedere il percorso.</div>`;
+      return;
+    }
+
+    const now = Date.now();
+    let nextIdx = -1;
+    events.forEach((e, i) => {
+      if (e.date && e.date.getTime() > now && nextIdx === -1) nextIdx = i;
+    });
+
+    let selectedIdx = -1;
+    rows.forEach((r, i) => {
+      if (r.classList.contains("selected")) selectedIdx = i;
+    });
+    currentSelectedIdx = selectedIdx;
+
+    const W = 620, H = 480;
+    const positions = computeNodePositions(events.length, W, H);
+
+    // Build path (bezier Q through nodes)
+    let pathD = "";
+    if (positions.length >= 2) {
+      pathD = `M ${positions[0].x} ${positions[0].y}`;
+      for (let i = 1; i < positions.length; i++) {
+        const p = positions[i - 1];
+        const c = positions[i];
+        const midX = (p.x + c.x) / 2;
+        pathD += ` Q ${midX} ${p.y} ${c.x} ${c.y}`;
+      }
+    }
+
+    // Highlight path from start to nextIdx
+    let nextPathD = "";
+    if (nextIdx > 0 && positions.length > 1) {
+      nextPathD = `M ${positions[0].x} ${positions[0].y}`;
+      for (let i = 1; i <= nextIdx; i++) {
+        const p = positions[i - 1];
+        const c = positions[i];
+        const midX = (p.x + c.x) / 2;
+        nextPathD += ` Q ${midX} ${p.y} ${c.x} ${c.y}`;
+      }
+    }
+
+    const nodesHtml = events.map((ev, i) => {
+      const pos = positions[i];
+      const isPast = ev.date && ev.date.getTime() < now;
+      const isNext = i === nextIdx;
+      const isSelected = i === selectedIdx;
+
+      const day = ev.date ? ev.date.getDate() : "?";
+      const month = ev.date ? MONTHS_SHORT[ev.date.getMonth()] : "—";
+
+      const cls = ["fgb-rb-node"];
+      if (isPast) cls.push("is-past");
+      if (isNext) cls.push("is-next");
+      if (isSelected) cls.push("is-selected");
+
+      // Card horizontally to the side (a fianco) — never overlaps vertically
+      const cardOffsetX = pos.x > W / 2 ? -36 : 36;
+
+      const titleShort = ev.title.length > 18 ? ev.title.slice(0, 16) + "…" : ev.title;
+      const locShort = ev.location.length > 18 ? ev.location.slice(0, 16) + "…" : ev.location;
+
+      return `
+        <g class="${cls.join(" ")}" data-idx="${i}" transform="translate(${pos.x}, ${pos.y})" role="button" tabindex="0" aria-label="${esc(ev.title)}">
+          ${isNext ? '<circle class="fgb-rb-pulse" r="30" fill="none" stroke="currentColor" stroke-width="1.5"/>' : ""}
+          <circle class="fgb-rb-ring" r="24"/>
+          <circle class="fgb-rb-inner" r="20"/>
+          <text class="fgb-rb-day" y="-1" text-anchor="middle">${day}</text>
+          <text class="fgb-rb-mon" y="12" text-anchor="middle">${month}</text>
+          ${isPast ? '<g class="fgb-rb-flag" transform="translate(14,-22) scale(0.5)"><rect width="6" height="6" fill="#fff"/><rect x="6" width="6" height="6" fill="#111"/><rect y="6" width="6" height="6" fill="#111"/><rect x="6" y="6" width="6" height="6" fill="#fff"/></g>' : ""}
+          ${isNext ? '<text class="fgb-rb-nextbadge" y="-32" text-anchor="middle">NEXT</text>' : ""}
+          <g class="fgb-rb-card" transform="translate(${cardOffsetX}, 0)">
+            <rect x="-65" y="-17" width="130" height="34" rx="6" class="fgb-rb-card-bg"/>
+            <text class="fgb-rb-title" y="-1" text-anchor="middle">${esc(titleShort)}</text>
+            <text class="fgb-rb-loc" y="13" text-anchor="middle">${esc(locShort)}</text>
+          </g>
+        </g>
+      `;
+    }).join("");
+
+    container.innerHTML = `
+      <div class="fgb-rb-header">
+        <div class="fgb-rb-title-main">PERCORSO FGB · ROADBOOK</div>
+        <div class="fgb-rb-sub">${events.length} ${events.length === 1 ? "TAPPA" : "TAPPE"}</div>
+      </div>
+      <div class="fgb-rb-svg-wrap">
+        <svg viewBox="0 0 ${W} ${H}" class="fgb-rb-svg" preserveAspectRatio="xMidYMid meet" aria-label="Percorso tappe FGB">
+          ${pathD ? `<path d="${pathD}" class="fgb-rb-path-base"/>` : ""}
+          ${nextPathD ? `<path d="${nextPathD}" class="fgb-rb-path-next"/>` : ""}
+          ${nodesHtml}
+        </svg>
+      </div>
+    `;
+
+    container.querySelectorAll(".fgb-rb-node").forEach((g) => {
+      g.addEventListener("click", () => {
+        const idx = parseInt(g.dataset.idx, 10);
+        if (isNaN(idx)) return;
+        if (rows[idx]) rows[idx].click();
+        currentSelectedIdx = idx;
+        setTimeout(() => {
+          renderRoadbook();
+          attachIcsButton();
+        }, 80);
       });
     });
-    syncCircuitSelection();
-  }
+  };
 
-  function buildCircuitSvg(events, nextIdx) {
-    var markers = "";
-    events.forEach(function (ev, i) {
-      var pos = CIRCUIT_WP[i % CIRCUIT_WP.length];
-      var isNext = i === nextIdx;
-      var isPast = ev.date && ev.date.getTime() < Date.now();
-      var cls = "fgb-circuit-marker";
-      if (isNext) cls += " is-next";
-      if (isPast) cls += " is-past";
+  // ==================== MODULE 1 · ICS EXPORT (vetrina only) ====================
+  const icsEscape = (s) =>
+    String(s || "").replace(/\\/g, "\\\\").replace(/,/g, "\\,").replace(/;/g, "\\;").replace(/\n/g, "\\n");
 
-      var dateLbl = ev.date ? formatShortDate(ev.date) : "TBD";
-      var shortTitle = (ev.title || "").slice(0, 14);
-
-      markers +=
-        '<g class="' + cls + '" data-ev-idx="' + i + '" transform="translate(' + pos.x + " " + pos.y + ')" role="button" tabindex="0">' +
-          (isNext
-            ? '<circle r="28" class="fgb-wp-pulse" fill="none" stroke="#00f0ff" stroke-width="2"/>' +
-              '<circle r="28" class="fgb-wp-pulse fgb-wp-pulse-2" fill="none" stroke="#00f0ff" stroke-width="1.2"/>'
-            : "") +
-          '<circle r="16" class="fgb-wp-core ' + (isPast ? "is-past" : "") + (isNext ? " is-next" : "") + '"/>' +
-          '<text class="fgb-wp-num" y="4" text-anchor="middle">' + (i + 1) + "</text>" +
-          (isPast
-            ? '<g transform="translate(12 -12) scale(0.35)" class="fgb-wp-flag">' +
-                '<rect x="0" y="0" width="8" height="8" fill="#fff"/>' +
-                '<rect x="8" y="0" width="8" height="8" fill="#111"/>' +
-                '<rect x="16" y="0" width="8" height="8" fill="#fff"/>' +
-                '<rect x="0" y="8" width="8" height="8" fill="#111"/>' +
-                '<rect x="8" y="8" width="8" height="8" fill="#fff"/>' +
-                '<rect x="16" y="8" width="8" height="8" fill="#111"/>' +
-                '<rect x="0" y="16" width="8" height="8" fill="#fff"/>' +
-                '<rect x="8" y="16" width="8" height="8" fill="#111"/>' +
-                '<rect x="16" y="16" width="8" height="8" fill="#fff"/>' +
-              "</g>"
-            : "") +
-          '<g class="fgb-wp-label" transform="translate(0 -34)">' +
-            '<rect x="-40" y="-14" width="80" height="26" rx="6" class="fgb-wp-label-bg ' + (isNext ? "is-next" : "") + '"/>' +
-            '<text y="-2" text-anchor="middle" class="fgb-wp-date">' + esc(dateLbl) + "</text>" +
-            '<text y="9" text-anchor="middle" class="fgb-wp-title">' + esc(shortTitle) + "</text>" +
-          "</g>" +
-        "</g>";
-    });
-
-    return (
-      '<div class="fgb-circuit-wrap">' +
-        '<div class="fgb-circuit-header">' +
-          '<div class="fgb-circuit-title">CIRCUITO FGB · PADDOCK TELEMETRY</div>' +
-          '<div class="fgb-circuit-sub">' + events.length + " TAPPE REGISTRATE</div>" +
-        "</div>" +
-        '<div class="fgb-circuit-svg-wrap">' +
-          '<svg viewBox="0 0 1000 560" class="fgb-circuit-svg" preserveAspectRatio="xMidYMid meet" aria-label="Tracciato circuito FGB">' +
-            "<defs>" +
-              '<linearGradient id="fgbAsphalt" x1="0" y1="0" x2="0" y2="1">' +
-                '<stop offset="0" stop-color="#2a2a2e"/>' +
-                '<stop offset="50%" stop-color="#1a1a1e"/>' +
-                '<stop offset="100%" stop-color="#0e0e12"/>' +
-              "</linearGradient>" +
-              '<linearGradient id="fgbGrass" x1="0" y1="0" x2="0" y2="1">' +
-                '<stop offset="0" stop-color="#0a2410"/>' +
-                '<stop offset="100%" stop-color="#04110a"/>' +
-              "</linearGradient>" +
-              '<pattern id="fgbChecker" patternUnits="userSpaceOnUse" width="16" height="16">' +
-                '<rect width="8" height="8" fill="#f0f0f0"/>' +
-                '<rect x="8" y="8" width="8" height="8" fill="#f0f0f0"/>' +
-                '<rect x="8" y="0" width="8" height="8" fill="#111"/>' +
-                '<rect x="0" y="8" width="8" height="8" fill="#111"/>' +
-              "</pattern>" +
-              '<pattern id="fgbGravel" patternUnits="userSpaceOnUse" width="6" height="6">' +
-                '<rect width="6" height="6" fill="#3a2a1a"/>' +
-                '<circle cx="2" cy="2" r="0.8" fill="#5a4028"/>' +
-                '<circle cx="4" cy="4" r="0.6" fill="#4a3520"/>' +
-              "</pattern>" +
-            "</defs>" +
-            // Grass base
-            '<rect x="0" y="0" width="1000" height="560" fill="url(#fgbGrass)"/>' +
-            // Gravel runoffs (outer border around track)
-            '<path d="' + TRACK_OUTER_D + '" fill="none" stroke="url(#fgbGravel)" stroke-width="70" stroke-linejoin="round"/>' +
-            // Track surface (asphalt between outer and inner)
-            '<path d="' + TRACK_OUTER_D + '" fill="none" stroke="url(#fgbAsphalt)" stroke-width="60" stroke-linejoin="round"/>' +
-            // White edge lines (outer and inner)
-            '<path d="' + TRACK_OUTER_D + '" fill="none" stroke="#e8e8ec" stroke-width="2" opacity="0.7"/>' +
-            '<path d="' + TRACK_INNER_D + '" fill="none" stroke="#e8e8ec" stroke-width="2" opacity="0.7"/>' +
-            // Inner grass
-            '<path d="' + TRACK_INNER_D + '" fill="url(#fgbGrass)" stroke="#0a2410" stroke-width="1"/>' +
-            // Racing line (ideal trajectory)
-            '<path d="' + TRACK_CENTER_D + '" fill="none" stroke="#00f0ff" stroke-width="1.5" stroke-dasharray="8 12" opacity="0.35"/>' +
-            // Curbs (red/white dashed on corners) — using stroke-dasharray on outline
-            '<path d="' + TRACK_OUTER_D + '" fill="none" stroke="#ff3b00" stroke-width="4" stroke-dasharray="14 14" opacity="0.75"/>' +
-            '<path d="' + TRACK_INNER_D + '" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="10 10" opacity="0.65"/>' +
-            // Start/Finish line
-            '<rect x="430" y="60" width="120" height="40" fill="url(#fgbChecker)" opacity="0.95"/>' +
-            '<text x="490" y="54" text-anchor="middle" class="fgb-circuit-start-txt">START / FINISH</text>' +
-            // F1 start lights near start
-            '<g transform="translate(490 30)">' +
-              '<rect x="-90" y="-14" width="180" height="28" rx="6" fill="#0a0f1c" stroke="rgba(0,240,255,0.35)" stroke-width="1"/>' +
-              [-60, -30, 0, 30, 60].map(function (x, i) {
-                return (
-                  '<g transform="translate(' + x + " 0)\">" +
-                    '<circle r="9" fill="#1a1a1e" stroke="#2a2a30" stroke-width="1"/>' +
-                    '<circle class="fgb-start-light" r="6" fill="#ff1744" style="animation-delay:' + (i * 0.2) + 's"/>' +
-                    '<ellipse cx="-1.5" cy="-2.5" rx="2" ry="1" fill="#ffffff" opacity="0.5"/>' +
-                  "</g>"
-                );
-              }).join("") +
-            "</g>" +
-            // Direction arrows on straights
-            '<g transform="translate(500 110)" opacity="0.5">' +
-              '<path d="M -12 0 L 12 0 M 4 -6 L 12 0 L 4 6" stroke="#00f0ff" stroke-width="2" fill="none"/>' +
-            "</g>" +
-            '<g transform="translate(680 450)" opacity="0.5">' +
-              '<path d="M 12 0 L -12 0 M -4 -6 L -12 0 L -4 6" stroke="#00f0ff" stroke-width="2" fill="none"/>' +
-            "</g>" +
-            // Waypoint markers
-            '<g class="fgb-circuit-markers">' + markers + "</g>" +
-          "</svg>" +
-        "</div>" +
-      "</div>"
-    );
-  }
-
-  function selectEventByIndex(idx) {
-    var rows = document.querySelectorAll(".cal-row");
-    if (idx < 0 || idx >= rows.length) return;
-    rows[idx].click();
-    setTimeout(syncCircuitSelection, 60);
-  }
-
-  function syncCircuitSelection() {
-    var container = document.getElementById("fgbCircuitView");
-    if (!container) return;
-    var selected = document.querySelector(".cal-row.selected");
-    if (!selected) return;
-    var rows = Array.prototype.slice.call(document.querySelectorAll(".cal-row"));
-    var idx = rows.indexOf(selected);
-    if (idx < 0) return;
-    container.querySelectorAll(".fgb-circuit-marker").forEach(function (g) {
-      var isSel = parseInt(g.dataset.evIdx, 10) === idx;
-      g.classList.toggle("is-selected", isSel);
-    });
-  }
-
-  // ==================== MODULE 1 · ICS EXPORT ====================
-  function escapeIcs(s) {
-    return String(s || "")
-      .replace(/\\/g, "\\\\")
-      .replace(/,/g, "\\,")
-      .replace(/;/g, "\\;")
-      .replace(/\n/g, "\\n");
-  }
-  function formatIcsStamp(d) {
-    return pad4(d.getUTCFullYear()) + pad2(d.getUTCMonth() + 1) + pad2(d.getUTCDate()) +
-      "T" + pad2(d.getUTCHours()) + pad2(d.getUTCMinutes()) + pad2(d.getUTCSeconds()) + "Z";
-  }
-  function buildIcs(event) {
-    var d = event.date;
-    var start = pad4(d.getFullYear()) + pad2(d.getMonth() + 1) + pad2(d.getDate());
-    var uid = "fgb-" + d.getTime() + "-" + Math.random().toString(36).slice(2, 10);
-    var stamp = formatIcsStamp(new Date());
+  const buildIcs = (ev) => {
+    const d = ev.date;
+    const start = d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
+    const uid = "fgb-" + d.getTime() + "-" + Math.random().toString(36).slice(2, 10);
     return [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
-      "PRODID:-//Fuori Giri Bikers//FGB Calendar//IT",
+      "PRODID:-//Fuori Giri Bikers//FGB//IT",
       "CALSCALE:GREGORIAN",
       "METHOD:PUBLISH",
       "BEGIN:VEVENT",
       "UID:" + uid + "@fuorigiribikers",
-      "DTSTAMP:" + stamp,
+      "DTSTAMP:" + start + "T000000Z",
       "DTSTART;VALUE=DATE:" + start,
       "DTEND;VALUE=DATE:" + start,
-      "SUMMARY:" + escapeIcs(event.title || "Evento FGB"),
-      "LOCATION:" + escapeIcs(event.location || "Campania"),
-      "DESCRIPTION:" + escapeIcs("Evento ufficiale Fuori Giri Bikers"),
+      "SUMMARY:" + icsEscape(ev.title),
+      "LOCATION:" + icsEscape(ev.location || "Campania"),
+      "DESCRIPTION:" + icsEscape("Evento ufficiale Fuori Giri Bikers"),
       "END:VEVENT",
       "END:VCALENDAR"
     ].join("\r\n");
-  }
-  function downloadIcs(event) {
-    if (!event || !event.date) return;
+  };
+
+  const downloadIcs = (ev) => {
+    if (!ev || !ev.date) return;
     try {
-      var ics = buildIcs(event);
-      var blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
+      const blob = new Blob([buildIcs(ev)], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
       a.href = url;
-      a.download = "fgb-" + slugify(event.title) + ".ics";
+      a.download = "fgb-" + slugify(ev.title) + ".ics";
       document.body.appendChild(a);
       a.click();
-      setTimeout(function () {
+      setTimeout(() => {
         if (a.parentNode) a.parentNode.removeChild(a);
         URL.revokeObjectURL(url);
-      }, 200);
-    } catch (_) {}
-  }
-  function attachIcsToPhotoPanel() {
-    var panel = document.getElementById("calendarPhotoPreview");
+      }, 120);
+    } catch (e) {}
+  };
+
+  const attachIcsButton = () => {
+    if (!IS_VETRINA) return;
+    const panel = document.getElementById("calendarPhotoPreview");
     if (!panel) return;
-    var old = panel.querySelector(".fgb-ics-btn");
+    const old = panel.querySelector(".fgb-ics-btn");
     if (old) old.remove();
-    var ev = extractEventFromPhotoPanel(panel);
-    if (!ev || !ev.date) return;
-    var btn = document.createElement("button");
+
+    const h3 = panel.querySelector("h3");
+    if (!h3) return;
+    const title = h3.textContent.trim();
+    const metaEl = h3.nextElementSibling;
+    const metaText = metaEl ? metaEl.textContent.trim() : "";
+    const date = parseDate(metaText);
+    if (!date) return;
+
+    const parts = metaText.split("·");
+    const loc = parts.length > 1 ? parts.slice(1).join("·").trim() : "";
+
+    const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "fgb-ics-btn";
     btn.innerHTML =
-      '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style="vertical-align:middle;margin-right:4px;">' +
-        '<rect x="1" y="2" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>' +
+      '<svg viewBox="0 0 16 16" width="14" height="14" style="vertical-align:middle;margin-right:5px">' +
+        '<rect x="1" y="3" width="14" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>' +
         '<line x1="1" y1="6" x2="15" y2="6" stroke="currentColor" stroke-width="1.5"/>' +
         '<circle cx="4" cy="9.5" r="1" fill="currentColor"/>' +
         '<circle cx="8" cy="9.5" r="1" fill="currentColor"/>' +
         '<circle cx="12" cy="9.5" r="1" fill="currentColor"/>' +
       "</svg>SALVA IN CALENDARIO (.ICS)";
-    btn.addEventListener("click", function () { downloadIcs(ev); });
+    btn.addEventListener("click", () => downloadIcs({ date, title, location: loc }));
     panel.appendChild(btn);
-  }
+  };
 
-  // ==================== MODULE 2 · XMAS EDITION ====================
-  function detectReducedMotion() {
-    try {
-      prefersReduced = window.matchMedia &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    } catch (_) { prefersReduced = false; }
-  }
-  function getInitialXmasState() {
-    try {
-      var stored = localStorage.getItem(LS_XMAS);
-      if (stored === "true") return true;
-      if (stored === "false") return false;
-    } catch (_) {}
-    return new Date().getMonth() === 11;
-  }
-
-  // ---- ROOF SNOW SVG ----
-  var SNOW_ROOF_SELECTORS =
-    ".welcome-gate-card, .hero-box, .glass-card, .info-box, .cal-row, .item-card, .fgb-cd-inner, .fgb-hud-inner, .topbar, .top-nav, .cookie-gate-card";
-
-  function injectSnowRoofs() {
-    if (prefersReduced) return;
-    document.querySelectorAll(SNOW_ROOF_SELECTORS).forEach(function (el) {
-      if (hasDirectChild(el, "fgb-snow-roof")) return;
-      var svgNS = "http://www.w3.org/2000/svg";
-      var id = "fgbSnow_" + Math.random().toString(36).slice(2, 8);
-      var svg = document.createElementNS(svgNS, "svg");
-      svg.setAttribute("class", "fgb-snow-roof");
-      svg.setAttribute("viewBox", "0 0 200 18");
-      svg.setAttribute("preserveAspectRatio", "none");
-      svg.setAttribute("aria-hidden", "true");
-      var defs = document.createElementNS(svgNS, "defs");
-      var grad = document.createElementNS(svgNS, "linearGradient");
-      grad.setAttribute("id", id);
-      grad.setAttribute("x1", "0");
-      grad.setAttribute("y1", "0");
-      grad.setAttribute("x2", "0");
-      grad.setAttribute("y2", "1");
-      [
-        { offset: "0", color: "#ffffff", opacity: "1" },
-        { offset: "0.55", color: "#e8f4ff", opacity: "1" },
-        { offset: "1", color: "#cceeff", opacity: "0" }
-      ].forEach(function (s) {
-        var stop = document.createElementNS(svgNS, "stop");
-        stop.setAttribute("offset", s.offset);
-        stop.setAttribute("stop-color", s.color);
-        stop.setAttribute("stop-opacity", s.opacity);
-        grad.appendChild(stop);
-      });
-      defs.appendChild(grad);
-      svg.appendChild(defs);
-      var path = document.createElementNS(svgNS, "path");
-      path.setAttribute("d", "M 0 18 Q 10 3 20 8 Q 30 3 40 9 Q 50 1 60 7 Q 70 3 80 10 Q 90 2 100 8 Q 110 3 120 9 Q 130 2 140 10 Q 150 3 160 8 Q 170 1 180 9 Q 190 3 200 18 Z");
-      path.setAttribute("fill", "url(#" + id + ")");
-      svg.appendChild(path);
-      el.insertBefore(svg, el.firstChild);
-    });
-  }
-  function removeSnowRoofs() {
-    document.querySelectorAll(".fgb-snow-roof").forEach(function (s) {
-      if (s.parentNode) s.parentNode.removeChild(s);
-    });
-  }
-
-  // ---- CANVAS SNOW WITH DEPTH ----
-  function initSnow() {
-    if (snowCanvas) return;
-    snowCanvas = document.createElement("canvas");
-    snowCanvas.className = "fgb-snow-canvas";
-    snowCanvas.setAttribute("aria-hidden", "true");
-    document.body.appendChild(snowCanvas);
-    snowCtx = snowCanvas.getContext("2d");
-    if (!snowCtx) return;
-    resizeSnow();
-    window.addEventListener("resize", resizeSnow, { passive: true });
-    window.addEventListener("scroll", onScrollSnow, { passive: true });
-    populateSnow();
-    snowRafActive = true;
-    loopSnow();
-  }
-  function resizeSnow() {
-    if (!snowCanvas || !snowCtx) return;
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    snowCanvas.width = Math.floor(window.innerWidth * dpr);
-    snowCanvas.height = Math.floor(window.innerHeight * dpr);
-    snowCanvas.style.width = window.innerWidth + "px";
-    snowCanvas.style.height = window.innerHeight + "px";
-    snowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  function onScrollSnow() {
-    var now = window.scrollY;
-    scrollVelocity = Math.max(-8, Math.min(8, (now - lastScrollY) * 0.05));
-    lastScrollY = now;
-  }
-  function populateSnow() {
-    var layers = [
-      { count: 40, rMin: 0.6, rMax: 1.3, alphaMin: 0.18, alphaMax: 0.32, speed: 0.35, layer: 0 },
-      { count: 30, rMin: 1.3, rMax: 2.2, alphaMin: 0.35, alphaMax: 0.55, speed: 0.75, layer: 1 },
-      { count: 18, rMin: 2.2, rMax: 3.8, alphaMin: 0.55, alphaMax: 0.85, speed: 1.35, layer: 2 }
-    ];
-    snowFlakes = [];
-    layers.forEach(function (L) {
-      var w = window.innerWidth, h = window.innerHeight;
-      for (var i = 0; i < L.count; i++) {
-        snowFlakes.push({
-          layer: L.layer,
-          x: Math.random() * w,
-          y: Math.random() * h,
-          r: L.rMin + Math.random() * (L.rMax - L.rMin),
-          vy: L.speed * (0.75 + Math.random() * 0.5),
-          vx: -0.25 + Math.random() * 0.5,
-          alpha: L.alphaMin + Math.random() * (L.alphaMax - L.alphaMin),
-          sway: Math.random() * Math.PI * 2
-        });
-      }
-    });
-  }
-  function loopSnow() {
-    if (!snowCtx || !snowCanvas || !snowRafActive) return;
-    var w = window.innerWidth, h = window.innerHeight;
-    snowCtx.clearRect(0, 0, w, h);
-
-    // scroll velocity decay
-    scrollVelocity *= 0.92;
-    if (Math.abs(scrollVelocity) < 0.02) scrollVelocity = 0;
-
-    for (var i = 0; i < snowFlakes.length; i++) {
-      var f = snowFlakes[i];
-      var boost = f.layer === 2 ? 1.6 : f.layer === 1 ? 1.15 : 0.85;
-      f.y += (f.vy + scrollVelocity * boost) * (f.layer === 0 ? 1 : 1);
-      f.x += f.vx + Math.sin(f.sway) * 0.35;
-      f.sway += 0.02;
-
-      if (f.y > h + 10) { f.y = -10; f.x = Math.random() * w; }
-      if (f.y < -10) { f.y = h + 10; f.x = Math.random() * w; }
-      if (f.x < -10) f.x = w + 10;
-      if (f.x > w + 10) f.x = -10;
-
-      snowCtx.beginPath();
-      snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      snowCtx.fillStyle = "rgba(255,255,255," + f.alpha + ")";
-      snowCtx.fill();
-
-      // subtle glow on closest layer
-      if (f.layer === 2 && f.r > 2.8) {
-        snowCtx.beginPath();
-        snowCtx.arc(f.x, f.y, f.r * 1.8, 0, Math.PI * 2);
-        var g = snowCtx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 1.8);
-        g.addColorStop(0, "rgba(255,255,255," + (f.alpha * 0.4) + ")");
-        g.addColorStop(1, "rgba(255,255,255,0)");
-        snowCtx.fillStyle = g;
-        snowCtx.fill();
-      }
-    }
-    snowRaf = rafLoop()(loopSnow);
-  }
-  function stopSnow() {
-    snowRafActive = false;
-    if (snowRaf) { rafCancel()(snowRaf); snowRaf = null; }
-    window.removeEventListener("scroll", onScrollSnow);
-    if (snowCanvas && snowCanvas.parentNode) snowCanvas.parentNode.removeChild(snowCanvas);
-    snowCanvas = null;
-    snowCtx = null;
-    snowFlakes = [];
-  }
-
-  // ---- SANTA BIKER BADGE ----
-  function initSantaBadge() {
-    if (document.getElementById("fgbSantaBadge")) return;
-    var host = document.querySelector(".topbar") || document.querySelector(".top-nav");
-    if (!host) return;
-    var btn = document.createElement("button");
-    btn.id = "fgbSantaBadge";
-    btn.type = "button";
-    btn.className = "fgb-santa-badge";
-    btn.setAttribute("aria-label", "Santa Biker");
-    btn.innerHTML =
-      '<svg viewBox="0 0 64 72" aria-hidden="true">' +
-        "<defs>" +
-          '<linearGradient id="fgbHelmetRed" x1="0" y1="0" x2="1" y2="1">' +
-            '<stop offset="0" stop-color="#e8142e"/>' +
-            '<stop offset="0.5" stop-color="#b80f2e"/>' +
-            '<stop offset="1" stop-color="#7a0010"/>' +
-          "</linearGradient>" +
-          '<linearGradient id="fgbHelmetGold" x1="0" y1="0" x2="1" y2="1">' +
-            '<stop offset="0" stop-color="#ffec8b"/>' +
-            '<stop offset="1" stop-color="#ffd54f"/>' +
-          "</linearGradient>" +
-          '<linearGradient id="fgbVisor" x1="0" y1="0" x2="0" y2="1">' +
-            '<stop offset="0" stop-color="#3a5a8a"/>' +
-            '<stop offset="0.5" stop-color="#1a2a4a"/>' +
-            '<stop offset="1" stop-color="#0a0f1c"/>' +
-          "</linearGradient>" +
-        "</defs>" +
-        // Santa hat (behind helmet)
-        '<path d="M 14 20 Q 18 2 38 4 Q 46 4 52 12 Q 54 18 48 22 Q 40 20 32 20 L 18 22 Z" fill="#b80f2e" stroke="#7a0010" stroke-width="0.6"/>' +
-        '<circle cx="50" cy="10" r="4" fill="#ffffff"/>' +
-        // Helmet base
-        '<path d="M 14 26 Q 12 40 16 52 Q 20 60 32 62 Q 46 60 50 50 Q 52 38 48 26 Q 38 22 30 24 Q 20 24 14 26 Z" fill="url(#fgbHelmetRed)"/>' +
-        // Gold stripe
-        '<path d="M 16 42 Q 30 37 48 42" stroke="url(#fgbHelmetGold)" stroke-width="3" fill="none"/>' +
-        // Visor
-        '<path d="M 18 40 Q 30 34 46 40 Q 46 50 34 50 Q 20 50 18 40 Z" fill="url(#fgbVisor)"/>' +
-        '<path d="M 20 42 Q 30 38 42 42 Q 40 46 32 47 Q 24 47 20 42 Z" fill="#6090c0" opacity="0.35"/>' +
-        // Chin guard
-        '<path d="M 20 54 Q 32 58 44 54 Q 42 60 32 60 Q 22 60 20 54 Z" fill="#0a0f1c" opacity="0.75"/>' +
-        // Hat trim (over helmet top)
-        '<path d="M 14 22 Q 18 26 32 24 Q 46 22 50 24 Q 50 28 32 28 Q 16 28 14 24 Z" fill="#ffffff"/>' +
-        // Reflector
-        '<ellipse cx="20" cy="34" rx="3" ry="1.5" fill="#ffffff" opacity="0.5"/>' +
-      "</svg>";
-    btn.addEventListener("click", onSantaBadgeClick);
-    // Peek position: absolute top of topbar
-    host.appendChild(btn);
-  }
-  function onSantaBadgeClick() {
-    var now = Date.now();
-    santaTapTimes.push(now);
-    // keep only taps within last 3 seconds
-    santaTapTimes = santaTapTimes.filter(function (t) { return now - t < 3000; });
-    if (santaTapTimes.length >= 3) {
-      santaTapTimes = [];
-      triggerSantaTurbo();
-    }
-  }
-  function stopSantaBadge() {
-    var el = document.getElementById("fgbSantaBadge");
-    if (el && el.parentNode) el.parentNode.removeChild(el);
-  }
-
-  // ---- MOTO-SLEIGH SVG FLYBY ----
-  function launchSleigh() {
-    if (document.querySelector(".fgb-sleigh-flyby")) return;
-    var el = document.createElement("div");
-    el.className = "fgb-sleigh-flyby";
-    el.setAttribute("aria-hidden", "true");
-    el.innerHTML =
-      '<svg viewBox="0 0 260 110" width="260" height="110">' +
-        "<defs>" +
-          '<linearGradient id="fgbFire" x1="1" y1="0" x2="0" y2="0">' +
-            '<stop offset="0" stop-color="#ffd54f"/>' +
-            '<stop offset="0.5" stop-color="#ff3b00"/>' +
-            '<stop offset="1" stop-color="#7a0010" stop-opacity="0"/>' +
-          "</linearGradient>" +
-          '<linearGradient id="fgbSleighBody" x1="0" y1="0" x2="1" y2="0">' +
-            '<stop offset="0" stop-color="#0a0a0e"/>' +
-            '<stop offset="0.5" stop-color="#1a1a20"/>' +
-            '<stop offset="1" stop-color="#0a0a0e"/>' +
-          "</linearGradient>" +
-          '<linearGradient id="fgbSleighGold" x1="0" y1="0" x2="1" y2="1">' +
-            '<stop offset="0" stop-color="#ffec8b"/>' +
-            '<stop offset="1" stop-color="#ffb300"/>' +
-          "</linearGradient>" +
-        "</defs>" +
-        // Exhaust flames
-        '<path d="M 62 62 Q 30 58 6 64 Q 0 66 4 62 Q 18 54 42 56 Z" fill="url(#fgbFire)" opacity="0.9"/>' +
-        '<path d="M 58 66 Q 30 66 14 72 Q 8 74 10 68 Q 22 62 40 62 Z" fill="#ffb300" opacity="0.65"/>' +
-        // Sleigh-moto body
-        '<path d="M 62 62 L 130 58 Q 165 56 190 50 Q 205 46 210 48 Q 214 56 205 62 L 185 68 Q 150 74 108 74 L 72 74 Q 60 72 58 66 Z" fill="url(#fgbSleighBody)" stroke="url(#fgbSleighGold)" stroke-width="1.2"/>' +
-        // Ski front
-        '<path d="M 208 54 Q 218 48 224 42 Q 228 38 230 42 Q 228 50 214 58" fill="none" stroke="#c0c0c0" stroke-width="3" stroke-linecap="round"/>' +
-        // Ski rear
-        '<path d="M 52 68 Q 42 70 36 66 Q 32 62 38 60" fill="none" stroke="#c0c0c0" stroke-width="3" stroke-linecap="round"/>' +
-        // Santa body
-        '<ellipse cx="130" cy="42" rx="16" ry="13" fill="#b80f2e"/>' +
-        '<path d="M 118 44 Q 148 44 158 38" stroke="#b80f2e" stroke-width="5" fill="none" stroke-linecap="round"/>' +
-        '<path d="M 118 44 Q 148 44 158 38" stroke="#7a0010" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.5"/>' +
-        // Santa head/helmet
-        '<circle cx="128" cy="26" r="12" fill="url(#fgbHelmetRed)" stroke="#7a0010" stroke-width="0.8"/>' +
-        // Visor
-        '<path d="M 120 26 Q 128 22 138 26 Q 138 32 128 32 Q 120 32 120 26 Z" fill="url(#fgbVisor)"/>' +
-        // Santa hat
-        '<path d="M 122 18 Q 128 8 142 12 Q 138 16 132 16 Z" fill="#b80f2e"/>' +
-        '<circle cx="142" cy="12" r="3" fill="#ffffff"/>' +
-        // Gold accents
-        '<circle cx="180" cy="56" r="2" fill="#ffd54f"/>' +
-        '<circle cx="160" cy="60" r="1.5" fill="#ffd54f"/>' +
-        // Trail particles (behind exhaust)
-        '<circle cx="28" cy="60" r="2.5" fill="#ffd54f" opacity="0.85"/>' +
-        '<circle cx="16" cy="66" r="2" fill="#ff3b00" opacity="0.7"/>' +
-        '<circle cx="8" cy="58" r="1.5" fill="#ffd54f" opacity="0.5"/>' +
-      "</svg>";
-    document.body.appendChild(el);
-    setTimeout(function () {
-      if (el.parentNode) el.parentNode.removeChild(el);
-    }, 13000);
-  }
-  function startSleighTimer() {
-    stopSleighTimer();
-    firstSleighTimer = setTimeout(function () {
-      if (xmasOn && !prefersReduced) launchSleigh();
-      sleighTimer = setInterval(function () {
-        if (xmasOn && !prefersReduced) launchSleigh();
-      }, SLEIGH_INTERVAL);
-    }, SLEIGH_FIRST_DELAY);
-  }
-  function stopSleighTimer() {
-    if (firstSleighTimer) { clearTimeout(firstSleighTimer); firstSleighTimer = null; }
-    if (sleighTimer) { clearInterval(sleighTimer); sleighTimer = null; }
-  }
-
-  // ---- XMAS TOGGLE BAR ----
-  function injectXmasBar() {
+  // ==================== MODULE 2 · XMAS BAR ====================
+  const injectXmasBar = () => {
     if (document.getElementById("fgbXmasBar")) return;
-    var bar = document.createElement("div");
+
+    const bar = document.createElement("div");
     bar.id = "fgbXmasBar";
     bar.className = "fgb-xmas-bar";
-    bar.innerHTML =
-      '<div class="fgb-xmas-label">' +
-        '<svg class="fgb-xmas-tree" viewBox="0 0 24 24" aria-hidden="true">' +
-          '<polygon points="12,2 4,14 9,14 6,20 18,20 15,14 20,14" fill="#0a2a10" stroke="#00f0ff" stroke-width="1"/>' +
-          '<polygon points="12,6 7,14 12,14 9,18 15,18 12,14 17,14" fill="#0a3a18" opacity="0.7"/>' +
-          '<circle cx="12" cy="5" r="1.5" fill="#ffd54f"/>' +
-          '<circle cx="8" cy="12" r="1" fill="#ff3b00"/>' +
-          '<circle cx="16" cy="12" r="1" fill="#ff3b00"/>' +
-          '<circle cx="12" cy="15" r="1" fill="#ffd54f"/>' +
-          '<rect x="10" y="20" width="4" height="3" fill="#5a4028"/>' +
-        "</svg>" +
-        '<span>FGB WINTER &amp; CHRISTMAS EDITION</span>' +
-      "</div>" +
-      '<button type="button" class="fgb-xmas-switch" id="fgbXmasToggle" aria-pressed="false">' +
-        '<span class="fgb-xmas-switch-track">' +
-          '<span class="fgb-xmas-switch-knob"></span>' +
-        "</span>" +
-        '<span class="fgb-xmas-switch-label">OFF</span>' +
-      "</button>";
+    bar.innerHTML = `
+      <div class="fgb-xmas-label">
+        <svg class="fgb-xmas-tree" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <polygon points="12,2 5,12 9,12 6,18 18,18 15,12 19,12" fill="#0a2a10" stroke="#00f0ff" stroke-width="1"/>
+          <circle cx="12" cy="5" r="1.5" fill="#ffd54f"/>
+          <circle cx="9" cy="11" r="1" fill="#ff3b00"/>
+          <circle cx="15" cy="11" r="1" fill="#ff3b00"/>
+          <rect x="10" y="18" width="4" height="3" fill="#5a4028"/>
+        </svg>
+        <span>FGB WINTER EDITION</span>
+      </div>
+      <button type="button" class="fgb-xmas-switch" id="fgbXmasToggle" aria-pressed="false" aria-label="Attiva o disattiva modalità natalizia">
+        <span class="fgb-xmas-switch-track"><span class="fgb-xmas-switch-knob"></span></span>
+        <span class="fgb-xmas-switch-label">OFF</span>
+      </button>
+    `;
 
-    var topNav = document.querySelector(".topbar, .top-nav");
-    if (topNav && topNav.parentNode) {
-      topNav.parentNode.insertBefore(bar, topNav.nextSibling);
+    const anchor = IS_VETRINA ? document.querySelector(".top-nav") : document.querySelector(".topbar");
+    if (anchor && anchor.parentNode) {
+      anchor.parentNode.insertBefore(bar, anchor.nextSibling);
     } else {
-      var host = document.querySelector(".page-wrap") || document.getElementById("cockpitViewport");
-      if (host) host.insertBefore(bar, host.firstChild);
-      else document.body.insertBefore(bar, document.body.firstChild);
+      document.body.insertBefore(bar, document.body.firstChild);
     }
 
-    var btn = document.getElementById("fgbXmasToggle");
+    const btn = document.getElementById("fgbXmasToggle");
     if (btn) {
-      btn.addEventListener("click", function (e) {
+      btn.addEventListener("click", () => {
         if (longPressConsumed) { longPressConsumed = false; return; }
-        setXmasState(!xmasOn);
+        setXmas(!xmasOn);
       });
-      // Long-press easter egg
-      btn.addEventListener("pointerdown", function () {
-        longPressTimer = setTimeout(function () {
+      btn.addEventListener("pointerdown", () => {
+        longPressTimer = setTimeout(() => {
           longPressConsumed = true;
-          triggerStroboBoost();
+          triggerBoost();
         }, LONG_PRESS_MS);
       });
-      ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) {
-        btn.addEventListener(ev, function () {
+      ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => {
+        btn.addEventListener(ev, () => {
           if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
-          setTimeout(function () { longPressConsumed = false; }, 80);
+          setTimeout(() => { longPressConsumed = false; }, 80);
         });
       });
     }
-    updateXmasToggleLabel();
-  }
-  var longPressConsumed = false;
 
-  function updateXmasToggleLabel() {
-    var btn = document.getElementById("fgbXmasToggle");
+    updateXmasLabel();
+  };
+
+  const updateXmasLabel = () => {
+    const btn = document.getElementById("fgbXmasToggle");
     if (!btn) return;
     btn.setAttribute("aria-pressed", xmasOn ? "true" : "false");
-    var lbl = btn.querySelector(".fgb-xmas-switch-label");
+    const lbl = btn.querySelector(".fgb-xmas-switch-label");
     if (lbl) lbl.textContent = xmasOn ? "ON" : "OFF";
-  }
+  };
 
-  function setXmasState(on) {
+  // ==================== XMAS STATE ====================
+  const getInitialXmas = () => {
+    try {
+      const v = localStorage.getItem(LS_XMAS);
+      if (v === "true") return true;
+      if (v === "false") return false;
+    } catch (e) {}
+    return new Date().getMonth() === 11;
+  };
+
+  const setXmas = (on) => {
     xmasOn = !!on;
-    try { localStorage.setItem(LS_XMAS, xmasOn ? "true" : "false"); } catch (_) {}
+    try { localStorage.setItem(LS_XMAS, on ? "true" : "false"); } catch (e) {}
+
     if (xmasOn) {
       document.body.classList.add("fgb-xmas-on");
-      injectSnowRoofs();
+      injectSnowRim();
+      injectSantaHat();
       if (!prefersReduced) {
         initSnow();
-        initSantaBadge();
-        startSleighTimer();
+        startSleighTimers();
       }
     } else {
       document.body.classList.remove("fgb-xmas-on");
-      removeSnowRoofs();
+      removeSnowRim();
+      removeSantaHat();
       stopSnow();
-      stopSantaBadge();
-      stopSleighTimer();
+      stopSleighTimers();
     }
-    updateXmasToggleLabel();
-  }
+    updateXmasLabel();
+  };
 
-  // ---- WEB AUDIO ----
-  function ensureAudio() {
-    try {
-      if (!audioCtx) {
-        var Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return null;
-        audioCtx = new Ctx();
-      }
-      if (audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
-      return audioCtx;
-    } catch (_) { return null; }
-  }
-
-  function playBellsAndRev() {
-    var ctx = ensureAudio();
-    if (!ctx) return;
-    var now = ctx.currentTime;
-
-    // Bells chord (crystal clear)
-    [1046.5, 1318.5, 1568, 2093].forEach(function (f, i) {
-      try {
-        var osc = ctx.createOscillator();
-        var gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(f, now);
-        var t = now + i * 0.05;
-        gain.gain.setValueAtTime(0.0001, t);
-        gain.gain.exponentialRampToValueAtTime(0.13, t + 0.008);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + 1.5);
-      } catch (_) {}
+  // ==================== SNOW RIM (on top edges of cards) ====================
+  const injectSnowRim = () => {
+    if (prefersReduced) return;
+    const selectors = IS_VETRINA
+      ? ".hero-box, .glass-card, .info-box, .cal-row"
+      : ".glass-card, .item-card";
+    document.querySelectorAll(selectors).forEach((el) => {
+      if (el.querySelector(":scope > .fgb-snow-rim")) return;
+      if (getComputedStyle(el).position === "static") el.style.position = "relative";
+      const rim = document.createElement("div");
+      rim.className = "fgb-snow-rim";
+      rim.setAttribute("aria-hidden", "true");
+      el.insertBefore(rim, el.firstChild);
     });
+  };
 
-    // Exhaust rev (sawtooth with lowpass)
-    try {
-      var osc = ctx.createOscillator();
-      var filt = ctx.createBiquadFilter();
-      var gain = ctx.createGain();
-      osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(55, now + 0.8);
-      osc.frequency.linearRampToValueAtTime(190, now + 1.05);
-      osc.frequency.linearRampToValueAtTime(75, now + 1.5);
-      filt.type = "lowpass";
-      filt.frequency.value = 900;
-      filt.Q.value = 4;
-      gain.gain.setValueAtTime(0.0001, now + 0.8);
-      gain.gain.exponentialRampToValueAtTime(0.11, now + 0.85);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.7);
-      osc.connect(filt);
-      filt.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + 0.8);
-      osc.stop(now + 1.8);
-    } catch (_) {}
-  }
+  const removeSnowRim = () => {
+    document.querySelectorAll(".fgb-snow-rim").forEach((el) => el.remove());
+  };
 
-  // ---- SPARK STORM ----
-  function sparkStorm() {
-    var count = 70;
-    for (var i = 0; i < count; i++) {
-      (function (idx) {
-        setTimeout(function () {
-          var s = document.createElement("div");
-          s.className = "fgb-spark";
-          s.style.left = (Math.random() * 100) + "vw";
-          s.style.top = (Math.random() * 40) + "vh";
-          var dx = (Math.random() - 0.5) * 260;
-          var dy = 180 + Math.random() * 260;
-          s.style.setProperty("--dx", dx + "px");
-          s.style.setProperty("--dy", dy + "px");
-          var color = Math.random() < 0.5 ? "#ffd54f" : "#00f0ff";
-          s.style.background = color;
-          s.style.boxShadow = "0 0 10px " + color + ", 0 0 20px " + color;
-          var size = 3 + Math.random() * 4;
-          s.style.width = size + "px";
-          s.style.height = size + "px";
-          document.body.appendChild(s);
-          setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 2000);
-        }, idx * 12);
-      })(i);
+  // ==================== SANTA HAT (top-left of logo) ====================
+  const injectSantaHat = () => {
+    if (prefersReduced) return;
+    let target = null;
+
+    if (IS_VETRINA) {
+      // Put hat on .brand-link (parent of .brand-img — img can't have children)
+      const img = document.querySelector(".brand-link .brand-img");
+      target = img ? img.parentElement : document.querySelector(".brand-link");
+    } else {
+      // Put hat on .brand-emblem (div container)
+      target = document.querySelector(".brand-cluster .brand-emblem");
     }
-  }
+    if (!target) {
+      target = document.querySelector(".brand-badge, .brand-logo, .topbar-brand, .brand-emblem, .brand-link");
+    }
+    if (!target) return;
+    if (target.querySelector(".fgb-santa-hat")) return;
 
-  // ---- HUD UNLOCK BANNER ----
-  function showHudBanner(msg, type) {
-    var old = document.getElementById("fgbHudUnlock");
-    if (old && old.parentNode) old.parentNode.removeChild(old);
-    var banner = document.createElement("div");
-    banner.id = "fgbHudUnlock";
-    banner.className = "fgb-hud-unlock" + (type === "strobo" ? " is-strobo" : "");
-    banner.innerHTML =
-      '<div class="fgb-hud-unlock-icon">' +
-        '<svg viewBox="0 0 48 48" aria-hidden="true">' +
-          '<defs>' +
-            '<radialGradient id="fgbIconGlow" cx="0.5" cy="0.5" r="0.5">' +
-              '<stop offset="0" stop-color="#00f0ff" stop-opacity="0.9"/>' +
-              '<stop offset="1" stop-color="#00f0ff" stop-opacity="0"/>' +
-            "</radialGradient>" +
-          "</defs>" +
-          '<circle cx="24" cy="24" r="20" fill="url(#fgbIconGlow)"/>' +
-          '<circle cx="24" cy="24" r="10" fill="none" stroke="#00f0ff" stroke-width="2"/>' +
-          '<path d="M 24 14 L 24 34 M 14 24 L 34 24" stroke="#00f0ff" stroke-width="2"/>' +
-        "</svg>" +
-      "</div>" +
-      '<div class="fgb-hud-unlock-text">' + esc(msg) + "</div>";
-    document.body.appendChild(banner);
-    setTimeout(function () { banner.classList.add("is-show"); }, 20);
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () {
-      banner.classList.remove("is-show");
-      setTimeout(function () {
-        if (banner.parentNode) banner.parentNode.removeChild(banner);
-      }, 500);
-    }, TOAST_MS);
-  }
+    const hat = document.createElement("div");
+    hat.className = "fgb-santa-hat";
+    hat.setAttribute("aria-hidden", "true");
+    hat.innerHTML = `
+      <svg viewBox="0 0 40 30" width="26" height="20" aria-hidden="true">
+        <defs>
+          <linearGradient id="fgbHatRed" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#e8142e"/>
+            <stop offset="1" stop-color="#7a0010"/>
+          </linearGradient>
+        </defs>
+        <path d="M 6 22 Q 6 6 20 3 Q 30 1 34 8 L 34 20 Q 32 18 28 20 Q 26 22 24 20 Q 20 18 16 20 Q 12 22 8 20 Q 6 22 6 22 Z" fill="url(#fgbHatRed)"/>
+        <path d="M 6 22 Q 20 26 34 20 L 34 22 Q 20 26 6 24 Z" fill="#ffffff"/>
+        <circle cx="34" cy="9" r="2.5" fill="#ffffff"/>
+      </svg>
+    `;
+    if (getComputedStyle(target).position === "static") target.style.position = "relative";
+    target.appendChild(hat);
+    hat.addEventListener("click", onHatClick);
+  };
 
-  // ---- EASTER EGGS ----
-  function triggerSantaTurbo() {
-    playBellsAndRev();
-    sparkStorm();
-    showHudBanner("SANTA TURBO MAP +46 CV · OVERBOOST SBLOCCATO", "turbo");
+  const removeSantaHat = () => {
+    document.querySelectorAll(".fgb-santa-hat").forEach((el) => el.remove());
+  };
 
-    // temporary snow boost
-    if (snowFlakes && snowFlakes.length) {
-      snowFlakes.forEach(function (f) {
+  // ==================== SNOW CANVAS ====================
+  const initSnow = () => {
+    if (canvas) return;
+    canvas = document.createElement("canvas");
+    canvas.className = "fgb-snow-canvas";
+    canvas.setAttribute("aria-hidden", "true");
+    document.body.appendChild(canvas);
+    ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    resizeSnow();
+    window.addEventListener("resize", resizeSnow, { passive: true });
+    populateSnow();
+    loopSnow();
+  };
+
+  const resizeSnow = () => {
+    if (!canvas || !ctx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    canvas.style.width = window.innerWidth + "px";
+    canvas.style.height = window.innerHeight + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+
+  const populateSnow = () => {
+    const count = Math.max(25, Math.min(60, Math.floor(window.innerWidth / 32)));
+    flakes = [];
+    for (let i = 0; i < count; i++) {
+      flakes.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: 0.8 + Math.random() * 2.2,
+        vy: 0.4 + Math.random() * 1.2,
+        vx: -0.3 + Math.random() * 0.6,
+        alpha: 0.35 + Math.random() * 0.5,
+        sway: Math.random() * Math.PI * 2
+      });
+    }
+  };
+
+  const loopSnow = () => {
+    if (!ctx || !canvas) return;
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    for (const f of flakes) {
+      f.y += f.vy;
+      f.x += f.vx + Math.sin(f.sway) * 0.3;
+      f.sway += 0.02;
+      if (f.y > window.innerHeight + 8) { f.y = -8; f.x = Math.random() * window.innerWidth; }
+      if (f.x < -8) f.x = window.innerWidth + 8;
+      if (f.x > window.innerWidth + 8) f.x = -8;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255," + f.alpha + ")";
+      ctx.fill();
+    }
+    rafId = raf()(loopSnow);
+  };
+
+  const stopSnow = () => {
+    if (rafId) { caf()(rafId); rafId = null; }
+    if (canvas) { canvas.remove(); canvas = null; ctx = null; }
+    flakes = [];
+    window.removeEventListener("resize", resizeSnow);
+  };
+
+  // ==================== SLEIGH FLYBY ====================
+  const launchSleigh = () => {
+    if (document.querySelector(".fgb-sleigh")) return;
+    const el = document.createElement("div");
+    el.className = "fgb-sleigh";
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML = `
+      <svg viewBox="0 0 260 50" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <linearGradient id="fgbSleighFire" x1="1" y1="0" x2="0" y2="0">
+            <stop offset="0" stop-color="#ffd54f"/>
+            <stop offset="0.5" stop-color="#ff3b00"/>
+            <stop offset="1" stop-color="#7a0010" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="fgbSleighBody" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#0a0a0e"/>
+            <stop offset="0.5" stop-color="#1a1a20"/>
+            <stop offset="1" stop-color="#0a0a0e"/>
+          </linearGradient>
+          <linearGradient id="fgbSleighGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ffec8b"/>
+            <stop offset="1" stop-color="#ffb300"/>
+          </linearGradient>
+        </defs>
+        <path d="M 60 30 Q 30 26 6 32 Q 0 34 4 30 Q 18 22 42 24 Z" fill="url(#fgbSleighFire)" opacity="0.9"/>
+        <path d="M 56 34 Q 28 34 12 40 Q 6 42 8 36 Q 20 30 38 30 Z" fill="#ffb300" opacity="0.65"/>
+        <path d="M 60 30 L 128 26 Q 163 24 188 18 Q 203 14 208 16 Q 212 24 203 30 L 183 36 Q 148 42 106 42 L 70 42 Q 58 40 56 34 Z" fill="url(#fgbSleighBody)" stroke="url(#fgbSleighGold)" stroke-width="1"/>
+        <path d="M 206 22 Q 216 16 222 10 Q 226 6 228 10 Q 226 18 212 26" fill="none" stroke="#c0c0c0" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M 50 36 Q 40 38 34 34 Q 30 30 36 28" fill="none" stroke="#c0c0c0" stroke-width="2.5" stroke-linecap="round"/>
+        <ellipse cx="128" cy="10" rx="14" ry="11" fill="#b80f2e"/>
+        <circle cx="126" cy="-4" r="10" fill="#b80f2e" stroke="#7a0010" stroke-width="0.6"/>
+        <path d="M 118 -4 Q 126 -8 136 -4 Q 136 2 126 2 Q 118 2 118 -4 Z" fill="#1a2a4a"/>
+        <path d="M 120 -12 Q 126 -22 140 -18 Q 136 -14 130 -14 Z" fill="#b80f2e"/>
+        <circle cx="140" cy="-18" r="2.5" fill="#ffffff"/>
+        <circle cx="178" cy="24" r="1.5" fill="#ffd54f"/>
+        <circle cx="158" cy="28" r="1.2" fill="#ffd54f"/>
+        <circle cx="26" cy="28" r="2" fill="#ffd54f" opacity="0.85"/>
+        <circle cx="14" cy="34" r="1.5" fill="#ff3b00" opacity="0.7"/>
+      </svg>
+    `;
+    document.body.appendChild(el);
+    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 13000);
+  };
+
+  const startSleighTimers = () => {
+    stopSleighTimers();
+    firstSleighTimer = setTimeout(() => {
+      if (xmasOn && !prefersReduced) launchSleigh();
+      sleighTimer = setInterval(() => {
+        if (xmasOn && !prefersReduced) launchSleigh();
+      }, SLEIGH_INTERVAL);
+    }, SLEIGH_FIRST_DELAY);
+  };
+
+  const stopSleighTimers = () => {
+    if (firstSleighTimer) { clearTimeout(firstSleighTimer); firstSleighTimer = null; }
+    if (sleighTimer) { clearInterval(sleighTimer); sleighTimer = null; }
+    document.querySelectorAll(".fgb-sleigh").forEach((el) => el.remove());
+  };
+
+  // ==================== EASTER EGGS ====================
+  const onHatClick = () => {
+    const now = Date.now();
+    logoClicks = logoClicks.filter((t) => now - t < 3000);
+    logoClicks.push(now);
+    if (logoClicks.length >= 3) {
+      logoClicks = [];
+      triggerTurbo();
+    }
+  };
+
+  const triggerTurbo = () => {
+    playBells();
+    sparkRain(60);
+    showToast("MAPPA RENNA TURBO +46 CV SBLOCCATA");
+    document.body.classList.add("fgb-turbo-boost");
+    if (boostTimer) clearTimeout(boostTimer);
+    boostTimer = setTimeout(() => {
+      document.body.classList.remove("fgb-turbo-boost");
+    }, 5000);
+  };
+
+  const triggerBoost = () => {
+    if (!xmasOn) setXmas(true);
+    playBells();
+    document.body.classList.add("fgb-xmas-boost");
+    if (boostTimer) clearTimeout(boostTimer);
+    boostTimer = setTimeout(() => {
+      document.body.classList.remove("fgb-xmas-boost");
+    }, 4000);
+    showToast("BOOST NATALIZIO FGB ATTIVATO");
+    // Snow acceleration
+    if (flakes && flakes.length) {
+      flakes.forEach((f) => {
         f.vy *= 1.8;
         f.alpha = Math.min(1, f.alpha + 0.15);
       });
     }
-  }
+  };
 
-  function triggerStroboBoost() {
-    if (!xmasOn) setXmasState(true);
-    playBellsAndRev();
-    document.body.classList.add("fgb-xmas-strobo");
-    if (boostTimer) clearTimeout(boostTimer);
-    boostTimer = setTimeout(function () {
-      document.body.classList.remove("fgb-xmas-strobo");
-    }, 5000);
-    showHudBanner("CODICE SEGRETO ATTIVATO · BOOST NATALIZIO FGB", "strobo");
-  }
+  const sparkRain = (count) => {
+    for (let i = 0; i < count; i++) {
+      setTimeout(() => {
+        const s = document.createElement("div");
+        s.className = "fgb-spark";
+        s.style.left = Math.random() * 100 + "vw";
+        s.style.top = Math.random() * 50 + "vh";
+        const dx = (Math.random() - 0.5) * 200;
+        const dy = 150 + Math.random() * 250;
+        s.style.setProperty("--dx", dx + "px");
+        s.style.setProperty("--dy", dy + "px");
+        const color = Math.random() < 0.5 ? "#ffd54f" : "#00f0ff";
+        s.style.background = color;
+        s.style.boxShadow = "0 0 8px " + color;
+        const size = 3 + Math.random() * 3;
+        s.style.width = size + "px";
+        s.style.height = size + "px";
+        document.body.appendChild(s);
+        setTimeout(() => { if (s.parentNode) s.parentNode.removeChild(s); }, 2000);
+      }, i * 12);
+    }
+  };
 
-  function initSecretCode() {
-    document.addEventListener("keydown", function (e) {
+  const showToast = (msg) => {
+    const old = document.getElementById("fgbToast");
+    if (old) old.remove();
+    const t = document.createElement("div");
+    t.id = "fgbToast";
+    t.className = "fgb-toast";
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.classList.add("is-show"), 20);
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      t.classList.remove("is-show");
+      setTimeout(() => { if (t.parentNode) t.parentNode.removeChild(t); }, 400);
+    }, TOAST_MS);
+  };
+
+  const ensureAudio = () => {
+    try {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch (e) { return null; }
+  };
+
+  const playBells = () => {
+    const c = ensureAudio();
+    if (!c) return;
+    const now = c.currentTime;
+    [1046.5, 1318.5, 1568, 2093].forEach((f, i) => {
+      try {
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(f, now);
+        const t = now + i * 0.06;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.12, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+        o.connect(g);
+        g.connect(c.destination);
+        o.start(t);
+        o.stop(t + 1.3);
+      } catch (e) {}
+    });
+  };
+
+  const initSecretCode = () => {
+    document.addEventListener("keydown", (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      var k = (e.key || "").toLowerCase();
+      const k = (e.key || "").toLowerCase();
       if (k.length === 1 && /[a-z0-9]/.test(k)) {
         secretBuffer += k;
         if (secretBuffer.length > 12) secretBuffer = secretBuffer.slice(-12);
         if (secretTimer) clearTimeout(secretTimer);
-        secretTimer = setTimeout(function () { secretBuffer = ""; }, 3500);
+        secretTimer = setTimeout(() => { secretBuffer = ""; }, 3000);
         if (secretBuffer.indexOf("natale") !== -1 || secretBuffer.indexOf("46") !== -1) {
           secretBuffer = "";
-          triggerStroboBoost();
+          triggerBoost();
         }
       }
     });
-  }
-
-  // ==================== STYLES ====================
-  function injectStyles() {
-    if (document.getElementById("fgb-season-pack-styles")) return;
-    var s = document.createElement("style");
-    s.id = "fgb-season-pack-styles";
-    s.textContent = [
-      /* === MODULE 1 · HUD BANNER === */
-      ".fgb-countdown-banner { margin: 16px 0; }",
-      ".fgb-hud-inner { position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; padding: 16px 18px; border-radius: 16px; background: linear-gradient(135deg, rgba(10,16,30,0.92), rgba(16,24,44,0.88)); border: 1px solid var(--border-strong, rgba(0,240,255,0.48)); box-shadow: 0 0 30px var(--accent-glow, rgba(0,240,255,0.48)), inset 0 1px 0 rgba(255,255,255,0.06); }",
-      ".fgb-hud-inner::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(45deg, rgba(255,255,255,0.015) 0 1px, transparent 1px 6px); }",
-      ".fgb-hud-inner > * { position: relative; z-index: 1; }",
-      "@media (max-width: 760px) { .fgb-hud-inner { grid-template-columns: 1fr; gap: 12px; text-align: center; } .fgb-hud-lights { justify-self: center; } .fgb-hud-countdown { justify-self: center; } }",
-      ".fgb-hud-lights { width: 180px; }",
-      ".fgb-f1-lights { width: 100%; height: auto; display: block; }",
-      ".fgb-light-on { animation: fgbLightPulse 1.6s ease-in-out infinite; transform-origin: center; }",
-      "@keyframes fgbLightPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }",
-      ".fgb-hud-info { min-width: 0; }",
-      ".fgb-hud-label { font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.14em; color: var(--accent, #00f0ff); text-shadow: 0 0 10px var(--accent-glow, rgba(0,240,255,0.48)); margin-bottom: 4px; }",
-      ".fgb-hud-title { font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 1.15rem; font-weight: 800; color: #fff; line-height: 1.2; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; }",
-      ".fgb-hud-meta { font-size: 0.78rem; color: var(--text-muted, #8aa0c0); font-family: var(--font-racing, 'Chakra Petch', sans-serif); letter-spacing: 0.03em; }",
-      ".fgb-hud-empty { grid-column: 1 / -1; text-align: center; color: var(--text-muted, #8aa0c0); font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-size: 0.9rem; padding: 8px 0; }",
-      ".fgb-hud-countdown { display: flex; align-items: center; gap: 4px; }",
-      ".fgb-hud-cell { display: flex; flex-direction: column; align-items: center; min-width: 52px; padding: 8px 6px; border-radius: 10px; background: rgba(4,8,16,0.72); border: 1px solid var(--border-glass, rgba(0,240,255,0.18)); }",
-      ".fgb-hud-val { font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 1.35rem; font-weight: 900; line-height: 1; color: var(--accent, #00f0ff); text-shadow: 0 0 14px var(--accent-glow, rgba(0,240,255,0.48)); letter-spacing: 0.02em; }",
-      ".fgb-hud-lbl { font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-size: 0.55rem; font-weight: 700; letter-spacing: 0.1em; color: var(--text-muted, #8aa0c0); margin-top: 3px; }",
-      ".fgb-hud-sep { font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 1.1rem; font-weight: 900; color: var(--accent, #00f0ff); opacity: 0.5; }",
-
-      /* === MODULE 1 · VIEW SWITCH === */
-      ".fgb-view-switch { display: inline-flex; gap: 4px; margin-bottom: 10px; padding: 3px; border-radius: 999px; background: rgba(4,8,16,0.72); border: 1px solid var(--border-glass, rgba(0,240,255,0.18)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }",
-      ".fgb-vs-btn { border: none; background: transparent; color: var(--text-muted, #8aa0c0); font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-weight: 700; font-size: 0.74rem; padding: 7px 14px; border-radius: 999px; cursor: pointer; transition: all 0.2s ease; min-height: 32px; display: inline-flex; align-items: center; letter-spacing: 0.06em; }",
-      ".fgb-vs-btn.active { background: var(--accent, #00f0ff); color: #041018; box-shadow: 0 0 16px var(--accent-glow, rgba(0,240,255,0.48)); }",
-
-      /* === MODULE 1 · CIRCUIT === */
-      ".calendar-split > .calendar-list, .calendar-split > #fgbCircuitView { grid-column: 1; grid-row: 1; }",
-      ".calendar-split > .calendar-photo-panel { grid-column: 2; grid-row: 1; }",
-      "@media (max-width: 820px) { .calendar-split > .calendar-list, .calendar-split > #fgbCircuitView, .calendar-split > .calendar-photo-panel { grid-column: 1; grid-row: auto; } }",
-      ".fgb-circuit-view { background: var(--bg-card, rgba(14,22,42,0.72)); border: 1px solid var(--border-glass, rgba(0,240,255,0.18)); border-radius: 18px; padding: 14px; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 14px 34px rgba(0,0,0,0.5); }",
-      ".fgb-circuit-wrap { display: flex; flex-direction: column; gap: 10px; }",
-      ".fgb-circuit-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 4px 4px 10px; border-bottom: 1px solid rgba(255,255,255,0.08); }",
-      ".fgb-circuit-title { font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 0.92rem; font-weight: 800; color: var(--accent, #00f0ff); letter-spacing: 0.08em; text-shadow: 0 0 12px var(--accent-glow, rgba(0,240,255,0.48)); }",
-      ".fgb-circuit-sub { font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-size: 0.72rem; color: var(--text-muted, #8aa0c0); letter-spacing: 0.06em; }",
-      ".fgb-circuit-svg-wrap { width: 100%; overflow: hidden; border-radius: 12px; box-shadow: inset 0 0 40px rgba(0,0,0,0.55); }",
-      ".fgb-circuit-svg { display: block; width: 100%; height: auto; max-width: 100%; }",
-      ".fgb-circuit-start-txt { font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 9px; font-weight: 900; fill: #ffffff; letter-spacing: 0.15em; }",
-      ".fgb-start-light { animation: fgbStartLightBlink 1.4s ease-in-out infinite; filter: drop-shadow(0 0 5px #ff1744); }",
-      "@keyframes fgbStartLightBlink { 0%, 40%, 100% { opacity: 1; } 55%, 95% { opacity: 0.5; } }",
-      ".fgb-circuit-marker { cursor: pointer; }",
-      ".fgb-circuit-marker:hover .fgb-wp-core { filter: brightness(1.4); }",
-      ".fgb-wp-core { fill: rgba(0,240,255,0.14); stroke: var(--accent, #00f0ff); stroke-width: 2; transition: all 0.2s ease; }",
-      ".fgb-wp-core.is-past { fill: rgba(120,130,150,0.16); stroke: #6a7490; }",
-      ".fgb-wp-core.is-next { fill: rgba(0,240,255,0.32); stroke: var(--accent, #00f0ff); stroke-width: 2.6; }",
-      ".fgb-circuit-marker.is-selected .fgb-wp-core { fill: rgba(0,240,255,0.5); stroke: #ffffff; stroke-width: 2.8; filter: drop-shadow(0 0 8px var(--accent-glow, rgba(0,240,255,0.48))); }",
-      ".fgb-wp-num { font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 14px; font-weight: 900; fill: #eef6ff; pointer-events: none; }",
-      ".fgb-circuit-marker.is-past .fgb-wp-num { fill: #8aa0c0; }",
-      ".fgb-circuit-marker.is-next .fgb-wp-num { fill: #ffffff; }",
-      ".fgb-wp-pulse { transform-origin: 0 0; animation: fgbWpPulse 1.8s ease-out infinite; pointer-events: none; }",
-      ".fgb-wp-pulse-2 { animation-delay: 0.9s; }",
-      "@keyframes fgbWpPulse { 0% { transform: scale(0.6); opacity: 0.85; } 100% { transform: scale(1.5); opacity: 0; } }",
-      ".fgb-wp-label { pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }",
-      ".fgb-circuit-marker.is-next .fgb-wp-label, .fgb-circuit-marker:hover .fgb-wp-label, .fgb-circuit-marker.is-selected .fgb-wp-label { opacity: 1; }",
-      ".fgb-wp-label-bg { fill: rgba(10,16,30,0.94); stroke: rgba(0,240,255,0.35); stroke-width: 1; }",
-      ".fgb-wp-label-bg.is-next { fill: rgba(0,240,255,0.18); stroke: rgba(0,240,255,0.75); }",
-      ".fgb-wp-date { font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 8px; font-weight: 900; fill: var(--accent, #00f0ff); letter-spacing: 0.06em; }",
-      ".fgb-wp-title { font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-size: 8px; font-weight: 700; fill: #eef6ff; }",
-      ".fgb-wp-flag { pointer-events: none; }",
-
-      /* === MODULE 1 · ICS === */
-      ".fgb-ics-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-top: 10px; padding: 9px 14px; border-radius: 12px; border: 1px solid var(--border-strong, rgba(0,240,255,0.48)); background: rgba(0,240,255,0.08); color: var(--accent, #00f0ff); font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-weight: 700; font-size: 0.78rem; cursor: pointer; transition: all 0.2s ease; min-height: 40px; letter-spacing: 0.04em; }",
-      ".fgb-ics-btn:hover { background: var(--accent, #00f0ff); color: #041018; box-shadow: 0 0 22px var(--accent-glow, rgba(0,240,255,0.48)); transform: translateY(-1px); }",
-
-      /* === MODULE 2 · XMAS BAR === */
-      ".fgb-xmas-bar { position: relative; z-index: 120; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 10px auto; max-width: 1120px; width: calc(100% - 24px); padding: 8px 16px; border-radius: 999px; background: linear-gradient(135deg, rgba(255,213,79,0.12), rgba(255,59,0,0.12)); border: 1px solid rgba(255,213,79,0.5); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 0 24px rgba(255,213,79,0.2); font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-size: 0.76rem; color: #fff; letter-spacing: 0.06em; }",
-      ".fgb-xmas-label { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }",
-      ".fgb-xmas-tree { width: 22px; height: 22px; }",
-      ".fgb-xmas-switch { display: inline-flex; align-items: center; gap: 8px; background: transparent; border: none; cursor: pointer; padding: 4px; }",
-      ".fgb-xmas-switch-track { position: relative; width: 52px; height: 26px; border-radius: 13px; background: #0a0a0a; border: 1px solid var(--border-glass, rgba(0,240,255,0.18)); transition: all 0.3s ease; }",
-      ".fgb-xmas-switch-knob { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: linear-gradient(135deg, #4a4a50, #1a1a1e); transition: all 0.3s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.5); }",
-      ".fgb-xmas-switch[aria-pressed='true'] .fgb-xmas-switch-track { background: linear-gradient(135deg, rgba(255,213,79,0.2), rgba(255,59,0,0.2)); border-color: #ffd54f; box-shadow: 0 0 18px rgba(255,213,79,0.5); }",
-      ".fgb-xmas-switch[aria-pressed='true'] .fgb-xmas-switch-knob { left: 26px; background: linear-gradient(135deg, #ffd54f, #ff9500); box-shadow: 0 0 12px #ffd54f; }",
-      ".fgb-xmas-switch-label { font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 0.72rem; font-weight: 900; color: var(--text-muted, #8aa0c0); letter-spacing: 0.08em; min-width: 28px; text-align: left; }",
-      ".fgb-xmas-switch[aria-pressed='true'] .fgb-xmas-switch-label { color: #ffd54f; text-shadow: 0 0 10px rgba(255,213,79,0.6); }",
-
-      /* === MODULE 2 · ROOF SNOW === */
-      ".fgb-snow-roof { position: absolute; top: 0; left: 0; width: 100%; height: 16px; display: block; pointer-events: none; z-index: 5; filter: drop-shadow(0 2px 3px rgba(180,220,255,0.35)); }",
-      "body.fgb-xmas-on .hero-box, body.fgb-xmas-on .glass-card, body.fgb-xmas-on .info-box, body.fgb-xmas-on .cal-row, body.fgb-xmas-on .item-card, body.fgb-xmas-on .topbar, body.fgb-xmas-on .top-nav, body.fgb-xmas-on .cookie-gate-card, body.fgb-xmas-on .welcome-gate-card { position: relative; }",
-      ".top-nav .fgb-snow-roof, .topbar .fgb-snow-roof { z-index: 65; }",
-
-      /* === MODULE 2 · SNOW CANVAS === */
-      ".fgb-snow-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 9998; opacity: 0.9; }",
-
-      /* === MODULE 2 · SANTA BADGE === */
-      ".fgb-santa-badge { position: absolute; top: -6px; right: 18px; width: 44px; height: 50px; padding: 0; background: transparent; border: none; cursor: pointer; z-index: 70; transition: transform 0.2s ease; filter: drop-shadow(0 0 8px rgba(0,240,255,0.5)); }",
-      ".fgb-santa-badge:hover { transform: translateY(4px) scale(1.06); filter: drop-shadow(0 0 14px rgba(255,213,79,0.7)); }",
-      ".fgb-santa-badge:active { transform: translateY(6px) scale(0.98); }",
-      ".fgb-santa-badge svg { width: 100%; height: 100%; display: block; }",
-      "@media (max-width: 520px) { .fgb-santa-badge { width: 36px; height: 42px; right: 10px; top: -4px; } }",
-
-      /* === MODULE 2 · SLEIGH FLYBY === */
-      ".fgb-sleigh-flyby { position: fixed; top: 12%; left: -280px; width: 260px; height: 110px; pointer-events: none; z-index: 9997; filter: drop-shadow(0 0 24px rgba(255,213,79,0.85)) drop-shadow(0 0 40px rgba(255,59,0,0.55)); animation: fgbSleighFly 12s linear forwards; }",
-      ".fgb-sleigh-flyby svg { width: 100%; height: 100%; display: block; }",
-      "@keyframes fgbSleighFly { 0% { left: -280px; transform: translateY(0) rotate(-2deg); } 20% { transform: translateY(-18px) rotate(2deg); } 45% { transform: translateY(8px) rotate(-1deg); } 70% { transform: translateY(-12px) rotate(2deg); } 100% { left: 100vw; transform: translateY(0) rotate(-2deg); } }",
-
-      /* === MODULE 2 · SPARK === */
-      ".fgb-spark { position: fixed; border-radius: 50%; pointer-events: none; z-index: 9999; animation: fgbSparkFly 1.9s cubic-bezier(0.2, 0.6, 0.4, 1) forwards; }",
-      "@keyframes fgbSparkFly { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 70% { opacity: 0.8; } 100% { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; } }",
-
-      /* === MODULE 2 · HUD UNLOCK === */
-      ".fgb-hud-unlock { position: fixed; left: 50%; top: 24px; transform: translate(-50%, -140%); display: flex; align-items: center; gap: 14px; padding: 14px 22px; border-radius: 16px; background: linear-gradient(135deg, rgba(10,16,30,0.97), rgba(16,24,44,0.95)); border: 1.5px solid var(--accent, #00f0ff); box-shadow: 0 20px 44px rgba(0,0,0,0.7), 0 0 40px var(--accent-glow, rgba(0,240,255,0.48)); z-index: 10001; transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); max-width: 92vw; }",
-      ".fgb-hud-unlock.is-show { transform: translate(-50%, 0); }",
-      ".fgb-hud-unlock-icon { width: 40px; height: 40px; flex-shrink: 0; }",
-      ".fgb-hud-unlock-icon svg { width: 100%; height: 100%; display: block; }",
-      ".fgb-hud-unlock-text { font-family: var(--font-display, 'Orbitron', sans-serif); font-weight: 800; font-size: 0.85rem; letter-spacing: 0.06em; color: #fff; text-shadow: 0 0 12px var(--accent-glow, rgba(0,240,255,0.48)); line-height: 1.35; }",
-      ".fgb-hud-unlock.is-strobo { border-color: #ffd54f; box-shadow: 0 20px 44px rgba(0,0,0,0.7), 0 0 40px rgba(255,213,79,0.6), 0 0 80px rgba(255,59,0,0.4); animation: fgbStroboBorder 0.5s ease-in-out infinite alternate; }",
-      "@keyframes fgbStroboBorder { from { border-color: #ffd54f; } to { border-color: #ff3b00; } }",
-
-      /* === MODULE 2 · STROBO BOOST ON CARDS === */
-      "body.fgb-xmas-strobo .hero-box, body.fgb-xmas-strobo .glass-card, body.fgb-xmas-strobo .info-box, body.fgb-xmas-strobo .cal-row, body.fgb-xmas-strobo .topbar, body.fgb-xmas-strobo .top-nav { animation: fgbStroboCard 0.32s ease-in-out infinite alternate; }",
-      "@keyframes fgbStroboCard { from { box-shadow: 0 0 30px rgba(255,213,79,0.7), inset 0 0 20px rgba(255,213,79,0.25); outline: 2px solid #ffd54f; outline-offset: 2px; } to { box-shadow: 0 0 30px rgba(255,59,0,0.7), inset 0 0 20px rgba(255,59,0,0.25); outline: 2px solid #ff3b00; outline-offset: 2px; } }",
-
-      /* === REDUCED MOTION === */
-      "@media (prefers-reduced-motion: reduce) { .fgb-light-on, .fgb-start-light, .fgb-wp-pulse, .fgb-sleigh-flyby, .fgb-spark, .fgb-santa-badge, .fgb-hud-unlock { animation: none !important; } .fgb-snow-canvas, .fgb-snow-roof { display: none !important; } body.fgb-xmas-strobo .hero-box, body.fgb-xmas-strobo .glass-card, body.fgb-xmas-strobo .info-box, body.fgb-xmas-strobo .cal-row, body.fgb-xmas-strobo .topbar, body.fgb-xmas-strobo .top-nav { animation: none !important; } }"
-    ].join("\n");
-    document.head.appendChild(s);
-  }
+  };
 
   // ==================== OBSERVERS ====================
-  function scheduleUpdate() {
+  const scheduleUpdate = () => {
     if (updTimer) clearTimeout(updTimer);
-    updTimer = setTimeout(function () {
+    updTimer = setTimeout(() => {
       updTimer = null;
-      onCalendarChange();
+      renderCountdown();
+      if (IS_VETRINA) {
+        if (currentView === "roadbook") renderRoadbook();
+        attachIcsButton();
+      }
+      if (xmasOn && !prefersReduced) injectSnowRim();
     }, 180);
-  }
+  };
 
-  function onCalendarChange() {
-    try { renderCountdownBanner(); } catch (_) {}
-    if (currentView === "circuit") {
-      try { renderCircuit(); } catch (_) {}
+  const initObservers = () => {
+    if (IS_VETRINA) {
+      const list = document.getElementById("calendarItemsList");
+      if (list && window.MutationObserver) {
+        new MutationObserver(scheduleUpdate).observe(list, { childList: true, subtree: true });
+      }
+      const photo = document.getElementById("calendarPhotoPreview");
+      if (photo && window.MutationObserver) {
+        new MutationObserver(() => {
+          setTimeout(attachIcsButton, 40);
+        }).observe(photo, { childList: true, subtree: true });
+      }
     } else {
-      try { syncCircuitSelection(); } catch (_) {}
+      const eg = document.getElementById("eventsGallery");
+      if (eg && window.MutationObserver) {
+        new MutationObserver(scheduleUpdate).observe(eg, { childList: true, subtree: true });
+      }
     }
-    if (xmasOn && !prefersReduced) {
-      setTimeout(injectSnowRoofs, 120);
-    }
-  }
 
-  function initObservers() {
-    var listEl = document.getElementById("calendarItemsList");
-    if (listEl && window.MutationObserver) {
-      new MutationObserver(scheduleUpdate).observe(listEl, { childList: true, subtree: true });
-    }
-    var photoPanel = document.getElementById("calendarPhotoPreview");
-    if (photoPanel && window.MutationObserver) {
-      new MutationObserver(function () {
-        setTimeout(attachIcsToPhotoPanel, 40);
-        if (currentView === "circuit") setTimeout(syncCircuitSelection, 60);
-      }).observe(photoPanel, { childList: true, subtree: true });
-    }
-    var eg = document.getElementById("eventsGallery");
-    if (eg && window.MutationObserver) {
-      new MutationObserver(scheduleUpdate).observe(eg, { childList: true, subtree: true });
-    }
     if (window.MutationObserver) {
-      var roofTimer = null;
-      new MutationObserver(function () {
+      let t = null;
+      new MutationObserver(() => {
         if (!xmasOn || prefersReduced) return;
-        if (roofTimer) clearTimeout(roofTimer);
-        roofTimer = setTimeout(function () {
-          roofTimer = null;
-          injectSnowRoofs();
+        if (t) clearTimeout(t);
+        t = setTimeout(() => {
+          t = null;
+          injectSnowRim();
         }, 500);
       }).observe(document.body, { childList: true, subtree: true });
     }
-  }
+  };
+
+  // ==================== STYLES ====================
+  const injectStyles = () => {
+    if (document.getElementById("fgb-season-pack-styles")) return;
+    const s = document.createElement("style");
+    s.id = "fgb-season-pack-styles";
+    s.textContent = [
+      /* ========== COUNTDOWN BANNER ========== */
+      ".fgb-cd-banner { position: relative; margin: 16px 0; display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 12px 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(10,16,30,0.94), rgba(16,24,44,0.9)); border: 1px solid var(--border-strong, rgba(0,240,255,0.48)); box-shadow: 0 0 30px var(--accent-glow, rgba(0,240,255,0.48)), inset 0 1px 0 rgba(255,255,255,0.06); overflow: hidden; }",
+      ".fgb-cd-banner > * { position: relative; z-index: 1; }",
+      "@media (max-width: 720px) { .fgb-cd-banner { grid-template-columns: 1fr; gap: 10px; text-align: center; padding: 12px; } .fgb-cd-lights { justify-self: center; } .fgb-cd-timer { justify-self: center; } }",
+      ".fgb-cd-lights { width: 132px; flex-shrink: 0; }",
+      ".fgb-f1-lights { width: 100%; height: auto; display: block; }",
+      ".fgb-f1-bulb { animation: fgbF1Pulse 1.6s ease-in-out infinite; }",
+      "@keyframes fgbF1Pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }",
+      ".fgb-cd-info { min-width: 0; }",
+      ".fgb-cd-eyebrow { font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.14em; color: var(--accent, #00f0ff); text-shadow: 0 0 10px var(--accent-glow, rgba(0,240,255,0.48)); margin-bottom: 3px; }",
+      ".fgb-cd-title { font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 1.05rem; font-weight: 800; color: #fff; line-height: 1.25; margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
+      ".fgb-cd-meta { font-size: 0.76rem; color: var(--text-muted, #8aa0c0); font-family: var(--font-racing, 'Chakra Petch', sans-serif); letter-spacing: 0.03em; }",
+      ".fgb-cd-timer { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }",
+      ".fgb-cd-cell { display: flex; flex-direction: column; align-items: center; min-width: 42px; padding: 6px 5px; border-radius: 8px; background: rgba(4,8,16,0.74); border: 1px solid var(--border-glass, rgba(0,240,255,0.18)); }",
+      ".fgb-cd-cell span { font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 1.15rem; font-weight: 900; line-height: 1; color: var(--accent, #00f0ff); text-shadow: 0 0 12px var(--accent-glow, rgba(0,240,255,0.48)); }",
+      ".fgb-cd-cell small { font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-size: 0.5rem; font-weight: 700; letter-spacing: 0.1em; color: var(--text-muted, #8aa0c0); margin-top: 2px; }",
+      ".fgb-cd-sep { font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 1rem; font-weight: 900; color: var(--accent, #00f0ff); opacity: 0.5; }",
+
+      /* ========== VIEW SWITCH ========== */
+      ".fgb-view-switch { display: inline-flex; gap: 4px; margin-bottom: 10px; padding: 3px; border-radius: 999px; background: rgba(4,8,16,0.72); border: 1px solid var(--border-glass, rgba(0,240,255,0.18)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }",
+      ".fgb-vs-btn { border: none; background: transparent; color: var(--text-muted, #8aa0c0); font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-weight: 700; font-size: 0.72rem; padding: 7px 14px; border-radius: 999px; cursor: pointer; transition: all 0.2s ease; min-height: 32px; letter-spacing: 0.06em; }",
+      ".fgb-vs-btn.active { background: var(--accent, #00f0ff); color: #041018; box-shadow: 0 0 16px var(--accent-glow, rgba(0,240,255,0.48)); }",
+
+      /* ========== ROADBOOK ========== */
+      ".calendar-split > .calendar-list, .calendar-split > #fgbCircuitView { grid-column: 1; grid-row: 1; }",
+      ".calendar-split > .calendar-photo-panel { grid-column: 2; grid-row: 1; }",
+      "@media (max-width: 820px) { .calendar-split > .calendar-list, .calendar-split > #fgbCircuitView, .calendar-split > .calendar-photo-panel { grid-column: 1; grid-row: auto; } }",
+      ".fgb-rb-view { background: var(--bg-card, rgba(14,22,42,0.72)); border: 1px solid var(--border-glass, rgba(0,240,255,0.18)); border-radius: 18px; padding: 14px; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 14px 34px rgba(0,0,0,0.5); }",
+      ".fgb-rb-empty { padding: 24px; text-align: center; color: var(--text-muted, #8aa0c0); font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-size: 0.88rem; }",
+      ".fgb-rb-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 4px 4px 10px; border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 8px; }",
+      ".fgb-rb-title-main { font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 0.9rem; font-weight: 800; color: var(--accent, #00f0ff); letter-spacing: 0.08em; text-shadow: 0 0 12px var(--accent-glow, rgba(0,240,255,0.48)); }",
+      ".fgb-rb-sub { font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-size: 0.72rem; color: var(--text-muted, #8aa0c0); letter-spacing: 0.06em; }",
+      ".fgb-rb-svg-wrap { width: 100%; overflow: hidden; border-radius: 12px; }",
+      ".fgb-rb-svg { display: block; width: 100%; height: auto; max-width: 100%; }",
+      ".fgb-rb-path-base { fill: none; stroke: var(--border-strong, rgba(0,240,255,0.48)); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 6 8; opacity: 0.55; }",
+      ".fgb-rb-path-next { fill: none; stroke: var(--accent, #00f0ff); stroke-width: 3.5; stroke-linecap: round; filter: drop-shadow(0 0 6px var(--accent-glow, rgba(0,240,255,0.48))); }",
+      ".fgb-rb-node { cursor: pointer; color: var(--accent, #00f0ff); outline: none; }",
+      ".fgb-rb-ring { fill: var(--bg-card, rgba(14,22,42,0.95)); stroke: currentColor; stroke-width: 2; transition: all 0.2s ease; }",
+      ".fgb-rb-inner { fill: rgba(0,240,255,0.14); stroke: none; }",
+      ".fgb-rb-node.is-past { color: #6a7490; }",
+      ".fgb-rb-node.is-past .fgb-rb-inner { fill: rgba(120,130,150,0.16); }",
+      ".fgb-rb-node.is-next { color: var(--accent, #00f0ff); }",
+      ".fgb-rb-node.is-next .fgb-rb-inner { fill: rgba(0,240,255,0.32); }",
+      ".fgb-rb-node.is-next .fgb-rb-ring { stroke-width: 2.6; filter: drop-shadow(0 0 8px var(--accent-glow, rgba(0,240,255,0.48))); }",
+      ".fgb-rb-node.is-selected .fgb-rb-ring { stroke: #ffffff; stroke-width: 2.8; filter: drop-shadow(0 0 10px var(--accent-glow, rgba(0,240,255,0.48))); }",
+      ".fgb-rb-node.is-selected .fgb-rb-inner { fill: rgba(0,240,255,0.5); }",
+      ".fgb-rb-node:hover .fgb-rb-ring { filter: brightness(1.3); }",
+      ".fgb-rb-node:focus-visible .fgb-rb-ring { stroke: #ffffff; }",
+      ".fgb-rb-pulse { transform-origin: 0 0; animation: fgbRbPulse 1.8s ease-out infinite; pointer-events: none; }",
+      "@keyframes fgbRbPulse { 0% { transform: scale(0.7); opacity: 0.85; } 100% { transform: scale(1.6); opacity: 0; } }",
+      ".fgb-rb-day { font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 16px; font-weight: 900; fill: #eef6ff; pointer-events: none; }",
+      ".fgb-rb-node.is-past .fgb-rb-day { fill: #8aa0c0; }",
+      ".fgb-rb-node.is-next .fgb-rb-day { fill: #ffffff; }",
+      ".fgb-rb-mon { font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-size: 8px; font-weight: 700; fill: var(--accent, #00f0ff); letter-spacing: 0.1em; pointer-events: none; }",
+      ".fgb-rb-node.is-past .fgb-rb-mon { fill: #8aa0c0; }",
+      ".fgb-rb-nextbadge { font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 9px; font-weight: 900; fill: var(--accent, #00f0ff); letter-spacing: 0.15em; pointer-events: none; }",
+      ".fgb-rb-flag { pointer-events: none; }",
+      ".fgb-rb-card { pointer-events: none; }",
+      ".fgb-rb-card-bg { fill: rgba(10,16,30,0.94); stroke: rgba(0,240,255,0.35); stroke-width: 1; }",
+      ".fgb-rb-title { font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-size: 10px; font-weight: 700; fill: #eef6ff; }",
+      ".fgb-rb-loc { font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-size: 8px; font-weight: 600; fill: var(--text-muted, #8aa0c0); }",
+      ".fgb-rb-node.is-next .fgb-rb-card-bg { stroke: rgba(0,240,255,0.75); fill: rgba(0,240,255,0.16); }",
+      ".fgb-rb-node.is-past .fgb-rb-card-bg { stroke: rgba(120,130,150,0.35); }",
+
+      /* ========== ICS BUTTON ========== */
+      ".fgb-ics-btn { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; padding: 9px 14px; border-radius: 12px; border: 1px solid var(--border-strong, rgba(0,240,255,0.48)); background: rgba(0,240,255,0.08); color: var(--accent, #00f0ff); font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-weight: 700; font-size: 0.76rem; cursor: pointer; transition: all 0.2s ease; min-height: 40px; letter-spacing: 0.04em; }",
+      ".fgb-ics-btn:hover { background: var(--accent, #00f0ff); color: #041018; box-shadow: 0 0 22px var(--accent-glow, rgba(0,240,255,0.48)); transform: translateY(-1px); }",
+
+      /* ========== XMAS BAR ========== */
+      ".fgb-xmas-bar { position: relative; z-index: 120; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 18px; margin: 0 auto; max-width: 1120px; width: calc(100% - 24px); border-radius: 0 0 14px 14px; background: linear-gradient(135deg, rgba(255,213,79,0.12), rgba(255,59,0,0.12)); border: 1px solid rgba(255,213,79,0.4); border-top: none; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 6px 20px rgba(0,0,0,0.4); font-family: var(--font-racing, 'Chakra Petch', sans-serif); font-size: 0.74rem; color: #fff; letter-spacing: 0.06em; }",
+      "@media (max-width: 640px) { .fgb-xmas-bar { padding: 6px 12px; font-size: 0.68rem; gap: 8px; } }",
+      ".fgb-xmas-label { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }",
+      ".fgb-xmas-tree { flex-shrink: 0; }",
+      ".fgb-xmas-switch { display: inline-flex; align-items: center; gap: 6px; background: transparent; border: none; cursor: pointer; padding: 2px; -webkit-tap-highlight-color: transparent; }",
+      ".fgb-xmas-switch-track { position: relative; width: 44px; height: 22px; border-radius: 11px; background: #0a0a0a; border: 1px solid var(--border-glass, rgba(0,240,255,0.18)); transition: all 0.3s ease; display: inline-block; }",
+      ".fgb-xmas-switch-knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: linear-gradient(135deg, #4a4a50, #1a1a1e); transition: all 0.3s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.5); }",
+      ".fgb-xmas-switch[aria-pressed='true'] .fgb-xmas-switch-track { background: linear-gradient(135deg, rgba(255,213,79,0.3), rgba(255,59,0,0.3)); border-color: #ffd54f; box-shadow: 0 0 14px rgba(255,213,79,0.5); }",
+      ".fgb-xmas-switch[aria-pressed='true'] .fgb-xmas-switch-knob { left: 24px; background: linear-gradient(135deg, #ffd54f, #ff9500); box-shadow: 0 0 10px #ffd54f; }",
+      ".fgb-xmas-switch-label { font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 0.68rem; font-weight: 900; color: var(--text-muted, #8aa0c0); letter-spacing: 0.08em; min-width: 24px; text-align: left; }",
+      ".fgb-xmas-switch[aria-pressed='true'] .fgb-xmas-switch-label { color: #ffd54f; text-shadow: 0 0 8px rgba(255,213,79,0.6); }",
+
+      /* ========== SNOW RIM ========== */
+      ".fgb-snow-rim { position: absolute; top: 0; left: 0; right: 0; height: 8px; pointer-events: none; z-index: 3; border-radius: inherit; background: linear-gradient(to bottom, rgba(255,255,255,0.9), rgba(220,240,255,0.45) 55%, rgba(220,240,255,0.15) 80%, transparent 95%); opacity: 0.85; }",
+
+      /* ========== SANTA HAT ========== */
+      ".fgb-santa-hat { position: absolute; top: -12px; left: -8px; width: 26px; height: 20px; z-index: 10; cursor: pointer; transform: rotate(-18deg); transform-origin: bottom right; filter: drop-shadow(0 0 6px rgba(255,213,79,0.6)); transition: transform 0.2s ease; }",
+      ".fgb-santa-hat:hover { transform: rotate(-18deg) scale(1.15); }",
+      ".fgb-santa-hat svg { width: 100%; height: 100%; display: block; pointer-events: none; }",
+
+      /* ========== SNOW CANVAS ========== */
+      ".fgb-snow-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 9990; opacity: 0.9; }",
+
+      /* ========== SLEIGH ========== */
+      ".fgb-sleigh { position: fixed; top: 6px; left: -280px; width: 260px; height: 26px; pointer-events: none; z-index: 9991; opacity: 0.85; filter: drop-shadow(0 0 10px rgba(255,213,79,0.7)); animation: fgbSleighFly 12s linear forwards; }",
+      ".fgb-sleigh svg { width: 100%; height: 100%; display: block; }",
+      "@keyframes fgbSleighFly { 0% { left: -280px; } 100% { left: 100vw; } }",
+
+      /* ========== SPARK ========== */
+      ".fgb-spark { position: fixed; border-radius: 50%; pointer-events: none; z-index: 9992; animation: fgbSparkFly 1.9s cubic-bezier(0.2, 0.6, 0.4, 1) forwards; }",
+      "@keyframes fgbSparkFly { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 70% { opacity: 0.8; } 100% { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; } }",
+
+      /* ========== TOAST ========== */
+      ".fgb-toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); padding: 12px 22px; border-radius: 14px; background: linear-gradient(135deg, rgba(255,213,79,0.95), rgba(255,59,0,0.95)); color: #041018; font-family: var(--font-display, 'Orbitron', sans-serif); font-weight: 800; font-size: 0.82rem; letter-spacing: 0.03em; box-shadow: 0 12px 30px rgba(0,0,0,0.6), 0 0 30px rgba(255,213,79,0.5); opacity: 0; transition: opacity 0.4s ease, transform 0.4s ease; z-index: 10001; text-align: center; max-width: 90vw; pointer-events: none; }",
+      ".fgb-toast.is-show { opacity: 1; transform: translate(-50%, 0); }",
+
+      /* ========== CARD GLOW WHEN XMAS ON ========== */
+      "body.fgb-xmas-on .glass-card, body.fgb-xmas-on .hero-box, body.fgb-xmas-on .info-box, body.fgb-xmas-on .cal-row, body.fgb-xmas-on .item-card { outline: 1px solid rgba(255,213,79,0.28); outline-offset: 2px; }",
+
+      /* ========== TURBO BOOST ========== */
+      "body.fgb-turbo-boost .glass-card, body.fgb-turbo-boost .hero-box, body.fgb-turbo-boost .info-box, body.fgb-turbo-boost .cal-row, body.fgb-turbo-boost .item-card { animation: fgbTurboGlow 0.6s ease-in-out infinite alternate; }",
+      "@keyframes fgbTurboGlow { from { box-shadow: 0 0 20px rgba(255,213,79,0.5), inset 0 0 15px rgba(255,213,79,0.15); } to { box-shadow: 0 0 30px rgba(255,213,79,0.85), inset 0 0 25px rgba(255,213,79,0.3); } }",
+
+      /* ========== XMAS BOOST (STROBO BORDER) ========== */
+      "body.fgb-xmas-boost .glass-card, body.fgb-xmas-boost .hero-box, body.fgb-xmas-boost .info-box, body.fgb-xmas-boost .cal-row, body.fgb-xmas-boost .item-card { animation: fgbXmasBoostBorder 0.5s ease-in-out infinite alternate; }",
+      "@keyframes fgbXmasBoostBorder { from { outline: 2px solid #ffd54f; outline-offset: 3px; } to { outline: 2px solid #ff3b00; outline-offset: 3px; } }",
+
+      /* ========== REDUCED MOTION ========== */
+      "@media (prefers-reduced-motion: reduce) { .fgb-f1-bulb, .fgb-rb-pulse, .fgb-sleigh, .fgb-spark, .fgb-toast, body.fgb-turbo-boost .glass-card, body.fgb-xmas-boost .glass-card, body.fgb-turbo-boost .hero-box, body.fgb-xmas-boost .hero-box, body.fgb-turbo-boost .info-box, body.fgb-xmas-boost .info-box, body.fgb-turbo-boost .cal-row, body.fgb-xmas-boost .cal-row, body.fgb-turbo-boost .item-card, body.fgb-xmas-boost .item-card { animation: none !important; } .fgb-snow-canvas, .fgb-snow-rim { display: none !important; } }"
+    ].join("\n");
+    document.head.appendChild(s);
+  };
 
   // ==================== BOOT ====================
-  function boot() {
-    detectReducedMotion();
+  const boot = () => {
+    IS_VETRINA = isVetrinaPage();
+    try {
+      prefersReduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (e) { prefersReduced = false; }
+
     injectStyles();
-    injectViewSwitch();
-    var savedView = "list";
-    try { savedView = localStorage.getItem(LS_VIEW) || "list"; } catch (_) {}
-    currentView = savedView === "circuit" ? "circuit" : "list";
-    injectXmasBar();
-    setXmasState(getInitialXmasState());
-    initSecretCode();
-    onCalendarChange();
-    initObservers();
-    if (currentView === "circuit") {
-      setTimeout(function () { setViewMode("circuit"); }, 350);
+
+    if (IS_VETRINA) {
+      injectViewSwitch();
+      let savedView = "list";
+      try { savedView = localStorage.getItem(LS_VIEW) || "list"; } catch (e) {}
+      currentView = savedView === "roadbook" ? "roadbook" : "list";
     }
-    setTimeout(attachIcsToPhotoPanel, 500);
-  }
+
+    injectXmasBar();
+    setXmas(getInitialXmas());
+    initSecretCode();
+
+    renderCountdown();
+    if (IS_VETRINA) {
+      attachIcsButton();
+      if (currentView === "roadbook") {
+        setTimeout(() => setView("roadbook"), 400);
+      }
+    }
+
+    initObservers();
+
+    // Retry render after dynamic content (cloud sync)
+    setTimeout(renderCountdown, 800);
+    setTimeout(renderCountdown, 2000);
+    setTimeout(renderCountdown, 4000);
+    if (IS_VETRINA) setTimeout(attachIcsButton, 900);
+  };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot, { once: true });
@@ -1516,21 +1149,24 @@
     boot();
   }
 
+  // ==================== DEBUG API ====================
   if (typeof window !== "undefined") {
     window.__FGB_SEASON_PACK__ = {
-      version: "3.0.0",
-      parseDate: parseDateText,
-      getEvents: getEvents,
-      getVetrinaEvents: getVetrinaEvents,
-      setView: setViewMode,
-      toggleXmas: function () { setXmasState(!xmasOn); },
-      isXmasOn: function () { return xmasOn; },
-      rerender: onCalendarChange,
+      version: "4.0.0",
+      isVetrina: IS_VETRINA,
+      parseDate: parseDate,
+      getEvents: getAllEvents,
+      setView: (v) => { if (IS_VETRINA) setView(v); },
+      toggleXmas: () => setXmas(!xmasOn),
+      isXmasOn: () => xmasOn,
+      rerender: () => {
+        renderCountdown();
+        if (IS_VETRINA && currentView === "roadbook") renderRoadbook();
+      },
       launchSleigh: launchSleigh,
-      playBellsAndRev: playBellsAndRev,
-      sparkStorm: sparkStorm,
-      triggerSantaTurbo: triggerSantaTurbo,
-      triggerStroboBoost: triggerStroboBoost
+      playBells: playBells,
+      triggerTurbo: triggerTurbo,
+      triggerBoost: triggerBoost
     };
   }
 })();
