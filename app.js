@@ -133,6 +133,19 @@ function clearRiderSession() {
   } catch (e) {}
 }
 
+function getNormalizedSessionUsername() {
+  return String(sessionUser?.username || "").trim().toLowerCase();
+}
+
+function findMemberRecordCaseInsensitive(membriMap, rawUsername) {
+  if (!membriMap || typeof membriMap !== "object") return null;
+  const clean = String(rawUsername || "").trim().toLowerCase();
+  if (!clean) return null;
+  if (membriMap[clean]) return membriMap[clean];
+  const matchedKey = Object.keys(membriMap).find((k) => String(k).trim().toLowerCase() === clean);
+  return matchedKey ? membriMap[matchedKey] : null;
+}
+
 function saveStateToLocalCache(st) {
   try {
     localStorage.setItem(STATE_CACHE_KEY, JSON.stringify(st));
@@ -536,8 +549,8 @@ function renderFeaturedBannerOverlay() {
 
 // ==================== BANNER INSTALLAZIONE APP iOS / ANDROID ====================
 function selectInstallOsTab(osName) {
-  const iosSteps = document.getElementById("installStepsIos");
-  const androidSteps = document.getElementById("installStepsAndroid");
+  const iosSteps = document.getElementById("installGuideIos") || document.getElementById("installStepsIos");
+  const androidSteps = document.getElementById("installGuideAndroid") || document.getElementById("installStepsAndroid");
   document.querySelectorAll("[data-install-os]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.installOs === osName);
   });
@@ -890,6 +903,11 @@ async function loadCockpitState() {
   const cached = loadStateFromLocalCache();
   if (cached && typeof cached === "object") {
     appState = mergeOfflineAndCloudState(cached);
+    const normCachedUser = getNormalizedSessionUsername();
+    const cachedMember = normCachedUser ? findMemberRecordCaseInsensitive(appState.membri, normCachedUser) : null;
+    if (sessionUser && normCachedUser && cachedMember && cachedMember.approved) {
+      saveRiderSession({ ...sessionUser, ...cachedMember, username: normCachedUser, approved: true });
+    }
     renderAll();
   }
 
@@ -936,10 +954,13 @@ async function loadCockpitState() {
     loadedFromCloud = true;
   }
 
-  if (sessionUser && sessionUser.username && appState.membri && appState.membri[sessionUser.username]) {
-    const freshMember = appState.membri[sessionUser.username];
+  const normSessionUser = getNormalizedSessionUsername();
+  const freshMember = normSessionUser ? findMemberRecordCaseInsensitive(appState.membri, normSessionUser) : null;
+  if (sessionUser && normSessionUser && freshMember) {
     if (freshMember.approved) {
-      saveRiderSession({ ...sessionUser, ...freshMember });
+      saveRiderSession({ ...sessionUser, ...freshMember, username: normSessionUser, approved: true });
+    } else if (freshMember.approved === false) {
+      saveRiderSession({ ...sessionUser, ...freshMember, username: normSessionUser, approved: false });
     }
   }
 
@@ -1143,8 +1164,14 @@ function renderHomeSmartPanels() {
       pinnedSlot.innerHTML = "";
     } else {
       pinnedSlot.innerHTML = pinnedList.map((it) => {
-        const risposte = Object.values(it.risposte || {});
-        const myResp = isApproved ? (it.risposte || {})[sessionUser.username] : null;
+        const risposteObj = it.risposte || {};
+        const risposte = Object.values(risposteObj);
+        const normUser = getNormalizedSessionUsername();
+        const myResp = isApproved
+          ? (risposteObj[normUser] ||
+             Object.values(risposteObj).find((r) => String(r?.username || "").trim().toLowerCase() === normUser) ||
+             null)
+          : null;
         return `
           <div class="smart-poll-banner" style="border-color:rgba(0,229,255,0.5);">
             ${it.locandina ? `<img src="${escapeHtml(it.locandina)}" alt="${escapeHtml(it.titolo)}" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:10px;" />` : ""}
@@ -1925,7 +1952,12 @@ function renderSpecialInitiativesRider() {
     .map((it) => {
       const risposteObj = it.risposte || {};
       const risposteList = Object.values(risposteObj);
-      const myResp = isApproved ? risposteObj[sessionUser.username] : null;
+      const normUser = getNormalizedSessionUsername();
+      const myResp = isApproved
+        ? (risposteObj[normUser] ||
+           Object.values(risposteObj).find((r) => String(r?.username || "").trim().toLowerCase() === normUser) ||
+           null)
+        : null;
       const isOpen = it.aperto !== false;
 
       const countsByOpt = {};
@@ -2011,12 +2043,18 @@ function renderSpecialInitiativesRider() {
         btn.textContent = "Invio in corso...";
       }
 
+      const normUser = getNormalizedSessionUsername();
+      if (!normUser) {
+        if (btn) btn.disabled = false;
+        return;
+      }
+
       const target = (appState.iniziativeSpeciali || []).find((x) => x.id === initId);
       if (target) {
         target.risposte = target.risposte || {};
-        target.risposte[sessionUser.username] = {
-          username: sessionUser.username,
-          nome: sessionUser.nome || sessionUser.username,
+        target.risposte[normUser] = {
+          username: normUser,
+          nome: sessionUser.nome || normUser,
           opzione: choice,
           dati,
           updatedAt: new Date().toISOString()
@@ -2026,8 +2064,8 @@ function renderSpecialInitiativesRider() {
 
       const res = await postUserAction("initiative_rsvp", {
         initiativeId: initId,
-        username: sessionUser.username,
-        nome: sessionUser.nome || sessionUser.username,
+        username: normUser,
+        nome: sessionUser.nome || normUser,
         opzione: choice,
         dati
       });
@@ -2035,7 +2073,10 @@ function renderSpecialInitiativesRider() {
       if (btn) btn.disabled = false;
       if (res.ok) {
         showCockpitToast("✓ Adesione e dati registrati con successo!", false);
-        await loadCockpitState();
+        renderAll();
+        if (!res.spillover) {
+          await loadCockpitState();
+        }
       } else {
         showCockpitToast(res.error || "Errore durante il salvataggio.", true);
         renderSpecialInitiativesRider();
