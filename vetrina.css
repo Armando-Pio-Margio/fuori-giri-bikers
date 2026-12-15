@@ -1,7 +1,7 @@
 /* ============================================================
-   FUORI GIRI BIKERS · CYBER-COCKPIT CSS
+   FUORI GIRI BIKERS · CYBER-COCKPIT 3D CSS (v3)
    style.css — Vetrina + Digital Cockpit + Admin
-   Palette: nero profondo, carbonio, ciano elettrico, fuorigiri
+   HUD Aerospaziale · Griglia Prospettica · Glassmorphism 3D
    ============================================================ */
 
 :root {
@@ -9,11 +9,11 @@
   --bg-surface: rgba(10, 16, 30, 0.78);
   --bg-card: rgba(14, 22, 42, 0.72);
   --border-glass: rgba(0, 240, 255, 0.18);
-  --border-strong: rgba(0, 240, 255, 0.45);
+  --border-strong: rgba(0, 240, 255, 0.48);
   --text-main: #eef6ff;
   --text-muted: #8aa0c0;
   --accent: #00f0ff;
-  --accent-glow: rgba(0, 240, 255, 0.45);
+  --accent-glow: rgba(0, 240, 255, 0.48);
   --accent-dim: rgba(0, 240, 255, 0.12);
   --ruby: #ff3b00;
   --ruby-glow: rgba(255, 59, 0, 0.45);
@@ -29,32 +29,39 @@
     transparent 1px,
     transparent 6px
   );
+  --scanline: repeating-linear-gradient(
+    to bottom,
+    rgba(255,255,255,0.025) 0px,
+    rgba(255,255,255,0.025) 1px,
+    transparent 1px,
+    transparent 3px
+  );
 }
 
 /* ---------- MAPPE TEMATICHE ---------- */
 html[data-map="ROAD"] {
   --accent: #00f0ff;
-  --accent-glow: rgba(0, 240, 255, 0.45);
+  --accent-glow: rgba(0, 240, 255, 0.48);
   --accent-dim: rgba(0, 240, 255, 0.12);
 }
 html[data-map="SPORT"] {
   --accent: #ff8a00;
-  --accent-glow: rgba(255, 138, 0, 0.5);
-  --accent-dim: rgba(255, 138, 0, 0.14);
+  --accent-glow: rgba(255, 138, 0, 0.52);
+  --accent-dim: rgba(255, 138, 0, 0.15);
 }
 html[data-map="RACE"] {
   --accent: #ff3b00;
-  --accent-glow: rgba(255, 59, 0, 0.55);
-  --accent-dim: rgba(255, 59, 0, 0.14);
+  --accent-glow: rgba(255, 59, 0, 0.58);
+  --accent-dim: rgba(255, 59, 0, 0.15);
 }
 html[data-map="46"] {
   --bg-deep: #08153b;
   --bg-surface: rgba(16, 42, 113, 0.84);
   --bg-card: rgba(16, 42, 113, 0.72);
   --border-glass: rgba(223, 255, 0, 0.45);
-  --border-strong: rgba(223, 255, 0, 0.75);
+  --border-strong: rgba(223, 255, 0, 0.78);
   --accent: #dfff00;
-  --accent-glow: rgba(223, 255, 0, 0.55);
+  --accent-glow: rgba(223, 255, 0, 0.58);
   --accent-dim: rgba(223, 255, 0, 0.14);
   --ruby: #ff3b00;
 }
@@ -81,15 +88,14 @@ body {
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
-body.cookie-locked {
-  overflow: hidden;
-}
+body.cookie-locked { overflow: hidden; }
+body:has(.showcase-bg) { padding-bottom: 0 !important; }
 img { max-width: 100%; display: block; }
 
 .hidden { display: none !important; }
 
 /* ============================================================
-   SFONDI AMBIENTALI
+   SFONDI AMBIENTALI + GRIGLIA PROSPETTICA INFINITA
    ============================================================ */
 .ambient-bg,
 .showcase-bg {
@@ -97,27 +103,20 @@ img { max-width: 100%; display: block; }
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  overflow: hidden;
   transition: background 0.5s ease;
+  transform-style: preserve-3d;
 }
 .ambient-bg {
   background:
-    radial-gradient(ellipse at 15% 10%, var(--accent-glow), transparent 42%),
-    radial-gradient(ellipse at 85% 85%, rgba(255, 59, 0, 0.22), transparent 46%),
+    radial-gradient(ellipse at 15% 8%, var(--accent-glow), transparent 42%),
+    radial-gradient(ellipse at 85% 88%, rgba(255, 59, 0, 0.22), transparent 46%),
     linear-gradient(160deg, #03050a 0%, #070d1c 50%, #04060c 100%);
-}
-.ambient-bg::after,
-.showcase-bg::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: var(--carbon-tex);
-  opacity: 0.6;
-  pointer-events: none;
 }
 .showcase-bg {
   background:
-    radial-gradient(ellipse at 12% 8%, var(--accent-glow), transparent 42%),
-    radial-gradient(ellipse at 88% 18%, rgba(255, 59, 0, 0.16), transparent 40%),
+    radial-gradient(ellipse at 12% 6%, var(--accent-glow), transparent 42%),
+    radial-gradient(ellipse at 88% 16%, rgba(255, 59, 0, 0.16), transparent 40%),
     linear-gradient(170deg, #03050a 0%, #08102a 55%, #04060c 100%);
 }
 html[data-map="46"] .ambient-bg {
@@ -127,12 +126,49 @@ html[data-map="46"] .ambient-bg {
     linear-gradient(155deg, #0b1d52 0%, #102a71 60%, #08153b 100%);
 }
 
+/* Orizzonte 3D: piano inclinato con griglia prospettica */
+.ambient-bg::before,
+.showcase-bg::before {
+  content: "";
+  position: absolute;
+  left: -50%;
+  right: -50%;
+  bottom: 0;
+  height: 100%;
+  background-image:
+    linear-gradient(to right, var(--border-glass) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-glass) 1px, transparent 1px);
+  background-size: 60px 60px;
+  transform: perspective(900px) rotateX(62deg);
+  transform-origin: center bottom;
+  pointer-events: none;
+  opacity: 0.55;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 35%, transparent 92%);
+  mask-image: linear-gradient(to top, #000 0%, #000 35%, transparent 92%);
+}
+/* Carbon texture + scanline HUD */
+.ambient-bg::after,
+.showcase-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--carbon-tex), var(--scanline);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Canvas 3D particelle (iniettato da fx-3d.js) */
+.fx-particles-canvas { will-change: transform; }
+
 /* ============================================================
-   PANNELLI GLASSMORPHICI
+   PANNELLI GLASSMORPHICI HUD — CORNER SMUSSATI + GLOW
    ============================================================ */
 .glass-panel,
 .glass-card {
-  background: var(--bg-card);
+  background:
+    linear-gradient(90deg, transparent, var(--border-glass), transparent) 0 0 / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, var(--border-glass), transparent) 0 100% / 100% 1px no-repeat,
+    var(--bg-card);
   backdrop-filter: blur(22px) saturate(140%);
   -webkit-backdrop-filter: blur(22px) saturate(140%);
   border: 1px solid var(--border-glass);
@@ -140,31 +176,34 @@ html[data-map="46"] .ambient-bg {
   box-shadow:
     0 18px 44px rgba(0, 0, 0, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 0 0 1px rgba(0, 240, 255, 0.04);
+    0 0 0 1px rgba(0, 240, 255, 0.04),
+    inset 0 0 24px rgba(0, 240, 255, 0.03);
   position: relative;
+  overflow: hidden;
+  transform-style: preserve-3d;
 }
 .glass-card::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(135deg, rgba(255,255,255,0.05), transparent 45%);
+  background: linear-gradient(135deg, rgba(255,255,255,0.06), transparent 45%);
   pointer-events: none;
 }
 
 /* ============================================================
-   TOPBAR / NAVBAR (comune a vetrina e cockpit)
+   TOPBAR / NAVBAR
    ============================================================ */
 .top-nav,
 .topbar {
   position: sticky;
   top: 0;
   z-index: 60;
-  background: rgba(4, 8, 16, 0.86);
+  background: rgba(4, 8, 16, 0.88);
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
   border-bottom: 1px solid var(--border-glass);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 26px rgba(0, 0, 0, 0.55), 0 1px 0 var(--border-glass);
 }
 .topbar {
   display: flex;
@@ -200,6 +239,11 @@ html[data-map="46"] .ambient-bg {
   border: 1px solid var(--border-strong);
   padding: 4px;
   box-shadow: 0 0 18px var(--accent-glow), inset 0 0 10px rgba(0,240,255,0.08);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.brand-link:hover .brand-img {
+  transform: rotateY(18deg) scale(1.06);
+  box-shadow: 0 0 26px var(--accent-glow), inset 0 0 14px rgba(0,240,255,0.16);
 }
 .brand-name {
   display: block;
@@ -217,10 +261,7 @@ html[data-map="46"] .ambient-bg {
   letter-spacing: 0.1em;
 }
 
-.nav-menu {
-  display: flex;
-  gap: 18px;
-}
+.nav-menu { display: flex; gap: 18px; }
 .nav-menu a {
   color: var(--text-muted);
   text-decoration: none;
@@ -249,7 +290,7 @@ html[data-map="46"] .ambient-bg {
   box-shadow: 0 0 28px var(--accent-glow);
 }
 
-/* Brand cluster del cockpit */
+/* Brand cluster cockpit */
 .brand-cluster { display: flex; align-items: center; gap: 10px; }
 .brand-emblem {
   font-family: var(--font-display);
@@ -262,9 +303,7 @@ html[data-map="46"] .ambient-bg {
   color: #fff;
   box-shadow: 0 0 20px var(--accent-glow), inset 0 0 12px var(--accent-dim);
 }
-.brand-emblem img {
-  filter: drop-shadow(0 0 8px var(--accent-glow));
-}
+.brand-emblem img { filter: drop-shadow(0 0 8px var(--accent-glow)); }
 .brand-title {
   font-family: var(--font-display);
   font-size: 0.92rem;
@@ -281,7 +320,6 @@ html[data-map="46"] .ambient-bg {
   align-items: center;
   gap: 8px;
 }
-
 @media (max-width: 840px) {
   .nav-menu { display: none; }
 }
@@ -291,12 +329,13 @@ html[data-map="46"] .ambient-bg {
    ============================================================ */
 .map-selector {
   display: inline-flex;
-  background: rgba(4, 8, 16, 0.7);
+  background: rgba(4, 8, 16, 0.72);
   border: 1px solid var(--border-glass);
   border-radius: 999px;
   padding: 3px;
   gap: 3px;
   backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
 }
 .map-btn {
   border: none;
@@ -353,7 +392,6 @@ html[data-map="46"] .ambient-bg {
   box-shadow: 0 0 16px rgba(255, 59, 0, 0.5);
 }
 
-/* Banner VR46 */
 .vr46-banner {
   max-width: 1040px;
   margin: 12px auto 0;
@@ -385,7 +423,7 @@ html[data-map="46"] .ambient-bg {
 }
 
 /* ============================================================
-   HERO VETRINA
+   HERO VETRINA — DEEP 3D
    ============================================================ */
 .page-wrap {
   max-width: 1140px;
@@ -404,11 +442,14 @@ html[data-map="46"] .ambient-bg {
   backdrop-filter: blur(22px) saturate(140%);
   -webkit-backdrop-filter: blur(22px) saturate(140%);
   box-shadow:
-    0 20px 50px rgba(0, 0, 0, 0.6),
+    0 22px 54px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgba(255,255,255,0.08),
-    0 0 40px rgba(0, 240, 255, 0.06);
+    0 0 42px rgba(0, 240, 255, 0.06);
   position: relative;
   overflow: hidden;
+  transform-style: preserve-3d;
+  perspective: 1200px;
+  will-change: transform;
 }
 .hero-box::before {
   content: "";
@@ -419,6 +460,30 @@ html[data-map="46"] .ambient-bg {
     radial-gradient(ellipse at 10% 0%, var(--accent-dim), transparent 55%),
     var(--carbon-tex);
   pointer-events: none;
+}
+/* Corner HUD accents */
+.hero-box > .hero-left::before,
+.hero-box > .hero-left::after {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+  opacity: 0.7;
+}
+.hero-box > .hero-left::before {
+  top: -12px;
+  left: -12px;
+  border-top: 2px solid var(--accent);
+  border-left: 2px solid var(--accent);
+  box-shadow: -2px -2px 12px var(--accent-glow);
+}
+.hero-box > .hero-left::after {
+  bottom: -12px;
+  right: -12px;
+  border-bottom: 2px solid var(--accent);
+  border-right: 2px solid var(--accent);
+  box-shadow: 2px 2px 12px var(--accent-glow);
 }
 .hero-box > * { position: relative; z-index: 1; }
 
@@ -482,15 +547,35 @@ html[data-map="46"] .ambient-bg {
   transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
   min-height: 44px;
   user-select: none;
+  position: relative;
+  overflow: hidden;
 }
-.btn-cyan {
+.btn-cyan,
+.btn-accent {
   padding: 11px 18px;
   font-size: 0.88rem;
   background: linear-gradient(135deg, var(--accent), #00b8cc);
   color: #041018;
   box-shadow: 0 0 22px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.35);
 }
-.btn-cyan:hover { transform: translateY(-1px); box-shadow: 0 0 30px var(--accent-glow); }
+.btn-cyan:hover,
+.btn-accent:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 30px var(--accent-glow);
+}
+.btn-cyan::after,
+.btn-accent::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.6s ease;
+  pointer-events: none;
+}
+.btn-cyan:hover::after,
+.btn-accent:hover::after { transform: translateX(100%); }
+
 .btn-ghost {
   padding: 11px 18px;
   font-size: 0.88rem;
@@ -499,7 +584,12 @@ html[data-map="46"] .ambient-bg {
   border: 1px solid var(--border-glass);
   backdrop-filter: blur(10px);
 }
-.btn-ghost:hover { border-color: var(--border-strong); background: rgba(0,240,255,0.08); }
+.btn-ghost:hover {
+  border-color: var(--border-strong);
+  background: rgba(0,240,255,0.08);
+  box-shadow: 0 0 18px var(--accent-glow);
+}
+
 .btn-wa,
 .btn-whatsapp {
   padding: 11px 18px;
@@ -509,7 +599,10 @@ html[data-map="46"] .ambient-bg {
   box-shadow: 0 0 18px rgba(37, 211, 102, 0.35);
 }
 .btn-wa:hover,
-.btn-whatsapp:hover { transform: translateY(-1px); box-shadow: 0 0 26px rgba(37, 211, 102, 0.5); }
+.btn-whatsapp:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 26px rgba(37, 211, 102, 0.5);
+}
 
 .btn-primary-sm {
   padding: 8px 14px;
@@ -518,14 +611,8 @@ html[data-map="46"] .ambient-bg {
   font-size: 0.8rem;
   box-shadow: 0 0 16px var(--accent-glow);
 }
-.btn-accent {
-  padding: 11px 18px;
-  background: linear-gradient(135deg, var(--accent), #00b8cc);
-  color: #041018;
-  font-size: 0.9rem;
-  box-shadow: 0 0 22px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.35);
-}
-.btn-accent:hover { transform: translateY(-1px); }
+.btn-primary-sm:hover { box-shadow: 0 0 24px var(--accent-glow); }
+
 .btn-outline {
   padding: 10px 14px;
   background: transparent;
@@ -533,7 +620,11 @@ html[data-map="46"] .ambient-bg {
   border: 1px solid var(--border-glass);
   font-size: 0.86rem;
 }
-.btn-outline:hover { border-color: var(--border-strong); background: rgba(0,240,255,0.06); }
+.btn-outline:hover {
+  border-color: var(--border-strong);
+  background: rgba(0,240,255,0.06);
+  box-shadow: 0 0 16px var(--accent-glow);
+}
 
 /* ============================================================
    STATS
@@ -577,7 +668,7 @@ html[data-map="46"] .ambient-bg {
 }
 
 /* ============================================================
-   LOGO STAGE
+   LOGO STAGE — EMBLEMA 3D FLUTTUANTE + ANELLI ORBITALI
    ============================================================ */
 .hero-logo-stage {
   display: flex;
@@ -590,20 +681,56 @@ html[data-map="46"] .ambient-bg {
   border-radius: 20px;
   padding: 24px 18px;
   position: relative;
-  overflow: hidden;
+  overflow: visible;
+  perspective: 900px;
+  transform-style: preserve-3d;
+  min-height: 300px;
 }
+/* Anello orbitale 1 (ciano) */
 .hero-logo-stage::before {
   content: "";
   position: absolute;
-  inset: -40%;
-  background: conic-gradient(from 0deg, transparent, var(--accent-glow), transparent 30%);
-  animation: haloSpin 8s linear infinite;
-  opacity: 0.35;
+  top: 50%;
+  left: 50%;
+  width: 230px;
+  height: 230px;
+  margin: -115px 0 0 -115px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  box-shadow:
+    0 0 22px var(--accent-glow),
+    inset 0 0 22px var(--accent-glow);
   pointer-events: none;
+  z-index: 0;
+  animation: orbitRing1 12s linear infinite;
 }
-@keyframes haloSpin {
-  to { transform: rotate(360deg); }
+/* Anello orbitale 2 (fuorigiri) */
+.hero-logo-stage::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 260px;
+  height: 260px;
+  margin: -130px 0 0 -130px;
+  border-radius: 50%;
+  border: 2px dashed var(--ruby);
+  box-shadow:
+    0 0 22px var(--ruby-glow),
+    inset 0 0 22px var(--ruby-glow);
+  pointer-events: none;
+  z-index: 0;
+  animation: orbitRing2 18s linear infinite reverse;
 }
+@keyframes orbitRing1 {
+  0%   { transform: rotateX(72deg) rotateZ(0deg); }
+  100% { transform: rotateX(72deg) rotateZ(360deg); }
+}
+@keyframes orbitRing2 {
+  0%   { transform: rotateX(72deg) rotateY(35deg) rotateZ(0deg); }
+  100% { transform: rotateX(72deg) rotateY(35deg) rotateZ(360deg); }
+}
+
 .logo-halo {
   width: 175px;
   height: 175px;
@@ -617,14 +744,29 @@ html[data-map="46"] .ambient-bg {
   margin-bottom: 14px;
   box-shadow: 0 0 40px var(--accent-glow), inset 0 0 24px rgba(0,240,255,0.12);
   position: relative;
-  z-index: 1;
+  z-index: 2;
+  transform-style: preserve-3d;
+  animation: logoFloat 6s ease-in-out infinite;
+  will-change: transform;
+}
+.logo-halo.fx-tilting { animation: none; }
+@keyframes logoFloat {
+  0%, 100% { transform: translateZ(0) rotateY(0deg); }
+  50%      { transform: translateZ(28px) rotateY(6deg); }
 }
 .featured-logo-img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   filter: drop-shadow(0 0 16px var(--accent-glow));
+  transition: filter 0.3s;
+  animation: logoPulse 3.5s ease-in-out infinite;
 }
+@keyframes logoPulse {
+  0%, 100% { filter: drop-shadow(0 0 16px var(--accent-glow)); }
+  50%      { filter: drop-shadow(0 0 28px var(--accent-glow)); }
+}
+.logo-caption { position: relative; z-index: 2; }
 .logo-caption strong {
   display: block;
   font-family: var(--font-racing);
@@ -649,6 +791,16 @@ html[data-map="46"] .ambient-bg {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   box-shadow: 0 14px 34px rgba(0,0,0,0.5);
+  position: relative;
+  overflow: hidden;
+}
+.marquee-band::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.6;
 }
 .marquee-header {
   display: flex;
@@ -689,7 +841,6 @@ html[data-map="46"] .ambient-bg {
   0% { transform: translateX(0); }
   100% { transform: translateX(-50%); }
 }
-
 .m-card,
 .sponsor-ticker-item {
   min-width: 205px;
@@ -701,12 +852,13 @@ html[data-map="46"] .ambient-bg {
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
 }
 .m-card:hover,
 .sponsor-ticker-item:hover {
   border-color: var(--border-strong);
-  box-shadow: 0 0 20px var(--accent-glow);
+  box-shadow: 0 0 22px var(--accent-glow);
+  transform: translateY(-2px);
 }
 .m-logo,
 .sponsor-ticker-logo {
@@ -814,6 +966,7 @@ html[data-map="46"] .ambient-bg {
   width: 100%;
   backdrop-filter: blur(14px);
   transition: border-color 0.2s, box-shadow 0.2s, transform 0.18s;
+  position: relative;
 }
 .cal-row:hover {
   border-color: var(--border-strong);
@@ -853,7 +1006,7 @@ html[data-map="46"] .ambient-bg {
 }
 
 /* ============================================================
-   GRIGLIE CARD
+   GRIGLIE CARD CON CORNER HUD
    ============================================================ */
 .two-col-cards,
 .partners-grid,
@@ -866,14 +1019,19 @@ html[data-map="46"] .ambient-bg {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 14px;
 }
-.guest-teaser-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 10px; }
+.guest-teaser-grid {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  margin-top: 10px;
+}
 
 .info-box,
 .partner-tile,
 .rule-tile,
 .item-card,
 .guest-teaser-card {
-  background: var(--bg-card);
+  background:
+    linear-gradient(90deg, transparent, var(--border-glass), transparent) 0 0 / 100% 1px no-repeat,
+    var(--bg-card);
   border: 1px solid var(--border-glass);
   border-radius: 18px;
   padding: 18px;
@@ -881,7 +1039,7 @@ html[data-map="46"] .ambient-bg {
   -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 12px 30px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06);
   position: relative;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
 }
 .info-box:hover,
 .partner-tile:hover,
@@ -890,6 +1048,7 @@ html[data-map="46"] .ambient-bg {
 .guest-teaser-card:hover {
   border-color: var(--border-strong);
   box-shadow: 0 16px 40px rgba(0,0,0,0.55), 0 0 26px var(--accent-glow);
+  transform: translateY(-2px);
 }
 .item-card {
   padding: 14px;
@@ -955,6 +1114,7 @@ html[data-map="46"] .ambient-bg {
   padding: 18px;
   backdrop-filter: blur(16px);
   box-shadow: 0 14px 34px rgba(0,0,0,0.5);
+  position: relative;
 }
 .form-grid {
   display: grid;
@@ -1032,9 +1192,21 @@ textarea:focus {
   gap: 14px;
 }
 .foot-brand { display: flex; align-items: center; gap: 10px; }
-.foot-brand img { width: 36px; height: 36px; object-fit: contain; filter: drop-shadow(0 0 8px var(--accent-glow)); }
-.foot-brand strong { font-family: var(--font-display); font-size: 0.9rem; letter-spacing: 0.05em; }
-.foot-brand span { display: block; font-size: 0.8rem; color: var(--text-muted); }
+.foot-brand img {
+  width: 36px; height: 36px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 8px var(--accent-glow));
+}
+.foot-brand strong {
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  letter-spacing: 0.05em;
+}
+.foot-brand span {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
 .foot-links { display: flex; flex-wrap: wrap; gap: 16px; }
 .foot-links a {
   color: var(--accent);
@@ -1096,14 +1268,8 @@ textarea:focus {
   font-family: var(--font-display);
   font-size: 1.15rem;
 }
-.cookie-gate-card p {
-  color: #cbd5e1;
-  font-size: 0.92rem;
-}
-.cookie-gate-card a {
-  color: var(--accent);
-  font-weight: 600;
-}
+.cookie-gate-card p { color: #cbd5e1; font-size: 0.92rem; }
+.cookie-gate-card a { color: var(--accent); font-weight: 600; }
 .cookie-gate-actions {
   display: flex;
   gap: 10px;
@@ -1149,11 +1315,7 @@ textarea:focus {
   justify-content: center;
   box-shadow: 0 0 24px var(--accent-glow);
 }
-.welcome-gate-logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
+.welcome-gate-logo img { width: 100%; height: 100%; object-fit: contain; }
 .gate-privacy-box {
   margin: 16px 0 14px;
   padding: 12px 14px;
@@ -1283,9 +1445,7 @@ textarea:focus {
   gap: 16px;
   animation: fadeSlide 0.3s ease;
 }
-.cockpit-page.active {
-  display: flex;
-}
+.cockpit-page.active { display: flex; }
 @keyframes fadeSlide {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
@@ -1319,10 +1479,7 @@ textarea:focus {
   font-size: 1.1rem;
   letter-spacing: 0.03em;
 }
-.muted-tag {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
+.muted-tag { font-size: 0.75rem; color: var(--text-muted); }
 .card-desc {
   color: var(--text-muted);
   font-size: 0.9rem;
@@ -1339,11 +1496,7 @@ textarea:focus {
   box-shadow: 0 0 28px var(--accent-glow);
 }
 
-.stack-form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+.stack-form { display: flex; flex-direction: column; gap: 10px; }
 .form-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -1354,11 +1507,7 @@ textarea:focus {
   grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   gap: 8px;
 }
-.filter-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
+.filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .pill-btn {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border-glass);
@@ -1415,11 +1564,7 @@ textarea:focus {
    SONDAGGI & FOTOGRAFI
    ============================================================ */
 .poll-list,
-.stack-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+.stack-list { display: flex; flex-direction: column; gap: 10px; }
 .poll-option {
   background: rgba(4, 8, 16, 0.7);
   border: 1px solid var(--border-glass);
@@ -1467,12 +1612,7 @@ textarea:focus {
   font-size: 0.84rem;
   margin-bottom: 10px;
 }
-.links-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
+.links-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .ext-chip {
   display: inline-flex;
   align-items: center;
@@ -1522,7 +1662,7 @@ textarea:focus {
 }
 
 /* ============================================================
-   HUD CONTAGIRI — INVARIATO STRUTTURALMENTE
+   HUD CONTAGIRI — DIMENSIONI E VIEWBOX INVARIATI
    ============================================================ */
 .hud-dock-wrapper {
   position: fixed;
@@ -1597,9 +1737,7 @@ textarea:focus {
   cursor: pointer;
   transition: fill 0.2s ease;
 }
-.sector-wedge:hover {
-  fill: rgba(0, 240, 255, 0.1);
-}
+.sector-wedge:hover { fill: rgba(0, 240, 255, 0.1); }
 .sector-wedge.active {
   fill: var(--accent-dim);
   stroke: var(--accent);
@@ -1700,7 +1838,10 @@ textarea:focus {
   min-height: 42px;
   transition: border-color 0.2s, background 0.2s;
 }
-.quick-item:hover { border-color: var(--border-strong); background: var(--accent-dim); }
+.quick-item:hover {
+  border-color: var(--border-strong);
+  background: var(--accent-dim);
+}
 .sos-item {
   border-color: rgba(255, 59, 0, 0.65);
   background: rgba(255, 59, 0, 0.18);
@@ -1712,7 +1853,7 @@ textarea:focus {
 }
 
 /* ============================================================
-   MODALI
+   MODALI (z-index > 200 sempre sopra navbar e dock)
    ============================================================ */
 .modal-backdrop {
   position: fixed;
@@ -1755,7 +1896,10 @@ textarea:focus {
   cursor: pointer;
   transition: border-color 0.2s, background 0.2s;
 }
-.modal-close:hover { border-color: var(--accent); background: var(--accent-dim); }
+.modal-close:hover {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
 
 .auth-tabs {
   display: grid;
@@ -1796,7 +1940,7 @@ textarea:focus {
 }
 
 /* ============================================================
-   RIDER CARD / TESSERA PILOTA
+   RIDER CARD — TESSERA 3D OLOGRAFICA IRIDESCENTE
    ============================================================ */
 .rider-license-card {
   position: relative;
@@ -1805,7 +1949,42 @@ textarea:focus {
   overflow: hidden;
   transition: all 0.25s ease;
   backdrop-filter: blur(16px);
+  transform-style: preserve-3d;
+  perspective: 1000px;
+  will-change: transform;
+  background: linear-gradient(145deg, rgba(14, 22, 42, 0.96), rgba(6, 10, 20, 0.98));
+  border: 2px solid var(--border-strong);
+  box-shadow:
+    0 14px 40px rgba(0, 0, 0, 0.65),
+    0 0 30px var(--accent-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
+/* Holographic iridescent overlay (always on) + specular (on tilt) */
+.rider-license-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 20% 25%, rgba(0, 240, 255, 0.28), transparent 42%),
+    radial-gradient(circle at 78% 18%, rgba(255, 59, 0, 0.22), transparent 42%),
+    radial-gradient(circle at 55% 82%, rgba(255, 213, 79, 0.18), transparent 42%),
+    radial-gradient(circle at var(--fx-mx, 50%) var(--fx-my, 50%), rgba(255, 255, 255, 0.28), transparent 55%),
+    repeating-linear-gradient(45deg, transparent 0 3px, rgba(255, 255, 255, 0.05) 3px 4px);
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  opacity: 0.65;
+  transition: opacity 0.35s ease;
+  z-index: 1;
+}
+.rider-license-card:hover::before,
+.rider-license-card.fx-tilting::before { opacity: 1; }
+
+.rider-license-card > * {
+  position: relative;
+  z-index: 2;
+}
+
 .rider-license-card.tier-vip {
   background: linear-gradient(145deg, rgba(14, 26, 50, 0.95), rgba(8, 14, 28, 0.97));
   border: 2px solid #38bdf8;
@@ -1821,6 +2000,7 @@ textarea:focus {
   border: 2px solid #ffd54f;
   box-shadow: 0 18px 46px rgba(255, 213, 79, 0.38), 0 0 40px rgba(255, 213, 79, 0.3);
 }
+
 .rider-card-top {
   display: flex;
   gap: 14px;
@@ -1839,6 +2019,7 @@ textarea:focus {
   align-items: center;
   justify-content: center;
   box-shadow: 0 0 18px var(--accent-glow);
+  transform: translateZ(20px);
 }
 .rider-avatar-box img {
   width: 100%;
@@ -1904,7 +2085,7 @@ textarea:focus {
 }
 @keyframes urgentPulse {
   0%, 100% { box-shadow: 0 0 28px var(--ruby-glow); }
-  50% { box-shadow: 0 0 42px var(--ruby-glow); }
+  50%      { box-shadow: 0 0 42px var(--ruby-glow); }
 }
 .home-cta-grid {
   display: grid;
@@ -1928,9 +2109,6 @@ textarea:focus {
   box-shadow: 0 0 18px var(--accent-glow);
 }
 
-/* ============================================================
-   SFIDA ZONE CAMPANIA
-   ============================================================ */
 .zone-bar-row {
   display: flex;
   flex-direction: column;
@@ -2168,12 +2346,9 @@ textarea:focus {
    VETRINA OSPITE CALAMITA
    ============================================================ */
 body.guest-showcase-mode .hud-dock-wrapper,
-body.guest-showcase-mode .map-selector {
-  display: none !important;
-}
-body.guest-showcase-mode .cockpit-viewport {
-  padding-bottom: 36px;
-}
+body.guest-showcase-mode .map-selector { display: none !important; }
+body.guest-showcase-mode .cockpit-viewport { padding-bottom: 36px; }
+
 .guest-hero-showcase {
   text-align: center;
   border: 1px solid var(--border-strong);
@@ -2423,9 +2598,7 @@ body.guest-showcase-mode .cockpit-viewport {
   border-color: rgba(255, 190, 46, 0.45);
   background: rgba(42, 30, 8, 0.45);
 }
-.chk-row.done {
-  border-color: rgba(0, 230, 118, 0.32);
-}
+.chk-row.done { border-color: rgba(0, 230, 118, 0.32); }
 .chk-status {
   font-family: var(--font-racing);
   font-size: 0.78rem;
@@ -2562,7 +2735,36 @@ body:has(#adminDashboard:not(.hidden)) {
 }
 
 /* ============================================================
-   MICRO-ANIMAZIONI & UTILITÀ
+   FX 3D — TILT & SPECULAR (attivati da fx-3d.js)
+   ============================================================ */
+.fx-tilt-enabled {
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 0.12s ease-out;
+}
+.fx-tilt-enabled::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle at var(--fx-mx, 50%) var(--fx-my, 50%),
+    rgba(0, 240, 255, 0.28),
+    transparent 55%
+  );
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+  z-index: 100;
+  mix-blend-mode: screen;
+}
+.fx-tilt-enabled:hover::after,
+.fx-tilt-enabled.fx-tilting::after {
+  opacity: 1;
+}
+
+/* ============================================================
+   UTILITY, ACCESSIBILITÀ & MICRO-ANIMAZIONI
    ============================================================ */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -2571,6 +2773,12 @@ body:has(#adminDashboard:not(.hidden)) {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  .ambient-bg::before,
+  .showcase-bg::before { opacity: 0.4; }
+  .logo-halo,
+  .featured-logo-img { animation: none !important; }
+  .hero-logo-stage::before,
+  .hero-logo-stage::after { animation: none !important; }
 }
 
 ::selection {
@@ -2578,7 +2786,6 @@ body:has(#adminDashboard:not(.hidden)) {
   color: #041018;
 }
 
-/* Scrollbar personalizzata (WebKit) */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: rgba(255,255,255,0.03); }
 ::-webkit-scrollbar-thumb {
@@ -2586,8 +2793,3 @@ body:has(#adminDashboard:not(.hidden)) {
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
-
-/* Fix spazio inferiore su Vetrina e Policy (dove non c'è il contagiri fisso in basso) */
-body:has(.showcase-bg) {
-  padding-bottom: 0 !important;
-}
