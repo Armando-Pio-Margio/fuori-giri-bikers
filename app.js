@@ -11,8 +11,13 @@ import {
   applyGranularQueueToState,
   mergeDeletedTombstones,
   applyTombstonesToMembers,
-  saveToIndexedDbBackup
-} from "./firebase-sync.js?v=33";
+  saveToIndexedDbBackup,
+  fgbMergeRisposte,
+  fgbMergeIniziativeSpeciali,
+  fgbMergeRsvpUscita,
+  fgbMergePresenzeSettimana,
+  fgbProtectStateWithLocal
+} from "./firebase-sync.js?v=51";
 
 const SECTORS = [
   { gear: 1, label: "1ª CLUB" },
@@ -51,8 +56,17 @@ function mergeArrayById(baseArr, cloudArr, keyFn = (x) => x && (x.id || x.titolo
 }
 
 function mergeOfflineAndCloudState(cloudData) {
-  const base = structuredClone(window.FGB_DEFAULT_STATE);
-  if (!cloudData || typeof cloudData !== "object") return base;
+  const base = structuredClone(window.FGB_DEFAULT_STATE || {});
+  let localCache = null;
+  try {
+    const prefix = window.FGB_CONFIG?.envPrefix || "";
+    const raw = localStorage.getItem(`${prefix}fgb_cockpit_state_cache_v2`);
+    if (raw) localCache = JSON.parse(raw);
+  } catch (e) {}
+
+  if (!cloudData || typeof cloudData !== "object") {
+    return localCache ? fgbProtectStateWithLocal({ ...base, ...localCache }, localCache) : base;
+  }
 
   const merged = { ...base, ...cloudData };
 
@@ -87,7 +101,7 @@ function mergeOfflineAndCloudState(cloudData) {
     };
   }
 
-  return merged;
+  return fgbProtectStateWithLocal(merged, localCache);
 }
 
 let currentGear = 1;
@@ -413,51 +427,109 @@ function openPolicyModal(policyType) {
   );
 }
 
-// ==================== BANNER COOKIE INIZIALE + ACCESSO OSPITE ====================
+// ==================== BANNER COOKIE INIZIALE + ACCESSO OSPITE (WEBVIEW SAFE) ====================
 function initWelcomeGate() {
+  const mem = new Map();
+  const safeStore = {
+    get(k) {
+      try {
+        const ls = localStorage.getItem(k);
+        if (ls !== null) return ls;
+      } catch (e) {}
+      try {
+        const ss = sessionStorage.getItem(k);
+        if (ss !== null) return ss;
+      } catch (e) {}
+      return mem.has(k) ? mem.get(k) : null;
+    },
+    set(k, v) {
+      try { localStorage.setItem(k, v); } catch (e) {}
+      try { sessionStorage.setItem(k, v); } catch (e) {}
+      mem.set(k, v);
+    }
+  };
+
   const gate = document.getElementById("welcomeGateModal");
   if (!gate) return;
 
   const chk = document.getElementById("gateCookieCheckbox");
   const guestBtn = document.getElementById("btnEnterAsGuest");
+  const memberBtn = document.getElementById("btnEnterWithMemberKey");
+  const vipBtn = document.getElementById("btnEnterWithVipKey");
 
-  if (localStorage.getItem(COOKIE_CONSENT_KEY) === "1" && chk) {
+  if (safeStore.get(COOKIE_CONSENT_KEY) === "1" && chk) {
     chk.checked = true;
   }
 
   const syncButtonsEnabled = () => {
     const ok = !chk || chk.checked;
-    if (ok) localStorage.setItem(COOKIE_CONSENT_KEY, "1");
-    if (guestBtn) {
-      guestBtn.disabled = !ok;
-      guestBtn.classList.toggle("gate-choice-disabled", !ok);
-      guestBtn.setAttribute("aria-disabled", String(!ok));
+    if (ok) safeStore.set(COOKIE_CONSENT_KEY, "1");
+    [guestBtn, memberBtn, vipBtn].forEach((b) => {
+      if (!b) return;
+      b.disabled = !ok;
+      b.classList.toggle("gate-choice-disabled", !ok);
+      b.setAttribute("aria-disabled", String(!ok));
+    });
+  };
+
+  const dismissGate = () => {
+    gate.classList.add("hidden");
+    gate.style.display = "none";
+    document.body.classList.remove("cookie-locked");
+    document.body.style.overflow = "";
+    document.documentElement.style.overflow = "";
+  };
+
+  const enterGateMode = (mode = "guest") => {
+    if (chk && !chk.checked) {
+      chk.checked = true;
+      syncButtonsEnabled();
+    }
+    safeStore.set(COOKIE_CONSENT_KEY, "1");
+    safeStore.set(GATE_CHOICE_KEY, mode);
+    dismissGate();
+    if (mode === "member" || mode === "vip") {
+      try {
+        if (typeof openAuthModal === "function") openAuthModal("register");
+      } catch (e) {}
+    } else {
+      renderAll();
+      renderFeaturedBannerOverlay();
     }
   };
 
+  window.__fgbGateEnable = syncButtonsEnabled;
+  window.__fgbGateEnter = enterGateMode;
+
   if (chk) {
     chk.addEventListener("change", syncButtonsEnabled);
+    chk.onchange = syncButtonsEnabled;
     syncButtonsEnabled();
   }
 
-  if ((sessionUser && sessionUser.approved) || localStorage.getItem(COOKIE_CONSENT_KEY) === "1") {
-    gate.classList.add("hidden");
+  if ((sessionUser && sessionUser.approved) || safeStore.get(COOKIE_CONSENT_KEY) === "1") {
+    dismissGate();
     return;
   }
 
   gate.classList.remove("hidden");
+  gate.style.display = "";
 
-  guestBtn?.addEventListener("click", () => {
-    if (chk && !chk.checked) {
-      showCockpitToast("Spunta prima l'accettazione Cookie e Privacy per entrare.", true);
-      return;
-    }
-    localStorage.setItem(COOKIE_CONSENT_KEY, "1");
-    sessionStorage.setItem(GATE_CHOICE_KEY, "guest");
-    gate.classList.add("hidden");
-    renderAll();
-    renderFeaturedBannerOverlay();
-  });
+  const bindBtn = (btn, mode) => {
+    if (!btn) return;
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      enterGateMode(mode);
+    });
+    btn.onclick = (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      enterGateMode(mode);
+    };
+  };
+
+  bindBtn(guestBtn, "guest");
+  bindBtn(memberBtn, "member");
+  bindBtn(vipBtn, "vip");
 }
 
 // ==================== BANNER "IN EVIDENZA" OBBLIGATORIO ====================
@@ -1894,12 +1966,31 @@ function renderPage2Uscite() {
           if (sessionUser.username && sessionUser.username !== cleanU) {
             delete appState.rsvpUscita[sessionUser.username];
           }
+          let nextVal = choice;
           if (appState.rsvpUscita[cleanU] === choice) {
             delete appState.rsvpUscita[cleanU];
+            nextVal = null;
           } else {
             appState.rsvpUscita[cleanU] = choice;
           }
           saveStateToLocalCache(appState);
+
+          try {
+            if (typeof syncAtomicRsvpToFirebase === "function") {
+              syncAtomicRsvpToFirebase(cleanU, "prossima_uscita", nextVal === "yes");
+            }
+          } catch (e) {}
+
+          try {
+            if (typeof pushGranularSpilloverToEngines === "function") {
+              pushGranularSpilloverToEngines(
+                "rsvp_update",
+                { rsvpUscita: { [cleanU]: nextVal } },
+                { username: cleanU, choice: nextVal }
+              );
+            }
+          } catch (e) {}
+
           renderPage2Uscite();
           renderHomeSmartPanels();
         });
@@ -2113,6 +2204,12 @@ function renderSpecialInitiativesRider() {
         opzione: choice,
         dati
       });
+
+      try {
+        if (typeof syncAtomicRsvpToFirebase === "function") {
+          syncAtomicRsvpToFirebase(normUser, `init_${initId}`, true);
+        }
+      } catch (e) {}
 
       if (btn) btn.disabled = false;
       if (res.ok) {

@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#070b14" />
   <title>Fuori Giri Bikers · Digital Cockpit</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="logo-fgb.png?v=50" />
-  <link rel="apple-touch-icon" href="logo-fgb.png?v=50" />
+  <link rel="icon" type="image/png" href="logo-fgb.png?v=51" />
+  <link rel="apple-touch-icon" href="logo-fgb.png?v=51" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=50" />
+  <link rel="stylesheet" href="style.css?v=51" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -20,7 +20,7 @@
   <div class="welcome-gate-backdrop hidden" id="welcomeGateModal">
     <div class="welcome-gate-card">
       <div class="welcome-gate-logo">
-        <img src="logo-fgb.png?v=50" alt="Fuori Giri Bikers" />
+        <img src="logo-fgb.png?v=51" alt="Fuori Giri Bikers" />
       </div>
       <span class="gear-chip">CAMPANIA RIDERS COMMUNITY</span>
       <h2 style="font-family:var(--font-display);margin:10px 0 6px;font-size:1.35rem;color:#fff;">FUORI GIRI BIKERS</h2>
@@ -28,7 +28,7 @@
 
       <!-- Checkbox Obbligatoria Cookie & Privacy -->
       <div class="gate-privacy-box">
-        <input type="checkbox" id="gateCookieCheckbox" />
+        <input type="checkbox" id="gateCookieCheckbox" onchange="window.__fgbGateEnable && window.__fgbGateEnable()" />
         <label for="gateCookieCheckbox">
           Dichiaro di aver letto e accettato la
           <a href="policy.html?doc=privacy" target="_blank" rel="noopener" class="inline-policy-link">Privacy Policy</a>, la
@@ -39,17 +39,17 @@
 
       <!-- 3 Modalità di Accesso -->
       <div class="welcome-gate-choices">
-        <button type="button" class="gate-choice-btn gate-choice-guest gate-choice-disabled" id="btnEnterAsGuest" aria-disabled="true">
+        <button type="button" class="gate-choice-btn gate-choice-guest gate-choice-disabled" id="btnEnterAsGuest" aria-disabled="true" onclick="window.__fgbGateEnter && window.__fgbGateEnter('guest')">
           <div style="font-weight:800;font-size:1rem;margin-bottom:3px;">🏍️ Entra come Ospite</div>
           <div style="font-size:0.8rem;color:#b8c2d8;">Esplora eventi, raduni, store, notizie e sponsor in sola lettura.</div>
         </button>
 
-        <button type="button" class="gate-choice-btn gate-choice-member gate-choice-disabled" id="btnEnterWithMemberKey" aria-disabled="true">
+        <button type="button" class="gate-choice-btn gate-choice-member gate-choice-disabled" id="btnEnterWithMemberKey" aria-disabled="true" onclick="window.__fgbGateEnter && window.__fgbGateEnter('member')">
           <div style="font-weight:800;font-size:1rem;margin-bottom:3px;color:var(--accent);">🔑 Accesso Membro (Key Membro / Login)</div>
           <div style="font-size:0.8rem;color:#dbeafe;">Entra col tuo profilo oppure attiva subito la tessera con <strong>FGB-2026-RIDER</strong>.</div>
         </button>
 
-        <button type="button" class="gate-choice-btn gate-choice-vip gate-choice-disabled" id="btnEnterWithVipKey" aria-disabled="true">
+        <button type="button" class="gate-choice-btn gate-choice-vip gate-choice-disabled" id="btnEnterWithVipKey" aria-disabled="true" onclick="window.__fgbGateEnter && window.__fgbGateEnter('vip')">
           <div style="font-weight:800;font-size:1rem;margin-bottom:3px;color:#ffd54f;">👑 Accesso VIP / Wildcard</div>
           <div style="font-size:0.8rem;color:#fef3c7;">Hai la Maglia Ufficiale FGB o una Wildcard? Inserisci la tua Club Key dedicata.</div>
         </button>
@@ -83,7 +83,7 @@
   <header class="topbar glass-panel">
     <div class="brand-cluster">
       <div class="brand-emblem" style="width: 44px; height: 44px; padding: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; background: linear-gradient(145deg, #050a16, #0d1a33); border: 1px solid rgba(0, 229, 255, 0.45);">
-        <img src="logo-fgb.png?v=50" alt="Logo FGB" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block; filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.45));" />
+        <img src="logo-fgb.png?v=51" alt="Logo FGB" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block; filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.45));" />
       </div>
       <div>
         <div class="brand-title">FUORI GIRI BIKERS</div>
@@ -97,7 +97,7 @@
         <button type="button" class="map-btn" data-map-btn="SPORT">SPORT</button>
         <button type="button" class="map-btn" data-map-btn="RACE">RACE</button>
         <button type="button" class="map-btn vr46-btn" id="btnVr46" title="Modalità VR46" style="display: inline-flex; align-items: center; justify-content: center;">
-          <img src="vr46.png?v=50" alt="VR46" style="height: 18px; width: auto; object-fit: contain; display: block;" />
+          <img src="vr46.png?v=51" alt="VR46" style="height: 18px; width: auto; object-fit: contain; display: block;" />
         </button>
       </div>
 
@@ -113,7 +113,7 @@
   <!-- BANNER VR46 -->
   <div class="vr46-banner hidden" id="vr46Banner">
     <div class="vr46-tag" style="display: inline-flex; align-items: center; gap: 6px;">
-      <img src="vr46.png?v=50" alt="VR46" style="height: 18px; width: auto; object-fit: contain;" />
+      <img src="vr46.png?v=51" alt="VR46" style="height: 18px; width: auto; object-fit: contain;" />
       <span>VR46 SPECIAL MODE · #46</span>
     </div>
     <div class="vr46-quote" id="vr46QuoteText">The Doctor · #46 — Tavullia Heritage Edition</div>
@@ -594,11 +594,11 @@
     </div>
   </div>
 
-  <script src="dati.js?v=50"></script>
-  <script type="module" src="app.js?v=50"></script>
-  <script src="fx-3d.js?v=50" defer></script>
-  <script src="fgb-cockpit-pro.js?v=50" defer></script>
-  <script src="fgb-meteo.js?v=50" defer></script>
-  <script src="fgb-season-pack.js?v=50" defer></script>
+  <script src="dati.js?v=51"></script>
+  <script type="module" src="app.js?v=51"></script>
+  <script src="fx-3d.js?v=51" defer></script>
+  <script src="fgb-cockpit-pro.js?v=51" defer></script>
+  <script src="fgb-meteo.js?v=51" defer></script>
+  <script src="fgb-season-pack.js?v=51" defer></script>
 </body>
 </html>

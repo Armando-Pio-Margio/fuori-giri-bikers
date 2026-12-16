@@ -1,7 +1,7 @@
 import {
   readFirebaseMirrorState,
   readSupabaseBackupState
-} from "./firebase-sync.js?v=33";
+} from "./firebase-sync.js?v=51";
 
 const FALLBACK_RULES = [
   "Rispetto del Codice della Strada, dei limiti e degli altri utenti della strada in ogni tratto.",
@@ -95,24 +95,61 @@ function getPhotos(ev) {
 }
 
 function initCookieGate() {
-  const saved = localStorage.getItem("fgb_vetrina_cookie_choice");
+  const mem = new Map();
+  const safeStore = {
+    get(k) {
+      try {
+        const ls = localStorage.getItem(k);
+        if (ls !== null) return ls;
+      } catch (e) {}
+      try {
+        const ss = sessionStorage.getItem(k);
+        if (ss !== null) return ss;
+      } catch (e) {}
+      return mem.has(k) ? mem.get(k) : null;
+    },
+    set(k, v) {
+      try { localStorage.setItem(k, v); } catch (e) {}
+      try { sessionStorage.setItem(k, v); } catch (e) {}
+      mem.set(k, v);
+    }
+  };
+
   const backdrop = document.getElementById("cookieGateBackdrop");
-  if (saved) {
-    backdrop?.classList.add("hidden");
+  const btnAll = document.getElementById("btnCookieAcceptAll");
+  const btnTech = document.getElementById("btnCookieTechnicalOnly");
+
+  const finish = (choice = "all") => {
+    safeStore.set("fgb_vetrina_cookie_choice", choice);
+    safeStore.set("fgb_cookie_consent_v1", "1");
     document.body.classList.remove("cookie-locked");
+    document.body.style.overflow = "";
+    document.documentElement.style.overflow = "";
+    if (backdrop) {
+      backdrop.classList.add("hidden");
+      backdrop.style.display = "none";
+      backdrop.setAttribute("aria-hidden", "true");
+    }
+  };
+
+  window.__fgbUnlockCookie = finish;
+
+  if (safeStore.get("fgb_vetrina_cookie_choice") || safeStore.get("fgb_cookie_consent_v1") === "1") {
+    finish(safeStore.get("fgb_vetrina_cookie_choice") || "all");
     return;
   }
+
   document.body.classList.add("cookie-locked");
   backdrop?.classList.remove("hidden");
 
-  const finish = (choice) => {
-    localStorage.setItem("fgb_vetrina_cookie_choice", choice);
-    backdrop?.classList.add("hidden");
-    document.body.classList.remove("cookie-locked");
-  };
-
-  document.getElementById("btnCookieAcceptAll")?.addEventListener("click", () => finish("all"));
-  document.getElementById("btnCookieTechnicalOnly")?.addEventListener("click", () => finish("technical"));
+  if (btnAll) {
+    btnAll.addEventListener("click", (e) => { e.preventDefault(); finish("all"); });
+    btnAll.onclick = (e) => { if (e && e.preventDefault) e.preventDefault(); finish("all"); };
+  }
+  if (btnTech) {
+    btnTech.addEventListener("click", (e) => { e.preventDefault(); finish("technical"); });
+    btnTech.onclick = (e) => { if (e && e.preventDefault) e.preventDefault(); finish("technical"); };
+  }
 }
 
 async function syncCloudData() {

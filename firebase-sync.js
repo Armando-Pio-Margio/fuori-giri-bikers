@@ -669,6 +669,31 @@ export function applyGranularQueueToState(targetState, queue) {
         targetState.membri[u].passwordClientHash = p.passHash;
         applied = true;
       }
+    } else if (item.scope === "rsvp_update") {
+      if (p.rsvpUscita && typeof p.rsvpUscita === "object") {
+        targetState.rsvpUscita = targetState.rsvpUscita || {};
+        for (const [uKey, val] of Object.entries(p.rsvpUscita)) {
+          const cleanU = String(uKey || "").trim().toLowerCase();
+          if (!cleanU) continue;
+          if (val === null || val === "") {
+            delete targetState.rsvpUscita[cleanU];
+          } else {
+            targetState.rsvpUscita[cleanU] = val;
+          }
+          applied = true;
+        }
+      }
+      if (p.presenzeSettimana && typeof p.presenzeSettimana === "object") {
+        targetState.presenzeSettimana = targetState.presenzeSettimana || { venerdi: {}, sabato: {}, domenica: {} };
+        for (const [dKey, dMap] of Object.entries(p.presenzeSettimana)) {
+          if (!dMap || typeof dMap !== "object") continue;
+          targetState.presenzeSettimana[dKey] = {
+            ...(targetState.presenzeSettimana[dKey] || {}),
+            ...dMap
+          };
+          applied = true;
+        }
+      }
     } else if (item.scope === "initiative_rsvp" && p.initiativeId && p.username) {
       const u = String(p.username).trim().toLowerCase();
       targetState.iniziativeSpeciali = Array.isArray(targetState.iniziativeSpeciali) ? targetState.iniziativeSpeciali : [];
@@ -768,7 +793,7 @@ export function applyProtectiveMediaMerge(incomingState, localCacheState) {
     merged.bannerInEvidenza = { ...localCacheState.bannerInEvidenza };
   }
 
-  return merged;
+  return fgbProtectStateWithLocal(merged, localCacheState);
 }
 
 export function mergeDeletedTombstones(...states) {
@@ -873,4 +898,81 @@ export function loadFromIndexedDbBackup(key) {
       }
     });
   });
+}
+
+// ============================================================================
+// MERGE PROTETTIVO PARTECIPAZIONI / VOTI (EVITA PERDITA AL RELOAD)
+// ============================================================================
+export function fgbMergeRisposte(localRisposte, cloudRisposte) {
+  const out = { ...(cloudRisposte || {}) };
+  for (const [user, rec] of Object.entries(localRisposte || {})) {
+    const cleanU = String(user || "").trim().toLowerCase();
+    if (!cleanU || !rec) continue;
+    const cloudRec = out[cleanU] || out[user];
+    const localTs = new Date(rec?.updatedAt || 0).getTime();
+    const cloudTs = new Date(cloudRec?.updatedAt || 0).getTime();
+    if (!cloudRec || localTs >= cloudTs) {
+      if (cleanU !== user && out[user]) delete out[user];
+      out[cleanU] = rec;
+    }
+  }
+  return out;
+}
+
+export function fgbMergeIniziativeSpeciali(localArr, cloudArr) {
+  const bList = Array.isArray(cloudArr) ? cloudArr : [];
+  const lList = Array.isArray(localArr) ? localArr : [];
+  if (bList.length === 0) return lList;
+  const byId = new Map();
+  for (const it of bList) {
+    if (it && it.id) byId.set(it.id, { ...it });
+  }
+  for (const it of lList) {
+    if (!it || !it.id) continue;
+    const c = byId.get(it.id);
+    if (!c) {
+      byId.set(it.id, { ...it });
+    } else {
+      byId.set(it.id, {
+        ...c,
+        risposte: fgbMergeRisposte(it.risposte, c.risposte)
+      });
+    }
+  }
+  return Array.from(byId.values());
+}
+
+export function fgbMergeRsvpUscita(localMap, cloudMap) {
+  return { ...(cloudMap || {}), ...(localMap || {}) };
+}
+
+export function fgbMergePresenzeSettimana(localMap, cloudMap) {
+  const out = { ...(cloudMap || {}) };
+  for (const [dayKey, map] of Object.entries(localMap || {})) {
+    out[dayKey] = { ...(out[dayKey] || {}), ...(map || {}) };
+  }
+  return out;
+}
+
+export function fgbProtectStateWithLocal(cloudState, cached) {
+  if (!cloudState || typeof cloudState !== "object" || !cached || typeof cached !== "object") {
+    return cloudState;
+  }
+  const merged = { ...cloudState };
+  if (Array.isArray(cloudState.iniziativeSpeciali) || Array.isArray(cached.iniziativeSpeciali)) {
+    merged.iniziativeSpeciali = fgbMergeIniziativeSpeciali(
+      cached.iniziativeSpeciali,
+      cloudState.iniziativeSpeciali
+    );
+  }
+  if (cloudState.rsvpUscita || cached.rsvpUscita) {
+    merged.rsvpUscita = fgbMergeRsvpUscita(cached.rsvpUscita, cloudState.rsvpUscita);
+  }
+  if (cloudState.presenzeSettimana || cached.presenzeSettimana) {
+    merged.presenzeSettimana = fgbMergePresenzeSettimana(
+      cached.presenzeSettimana,
+      cloudState.presenzeSettimana
+    );
+  }
+  return merged;
 }
