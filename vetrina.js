@@ -1,7 +1,7 @@
 import {
   readFirebaseMirrorState,
   readSupabaseBackupState
-} from "./firebase-sync.js?v=51";
+} from "./firebase-sync.js?v=52";
 
 const FALLBACK_RULES = [
   "Rispetto del Codice della Strada, dei limiti e degli altri utenti della strada in ogni tratto.",
@@ -233,6 +233,19 @@ function renderSponsorTrack() {
     .join("");
 }
 
+/* v52 — applica/rimuove classe scroll-viewport in base al mese selezionato */
+function applyVetrinaCalendarScrollMode(monthCode) {
+  const containers = [
+    document.getElementById("calendarItemsList"),
+    document.getElementById("vetrinaEventsGrid")
+  ].filter(Boolean);
+  const isAll = String(monthCode || "").toUpperCase() === "ALL";
+  containers.forEach((el) => {
+    el.classList.toggle("events-scroll-viewport", isAll);
+    el.classList.toggle("events-compact", isAll);
+  });
+}
+
 function renderCalendarSection() {
   const listEl = document.getElementById("calendarItemsList");
   const panelEl = document.getElementById("calendarPhotoPreview");
@@ -253,6 +266,8 @@ function renderCalendarSection() {
     const db = String(b.data || "9999-12-31");
     return selectedCalScope === "programma" ? da.localeCompare(db) : db.localeCompare(da);
   });
+
+  applyVetrinaCalendarScrollMode(selectedMonth);
 
   if (!filtered.length) {
     const labelEmpty = selectedCalScope === "programma"

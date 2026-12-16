@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#070b14" />
   <title>Fuori Giri Bikers · Digital Cockpit</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="logo-fgb.png?v=51" />
-  <link rel="apple-touch-icon" href="logo-fgb.png?v=51" />
+  <link rel="icon" type="image/png" href="logo-fgb.png?v=52" />
+  <link rel="apple-touch-icon" href="logo-fgb.png?v=52" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=51" />
+  <link rel="stylesheet" href="style.css?v=52" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -20,7 +20,7 @@
   <div class="welcome-gate-backdrop hidden" id="welcomeGateModal">
     <div class="welcome-gate-card">
       <div class="welcome-gate-logo">
-        <img src="logo-fgb.png?v=51" alt="Fuori Giri Bikers" />
+        <img src="logo-fgb.png?v=52" alt="Fuori Giri Bikers" />
       </div>
       <span class="gear-chip">CAMPANIA RIDERS COMMUNITY</span>
       <h2 style="font-family:var(--font-display);margin:10px 0 6px;font-size:1.35rem;color:#fff;">FUORI GIRI BIKERS</h2>
@@ -83,7 +83,7 @@
   <header class="topbar glass-panel">
     <div class="brand-cluster">
       <div class="brand-emblem" style="width: 44px; height: 44px; padding: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; background: linear-gradient(145deg, #050a16, #0d1a33); border: 1px solid rgba(0, 229, 255, 0.45);">
-        <img src="logo-fgb.png?v=51" alt="Logo FGB" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block; filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.45));" />
+        <img src="logo-fgb.png?v=52" alt="Logo FGB" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block; filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.45));" />
       </div>
       <div>
         <div class="brand-title">FUORI GIRI BIKERS</div>
@@ -97,7 +97,7 @@
         <button type="button" class="map-btn" data-map-btn="SPORT">SPORT</button>
         <button type="button" class="map-btn" data-map-btn="RACE">RACE</button>
         <button type="button" class="map-btn vr46-btn" id="btnVr46" title="Modalità VR46" style="display: inline-flex; align-items: center; justify-content: center;">
-          <img src="vr46.png?v=51" alt="VR46" style="height: 18px; width: auto; object-fit: contain; display: block;" />
+          <img src="vr46.png?v=52" alt="VR46" style="height: 18px; width: auto; object-fit: contain; display: block;" />
         </button>
       </div>
 
@@ -113,7 +113,7 @@
   <!-- BANNER VR46 -->
   <div class="vr46-banner hidden" id="vr46Banner">
     <div class="vr46-tag" style="display: inline-flex; align-items: center; gap: 6px;">
-      <img src="vr46.png?v=51" alt="VR46" style="height: 18px; width: auto; object-fit: contain;" />
+      <img src="vr46.png?v=52" alt="VR46" style="height: 18px; width: auto; object-fit: contain;" />
       <span>VR46 SPECIAL MODE · #46</span>
     </div>
     <div class="vr46-quote" id="vr46QuoteText">The Doctor · #46 — Tavullia Heritage Edition</div>
@@ -227,18 +227,49 @@
         <div id="campaniaZonesLeaderboard" class="stack-list"></div>
       </div>
 
-      <!-- Albo d'Oro & Eventi -->
-      <div class="glass-card">
+      <!-- ALBO D'ORO & EVENTI — CALENDARIO COMPATTO v52 -->
+      <div class="glass-card" id="calendarHomeCard">
         <div class="card-head">
           <h2>Albo d'Oro &amp; Eventi</h2>
-          <div class="filter-pills">
-            <button type="button" class="pill-btn active" data-event-filter="all">Tutti</button>
-            <button type="button" class="pill-btn" data-event-filter="programma">In Programma</button>
-            <button type="button" class="pill-btn" data-event-filter="passato">Passati</button>
-          </div>
+          <span class="muted-tag" id="eventsCounterBadge">0 eventi</span>
         </div>
+
+        <!-- Hero Countdown Prossimo Evento -->
+        <div id="nextEventCountdownBox"></div>
+
+        <!-- Tab Scope: Futuri / Albo -->
+        <div class="calendar-scope-tabs" role="tablist" aria-label="Filtro eventi futuri o passati">
+          <button type="button" class="cal-scope-tab active" data-event-scope="futuri" role="tab" aria-selected="true">
+            🚀 Prossimi Eventi <span class="count-badge" id="futuriCount">0</span>
+          </button>
+          <button type="button" class="cal-scope-tab" data-event-scope="albo" role="tab" aria-selected="false">
+            🏆 Albo d'Oro <span class="count-badge" id="alboCount">0</span>
+          </button>
+        </div>
+
+        <!-- Filtro Mesi -->
+        <div class="calendar-month-bar" id="calendarMonthBar" role="group" aria-label="Filtro mese">
+          <button type="button" class="month-pill active" data-event-month="ALL">Tutti</button>
+          <button type="button" class="month-pill" data-event-month="01">Gen</button>
+          <button type="button" class="month-pill" data-event-month="02">Feb</button>
+          <button type="button" class="month-pill" data-event-month="03">Mar</button>
+          <button type="button" class="month-pill" data-event-month="04">Apr</button>
+          <button type="button" class="month-pill" data-event-month="05">Mag</button>
+          <button type="button" class="month-pill" data-event-month="06">Giu</button>
+          <button type="button" class="month-pill" data-event-month="07">Lug</button>
+          <button type="button" class="month-pill" data-event-month="08">Ago</button>
+          <button type="button" class="month-pill" data-event-month="09">Set</button>
+          <button type="button" class="month-pill" data-event-month="10">Ott</button>
+          <button type="button" class="month-pill" data-event-month="11">Nov</button>
+          <button type="button" class="month-pill" data-event-month="12">Dic</button>
+        </div>
+
         <div id="programInitiativesSlot" class="hidden"></div>
-      <div class="events-gallery" id="eventsGallery"></div>
+
+        <!-- Lista Compatta Scrollabile (altezza fissa, scroll interno) -->
+        <div class="events-scroll-viewport" id="eventsScrollViewport">
+          <div id="eventsGallery" class="events-compact-list"></div>
+        </div>
       </div>
 
       <!-- Diventa Partner Ufficiale FGB -->
@@ -594,11 +625,11 @@
     </div>
   </div>
 
-  <script src="dati.js?v=51"></script>
-  <script type="module" src="app.js?v=51"></script>
-  <script src="fx-3d.js?v=51" defer></script>
-  <script src="fgb-cockpit-pro.js?v=51" defer></script>
-  <script src="fgb-meteo.js?v=51" defer></script>
-  <script src="fgb-season-pack.js?v=51" defer></script>
+  <script src="dati.js?v=52"></script>
+  <script type="module" src="app.js?v=52"></script>
+  <script src="fx-3d.js?v=52" defer></script>
+  <script src="fgb-cockpit-pro.js?v=52" defer></script>
+  <script src="fgb-meteo.js?v=52" defer></script>
+  <script src="fgb-season-pack.js?v=52" defer></script>
 </body>
 </html>

@@ -2822,3 +2822,51 @@ body:has(#adminDashboard:not(.hidden)) {
     padding: 0 6px 4px !important;
   }
 }
+
+
+/* ============================================================
+   FGB v52 — SCROLL VIEWPORT CALENDARIO VETRINA
+   Blocca l'altezza quando è selezionato "TUTTO" (ALL)
+   ============================================================ */
+
+#calendarItemsList.events-scroll-viewport,
+#vetrinaEventsGrid.events-scroll-viewport {
+  max-height: 540px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 6px;
+  border-radius: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 229, 255, 0.55) rgba(255, 255, 255, 0.04);
+}
+
+#calendarItemsList.events-scroll-viewport::-webkit-scrollbar,
+#vetrinaEventsGrid.events-scroll-viewport::-webkit-scrollbar {
+  width: 6px;
+}
+
+#calendarItemsList.events-scroll-viewport::-webkit-scrollbar-track,
+#vetrinaEventsGrid.events-scroll-viewport::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 999px;
+}
+
+#calendarItemsList.events-scroll-viewport::-webkit-scrollbar-thumb,
+#vetrinaEventsGrid.events-scroll-viewport::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #00e5ff, rgba(0, 229, 255, 0.35));
+  border-radius: 999px;
+}
+
+#calendarItemsList.events-compact > *,
+#vetrinaEventsGrid.events-compact > * {
+  padding: 10px 12px !important;
+  margin-bottom: 8px !important;
+}
+
+@media (max-width: 768px) {
+  #calendarItemsList.events-scroll-viewport,
+  #vetrinaEventsGrid.events-scroll-viewport {
+    max-height: 440px;
+  }
+}

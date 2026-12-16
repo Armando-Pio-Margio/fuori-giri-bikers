@@ -17,7 +17,7 @@ import {
   fgbMergeRsvpUscita,
   fgbMergePresenzeSettimana,
   fgbProtectStateWithLocal
-} from "./firebase-sync.js?v=51";
+} from "./firebase-sync.js?v=52";
 
 const SECTORS = [
   { gear: 1, label: "1ª CLUB" },
@@ -108,6 +108,9 @@ let currentGear = 1;
 let displayedRpm = 0;
 let gearAnimFrame = null;
 let currentEventFilter = "all";
+let selectedCalScope = "futuri";
+let selectedEventMonth = "ALL";
+let countdownInterval = null;
 let currentNewsCat = "TUTTE";
 let currentMercCat = "Tutti";
 let prevNonVr46Map = localStorage.getItem("fgb_map") || "ROAD";
@@ -941,6 +944,11 @@ function navigateToGear(gear, scrollTargetId = null) {
   const prevGear = currentGear;
   const startRpm = displayedRpm || computeGearRpm();
   currentGear = numericGear;
+  if (numericGear !== 1) {
+    clearEventCountdown();
+  } else {
+    renderNextEventCountdown();
+  }
   document.querySelectorAll(".cockpit-page").forEach((sec) => {
     sec.classList.toggle("active", Number(sec.dataset.gear) === currentGear);
   });
@@ -1760,6 +1768,370 @@ function renderHomeGrowthBanner() {
   });
 }
 
+// ==================== CALENDARIO COMPATTO v52 ====================
+function clearEventCountdown() {
+  if (countdownInterval) {
+    clearInterval(countdownInterval);
+    countdownInterval = null;
+  }
+}
+
+function getEventMonthKey(ev) {
+  if (!ev || !ev.data) return null;
+  const str = String(ev.data).trim();
+  const iso = str.match(/(\d{4})[-\/](\d{2})[-\/](\d{2})/);
+  if (iso) return iso[2].padStart(2, "0");
+  const eu = str.match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+  if (eu) return String(eu[2]).padStart(2, "0");
+  const lower = str.toLowerCase();
+  const map = {
+    gennaio: "01", febbraio: "02", marzo: "03", aprile: "04",
+    maggio: "05", giugno: "06", luglio: "07", agosto: "08",
+    settembre: "09", ottobre: "10", novembre: "11", dicembre: "12"
+  };
+  for (const [name, num] of Object.entries(map)) {
+    if (lower.includes(name)) return num;
+  }
+  return null;
+}
+
+function parseEventDate(ev) {
+  if (!ev || !ev.data) return null;
+  const str = String(ev.data).trim();
+  const iso = str.match(/(\d{4})[-\/](\d{2})[-\/](\d{2})/);
+  if (iso) {
+    const d = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), 9, 0, 0);
+    return isNaN(d) ? null : d;
+  }
+  const eu = str.match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+  if (eu) {
+    const d = new Date(Number(eu[3]), Number(eu[2]) - 1, Number(eu[1]), 9, 0, 0);
+    return isNaN(d) ? null : d;
+  }
+  const d = new Date(str);
+  return isNaN(d) ? null : d;
+}
+
+function isFutureEvent(ev) {
+  if (!ev || ev.stato === "da_confermare") return false;
+  if (ev.stato === "programma") {
+    const d = parseEventDate(ev);
+    if (!d) return true;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const evDay = new Date(d);
+    evDay.setHours(0, 0, 0, 0);
+    return evDay >= today;
+  }
+  return false;
+}
+
+function isPastEvent(ev) {
+  if (!ev || ev.stato === "da_confermare") return false;
+  if (ev.stato === "passato") return true;
+  if (ev.stato === "programma") {
+    const d = parseEventDate(ev);
+    if (!d) return false;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const evDay = new Date(d);
+    evDay.setHours(0, 0, 0, 0);
+    return evDay < today;
+  }
+  return false;
+}
+
+function getNextFutureEvent() {
+  const list = (appState.eventi || []).filter(isFutureEvent);
+  if (!list.length) return null;
+  return [...list].sort((a, b) => {
+    const da = parseEventDate(a)?.getTime() || Infinity;
+    const db = parseEventDate(b)?.getTime() || Infinity;
+    return da - db;
+  })[0];
+}
+
+function formatItDateLong(ev) {
+  const d = parseEventDate(ev);
+  if (!d) return ev?.data || "Data in definizione";
+  try {
+    return d.toLocaleDateString("it-IT", { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
+  } catch {
+    return ev.data || "";
+  }
+}
+
+function formatItDateShort(ev) {
+  const d = parseEventDate(ev);
+  if (!d) return ev?.data || "";
+  try {
+    return d.toLocaleDateString("it-IT", { day: "2-digit", month: "short", year: "numeric" });
+  } catch {
+    return ev.data || "";
+  }
+}
+
+function openEventDetailModal(ev) {
+  if (!ev) return;
+  const photos = normalizeEventPhotos(ev);
+  const photosHtml = photos
+    .map(
+      (item, idx) => `
+      <figure style="margin:0;padding:12px;border-radius:14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);">
+        <img src="${escapeHtml(item.url)}" alt="Foto ${idx + 1}" style="width:100%;border-radius:10px;display:block;" />
+        ${
+          item.testo
+            ? `<figcaption style="margin-top:10px;font-size:0.95rem;line-height:1.45;color:#e4eaf5;white-space:pre-line;">${escapeHtml(item.testo)}</figcaption>`
+            : ""
+        }
+      </figure>`
+    )
+    .join("");
+
+  const attachHtml = (ev.allegati || [])
+    .map(
+      (att) =>
+        `<a href="${escapeHtml(att.url || att.dataUrl || "#")}" target="_blank" rel="noopener" class="ext-chip">📎 ${escapeHtml(att.nome || "Allegato")}</a>`
+    )
+    .join("");
+
+  openReader(
+    ev.titolo || "Evento FGB",
+    `
+    <p><strong>Data:</strong> ${escapeHtml(ev.data || "Non indicata")} · <strong>Luogo:</strong> ${escapeHtml(ev.luogo || "Non indicato")}</p>
+    <p style="white-space:pre-line;">${escapeHtml(ev.descrizione || "Nessuna descrizione aggiuntiva inserita.")}</p>
+    ${photosHtml ? `<div class="stack-list" style="margin-top:14px;">${photosHtml}</div>` : ""}
+    ${attachHtml ? `<div class="links-wrap" style="margin-top:12px;">${attachHtml}</div>` : ""}
+  `
+  );
+}
+
+function renderNextEventCountdown() {
+  const box = document.getElementById("nextEventCountdownBox");
+  if (!box) return;
+  clearEventCountdown();
+
+  const next = getNextFutureEvent();
+  if (!next) {
+    box.innerHTML = "";
+    box.classList.add("hidden");
+    return;
+  }
+  box.classList.remove("hidden");
+
+  const photos = normalizeEventPhotos(next);
+  const coverUrl = photos[0]?.url || next.locandina || "";
+
+  box.innerHTML = `
+    <div class="next-event-countdown-hero" id="nextEventHeroInner">
+      <div class="countdown-hero-top">
+        <span class="badge-tag" style="background:var(--accent);color:#041018;font-weight:800;">🔥 PROSSIMO EVENTO</span>
+        <span class="muted-tag">${escapeHtml(formatItDateLong(next))}</span>
+      </div>
+      <div class="countdown-hero-body">
+        ${coverUrl ? `<img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(next.titolo || "")}" class="countdown-hero-thumb" />` : `<div class="countdown-hero-thumb countdown-hero-thumb-empty">🏍️</div>`}
+        <div class="countdown-hero-info">
+          <h3 class="countdown-hero-title">${escapeHtml(next.titolo || "Evento FGB")}</h3>
+          ${next.luogo ? `<div class="countdown-hero-loc">📍 ${escapeHtml(next.luogo)}</div>` : ""}
+        </div>
+      </div>
+      <div class="countdown-grid" aria-live="polite">
+        <div class="countdown-cell"><div class="countdown-value" id="cdDays">0</div><div class="countdown-label">Giorni</div></div>
+        <div class="countdown-sep">:</div>
+        <div class="countdown-cell"><div class="countdown-value" id="cdHours">00</div><div class="countdown-label">Ore</div></div>
+        <div class="countdown-sep">:</div>
+        <div class="countdown-cell"><div class="countdown-value" id="cdMin">00</div><div class="countdown-label">Min</div></div>
+        <div class="countdown-sep">:</div>
+        <div class="countdown-cell"><div class="countdown-value" id="cdSec">00</div><div class="countdown-label">Sec</div></div>
+      </div>
+      <div class="countdown-hero-actions">
+        <button type="button" class="btn-accent" data-countdown-open="1" style="flex:1;padding:9px;">
+          🗓️ Apri Scheda Evento
+        </button>
+        <button type="button" class="btn-outline" data-countdown-rsvp="1" style="padding:9px 12px;">
+          Conferma Presenza →
+        </button>
+      </div>
+    </div>
+  `;
+
+  box.querySelector("[data-countdown-open]")?.addEventListener("click", () => {
+    openEventDetailModal(next);
+  });
+  box.querySelector("[data-countdown-rsvp]")?.addEventListener("click", () => {
+    navigateToGear(2);
+  });
+
+  const target = parseEventDate(next);
+  if (!target) return;
+
+  const updateCountdown = () => {
+    const now = Date.now();
+    const diff = target.getTime() - now;
+    const setTxt = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    };
+    if (diff <= 0) {
+      setTxt("cdDays", "0");
+      setTxt("cdHours", "00");
+      setTxt("cdMin", "00");
+      setTxt("cdSec", "00");
+      return;
+    }
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    const pad = (n) => String(n).padStart(2, "0");
+    setTxt("cdDays", String(d));
+    setTxt("cdHours", pad(h));
+    setTxt("cdMin", pad(m));
+    setTxt("cdSec", pad(s));
+  };
+
+  updateCountdown();
+  countdownInterval = setInterval(updateCountdown, 1000);
+}
+
+function renderEventsCompactList() {
+  const container = document.getElementById("eventsGallery");
+  if (!container) return;
+
+  const allEvents = Array.isArray(appState.eventi) ? appState.eventi : [];
+  const futuri = allEvents.filter(isFutureEvent);
+  const albo = allEvents.filter(isPastEvent);
+
+  // Se non ci sono eventi futuri ma ci sono eventi nell'albo, passa automaticamente all'albo al primo load
+  if (!window.__fgbAutoScopeInitialized) {
+    window.__fgbAutoScopeInitialized = true;
+    if (futuri.length === 0 && albo.length > 0) {
+      selectedCalScope = "albo";
+    }
+  }
+
+  const setCount = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(val);
+  };
+  setCount("futuriCount", futuri.length);
+  setCount("alboCount", albo.length);
+
+  const validTotal = futuri.length + albo.length;
+  const badge = document.getElementById("eventsCounterBadge");
+  if (badge) badge.textContent = `${validTotal} eventi totali`;
+
+  const baseList = selectedCalScope === "futuri" ? futuri : albo;
+
+  const sorted = [...baseList].sort((a, b) => {
+    const da = parseEventDate(a)?.getTime() || 0;
+    const db = parseEventDate(b)?.getTime() || 0;
+    if (selectedCalScope === "futuri") return da - db;
+    if (a.inEvidenza && !b.inEvidenza) return -1;
+    if (!a.inEvidenza && b.inEvidenza) return 1;
+    return db - da;
+  });
+
+  const filtered =
+    selectedEventMonth === "ALL"
+      ? sorted
+      : sorted.filter((ev) => getEventMonthKey(ev) === selectedEventMonth);
+
+  const activeMonths = new Set();
+  baseList.forEach((ev) => {
+    const mk = getEventMonthKey(ev);
+    if (mk) activeMonths.add(mk);
+  });
+  document.querySelectorAll("#calendarMonthBar .month-pill").forEach((pill) => {
+    const m = pill.dataset.eventMonth;
+    pill.classList.toggle("month-has-events", m !== "ALL" && activeMonths.has(m));
+    pill.classList.toggle("active", m === selectedEventMonth);
+  });
+
+  document.querySelectorAll(".cal-scope-tab").forEach((tab) => {
+    const active = tab.dataset.eventScope === selectedCalScope;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+  });
+
+  if (!filtered.length) {
+    container.innerHTML = `
+      <div class="events-empty-state">
+        <div style="font-size:2rem;margin-bottom:8px;">🛣️</div>
+        <p class="card-desc" style="margin:0;">Nessun evento in questa vista${selectedEventMonth !== "ALL" ? " per il mese selezionato" : ""}.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = filtered
+    .map((ev, index) => {
+      const photos = normalizeEventPhotos(ev);
+      const cover = photos[0]?.url || ev.locandina || "";
+      const isPast = isPastEvent(ev);
+      const stateBadge = isPast
+        ? `<span class="badge-tag" style="background:rgba(255,213,79,0.16);color:#ffd54f;">🏆 Albo d'Oro</span>`
+        : `<span class="badge-tag" style="background:var(--accent);color:#041018;font-weight:800;">🚀 In Programma</span>`;
+      const evKey = String(ev.id || `${ev.titolo}-${ev.data}-${index}`);
+      return `
+        <article class="event-compact-card" data-open-event="${escapeHtml(evKey)}">
+          <div class="event-compact-thumb ${cover ? "" : "event-compact-thumb-empty"}">
+            ${cover ? `<img src="${escapeHtml(cover)}" alt="${escapeHtml(ev.titolo || "")}" loading="lazy" />` : `<span>🏍️</span>`}
+          </div>
+          <div class="event-compact-body">
+            <div class="event-compact-top">
+              ${stateBadge}
+              <span class="event-compact-date">${escapeHtml(formatItDateShort(ev))}</span>
+            </div>
+            <h3 class="event-compact-title">${escapeHtml(ev.titolo || "Evento FGB")}</h3>
+            ${ev.luogo ? `<div class="event-compact-loc">📍 ${escapeHtml(ev.luogo)}</div>` : ""}
+          </div>
+          <button type="button" class="event-compact-cta" data-open-event="${escapeHtml(evKey)}" aria-label="Apri scheda evento">
+            Apri →
+          </button>
+        </article>
+      `;
+    })
+    .join("");
+
+  container.querySelectorAll("[data-open-event]").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const key = el.dataset.openEvent;
+      const found = filtered.find((x, i) => String(x.id || `${x.titolo}-${x.data}-${i}`) === key);
+      if (found) openEventDetailModal(found);
+    });
+  });
+}
+
+function bindCalendarFiltersOnce() {
+  if (window.__fgbCalendarFiltersBound) return;
+  window.__fgbCalendarFiltersBound = true;
+
+  document.querySelectorAll(".cal-scope-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const scope = tab.dataset.eventScope;
+      if (!scope || scope === selectedCalScope) return;
+      selectedCalScope = scope;
+      selectedEventMonth = "ALL";
+      const vp = document.getElementById("eventsScrollViewport");
+      if (vp) vp.scrollTop = 0;
+      renderEventsCompactList();
+    });
+  });
+
+  document.querySelectorAll("#calendarMonthBar .month-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      const m = pill.dataset.eventMonth || "ALL";
+      if (m === selectedEventMonth) return;
+      selectedEventMonth = m;
+      const vp = document.getElementById("eventsScrollViewport");
+      if (vp) vp.scrollTop = 0;
+      renderEventsCompactList();
+    });
+  });
+}
+
 function renderPage1Club() {
   if (!sessionUser || !sessionUser.approved) return;
   renderHomeSmartPanels();
@@ -1813,87 +2185,10 @@ function renderPage1Club() {
       .join("");
   }
 
-  const events = [...(appState.eventi || [])].sort((a, b) => {
-    if (a.stato === "programma" && b.stato !== "programma") return -1;
-    if (a.stato !== "programma" && b.stato === "programma") return 1;
-    if (a.stato === "programma" && b.stato === "programma") {
-      return String(a.data || "9999-12-31").localeCompare(String(b.data || "9999-12-31"));
-    }
-    if (a.inEvidenza && !b.inEvidenza) return -1;
-    if (!a.inEvidenza && b.inEvidenza) return 1;
-    return String(b.data || "").localeCompare(String(a.data || ""));
-  });
-
-  const filtered = events.filter((ev) => {
-    if (ev.stato === "da_confermare") return false;
-    if (currentEventFilter === "all") return true;
-    return ev.stato === currentEventFilter;
-  });
-
-  const galleryEl = document.getElementById("eventsGallery");
-  if (!filtered.length) {
-    galleryEl.innerHTML = `<p class="card-desc">Nessun evento presente in questa categoria.</p>`;
-    return;
-  }
-
-  galleryEl.innerHTML = filtered
-    .map((ev, index) => {
-      const photos = normalizeEventPhotos(ev);
-      const cover = photos.length ? photos[0].url : "";
-      const statoLabel = ev.stato === "programma" ? "IN PROGRAMMA" : "ALBO D'ORO · PASSATO";
-      return `
-      <article class="item-card ${ev.inEvidenza ? "featured-event" : ""}">
-        ${cover ? `<img src="${escapeHtml(cover)}" alt="${escapeHtml(ev.titolo)}" class="item-cover" />` : ""}
-        <div class="filter-pills">
-          <span class="badge-tag">${statoLabel}</span>
-          ${ev.inEvidenza ? `<span class="badge-tag badge-featured">★ IN EVIDENZA</span>` : ""}
-          ${photos.length ? `<span class="badge-tag">📸 ${photos.length} foto</span>` : ""}
-        </div>
-        <h3>${escapeHtml(ev.titolo)}</h3>
-        <div class="muted-tag">${escapeHtml(ev.data || "")} ${ev.luogo ? "· " + escapeHtml(ev.luogo) : ""}</div>
-        <p class="card-desc">${escapeHtml(ev.descrizione || "Dettagli evento in aggiornamento dal Portale Admin.")}</p>
-        <button type="button" class="btn-outline" data-open-event="${escapeHtml(ev.id || index)}">Apri Galleria &amp; Racconto</button>
-      </article>`;
-    })
-    .join("");
-
-  galleryEl.querySelectorAll("[data-open-event]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const id = btn.dataset.openEvent;
-      const ev = events.find((x, i) => String(x.id || i) === id);
-      if (!ev) return;
-      const photos = normalizeEventPhotos(ev);
-      const photosHtml = photos
-        .map(
-          (item, idx) => `
-          <figure style="margin:0;padding:12px;border-radius:14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);">
-            <img src="${escapeHtml(item.url)}" alt="Foto ${idx + 1}" style="width:100%;border-radius:10px;display:block;" />
-            ${
-              item.testo
-                ? `<figcaption style="margin-top:10px;font-size:0.95rem;line-height:1.45;color:#e4eaf5;white-space:pre-line;">${escapeHtml(item.testo)}</figcaption>`
-                : ""
-            }
-          </figure>`
-        )
-        .join("");
-
-      const attachHtml = (ev.allegati || [])
-        .map(
-          (att) =>
-            `<a href="${escapeHtml(att.url || att.dataUrl || "#")}" target="_blank" rel="noopener" class="ext-chip">📎 ${escapeHtml(att.nome || "Allegato")}</a>`
-        )
-        .join("");
-      openReader(
-        ev.titolo,
-        `
-        <p><strong>Data:</strong> ${escapeHtml(ev.data || "Non indicata")} · <strong>Luogo:</strong> ${escapeHtml(ev.luogo || "Non indicato")}</p>
-        <p style="white-space:pre-line;">${escapeHtml(ev.descrizione || "Nessuna descrizione aggiuntiva inserita.")}</p>
-        ${photosHtml ? `<div class="stack-list" style="margin-top:14px;">${photosHtml}</div>` : ""}
-        ${attachHtml ? `<div class="links-wrap" style="margin-top:12px;">${attachHtml}</div>` : ""}
-      `
-      );
-    });
-  });
+  // ───── CALENDARIO COMPATTO v52 ─────
+  renderNextEventCountdown();
+  bindCalendarFiltersOnce();
+  renderEventsCompactList();
 }
 
 function renderPage2Uscite() {
