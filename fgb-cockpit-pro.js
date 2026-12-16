@@ -655,7 +655,9 @@
     attachMapSounds();
     attachSectorSounds();
     attachRevLimiter();
-    injectChecklist();
+    if (window.FGB_ENABLE_PRE_RIDE_BRIEFING === true) {
+      injectChecklist();
+    }
   }
 
   if (document.readyState === "loading") {
