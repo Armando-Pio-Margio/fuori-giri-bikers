@@ -1744,6 +1744,9 @@ function renderPage1Club() {
   const events = [...(appState.eventi || [])].sort((a, b) => {
     if (a.stato === "programma" && b.stato !== "programma") return -1;
     if (a.stato !== "programma" && b.stato === "programma") return 1;
+    if (a.stato === "programma" && b.stato === "programma") {
+      return String(a.data || "9999-12-31").localeCompare(String(b.data || "9999-12-31"));
+    }
     if (a.inEvidenza && !b.inEvidenza) return -1;
     if (!a.inEvidenza && b.inEvidenza) return 1;
     return String(b.data || "").localeCompare(String(a.data || ""));

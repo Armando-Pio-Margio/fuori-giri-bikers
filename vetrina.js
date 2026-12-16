@@ -211,6 +211,10 @@ function renderCalendarSection() {
 
     const parts = evDate.split("-");
     return selectedMonth === "ALL" || (parts.length >= 2 && parts[1] === selectedMonth);
+  }).sort((a, b) => {
+    const da = String(a.data || "9999-12-31");
+    const db = String(b.data || "9999-12-31");
+    return selectedCalScope === "programma" ? da.localeCompare(db) : db.localeCompare(da);
   });
 
   if (!filtered.length) {

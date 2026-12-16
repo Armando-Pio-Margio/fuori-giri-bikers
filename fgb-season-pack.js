@@ -373,7 +373,10 @@
     if (!container) return;
 
     const rows = Array.from(document.querySelectorAll(".cal-row"));
-    const events = rows.map(extractCalRow);
+    const events = rows.map(extractCalRow).sort((a, b) => {
+      if (a.date && b.date) return a.date.getTime() - b.date.getTime();
+      return String(a.dateText || "9999-12-31").localeCompare(String(b.dateText || "9999-12-31"));
+    });
     if (!events.length) {
       container.innerHTML = `<div class="fgb-rb-empty">Nessuna tappa visibile in questo filtro.</div>`;
       return;
@@ -398,7 +401,7 @@
     });
 
     let selectedIdx = -1;
-    rows.forEach((r, i) => { if (r.classList.contains("selected")) selectedIdx = i; });
+    events.forEach((e, i) => { if (e.el && e.el.classList.contains("selected")) selectedIdx = i; });
 
     const positions = events.map((e, i) => {
       const side = sideFor(i, cfg.startSide);
@@ -516,9 +519,10 @@
     container.querySelectorAll(".fgb-rb-node").forEach((g) => {
       const activate = () => {
         const idx = parseInt(g.dataset.idx, 10);
-        if (isNaN(idx) || !rows[idx]) return;
+        const targetRow = !isNaN(idx) && events[idx] ? events[idx].el : null;
+        if (!targetRow) return;
         // The sound is triggered by cal-row delegation
-        rows[idx].click();
+        targetRow.click();
         setTimeout(() => { renderRoadbook(); attachIcsButton(); }, 80);
       };
       g.addEventListener("click", activate);
