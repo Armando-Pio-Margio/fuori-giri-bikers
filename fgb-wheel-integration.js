@@ -2,6 +2,8 @@
  * FGB · INTEGRAZIONE RUOTA, PREORDINI 2027 & CONTROLLO ADMIN
  * File autonomo collegato a index.html, admin.html e firebase-sync.js
  * Gerarchia invariabile: Ospite -> Membro -> VIP (50%) -> Fuorigiri (100%)
+ * AGGIUNTA SICURA: legge la sessione reale fgb_rider_session_v2
+ * e include un modale autonomo "Completa Profilo" senza toccare app.js.
  * ============================================================ */
 (function () {
   'use strict';
@@ -16,6 +18,52 @@
     final_hoodie_price: null,
     max_founder_slots: 15
   };
+
+  function getRiderSessionKey() {
+    const prefix = (window.FGB_CONFIG && window.FGB_CONFIG.envPrefix) || '';
+    return `${prefix}fgb_rider_session_v2`;
+  }
+
+  function getRealSession() {
+    try {
+      const raw = localStorage.getItem(getRiderSessionKey());
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.member && parsed.member.username) {
+          return parsed;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function getActiveMember() {
+    const sess = getRealSession();
+    if (sess && sess.member) return sess.member;
+    try {
+      return window.currentUser || JSON.parse(localStorage.getItem('fgb_user') || 'null');
+    } catch (e) { return null; }
+  }
+
+  function resolveMemberLevel(member) {
+    if (!member) return 'ospite';
+    // Rispetta la stessa logica di app.js
+    if (member.approved === false) return 'ospite';
+    const raw = String(member.livello || member.level || 'ospite').trim().toUpperCase();
+    if (raw === 'FUORIGIRI' && member.fuorigiriExpiresAt) {
+      const exp = typeof member.fuorigiriExpiresAt === 'number'
+        ? member.fuorigiriExpiresAt
+        : Date.parse(member.fuorigiriExpiresAt);
+      if (!Number.isNaN(exp) && Date.now() > exp) {
+        return (member.hasOfficialJersey || member.previousLevel === 'VIP') ? 'vip' : 'membro';
+      }
+    }
+    if (raw === 'FUORIGIRI') return 'fuorigiri';
+    if (raw === 'VIP') return 'vip';
+    if (raw === 'MEMBRO') return 'membro';
+    if (raw === 'OSPITE' && member.approved) return 'membro';
+    return 'ospite';
+  }
 
   function getCfg() {
     try {
@@ -48,22 +96,152 @@
     return { level: (u && u.base_tier) || 'ospite', isTemporary: false };
   }
 
+  function openProfileModal() {
+    let modal = document.getElementById('fgbProfileCompleteModal');
+    const cur = getActiveMember() || {};
+    const users = getUsers();
+    const uid = (cur.uid || cur.username || cur.id || 'guest');
+    const rec = users[uid] || {};
+
+    const curEmail = cur.email || rec.email || '';
+    const curTel   = cur.telefono || cur.phone || cur.tel || rec.telefono || '';
+    const curMoto  = cur.moto || rec.moto || '';
+
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'fgbProfileCompleteModal';
+      modal.style.cssText = [
+        'position:fixed', 'inset:0', 'z-index:99999',
+        'background:rgba(0,0,0,0.78)', 'backdrop-filter:blur(6px)',
+        'display:flex', 'align-items:center', 'justify-content:center',
+        'padding:16px', 'font-family:inherit'
+      ].join(';');
+
+      modal.innerHTML = `
+        <div style="width:100%;max-width:420px;background:#141418;color:#fff;border:1px solid rgba(255,59,0,0.45);border-radius:18px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,0.65);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3 style="margin:0;font-size:1.15rem;color:#ff3b00;">🏍️ Completa il tuo Profilo</h3>
+            <button type="button" id="fgbProfClose" style="background:none;border:none;color:#aaa;font-size:1.5rem;line-height:1;cursor:pointer;">&times;</button>
+          </div>
+          <p style="margin:0 0 14px;font-size:0.88rem;color:#ccc;">
+            Inserisci Email, Telefono e Moto per sbloccare la Ruota e tenere il profilo completo.
+          </p>
+          <form id="fgbProfileCompleteForm" style="display:flex;flex-direction:column;gap:12px;">
+            <div>
+              <label style="display:block;font-size:0.8rem;color:#bbb;margin-bottom:4px;">Email</label>
+              <input id="fgbProfEmail" type="email" required placeholder="es. rider@email.com"
+                style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #333;background:#0d0d10;color:#fff;font-size:0.95rem;" />
+            </div>
+            <div>
+              <label style="display:block;font-size:0.8rem;color:#bbb;margin-bottom:4px;">Telefono / WhatsApp</label>
+              <input id="fgbProfTel" type="tel" required placeholder="es. 333 1234567"
+                style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #333;background:#0d0d10;color:#fff;font-size:0.95rem;" />
+            </div>
+            <div>
+              <label style="display:block;font-size:0.8rem;color:#bbb;margin-bottom:4px;">Moto</label>
+              <input id="fgbProfMoto" type="text" required placeholder="es. Kawasaki Z800e"
+                style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #333;background:#0d0d10;color:#fff;font-size:0.95rem;" />
+            </div>
+            <div id="fgbProfMsg" style="font-size:0.85rem;min-height:18px;color:#4ade80;"></div>
+            <div style="display:flex;gap:10px;margin-top:4px;">
+              <button type="submit" style="flex:1;padding:11px 14px;border:none;border-radius:10px;background:#ff3b00;color:#fff;font-weight:700;cursor:pointer;font-size:0.95rem;">
+                Salva Profilo
+              </button>
+              <button type="button" id="fgbProfCancel" style="padding:11px 14px;border:1px solid #333;border-radius:10px;background:transparent;color:#ccc;cursor:pointer;">
+                Annulla
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+
+      document.body.appendChild(modal);
+
+      const close = () => { modal.style.display = 'none'; };
+      modal.querySelector('#fgbProfClose').onclick = close;
+      modal.querySelector('#fgbProfCancel').onclick = close;
+      modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+
+      modal.querySelector('#fgbProfileCompleteForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const email = modal.querySelector('#fgbProfEmail').value.trim();
+        const telefono = modal.querySelector('#fgbProfTel').value.trim();
+        const moto = modal.querySelector('#fgbProfMoto').value.trim();
+        const msgEl = modal.querySelector('#fgbProfMsg');
+
+        if (!email || !telefono || !moto) {
+          msgEl.style.color = '#f87171';
+          msgEl.textContent = 'Compila tutti i campi.';
+          return;
+        }
+
+        // Aggiorna la sessione reale fgb_rider_session_v2 senza toccare il resto
+        const key = getRiderSessionKey();
+        const sess = getRealSession();
+        if (sess && sess.member) {
+          sess.member = Object.assign({}, sess.member, { email, telefono, moto });
+          try { localStorage.setItem(key, JSON.stringify(sess)); } catch (err) {}
+        } else {
+          try {
+            const fallback = Object.assign({}, getActiveMember() || {}, { email, telefono, moto });
+            localStorage.setItem('fgb_user', JSON.stringify(fallback));
+          } catch (err) {}
+        }
+
+        // Aggiorna anche il record della ruota/preordine
+        const latestUsers = getUsers();
+        const active = getActiveMember() || {};
+        const targetUid = (active.uid || active.username || active.id || 'guest');
+        latestUsers[targetUid] = Object.assign({}, latestUsers[targetUid] || {}, {
+          uid: targetUid,
+          nickname: active.username || active.nome || 'pilota',
+          base_tier: resolveMemberLevel(active),
+          email,
+          telefono,
+          moto
+        });
+        saveUsers(latestUsers);
+
+        try {
+          if (window.firebase && window.firebase.database) {
+            await window.firebase.database().ref('fgb_2027_users/' + targetUid).update({
+              email, telefono, moto
+            });
+          }
+        } catch (err) {}
+
+        msgEl.style.color = '#4ade80';
+        msgEl.textContent = '✅ Profilo salvato! Ruota aggiornata.';
+        syncWheelFromCurrentUser();
+        setTimeout(() => { modal.style.display = 'none'; }, 700);
+      };
+    }
+
+    modal.querySelector('#fgbProfEmail').value = curEmail;
+    modal.querySelector('#fgbProfTel').value = curTel;
+    modal.querySelector('#fgbProfMoto').value = curMoto;
+    modal.querySelector('#fgbProfMsg').textContent = '';
+    modal.style.display = 'flex';
+  }
+
+  // Esponi globalmente per poterlo aprire anche da altri pulsanti
+  window.openFGBProfileModal = openProfileModal;
+
   function syncWheelFromCurrentUser() {
     if (!window.FGBWheel) return;
-    let cur = null;
-    try {
-      cur = window.currentUser || JSON.parse(localStorage.getItem('fgb_user') || 'null');
-    } catch (e) {}
-
+    const cur = getActiveMember();
     const uid = (cur && (cur.uid || cur.username || cur.id)) || 'guest';
+    const liveLevel = resolveMemberLevel(cur);
+    const liveShirt = Boolean(cur && (cur.haMaglia || cur.hasOfficialJersey));
     const users = getUsers();
+
     const rec = users[uid] || {
       uid,
       nickname: (cur && (cur.username || cur.nome)) || 'pilota',
-      base_tier: ((cur && cur.livello) || 'ospite').toLowerCase(),
+      base_tier: liveLevel,
       punti_confermati: 0,
       punti_sospesi: 0,
-      ha_maglia: Boolean(cur && cur.haMaglia),
+      ha_maglia: liveShirt,
       stato_preordine: 'nessuno',
       boost_75_attivo: false,
       miglior_sconto_perc: 0,
@@ -71,10 +249,19 @@
       scadenza_temp_tier: null
     };
 
+    // FIX: aggiorna sempre base_tier e nickname dalla sessione reale
+    if (cur) {
+      rec.base_tier = liveLevel;
+      rec.nickname = cur.username || cur.nome || rec.nickname;
+      if (liveShirt) rec.ha_maglia = true;
+      users[uid] = rec;
+      saveUsers(users);
+    }
+
     const eff = getEffectiveLevel(rec);
-    const hasTel = Boolean(cur && (cur.telefono || cur.phone || cur.tel));
-    const hasEmail = Boolean(cur && cur.email);
-    const hasMoto = Boolean(cur && cur.moto);
+    const hasTel   = Boolean((cur && (cur.telefono || cur.phone || cur.tel)) || rec.telefono);
+    const hasEmail = Boolean((cur && cur.email) || rec.email);
+    const hasMoto  = Boolean((cur && cur.moto) || rec.moto);
 
     window.FGBWheel.setUser({
       points: rec.punti_confermati || 0,
@@ -120,10 +307,7 @@
       } catch (e) {}
     };
 
-    window.FGBWheel.onRequestProfileComplete = () => {
-      if (typeof window.showGear === 'function') window.showGear(0);
-      else window.location.hash = '#/profilo';
-    };
+    window.FGBWheel.onRequestProfileComplete = openProfileModal;
   }
 
   /* ---- API ADMIN: Controllo Totale Soldi ---- */
@@ -188,7 +372,7 @@
       let newExpiry = u.scadenza_temp_tier || (Date.now() + trentaGiorni);
       if (cfg.price_published_at) {
         const diffHours = (Date.now() - cfg.price_published_at) / (1000 * 60 * 60);
-        if (diffHours <= 24) newExpiry += trentaGiorni; // +30gg extra entro 24h
+        if (diffHours <= 24) newExpiry += trentaGiorni;
       }
       u.stato_preordine = 'prezzo_confermato';
       u.scadenza_temp_tier = u.temp_tier ? newExpiry : null;
@@ -231,9 +415,16 @@
     }
   };
 
+  function startSync() {
+    syncWheelFromCurrentUser();
+    // Ri-sincronizza se il login/livello cambia asincronamente
+    window.addEventListener('storage', syncWheelFromCurrentUser);
+    setInterval(syncWheelFromCurrentUser, 3000);
+  }
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => setTimeout(syncWheelFromCurrentUser, 300));
+    document.addEventListener('DOMContentLoaded', () => setTimeout(startSync, 300));
   } else {
-    setTimeout(syncWheelFromCurrentUser, 300);
+    setTimeout(startSync, 300);
   }
 })();
