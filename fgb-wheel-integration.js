@@ -212,8 +212,10 @@
 
         msgEl.style.color = '#4ade80';
         msgEl.textContent = '✅ Profilo salvato! Ruota aggiornata.';
+        const lockNow = document.getElementById('fgbWheelLock');
+        if (lockNow) { lockNow.hidden = true; lockNow.style.display = 'none'; }
         syncWheelFromCurrentUser();
-        setTimeout(() => { modal.style.display = 'none'; }, 700);
+        setTimeout(() => { modal.style.display = 'none'; }, 500);
       };
     }
 
@@ -262,12 +264,20 @@
     const hasTel   = Boolean((cur && (cur.telefono || cur.phone || cur.tel)) || rec.telefono);
     const hasEmail = Boolean((cur && cur.email) || rec.email);
     const hasMoto  = Boolean((cur && cur.moto) || rec.moto);
+    const isComplete = hasTel && hasEmail && hasMoto;
+
+    // FIX: forza sempre lo sblocco visivo dell'overlay lucchetto quando il profilo è completo
+    const lockEl = document.getElementById('fgbWheelLock');
+    if (lockEl) {
+      lockEl.hidden = isComplete;
+      lockEl.style.display = isComplete ? 'none' : '';
+    }
 
     window.FGBWheel.setUser({
       points: rec.punti_confermati || 0,
       level: eff.level,
       isTemporary: eff.isTemporary,
-      profileComplete: hasTel && hasEmail && hasMoto,
+      profileComplete: isComplete,
       hasShirt: Boolean(rec.ha_maglia),
       hasDeposit: rec.stato_preordine === 'online_approvato' || rec.stato_preordine === 'a_mano_approvato',
       firstSpinBoost: Boolean(rec.boost_75_attivo)
