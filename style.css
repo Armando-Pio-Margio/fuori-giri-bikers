@@ -3219,12 +3219,3 @@ body:has(#adminDashboard:not(.hidden)) {
   .cal-scope-tab { font-size: 0.76rem; min-height: 38px; }
   .month-pill { font-size: 0.68rem; padding: 4px 8px; min-height: 28px; }
 }
-
-/* ============================================================
-   PROFILO — campo readonly (solo aggiunta, riusa tutto il resto)
-   ============================================================ */
-.profile-readonly-input {
-  opacity: 0.65;
-  cursor: not-allowed;
-  background: rgba(4, 8, 16, 0.55);
-}
