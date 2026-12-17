@@ -283,36 +283,62 @@
       firstSpinBoost: Boolean(rec.boost_75_attivo)
     });
 
+    // Velocizza la ruota (2.2s, 4 giri) e sblocca subito dopo il giro
+    if (window.FGBWheel.config) {
+      window.FGBWheel.config.spinDurationMs = 2200;
+      window.FGBWheel.config.baseSpins = 4;
+    }
+
+    // Classifica basata sui PUNTI TOTALI GUADAGNATI (punti_classifica), che NON scendono quando giri la ruota
     const lb = Object.values(users)
-      .filter(u => (u.punti_confermati || 0) > 0)
       .map(u => {
         const ef = getEffectiveLevel(u);
-        return { nickname: u.nickname || u.uid, level: ef.level, points: u.punti_confermati || 0 };
+        const total = Math.max(u.punti_classifica || 0, u.punti_confermati || 0);
+        return { nickname: u.nickname || u.uid, level: ef.level, points: total };
       })
+      .filter(x => x.points > 0)
       .sort((a, b) => b.points - a.points);
     window.FGBWheel.setLeaderboard(lb);
 
-    window.FGBWheel.onResult = async ({ slice, label, points }) => {
+    window.FGBWheel.onResult = ({ slice, label, points }) => {
       const discountValue = slice.id === 'combo15' ? 15 : slice.id === 'disc10' ? 10 : slice.id === 'disc5' ? 5 : 0;
+      const bonusWon = slice.id === 'pts100' ? 100 : slice.id === 'pts50' ? 50 : 0;
       const latestUsers = getUsers();
       const target = latestUsers[uid] || rec;
 
-      target.punti_confermati = points;
+      const prevTotal = Math.max(target.punti_classifica || 0, target.punti_confermati || 0);
+      target.punti_confermati = points; // saldo spendibile per altri giri
+      target.punti_classifica = prevTotal + bonusWon; // punteggio classifica che non scende mai
       target.boost_75_attivo = false;
       target.miglior_sconto_perc = Math.max(target.miglior_sconto_perc || 0, discountValue);
       target.ultimo_premio_ruota = { id: slice.id, label, timestamp: Date.now() };
       latestUsers[uid] = target;
       saveUsers(latestUsers);
 
+      // Aggiorna subito la classifica visiva senza aspettare
+      try {
+        const lbNow = Object.values(latestUsers)
+          .map(u => {
+            const ef = getEffectiveLevel(u);
+            const total = Math.max(u.punti_classifica || 0, u.punti_confermati || 0);
+            return { nickname: u.nickname || u.uid, level: ef.level, points: total };
+          })
+          .filter(x => x.points > 0)
+          .sort((a, b) => b.points - a.points);
+        window.FGBWheel.setLeaderboard(lbNow);
+      } catch (e) {}
+
+      // Log istantaneo in locale
       try {
         const logs = JSON.parse(localStorage.getItem(STORAGE_KEY_LOGS) || '[]');
         logs.unshift({ uid, nickname: target.nickname, sliceId: slice.id, label, pointsAfter: points, timestamp: Date.now() });
         localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs.slice(0, 200)));
       } catch (e) {}
 
+      // Salvataggio cloud NON bloccante (in background) così puoi rigirare subito
       try {
         if (window.firebase && window.firebase.database) {
-          await window.firebase.database().ref('fgb_2027_users/' + uid).update(target);
+          window.firebase.database().ref('fgb_2027_users/' + uid).update(target).catch(() => {});
         }
       } catch (e) {}
     };
@@ -333,7 +359,7 @@
       if (!u) return false;
       const now = Date.now();
       const trentaGiorni = 30 * 24 * 60 * 60 * 1000;
-      let tempTier = u.temp_tier || null;
+      let tempTier = null;
       let puntiBonus = isCombo ? 350 : 250;
 
       if (isCombo) {
@@ -345,8 +371,10 @@
       }
       if (!isCombo && u.ha_maglia) puntiBonus += 50;
 
-      u.stato_preordine = 'online_approvato';
-      u.punti_confermati = (u.punti_confermati || 0) + puntiBonus;
+      // SOVRASCRIVE i vantaggi della caparra (ZERO somma se clicchi per sbaglio due tasti!)
+      u.stato_preordine = isCombo ? 'combo_approvato' : 'online_approvato';
+      u.punti_confermati = puntiBonus;
+      u.punti_classifica = puntiBonus;
       u.punti_sospesi = 0;
       u.boost_75_attivo = true;
       u.temp_tier = tempTier;
@@ -354,7 +382,7 @@
       u.approvato_at = now;
       users[uid] = u;
       saveUsers(users);
-      try { if (window.firebase && window.firebase.database) window.firebase.database().ref('fgb_2027_users/' + uid).set(u); } catch (e) {}
+      try { if (window.firebase && window.firebase.database) window.firebase.database().ref('fgb_2027_users/' + uid).set(u).catch(() => {}); } catch (e) {}
       return u;
     },
 
@@ -362,14 +390,40 @@
       const users = getUsers();
       const u = users[uid];
       if (!u) return false;
+      // SOVRASCRIVE i vantaggi della caparra (ZERO somma se avevi cliccato Digitale/Combo per errore!)
       u.stato_preordine = 'a_mano_approvato';
-      u.punti_confermati = (u.punti_confermati || 0) + 150;
+      u.punti_confermati = 150;
+      u.punti_classifica = 150;
       u.punti_sospesi = 0;
       u.boost_75_attivo = false;
+      u.temp_tier = null;
+      u.scadenza_temp_tier = null;
       u.approvato_at = Date.now();
       users[uid] = u;
       saveUsers(users);
-      try { if (window.firebase && window.firebase.database) window.firebase.database().ref('fgb_2027_users/' + uid).set(u); } catch (e) {}
+      try { if (window.firebase && window.firebase.database) window.firebase.database().ref('fgb_2027_users/' + uid).set(u).catch(() => {}); } catch (e) {}
+      return u;
+    },
+
+    resetUtente(uid) {
+      const users = getUsers();
+      const u = users[uid];
+      if (!u) return false;
+      // Azzera completamente punti, status temporaneo, sconti e boost (mantiene solo profilo e livello base)
+      u.stato_preordine = 'nessuno';
+      u.punti_confermati = 0;
+      u.punti_classifica = 0;
+      u.punti_sospesi = 0;
+      u.boost_75_attivo = false;
+      u.miglior_sconto_perc = 0;
+      u.temp_tier = null;
+      u.scadenza_temp_tier = null;
+      u.ultimo_premio_ruota = null;
+      u.approvato_at = null;
+      u.conferma_prezzo_at = null;
+      users[uid] = u;
+      saveUsers(users);
+      try { if (window.firebase && window.firebase.database) window.firebase.database().ref('fgb_2027_users/' + uid).set(u).catch(() => {}); } catch (e) {}
       return u;
     },
 

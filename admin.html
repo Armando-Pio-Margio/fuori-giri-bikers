@@ -890,6 +890,19 @@
 
       <div id="fgbAdmStatusMsg" style="font-size:0.85rem;min-height:18px;margin-bottom:10px;color:#4ade80;"></div>
 
+      <!-- Legenda Tasti Admin -->
+      <div style="background:#191920;border:1px solid #2c2c36;border-radius:12px;padding:12px;margin-bottom:14px;font-size:0.79rem;line-height:1.5;color:#ccc;">
+        <div style="font-weight:700;color:#fff;margin-bottom:6px;">📘 Legenda Tasti (i tasti <u>sostituiscono</u>, non si sommano mai se sbagli clic):</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px;">
+          <div><span style="color:#60a5fa;font-weight:700;">Digitale</span>: Caparra 5€ online (250 pt, Boost 75%, +1 livello temp 30gg).</div>
+          <div><span style="color:#c084fc;font-weight:700;">Combo</span>: Maglia+Felpa online (350 pt, Boost 75%, Fuorigiri temp 30gg).</div>
+          <div><span style="color:#2dd4bf;font-weight:700;">A Mano</span>: Caparra 5€ contanti (150 pt, no boost, no salto livello).</div>
+          <div><span style="color:#4ade80;font-weight:700;">Conferma</span>: Conferma prezzo finale (+30gg extra se entro 24h).</div>
+          <div><span style="color:#f87171;font-weight:700;">Revoca</span>: Toglie status temp, sconti e boost (mantiene i punti).</div>
+          <div><span style="color:#fbbf24;font-weight:700;">Reset 0</span>: Azzera TUTTO per quella persona (se hai sbagliato).</div>
+        </div>
+      </div>
+
       <!-- Tabella Membri / Preordini -->
       <div style="margin-bottom:18px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -963,13 +976,14 @@
                 <td style="padding:9px;font-size:0.76rem;color:#ccc;">${prof}</td>
                 <td style="padding:9px;">${levelHtml}</td>
                 <td style="padding:9px;">${u.stato_preordine || 'nessuno'}${u.boost_75_attivo ? ' <span style="color:#facc15;">⚡75%</span>' : ''}</td>
-                <td style="padding:9px;"><strong>${u.punti_confermati || 0} pt</strong><br/><span style="color:#888;">sosp: ${u.punti_sospesi || 0} · max: ${u.miglior_sconto_perc || 0}%</span></td>
+                <td style="padding:9px;"><strong>${u.punti_confermati || 0} pt</strong> <span style="color:#facc15;font-size:0.72rem;">(class: ${Math.max(u.punti_classifica || 0, u.punti_confermati || 0)})</span><br/><span style="color:#888;">sosp: ${u.punti_sospesi || 0} · max: ${u.miglior_sconto_perc || 0}%</span></td>
                 <td style="padding:9px;display:flex;flex-wrap:wrap;gap:4px;">
                   <button data-act="dig" data-uid="${u.uid}" style="padding:4px 7px;border:none;border-radius:6px;background:#2563eb;color:#fff;cursor:pointer;font-size:0.72rem;">Digitale</button>
                   <button data-act="combo" data-uid="${u.uid}" style="padding:4px 7px;border:none;border-radius:6px;background:#9333ea;color:#fff;cursor:pointer;font-size:0.72rem;">Combo</button>
                   <button data-act="mano" data-uid="${u.uid}" style="padding:4px 7px;border:none;border-radius:6px;background:#0d9488;color:#fff;cursor:pointer;font-size:0.72rem;">A Mano</button>
                   <button data-act="conf" data-uid="${u.uid}" style="padding:4px 7px;border:none;border-radius:6px;background:#16a34a;color:#fff;cursor:pointer;font-size:0.72rem;">Conferma</button>
                   <button data-act="rev" data-uid="${u.uid}" style="padding:4px 7px;border:none;border-radius:6px;background:#dc2626;color:#fff;cursor:pointer;font-size:0.72rem;">Revoca</button>
+                  <button data-act="reset" data-uid="${u.uid}" style="padding:4px 7px;border:none;border-radius:6px;background:#d97706;color:#fff;cursor:pointer;font-size:0.72rem;">Reset 0</button>
                 </td>
               </tr>
             `;
@@ -1023,6 +1037,7 @@
         else if (act === 'mano') { api.approvaCaparraAMano(uid); showMsg('✅ Caparra a mano approvata per ' + uid); }
         else if (act === 'conf') { api.confermaPrezzoFinale(uid); showMsg('✅ Prezzo finale confermato per ' + uid); }
         else if (act === 'rev') { api.revocaPreordine(uid); showMsg('🛑 Preordine revocato per ' + uid); }
+        else if (act === 'reset') { if (confirm('Azzerare COMPLETAMENTE punti, boost, sconti e status temporaneo per ' + uid + '?')) { api.resetUtente(uid); showMsg('🔄 Utente ' + uid + ' resettato a zero.'); } }
         renderPanel();
       });
     })();
