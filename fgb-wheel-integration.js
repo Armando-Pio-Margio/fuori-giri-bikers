@@ -19,6 +19,97 @@
     max_founder_slots: 15
   };
 
+
+  /* ============================================================
+   * BRIDGE FIRESTORE v11 (stesso database reale di firebase-sync.js)
+   * Risolve il bug per cui window.firebase.database era undefined
+   * e Admin/Membri non si parlavano mai davvero.
+   * ============================================================ */
+  let _fsReadyPromise = null;
+  let _fsMod = null;
+  let _fsDb = null;
+
+  async function ensureFirestore() {
+    if (_fsDb && _fsMod) return { db: _fsDb, mod: _fsMod };
+    if (_fsReadyPromise) return _fsReadyPromise;
+    _fsReadyPromise = (async () => {
+      try {
+        const cfg = (window.FGB_CONFIG && (window.FGB_CONFIG.firebaseConfig || window.FGB_CONFIG.firebase)) || null;
+        if (!cfg || !cfg.projectId) return null;
+        const appMod = await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js');
+        const fsMod  = await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js');
+        const app = appMod.getApps && appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(cfg);
+        _fsDb = fsMod.getFirestore(app);
+        _fsMod = fsMod;
+        return { db: _fsDb, mod: _fsMod };
+      } catch (e) {
+        console.warn('[FGBWheel] Firestore non disponibile:', e);
+        return null;
+      }
+    })();
+    return _fsReadyPromise;
+  }
+
+  async function fsSaveUser(uid, data) {
+    const fs = await ensureFirestore();
+    if (!fs) return;
+    try {
+      const ref = fs.mod.doc(fs.db, 'fgb_2027_users', String(uid));
+      await fs.mod.setDoc(ref, data, { merge: true });
+    } catch (e) {
+      console.warn('[FGBWheel] fsSaveUser error:', e);
+    }
+  }
+
+  async function fsSaveCfg(cfg) {
+    const fs = await ensureFirestore();
+    if (!fs) return;
+    try {
+      const ref = fs.mod.doc(fs.db, 'fgb_2027_config', 'main');
+      await fs.mod.setDoc(ref, cfg, { merge: true });
+    } catch (e) {}
+  }
+
+  async function fsSyncAllFromCloud() {
+    const fs = await ensureFirestore();
+    if (!fs) return;
+    try {
+      // Carica tutti gli utenti della ruota da Firestore
+      const colRef = fs.mod.collection(fs.db, 'fgb_2027_users');
+      const snap = await fs.mod.getDocs(colRef);
+      const localUsers = getUsers();
+      snap.forEach(docSnap => {
+        const d = docSnap.data();
+        if (d && d.uid) localUsers[d.uid] = Object.assign({}, localUsers[d.uid] || {}, d);
+      });
+      saveUsers(localUsers);
+
+      // Ascolta aggiornamenti in tempo reale (Admin <-> Membri istantaneo!)
+      fs.mod.onSnapshot(colRef, (snapshot) => {
+        const curUsers = getUsers();
+        let changed = false;
+        snapshot.docChanges().forEach(ch => {
+          const d = ch.doc.data();
+          if (ch.type === 'removed') {
+            if (curUsers[ch.doc.id]) { delete curUsers[ch.doc.id]; changed = true; }
+          } else if (d && d.uid) {
+            curUsers[d.uid] = Object.assign({}, curUsers[d.uid] || {}, d);
+            changed = true;
+          }
+        });
+        if (changed) {
+          saveUsers(curUsers);
+          if (typeof syncWheelFromCurrentUser === 'function') syncWheelFromCurrentUser();
+        }
+      }, () => {});
+    } catch (e) {
+      console.warn('[FGBWheel] fsSyncAllFromCloud error:', e);
+    }
+  }
+
+  // Avvia subito la sincronizzazione Firestore all'apertura della pagina
+  setTimeout(() => { fsSyncAllFromCloud(); }, 400);
+
   function getRiderSessionKey() {
     const prefix = (window.FGB_CONFIG && window.FGB_CONFIG.envPrefix) || '';
     return `${prefix}fgb_rider_session_v2`;
@@ -74,7 +165,7 @@
     localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(cfg));
     try {
       if (window.firebase && window.firebase.database) {
-        window.firebase.database().ref('fgb_2027_config').set(cfg);
+        fsSaveCfg(cfg);
       }
     } catch (e) {}
   }
@@ -202,18 +293,9 @@
         });
         saveUsers(latestUsers);
 
-        // Salva anche nella scheda personale membro dell'Admin (stessa struttura di app.js / admin.js)
+        // Salva sempre su Firestore reale (fgb_2027_users) così Admin e Membri vedono subito tutto
         try {
-          if (typeof window.syncMemberProfileToCloud === 'function') {
-            window.syncMemberProfileToCloud({ username: targetUid, email, telefono, moto });
-          } else if (window.firebase && window.firebase.database) {
-            const db = window.firebase.database();
-            db.ref('fgb_2027_users/' + targetUid).update({ email, telefono, moto }).catch(() => {});
-            const cleanUser = String(targetUid).trim().toLowerCase();
-            if (cleanUser && cleanUser !== 'guest') {
-              db.ref('membri/' + cleanUser).update({ email, telefono, moto }).catch(() => {});
-            }
-          }
+          fsSaveUser(targetUid, latestUsers[targetUid]);
         } catch (err) {}
 
         msgEl.style.color = '#4ade80';
@@ -344,7 +426,7 @@
       // Salvataggio cloud NON bloccante (in background) così puoi rigirare subito
       try {
         if (window.firebase && window.firebase.database) {
-          window.firebase.database().ref('fgb_2027_users/' + uid).update(target).catch(() => {});
+          fsSaveUser(uid, target);
         }
       } catch (e) {}
     };
@@ -388,7 +470,7 @@
       u.approvato_at = now;
       users[uid] = u;
       saveUsers(users);
-      try { if (window.firebase && window.firebase.database) window.firebase.database().ref('fgb_2027_users/' + uid).set(u).catch(() => {}); } catch (e) {}
+      try { if (window.firebase && window.firebase.database) fsSaveUser(uid, u); } catch (e) {}
       return u;
     },
 
@@ -407,7 +489,7 @@
       u.approvato_at = Date.now();
       users[uid] = u;
       saveUsers(users);
-      try { if (window.firebase && window.firebase.database) window.firebase.database().ref('fgb_2027_users/' + uid).set(u).catch(() => {}); } catch (e) {}
+      try { if (window.firebase && window.firebase.database) fsSaveUser(uid, u); } catch (e) {}
       return u;
     },
 
@@ -429,7 +511,7 @@
       u.conferma_prezzo_at = null;
       users[uid] = u;
       saveUsers(users);
-      try { if (window.firebase && window.firebase.database) window.firebase.database().ref('fgb_2027_users/' + uid).set(u).catch(() => {}); } catch (e) {}
+      try { if (window.firebase && window.firebase.database) fsSaveUser(uid, u); } catch (e) {}
       return u;
     },
 
@@ -449,7 +531,7 @@
       u.conferma_prezzo_at = Date.now();
       users[uid] = u;
       saveUsers(users);
-      try { if (window.firebase && window.firebase.database) window.firebase.database().ref('fgb_2027_users/' + uid).set(u); } catch (e) {}
+      try { if (window.firebase && window.firebase.database) fsSaveUser(uid, u); } catch (e) {}
       return u;
     },
 
@@ -465,7 +547,7 @@
       u.punti_sospesi = 0;
       users[uid] = u;
       saveUsers(users);
-      try { if (window.firebase && window.firebase.database) window.firebase.database().ref('fgb_2027_users/' + uid).set(u); } catch (e) {}
+      try { if (window.firebase && window.firebase.database) fsSaveUser(uid, u); } catch (e) {}
       return u;
     },
 
@@ -557,7 +639,7 @@
       }
       users[uid] = existing;
       saveUsers(users);
-      try { if (window.firebase && window.firebase.database) window.firebase.database().ref('fgb_2027_users/' + uid).set(existing); } catch (e) {}
+      try { if (window.firebase && window.firebase.database) fsSaveUser(uid, existing); } catch (e) {}
       return existing;
     }
   };
