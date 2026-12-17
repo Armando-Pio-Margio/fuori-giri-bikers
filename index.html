@@ -1,355 +1,1680 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" data-map="ROAD">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b14" />
   <title>Fuori Giri Bikers · Digital Cockpit</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="logo-fgb.png?v=52" />
+  <link rel="apple-touch-icon" href="logo-fgb.png?v=52" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=52" />
 </head>
 <body>
-  <!-- TOPBAR -->
-  <header class="topbar">
-    <div class="topbar-brand" id="btnBrandHome" role="button" tabindex="0">
-      <span class="brand-dot"></span>
-      <span class="brand-title">FUORI GIRI <strong>BIKERS</strong></span>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <!-- WELCOME GATE RACING INIZIALE (PRIVACY/COOKIE + 3 MODALITÀ DI ACCESSO + KEY WA) -->
+  <div class="welcome-gate-backdrop hidden" id="welcomeGateModal">
+    <div class="welcome-gate-card">
+      <div class="welcome-gate-logo">
+        <img src="logo-fgb.png?v=52" alt="Fuori Giri Bikers" />
+      </div>
+      <span class="gear-chip">CAMPANIA RIDERS COMMUNITY</span>
+      <h2 style="font-family:var(--font-display);margin:10px 0 6px;font-size:1.35rem;color:#fff;">FUORI GIRI BIKERS</h2>
+      <p class="card-desc" style="margin:0;">Digital Cockpit ufficiale. Accetta l'informativa e scegli come entrare nel paddock:</p>
+
+      <!-- Checkbox Obbligatoria Cookie & Privacy -->
+      <div class="gate-privacy-box">
+        <input type="checkbox" id="gateCookieCheckbox" onchange="window.__fgbGateEnable && window.__fgbGateEnable()" />
+        <label for="gateCookieCheckbox">
+          Dichiaro di aver letto e accettato la
+          <a href="policy.html?doc=privacy" target="_blank" rel="noopener" class="inline-policy-link">Privacy Policy</a>, la
+          <a href="policy.html?doc=cookie" target="_blank" rel="noopener" class="inline-policy-link">Cookie Policy</a> e il
+          <a href="policy.html?doc=regolamento" target="_blank" rel="noopener" class="inline-policy-link">Regolamento FGB</a>.
+        </label>
+      </div>
+
+      <!-- 3 Modalità di Accesso -->
+      <div class="welcome-gate-choices">
+        <button type="button" class="gate-choice-btn gate-choice-guest gate-choice-disabled" id="btnEnterAsGuest" aria-disabled="true" onclick="window.__fgbGateEnter && window.__fgbGateEnter('guest')">
+          <div style="font-weight:800;font-size:1rem;margin-bottom:3px;">🏍️ Entra come Ospite</div>
+          <div style="font-size:0.8rem;color:#b8c2d8;">Esplora eventi, raduni, store, notizie e sponsor in sola lettura.</div>
+        </button>
+
+        <button type="button" class="gate-choice-btn gate-choice-member gate-choice-disabled" id="btnEnterWithMemberKey" aria-disabled="true" onclick="window.__fgbGateEnter && window.__fgbGateEnter('member')">
+          <div style="font-weight:800;font-size:1rem;margin-bottom:3px;color:var(--accent);">🔑 Accesso Membro (Key Membro / Login)</div>
+          <div style="font-size:0.8rem;color:#dbeafe;">Entra col tuo profilo oppure attiva subito la tessera con <strong>FGB-2026-RIDER</strong>.</div>
+        </button>
+
+        <button type="button" class="gate-choice-btn gate-choice-vip gate-choice-disabled" id="btnEnterWithVipKey" aria-disabled="true" onclick="window.__fgbGateEnter && window.__fgbGateEnter('vip')">
+          <div style="font-weight:800;font-size:1rem;margin-bottom:3px;color:#ffd54f;">👑 Accesso VIP / Wildcard</div>
+          <div style="font-size:0.8rem;color:#fef3c7;">Hai la Maglia Ufficiale FGB o una Wildcard? Inserisci la tua Club Key dedicata.</div>
+        </button>
+      </div>
+
+      <a href="vetrina.html" class="btn-outline" style="width:100%;margin-top:8px;text-align:center;text-decoration:none;display:block;font-size:0.84rem;">
+        🌐 Visita prima il Sito Espositivo Ufficiale
+      </a>
+
+      <!-- Tasto Rapido Richiesta Key su WhatsApp -->
+      <button type="button" class="btn-whatsapp gate-wa-request-btn" id="btnGateRequestKeyWa">
+        💬 Non hai una Key? Richiedila ora su WhatsApp
+      </button>
     </div>
-    <div class="topbar-actions">
-      <span class="points-pill" id="topbarPointsPill">0 PT</span>
+  </div>
+
+  <!-- BANNER TEMPORANEO "IN EVIDENZA" GESTITO DA ADMIN (SOPRA A TUTTO) -->
+  <div class="featured-overlay-backdrop hidden" id="featuredBannerOverlay" role="dialog" aria-modal="true" aria-labelledby="featuredOverlayTitle">
+    <div class="featured-overlay-card">
+      <div class="featured-overlay-badge" id="featuredOverlayEyebrow">📢 COMUNICAZIONE UFFICIALE FGB</div>
+      <h2 id="featuredOverlayTitle" style="font-family:var(--font-display);margin:0 0 10px;font-size:1.3rem;color:#fff;"></h2>
+      <p id="featuredOverlayMessage" style="margin:0 0 18px;font-size:0.93rem;line-height:1.55;color:#e2e8f0;white-space:pre-line;"></p>
+      <div class="featured-overlay-actions">
+        <button type="button" class="btn-accent" id="btnFeaturedOverlayCta">Scopri di più</button>
+        <button type="button" class="btn-outline" id="btnCloseFeaturedOverlay">Ho capito, chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOPBAR TELEMETRIA -->
+  <header class="topbar glass-panel">
+    <div class="brand-cluster">
+      <div class="brand-emblem" style="width: 44px; height: 44px; padding: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; background: linear-gradient(145deg, #050a16, #0d1a33); border: 1px solid rgba(0, 229, 255, 0.45);">
+        <img src="logo-fgb.png?v=52" alt="Logo FGB" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block; filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.45));" />
+      </div>
+      <div>
+        <div class="brand-title">FUORI GIRI BIKERS</div>
+        <div class="brand-sub" id="userGreeting">Ospite · Digital Cockpit</div>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="map-selector" role="group" aria-label="Mappa Motore">
+        <button type="button" class="map-btn active" data-map-btn="ROAD">ROAD</button>
+        <button type="button" class="map-btn" data-map-btn="SPORT">SPORT</button>
+        <button type="button" class="map-btn" data-map-btn="RACE">RACE</button>
+        <button type="button" class="map-btn vr46-btn" id="btnVr46" title="Modalità VR46" style="display: inline-flex; align-items: center; justify-content: center;">
+          <img src="vr46.png?v=52" alt="VR46" style="height: 18px; width: auto; object-fit: contain; display: block;" />
+        </button>
+      </div>
+
+      <span class="level-pill level-ospite" id="userLevelBadge">Ospite</span>
+      <a href="vetrina.html" class="btn-outline" style="padding:7px 11px;font-size:0.78rem;text-decoration:none;display:inline-flex;align-items:center;gap:4px;" title="Apri il Sito Espositivo Pubblico">🌐 Sito Club</a>
       <button type="button" class="btn-primary-sm" id="btnOpenAuth">Accedi</button>
-      <button type="button" class="btn-primary-sm hidden" id="btnOpenProfile" title="Il mio profilo">👤 Profilo</button>
+      <a href="https://chat.whatsapp.com/BSJu4Nxtct177UZXEaVQyP" target="_blank" rel="noopener" class="btn-primary-sm" style="background:#25D366;color:#07130b;text-decoration:none;display:inline-flex;align-items:center;gap:5px;font-weight:800;">
+        <span>Gruppo WhatsApp</span>
+      </a>
     </div>
   </header>
 
-  <!-- CONTAGIRI / NAVIGAZIONE 6 MARCE -->
-  <nav class="gear-bar" aria-label="Navigazione marce">
-    <button type="button" class="gear-btn" data-gear="1">1ª HOME</button>
-    <button type="button" class="gear-btn" data-gear="2">2ª CALENDARIO</button>
-    <button type="button" class="gear-btn active" data-gear="3">3ª STORE</button>
-    <button type="button" class="gear-btn" data-gear="4">4ª CLASSIFICA</button>
-    <button type="button" class="gear-btn" data-gear="5">5ª TESSERA</button>
-    <button type="button" class="gear-btn" data-gear="6">6ª REGOLAMENTO</button>
-  </nav>
+  <!-- BANNER VR46 -->
+  <div class="vr46-banner hidden" id="vr46Banner">
+    <div class="vr46-tag" style="display: inline-flex; align-items: center; gap: 6px;">
+      <img src="vr46.png?v=52" alt="VR46" style="height: 18px; width: auto; object-fit: contain;" />
+      <span>VR46 SPECIAL MODE · #46</span>
+    </div>
+    <div class="vr46-quote" id="vr46QuoteText">The Doctor · #46 — Tavullia Heritage Edition</div>
+    <button type="button" class="btn-vr46-exit" id="btnExitVr46">Torna alle mappe standard</button>
+  </div>
 
-  <!-- VIEWPORT PRINCIPALE -->
-  <main class="cockpit-viewport">
-    <!-- ==================== 1ª HOME ==================== -->
-    <section class="cockpit-page" id="page-1" data-gear="1">
-      <div class="page-header">
-        <span class="gear-chip">1ª MARCIA · COCKPIT</span>
-        <h1>Digital Cockpit</h1>
-      </div>
-      <div class="glass-card hero-card">
-        <h2>Benvenuto in Fuori Giri Bikers</h2>
-        <p class="muted-text">Gestisci la tua tessera pilota, accumula punti nelle uscite, gira la Ruota della Fortuna nello Store e aggiorna i tuoi dati dal Profilo.</p>
-        <div class="btn-row">
-          <button type="button" class="btn-accent" data-jump-page="3">🎰 Vai alla Ruota</button>
-          <button type="button" class="btn-outline" data-jump-profile="1">👤 Il Mio Profilo</button>
-        </div>
-      </div>
-      <div class="grid-2">
-        <div class="glass-card stat-card">
-          <span class="muted-tag">Pilota attivo</span>
-          <strong id="homePilotName">Ospite</strong>
-        </div>
-        <div class="glass-card stat-card">
-          <span class="muted-tag">Livello &amp; Punti</span>
-          <strong id="homePilotPoints">Ospite · 0 PT</strong>
-        </div>
-      </div>
-    </section>
+  <!-- CONTENITORE PRINCIPALE DELLE 6 PAGINE ESCLUSIVE -->
+  <main class="cockpit-viewport" id="cockpitViewport">
 
-    <!-- ==================== 2ª CALENDARIO ==================== -->
-    <section class="cockpit-page" id="page-2" data-gear="2">
+    <!-- ==================== SPICCHIO 1: 1ª CLUB (HOME) ==================== -->
+    <section class="cockpit-page active" id="page-1" data-gear="1">
       <div class="page-header">
-        <span class="gear-chip">2ª MARCIA · EVENTI</span>
-        <h1>Calendario Uscite</h1>
+        <span class="gear-chip">1ª MARCIA · CLUB</span>
+        <h1>Vetrina Club &amp; Albo d'Oro</h1>
       </div>
+
+      <!-- Banner Compatto "Installa l'App" (iOS / Android) -->
+      <div class="glass-card install-app-banner" id="installAppBanner">
+        <div class="install-banner-head">
+          <div>
+            <span class="gear-chip" style="margin-bottom:4px;">WEB APP UFFICIALE</span>
+            <h2 style="margin:2px 0 0;font-size:1rem;">📲 Installa FGB sul tuo Smartphone</h2>
+          </div>
+          <div class="install-banner-controls">
+            <div class="os-switch-pills" role="tablist">
+              <button type="button" class="pill-btn active" data-install-os="ios">iPhone (iOS)</button>
+              <button type="button" class="pill-btn" data-install-os="android">Android</button>
+            </div>
+            <button type="button" class="btn-outline" id="btnCloseInstallBanner" title="Nascondi guida">Nascondi ✕</button>
+          </div>
+        </div>
+        <div class="install-guide-body" id="installGuideIos">
+          Apri il Cockpit in <strong>Safari</strong>, tocca l'icona <strong>Condividi</strong> (quadrato con freccia verso l'alto in basso) e seleziona <strong>"Aggiungi alla schermata Home"</strong> per avere l'icona FGB a schermo intero.
+        </div>
+        <div class="install-guide-body hidden" id="installGuideAndroid">
+          <div>Apri il Cockpit in <strong>Google Chrome</strong>, tocca i <strong>3 puntini in alto a destra</strong> e seleziona <strong>"Installa app"</strong> oppure <strong>"Aggiungi a schermata Home"</strong>.</div>
+          <div style="margin-top:8px;">
+            <button type="button" class="btn-primary-sm hidden" id="btnNativeAndroidInstall">📲 Installa Subito su Android</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Promemoria Insistente Domenica (solo membri loggati che non hanno ancora votato) -->
+      <div id="homeSundayReminderSlot"></div>
+
+      <!-- Sondaggio Intelligente in Primo Piano -->
+      <div id="homeSmartPollSlot"></div>
+      <div id="homePinnedInitiativeSlot"></div>
+
+      <!-- Banner Ospite / Registrazione -->
+      <div class="glass-card guest-promo-banner" id="guestBanner">
+        <div>
+          <strong>Sei connesso come Ospite</strong>
+          <p>Esplora eventi, raduni e sponsor. Hai la <strong>Chiave Membro</strong>, la <strong>Maglia Ufficiale FGB</strong> o una <strong>Wildcard</strong>? Attiva subito la tua Tessera Pilota.</p>
+        </div>
+        <button type="button" class="btn-accent" id="btnBannerAuth">Inserisci Key / Accedi</button>
+      </div>
+
+      <!-- Accessi Rapidi Home: Fotografi Weekend & Notizie / Iniziative -->
       <div class="glass-card">
         <div class="card-head">
-          <h2>Prossimo Motogiro</h2>
-          <span class="badge-amber">+100 PT presenza</span>
+          <h2>Radar Weekend &amp; Iniziative</h2>
+          <span class="muted-tag">Accesso diretto</span>
         </div>
-        <p class="muted-text">Domenica · Ritrovo ore 08:30 · Partenza 09:00</p>
-        <div class="btn-row">
-          <button type="button" class="btn-accent" id="btnRsvpDemo">✅ Conferma Presenza (+50 PT demo)</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== 3ª STORE & RUOTA ==================== -->
-    <section class="cockpit-page active" id="page-3" data-gear="3">
-      <div class="page-header">
-        <span class="gear-chip">3ª MARCIA · STORE &amp; PREMI</span>
-        <h1>Ruota della Fortuna</h1>
-      </div>
-
-      <div class="wheel-layout">
-        <div class="glass-card wheel-card">
-          <div class="card-head">
-            <h2>Gira la Ruota FGB</h2>
-            <span class="muted-tag" id="wheelCostTag">Costo: 100 PT</span>
-          </div>
-
-          <div class="wheel-stage">
-            <div class="wheel-pointer" aria-hidden="true">▼</div>
-            <canvas id="fgbWheelCanvas" width="340" height="340"></canvas>
-          </div>
-
-          <div class="wheel-status-bar" id="fgbWheelStatusBar">
-            Completa il profilo per sbloccare il giro della ruota.
-          </div>
-
-          <div class="btn-row" style="justify-content:center;">
-            <button type="button" class="btn-accent" id="fgbWheelSpinBtn">🎰 GIRA ORA (100 PT)</button>
-            <button type="button" class="btn-outline" id="fgbWheelProfileBtn">👤 Completa Profilo</button>
-          </div>
-          <div id="fgbWheelResultBanner" class="wheel-result-banner hidden"></div>
-        </div>
-
-        <!-- PANNELLO SPECIFICHE CONTROLLABILI -->
-        <div class="glass-card">
-          <div class="card-head">
-            <h2>Specifiche Controllabili</h2>
-            <span class="muted-tag">Live Test &amp; Sync</span>
-          </div>
-          <div class="stack-form">
-            <div class="spec-row">
-              <span>Stato Profilo</span>
-              <strong id="specProfileStatus" class="spec-pill">Incompleto</strong>
-            </div>
-            <div class="spec-row">
-              <span>Taglia Abbigliamento</span>
-              <strong id="specSizeValue">—</strong>
-            </div>
-            <div class="spec-row">
-              <span>Maglia Ufficiale</span>
-              <label class="switch">
-                <input type="checkbox" id="specToggleJersey" />
-                <span class="slider"></span>
-              </label>
-            </div>
-            <div class="spec-row">
-              <span>Boost 75% (1° tiro)</span>
-              <label class="switch">
-                <input type="checkbox" id="specToggleBoost" />
-                <span class="slider"></span>
-              </label>
-            </div>
-            <div class="spec-row">
-              <span>Cauzione Attiva</span>
-              <label class="switch">
-                <input type="checkbox" id="specToggleDeposit" checked />
-                <span class="slider"></span>
-              </label>
-            </div>
-            <div class="spec-row">
-              <span>Punti Account (simula)</span>
-              <div class="inline-btns">
-                <button type="button" class="btn-outline-sm" id="btnAddPoints100">+100 PT</button>
-                <button type="button" class="btn-outline-sm" id="btnAddPoints500">+500 PT</button>
-              </div>
-            </div>
-          </div>
-          <p class="hint-text" style="margin-top:14px;">
-            Tutte le modifiche vengono salvate in locale (<code>localStorage</code>) e sincronizzate via <code>syncMemberProfileUpdateFirebase</code> + fallback Worker.
-          </p>
+        <div class="home-cta-grid">
+          <button type="button" class="home-cta-tile" data-jump-page="2" data-scroll-target="photographersSection">
+            <div style="font-size:1.1rem;margin-bottom:4px;">📸 Fotografi sui Passi</div>
+            <div class="hint-text" id="homePhotoSummary">Controlla gli spot fotografi del weekend</div>
+          </button>
+          <button type="button" class="home-cta-tile" data-jump-page="2" data-scroll-target="newsSection">
+            <div style="font-size:1.1rem;margin-bottom:4px;">🏁 Notizie &amp; Iniziative</div>
+            <div class="hint-text" id="homeNewsSummary">MotoGP, CIV, Superbike &amp; eventi speciali</div>
+          </button>
+          <button type="button" class="home-cta-tile" data-jump-page="6">
+            <div style="font-size:1.1rem;margin-bottom:4px;">🔥 Vantaggi Fuorigiri</div>
+            <div class="hint-text">Convenzioni sponsor, pista e Wildcard</div>
+          </button>
         </div>
       </div>
-    </section>
 
-    <!-- ==================== 4ª CLASSIFICA ==================== -->
-    <section class="cockpit-page" id="page-4" data-gear="4">
-      <div class="page-header">
-        <span class="gear-chip">4ª MARCIA · RANKING</span>
-        <h1>Classifica Piloti</h1>
-      </div>
-      <div class="glass-card">
-        <div id="leaderboardList" class="stack-list"></div>
-      </div>
-    </section>
-
-    <!-- ==================== 5ª TESSERA ==================== -->
-    <section class="cockpit-page" id="page-5" data-gear="5">
-      <div class="page-header">
-        <span class="gear-chip">5ª MARCIA · MEMBERSHIP</span>
-        <h1>Tessera Pilota</h1>
-      </div>
-      <div class="glass-card member-card">
-        <div class="card-head">
-          <h2>FUORI GIRI BIKERS</h2>
-          <span class="level-pill level-ospite" id="cardLevelBadge">Ospite</span>
-        </div>
-        <div class="member-card-body">
-          <div>
-            <span class="muted-tag">Pilota</span>
-            <h3 id="cardPilotName">Ospite</h3>
-          </div>
-          <div>
-            <span class="muted-tag">Username</span>
-            <strong id="cardPilotUser">@guest</strong>
-          </div>
-          <div>
-            <span class="muted-tag">Taglia</span>
-            <strong id="cardPilotSize">—</strong>
-          </div>
-        </div>
-        <div class="btn-row" style="margin-top:16px;">
-          <button type="button" class="btn-outline" data-jump-profile="1">✏️ Modifica dati nel Profilo</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== 6ª REGOLAMENTO ==================== -->
-    <section class="cockpit-page" id="page-6" data-gear="6">
-      <div class="page-header">
-        <span class="gear-chip">6ª MARCIA · INFO</span>
-        <h1>Regolamento</h1>
-      </div>
-      <div class="glass-card">
-        <ul class="rules-list">
-          <li>Per girare la Ruota della Fortuna è necessario completare il profilo (Nome, WhatsApp, Email, Taglia).</li>
-          <li>Ogni giro costa <strong>100 PT</strong>; i premi in punti vengono accreditati istantaneamente.</li>
-          <li>Il <strong>Boost 75%</strong> potenzia la probabilità di vincita sul primo tiro.</li>
-          <li>I dati del profilo vengono salvati sia in locale che sincronizzati su Firebase/Worker.</li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- ==================== PAGINA PROFILO PILOTA ==================== -->
-    <section class="cockpit-page" id="page-profile" data-gear="profile">
-      <div class="page-header">
-        <span class="gear-chip">PROFILO · PILOTA FGB</span>
-        <h1>Il Mio Profilo</h1>
-      </div>
-
-      <!-- FORM DATI BASE -->
+      <!-- Numeri Reali del Club -->
       <div class="glass-card">
         <div class="card-head">
-          <h2>Dati Base</h2>
-          <span class="muted-tag">Obbligatori per girare la ruota</span>
+          <h2>Numeri del Club</h2>
+          <span class="muted-tag">Dati ufficiali FGB</span>
         </div>
-        <form id="profileForm" class="stack-form" novalidate>
-          <div class="f-field">
-            <label for="profileUsername">Username Account (non modificabile)</label>
-            <input type="text" id="profileUsername" readonly class="profile-readonly-input" />
-          </div>
+        <div class="stats-grid" id="clubStatsGrid"></div>
+      </div>
+
+      <!-- Vetrina Sponsor Ufficiali (Carosello Scorrevole Orizzontale) -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Partner &amp; Sponsor Ufficiali</h2>
+          <button type="button" class="btn-primary-sm" id="btnHomeAllSponsors">Vedi tutti i vantaggi →</button>
+        </div>
+        <div id="homeSponsorCarousel" class="sponsor-marquee-viewport">
+          <div id="homeSponsorTrack" class="sponsor-marquee-track"></div>
+        </div>
+      </div>
+
+      <!-- Box Dinamico Crescita Livello -->
+      <div id="homeGrowthBannerSlot"></div>
+
+      <!-- Sfida Zone della Campania -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Sfida Zone della Campania</h2>
+          <span class="muted-tag">Caserta · Napoli · Benevento · Avellino · Salerno</span>
+        </div>
+        <p class="card-desc">Distribuzione attiva dei piloti FGB nelle 5 province campane.</p>
+        <div id="campaniaZonesLeaderboard" class="stack-list"></div>
+      </div>
+
+      <!-- ALBO D'ORO & EVENTI — CALENDARIO COMPATTO v52 -->
+      <div class="glass-card" id="calendarHomeCard">
+        <div class="card-head">
+          <h2>Albo d'Oro &amp; Eventi</h2>
+          <span class="muted-tag" id="eventsCounterBadge">0 eventi</span>
+        </div>
+
+        <!-- Hero Countdown Prossimo Evento -->
+        <div id="nextEventCountdownBox"></div>
+
+        <!-- Tab Scope: Futuri / Albo -->
+        <div class="calendar-scope-tabs" role="tablist" aria-label="Filtro eventi futuri o passati">
+          <button type="button" class="cal-scope-tab active" data-event-scope="futuri" role="tab" aria-selected="true">
+            🚀 Prossimi Eventi <span class="count-badge" id="futuriCount">0</span>
+          </button>
+          <button type="button" class="cal-scope-tab" data-event-scope="albo" role="tab" aria-selected="false">
+            🏆 Albo d'Oro <span class="count-badge" id="alboCount">0</span>
+          </button>
+        </div>
+
+        <!-- Filtro Mesi -->
+        <div class="calendar-month-bar" id="calendarMonthBar" role="group" aria-label="Filtro mese">
+          <button type="button" class="month-pill active" data-event-month="ALL">Tutti</button>
+          <button type="button" class="month-pill" data-event-month="01">Gen</button>
+          <button type="button" class="month-pill" data-event-month="02">Feb</button>
+          <button type="button" class="month-pill" data-event-month="03">Mar</button>
+          <button type="button" class="month-pill" data-event-month="04">Apr</button>
+          <button type="button" class="month-pill" data-event-month="05">Mag</button>
+          <button type="button" class="month-pill" data-event-month="06">Giu</button>
+          <button type="button" class="month-pill" data-event-month="07">Lug</button>
+          <button type="button" class="month-pill" data-event-month="08">Ago</button>
+          <button type="button" class="month-pill" data-event-month="09">Set</button>
+          <button type="button" class="month-pill" data-event-month="10">Ott</button>
+          <button type="button" class="month-pill" data-event-month="11">Nov</button>
+          <button type="button" class="month-pill" data-event-month="12">Dic</button>
+        </div>
+
+        <div id="programInitiativesSlot" class="hidden"></div>
+
+        <!-- Lista Compatta Scrollabile (altezza fissa, scroll interno) -->
+        <div class="events-scroll-viewport" id="eventsScrollViewport">
+          <div id="eventsGallery" class="events-compact-list"></div>
+        </div>
+      </div>
+
+      <!-- Diventa Partner Ufficiale FGB -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Diventa Partner Ufficiale FGB</h2>
+          <span class="muted-tag">Officine · Store · Brand</span>
+        </div>
+        <p class="card-desc">Vuoi collaborare con Fuori Giri Bikers e offrire vantaggi dedicati ai nostri rider? Invia subito una richiesta diretta allo staff.</p>
+        <form id="partnerInquiryForm" class="stack-form">
           <div class="form-row">
-            <div class="f-field">
-              <label for="profileName">Nome / @Nickname visualizzato *</label>
-              <input type="text" id="profileName" placeholder="Es. Marco Rossi" required minlength="2" />
-            </div>
-            <div class="f-field">
-              <label for="profilePhone">Numero WhatsApp *</label>
-              <input type="tel" id="profilePhone" placeholder="+39 333 123 4567" required />
-            </div>
+            <input type="text" id="inqBrand" placeholder="Nome Officina / Azienda *" required />
+            <input type="text" id="inqSector" placeholder="Settore (es. Pneumatici, Grafiche, Ricambi) *" required />
           </div>
-          <div class="form-row">
-            <div class="f-field">
-              <label for="profileEmail">Email *</label>
-              <input type="email" id="profileEmail" placeholder="tua@email.com" required />
-            </div>
-            <div class="f-field">
-              <label for="profileSize">Taglia Abbigliamento *</label>
-              <select id="profileSize" required>
-                <option value="">Seleziona...</option>
-                <option value="XS">XS</option>
-                <option value="S">S</option>
-                <option value="M">M</option>
-                <option value="L">L</option>
-                <option value="XL">XL</option>
-                <option value="XXL">XXL</option>
-              </select>
-            </div>
-          </div>
+          <textarea id="inqNote" rows="2" placeholder="Proposta o messaggio per lo staff..."></textarea>
           <div class="btn-row">
-            <button type="submit" class="btn-accent" id="btnSaveProfile">💾 Salva Profilo</button>
-            <span id="profileSaveMsg" class="hint-text hidden"></span>
+            <button type="button" class="btn-whatsapp" id="btnPartnerWa">Invia su WhatsApp (3336614845)</button>
+            <button type="button" class="btn-outline" id="btnPartnerMail">Invia via Email</button>
           </div>
         </form>
       </div>
+    </section>
 
-      <!-- STATO UTENTE -->
+    <!-- ==================== SPICCHIO 2: 2ª USCITE ==================== -->
+    <section class="cockpit-page" id="page-2" data-gear="2">
+      <div class="page-header">
+        <span class="gear-chip">2ª MARCIA · USCITE</span>
+        <h1>Uscite Weekend, Fotografi &amp; Motorsport</h1>
+      </div>
+
+      <!-- Sondaggio Uscita Weekend -->
       <div class="glass-card">
         <div class="card-head">
-          <h2>Stato Account</h2>
-          <span class="level-pill level-ospite" id="profileLevelBadge">Ospite</span>
+          <h2 id="pollTitle">Sondaggio Uscita Weekend</h2>
+          <span class="muted-tag">Voto live</span>
         </div>
-        <div id="profileStatusBox">
-          <div class="stat-box">
-            <span>Livello Attuale</span>
-            <strong id="profileLevelText">Ospite</strong>
-          </div>
-          <div style="margin-top:14px;">
-            <div style="display:flex;justify-content:space-between;font-size:0.82rem;color:var(--text-muted);margin-bottom:6px;">
-              <span>Punti Confermati</span>
-              <span id="profilePointsText">0 / 500</span>
-            </div>
-            <div class="level-progress-bar-bg">
-              <div class="level-progress-bar-fill" id="profileProgressBar" style="width:0%;"></div>
-            </div>
-          </div>
-          <div id="profileBoostBox" class="hidden" style="margin-top:14px;">
-            <span class="badge-amber">⚡ BOOST 75% ATTIVO — 1° tiro potenziato</span>
-          </div>
+        <div id="pollAutoAlert" class="info-banner hidden"></div>
+        <div id="pollOptionsList" class="poll-list"></div>
+      </div>
+
+      <!-- Iniziative Speciali, Pista & Campionato -->
+      <div class="glass-card hidden" id="specialInitiativesCard">
+        <div class="card-head">
+          <h2>Iniziative Speciali &amp; Turni Pista</h2>
+          <span class="muted-tag">Adesioni live</span>
+        </div>
+        <div id="specialInitiativesList" class="stack-list"></div>
+      </div>
+
+      <!-- Radar Fotografi sui Passi (Weekend) -->
+      <div class="glass-card" id="photographersSection">
+        <div class="card-head">
+          <h2>Fotografi sui Passi · Weekend</h2>
+          <span class="muted-tag">Aggiornamento spot &amp; orari</span>
+        </div>
+        <p class="card-desc">Posizioni aggiornate dei fotografi nel weekend. Se un luogo combacia con una meta del sondaggio, viene evidenziato con icona fotografica o aggiunto automaticamente alle opzioni votabili.</p>
+        <div id="photographersList" class="stack-list"></div>
+        <div class="sub-block">
+          <h3>Siti &amp; Pagine di Riferimento Fotografi</h3>
+          <div id="photographerSitesList" class="links-wrap"></div>
         </div>
       </div>
 
-      <!-- STORICO RUOTA -->
-      <div class="glass-card">
+      <!-- Notizie dal Motorsport per Categoria -->
+      <div class="glass-card" id="newsSection">
         <div class="card-head">
-          <h2>Storico Ruota della Fortuna</h2>
-          <span class="muted-tag" id="profileHistoryCount">0 giri</span>
+          <h2>Notizie dal Motorsport</h2>
+          <div class="filter-pills" id="newsCategoryTabs">
+            <button type="button" class="pill-btn active" data-news-cat="TUTTE">Tutte</button>
+            <button type="button" class="pill-btn" data-news-cat="MotoGP">MotoGP</button>
+            <button type="button" class="pill-btn" data-news-cat="CIV">CIV</button>
+            <button type="button" class="pill-btn" data-news-cat="Superbike">Superbike</button>
+          </div>
         </div>
-        <div id="profileHistoryList" class="stack-list">
-          <div class="hint-text" style="text-align:center;padding:18px;">Nessun giro registrato.</div>
-        </div>
+        <div id="newsList" class="news-grid"></div>
       </div>
 
-      <div class="btn-row">
-        <button type="button" class="btn-outline" id="btnProfileBack">← Torna indietro</button>
+      <!-- Tabellone Presenze Weekend & Bacheca Puntelli -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Presenze Weekend &amp; Bacheca Puntelli</h2>
+          <span class="muted-tag">Membri approvati</span>
+        </div>
+        <div class="rsvp-grid" id="rsvpGrid"></div>
+        <div class="sub-block" id="puntelliBlock"></div>
       </div>
     </section>
 
+    <!-- ==================== SPICCHIO 3: 3ª STORE ==================== -->
+    <section class="cockpit-page" id="page-3" data-gear="3">
+      <div class="page-header">
+        <span class="gear-chip">3ª MARCIA · STORE &amp; MERCATINO</span>
+        <h1>Store Ufficiale &amp; Mercatino Moderato</h1>
+      </div>
+
+      <!-- ============================================================
+     FGB · RUOTA DELLA FORTUNA & CLASSIFICA PUNTI
+     Componente autonomo — incolla questo blocco nella pagina Store
+     (sopra la sezione ordine Maglia/Felpa).
+     ------------------------------------------------------------
+     API pubblica (window.FGBWheel):
+       .setUser({ points, level, isTemporary, profileComplete,
+                  hasShirt, hasDeposit, firstSpinBoost })
+       .setLeaderboard([{ nickname, level, points }, ...])
+       .addPoints(n)  .refresh()
+       .onSpinStart = ({ profile, winningIndex }) => {}
+       .onResult    = ({ slice, label, points }) => {}
+       .onRequestProfileComplete = () => {}
+       .config      → oggetto WHEEL_CONFIG (modificabile a caldo)
+     ============================================================ -->
+
+<!-- Google Fonts: Barlow Condensed (titoli) + Inter (UI) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<!-- ===================== MARKUP ===================== -->
+<section id="fgb-wheel-section" class="fgb-wheel-section" aria-label="Ruota della Fortuna FGB e Classifica Punti">
+  <div class="fgb-wheel-wrap">
+
+    <!-- HEADER: Punti · Stato · Boost -->
+    <header class="fgb-wheel-header">
+      <div class="fgb-wheel-header-left">
+        <span class="fgb-wheel-kicker">FORTUNE RACING · FGB</span>
+        <h2 class="fgb-wheel-title">RUOTA DELLA FORTUNA</h2>
+      </div>
+      <div class="fgb-wheel-header-right">
+        <div class="fgb-wheel-points" aria-live="polite">
+          <span class="fgb-wheel-points-label">PUNTI DISPONIBILI</span>
+          <span class="fgb-wheel-points-value" id="fgbWheelPoints">0</span>
+        </div>
+        <span class="fgb-wheel-level-badge fgb-wheel-level-ospite" id="fgbWheelLevelBadge">Ospite</span>
+      </div>
+    </header>
+
+    <!-- BANNER BOOST 75% (1° tiro potenziato) -->
+    <div class="fgb-wheel-boost-banner" id="fgbWheelBoostBanner" hidden>
+      <span class="fgb-wheel-boost-icon" aria-hidden="true">⚡</span>
+      <span>BOOST 75% ATTIVO — 1° tiro potenziato!</span>
+    </div>
+
+    <!-- STAGE: puntatore fisso + ruota SVG + eventuale lock -->
+    <div class="fgb-wheel-stage">
+      <div class="fgb-wheel-pointer" id="fgbWheelPointer" aria-hidden="true">
+        <svg viewBox="0 0 40 50" width="40" height="50">
+          <polygon points="20,50 0,0 40,0" fill="#FACC15"/>
+          <polygon points="20,45 8,5 32,5" fill="#E61E1E"/>
+        </svg>
+      </div>
+
+      <div class="fgb-wheel-svg-wrap" id="fgbWheelWrap">
+        <svg id="fgbWheelSvg" class="fgb-wheel-svg" viewBox="0 0 400 400" role="img" aria-label="Ruota della Fortuna"></svg>
+      </div>
+
+      <!-- Overlay lucchetto se profilo incompleto -->
+      <div class="fgb-wheel-lock" id="fgbWheelLock" hidden>
+        <div class="fgb-wheel-lock-icon" aria-hidden="true">🔒</div>
+        <p class="fgb-wheel-lock-text">Completa il profilo per girare la ruota</p>
+        <button type="button" class="fgb-wheel-btn fgb-wheel-btn-gold" id="fgbWheelProfileBtn">
+          Completa profilo (Tel, Email, Moto) per girare
+        </button>
+      </div>
+    </div>
+
+    <!-- BOTTONE SPIN -->
+    <button type="button" class="fgb-wheel-spin-btn" id="fgbWheelSpinBtn">
+      <span class="fgb-wheel-spin-btn-label">GIRA LA RUOTA</span>
+      <span class="fgb-wheel-spin-btn-cost">(100 PT)</span>
+    </button>
+    <p class="fgb-wheel-hint" id="fgbWheelHint" aria-live="polite"></p>
+
+    <!-- CLASSIFICA PUNTI FGB -->
+    <div class="fgb-wheel-leaderboard">
+      <div class="fgb-wheel-leaderboard-head">
+        <h3>CLASSIFICA PUNTI FGB</h3>
+        <span class="fgb-wheel-leaderboard-sub" id="fgbWheelLbMeta">—</span>
+      </div>
+      <div class="fgb-wheel-lb-table" id="fgbWheelLbTable"></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ===================== STILI (scoped, prefisso fgb-wheel-) ===================== -->
+<style>
+  /* ---------- Variabili locali (Motorsport Racing Dark UI) ---------- */
+  .fgb-wheel-section {
+    --fgb-red: #E61E1E;
+    --fgb-red-soft: #B91C1C;
+    --fgb-red-glow: rgba(230, 30, 30, 0.55);
+    --fgb-gold: #FACC15;
+    --fgb-gold-glow: rgba(250, 204, 21, 0.55);
+    --fgb-bg: #0b0b0e;
+    --fgb-bg-2: #141418;
+    --fgb-white: #ffffff;
+    --fgb-dim: #9a9aa3;
+    --fgb-border: rgba(230, 30, 30, 0.35);
+    --fgb-display: 'Barlow Condensed', 'Rajdhani', system-ui, sans-serif;
+    --fgb-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+    position: relative;
+    max-width: 720px;
+    margin: 0 auto 24px;
+    padding: 16px;
+    font-family: var(--fgb-ui);
+    color: var(--fgb-white);
+    border-radius: 16px;
+    /* Fibra di carbonio: due gradienti incrociati + base scura */
+    background:
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0 1px, transparent 1px 6px),
+      repeating-linear-gradient(-45deg, rgba(255,255,255,0.015) 0 1px, transparent 1px 6px),
+      linear-gradient(135deg, var(--fgb-bg) 0%, var(--fgb-bg-2) 100%);
+    box-shadow:
+      0 0 0 1px rgba(230, 30, 30, 0.25),
+      0 0 40px rgba(230, 30, 30, 0.12),
+      inset 0 1px 0 rgba(255,255,255,0.05);
+    overflow: hidden;
+  }
+  .fgb-wheel-section *,
+  .fgb-wheel-section *::before,
+  .fgb-wheel-section *::after { box-sizing: border-box; }
+
+  /* ---------- Header ---------- */
+  .fgb-wheel-header {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    align-items: flex-end; justify-content: space-between;
+    padding: 14px 16px; margin-bottom: 12px;
+    background: rgba(20, 20, 24, 0.85);
+    border: 1px solid var(--fgb-border);
+    border-radius: 12px;
+    box-shadow: 0 0 20px rgba(230, 30, 30, 0.15), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  .fgb-wheel-kicker {
+    display: block; font-family: var(--fgb-display);
+    font-size: 11px; font-weight: 800; letter-spacing: 0.2em;
+    color: var(--fgb-red); text-shadow: 0 0 12px var(--fgb-red-glow);
+    margin-bottom: 4px;
+  }
+  .fgb-wheel-title {
+    font-family: var(--fgb-display); font-size: 24px; font-weight: 900;
+    letter-spacing: 0.04em; color: var(--fgb-white); line-height: 1; margin: 0;
+    text-shadow: 0 0 20px rgba(255,255,255,0.15);
+  }
+  .fgb-wheel-header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .fgb-wheel-points {
+    display: flex; flex-direction: column; align-items: flex-end;
+    padding: 6px 12px; background: rgba(11, 11, 14, 0.9);
+    border: 1px solid var(--fgb-border); border-radius: 8px; min-width: 90px;
+  }
+  .fgb-wheel-points-label {
+    font-family: var(--fgb-display); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.1em; color: var(--fgb-dim);
+  }
+  .fgb-wheel-points-value {
+    font-family: var(--fgb-display); font-size: 26px; font-weight: 900;
+    color: var(--fgb-gold); text-shadow: 0 0 16px var(--fgb-gold-glow); line-height: 1;
+  }
+
+  .fgb-wheel-level-badge {
+    font-family: var(--fgb-display); font-size: 12px; font-weight: 800;
+    letter-spacing: 0.08em; padding: 6px 12px; border-radius: 999px;
+    text-transform: uppercase; border: 1px solid currentColor;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .fgb-wheel-level-ospite   { color: #9a9aa3; background: rgba(154,154,163,0.10); }
+  .fgb-wheel-level-membro   { color: #38bdf8; background: rgba(56,189,248,0.12); }
+  .fgb-wheel-level-vip      { color: var(--fgb-gold); background: rgba(250,204,21,0.12); box-shadow: 0 0 14px var(--fgb-gold-glow); }
+  .fgb-wheel-level-fuorigiri{ color: #ff3b00; background: rgba(255,59,0,0.15); box-shadow: 0 0 14px rgba(255,59,0,0.5); }
+  .fgb-wheel-temp-badge {
+    font-size: 9px; font-family: var(--fgb-display); font-weight: 700;
+    padding: 1px 5px; border-radius: 4px; background: rgba(255,255,255,0.12);
+    color: var(--fgb-gold); letter-spacing: 0.06em;
+  }
+
+  /* ---------- Boost banner ---------- */
+  .fgb-wheel-boost-banner {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px; margin-bottom: 12px;
+    background: linear-gradient(135deg, rgba(250,204,21,0.25), rgba(250,204,21,0.08));
+    border: 1px solid var(--fgb-gold); border-radius: 10px;
+    color: var(--fgb-gold); font-family: var(--fgb-display); font-weight: 800;
+    font-size: 14px; letter-spacing: 0.06em;
+    text-shadow: 0 0 12px var(--fgb-gold-glow);
+    animation: fgbBoostPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes fgbBoostPulse {
+    0%,100% { box-shadow: 0 0 24px rgba(250,204,21,0.35), inset 0 1px 0 rgba(255,255,255,0.10); }
+    50%     { box-shadow: 0 0 34px rgba(250,204,21,0.60), inset 0 1px 0 rgba(255,255,255,0.16); }
+  }
+  .fgb-wheel-boost-icon { font-size: 18px; }
+
+  /* ---------- Stage ruota ---------- */
+  .fgb-wheel-stage {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    padding: 26px 8px 8px; margin-bottom: 16px;
+  }
+  .fgb-wheel-pointer {
+    position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
+    z-index: 6; pointer-events: none;
+    filter: drop-shadow(0 0 10px var(--fgb-red-glow)) drop-shadow(0 4px 6px rgba(0,0,0,0.8));
+    transition: transform 0.08s ease-out;
+  }
+  .fgb-wheel-pointer.tick {
+    transform: translateX(-50%) scale(0.88) translateY(3px);
+  }
+  .fgb-wheel-svg-wrap {
+    width: min(100%, 380px); aspect-ratio: 1; position: relative;
+    filter: drop-shadow(0 0 30px var(--fgb-red-glow)) drop-shadow(0 8px 20px rgba(0,0,0,0.8));
+    transition: filter 0.3s ease;
+  }
+  .fgb-wheel-svg-wrap.winning {
+    animation: fgbWinGlow 0.9s ease-out;
+  }
+  @keyframes fgbWinGlow {
+    0%   { filter: drop-shadow(0 0 30px var(--fgb-red-glow)) drop-shadow(0 8px 20px rgba(0,0,0,0.8)); }
+    40%  { filter: drop-shadow(0 0 60px var(--fgb-gold-glow)) drop-shadow(0 0 90px var(--fgb-gold-glow)); }
+    100% { filter: drop-shadow(0 0 30px var(--fgb-red-glow)) drop-shadow(0 8px 20px rgba(0,0,0,0.8)); }
+  }
+  .fgb-wheel-svg {
+    width: 100%; height: 100%; display: block;
+    transform-origin: 50% 50%;
+    will-change: transform;
+  }
+  .fgb-wheel-svg text {
+    font-family: 'Barlow Condensed', sans-serif;
+    user-select: none; pointer-events: none;
+  }
+
+  /* ---------- Lock overlay (profilo incompleto) ---------- */
+  .fgb-wheel-lock {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; padding: 24px; text-align: center;
+    background: rgba(11, 11, 14, 0.78);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    border-radius: 50%;
+    z-index: 15;
+  }
+  .fgb-wheel-lock-icon {
+    font-size: 42px;
+    filter: drop-shadow(0 0 20px var(--fgb-red-glow));
+  }
+  .fgb-wheel-lock-text {
+    font-family: var(--fgb-display); font-size: 16px; font-weight: 800;
+    letter-spacing: 0.04em; color: var(--fgb-white); text-align: center; margin: 0;
+  }
+
+  /* ---------- Bottoni ---------- */
+  .fgb-wheel-btn {
+    font-family: var(--fgb-display); font-weight: 800; font-size: 13px;
+    letter-spacing: 0.04em; padding: 10px 18px; border-radius: 10px;
+    border: none; cursor: pointer; min-height: 40px;
+    transition: transform 0.15s ease, box-shadow 0.2s ease;
+  }
+  .fgb-wheel-btn-gold {
+    background: linear-gradient(135deg, var(--fgb-gold), #eab308);
+    color: #0b0b0e;
+    box-shadow: 0 0 20px var(--fgb-gold-glow), inset 0 1px 0 rgba(255,255,255,0.4);
+  }
+  .fgb-wheel-btn-gold:hover { transform: translateY(-1px); box-shadow: 0 0 30px var(--fgb-gold-glow); }
+
+  .fgb-wheel-spin-btn {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; padding: 18px 24px;
+    background: linear-gradient(135deg, var(--fgb-red) 0%, var(--fgb-red-soft) 100%);
+    color: var(--fgb-white);
+    font-family: var(--fgb-display); font-weight: 900; font-size: 22px;
+    letter-spacing: 0.08em;
+    border: 2px solid var(--fgb-gold); border-radius: 14px;
+    cursor: pointer; position: relative; overflow: hidden;
+    box-shadow: 0 0 30px var(--fgb-red-glow), inset 0 2px 0 rgba(255,255,255,0.2);
+    transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  }
+  .fgb-wheel-spin-btn::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+    transform: translateX(-100%); transition: transform 0.6s ease;
+  }
+  .fgb-wheel-spin-btn:hover:not(:disabled)::before { transform: translateX(100%); }
+  .fgb-wheel-spin-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 0 40px var(--fgb-red-glow), 0 0 60px rgba(250,204,21,0.3),
+                inset 0 2px 0 rgba(255,255,255,0.25);
+  }
+  .fgb-wheel-spin-btn:active:not(:disabled) { transform: translateY(0); }
+  .fgb-wheel-spin-btn:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.4); }
+  .fgb-wheel-spin-btn-cost {
+    font-size: 15px; font-weight: 700; color: var(--fgb-gold);
+    text-shadow: 0 0 10px var(--fgb-gold-glow);
+  }
+  .fgb-wheel-spin-btn.spinning .fgb-wheel-spin-btn-label::after {
+    content: '...'; display: inline-block; width: 1.2em; text-align: left;
+    animation: fgbSpinDots 1s steps(4) infinite;
+  }
+  @keyframes fgbSpinDots {
+    0% { width: 0.0em; }
+    25% { width: 0.4em; }
+    50% { width: 0.8em; }
+    75% { width: 1.2em; }
+  }
+  .fgb-wheel-hint {
+    text-align: center; font-size: 12px; color: var(--fgb-dim);
+    margin: 10px 0 0; min-height: 16px;
+    font-family: var(--fgb-display); font-weight: 600; letter-spacing: 0.04em;
+  }
+
+  /* ---------- Classifica ---------- */
+  .fgb-wheel-leaderboard {
+    margin-top: 22px; padding: 14px;
+    background: rgba(20, 20, 24, 0.85);
+    border: 1px solid var(--fgb-border); border-radius: 12px;
+    box-shadow: 0 0 20px rgba(230, 30, 30, 0.12), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  .fgb-wheel-leaderboard-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 12px; padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .fgb-wheel-leaderboard-head h3 {
+    font-family: var(--fgb-display); font-size: 18px; font-weight: 900;
+    letter-spacing: 0.06em; color: var(--fgb-white); margin: 0;
+    text-shadow: 0 0 14px rgba(230,30,30,0.4);
+  }
+  .fgb-wheel-leaderboard-sub {
+    font-family: var(--fgb-display); font-size: 11px; font-weight: 700;
+    color: var(--fgb-dim); letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .fgb-wheel-lb-table { display: flex; flex-direction: column; gap: 6px; }
+  .fgb-wheel-lb-row {
+    display: grid;
+    grid-template-columns: 42px 1fr auto auto;
+    align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 8px;
+    background: rgba(11, 11, 14, 0.7);
+    border: 1px solid rgba(255,255,255,0.06);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .fgb-wheel-lb-row:hover {
+    border-color: var(--fgb-border);
+    box-shadow: 0 0 16px rgba(230,30,30,0.15);
+  }
+  .fgb-wheel-lb-row.fgb-lb-top-1 {
+    background: linear-gradient(90deg, rgba(250,204,21,0.15), rgba(250,204,21,0.03));
+    border-color: var(--fgb-gold);
+    box-shadow: 0 0 20px var(--fgb-gold-glow);
+  }
+  .fgb-wheel-lb-row.fgb-lb-top-2 {
+    background: linear-gradient(90deg, rgba(192,192,192,0.15), rgba(192,192,192,0.03));
+    border-color: rgba(192,192,192,0.6);
+    box-shadow: 0 0 16px rgba(192,192,192,0.35);
+  }
+  .fgb-wheel-lb-row.fgb-lb-top-3 {
+    background: linear-gradient(90deg, rgba(205,127,50,0.15), rgba(205,127,50,0.03));
+    border-color: rgba(205,127,50,0.6);
+    box-shadow: 0 0 16px rgba(205,127,50,0.35);
+  }
+  .fgb-wheel-lb-pos {
+    font-family: var(--fgb-display); font-size: 20px; font-weight: 900;
+    color: var(--fgb-dim); text-align: center; line-height: 1;
+  }
+  .fgb-lb-top-1 .fgb-wheel-lb-pos { color: var(--fgb-gold); text-shadow: 0 0 14px var(--fgb-gold-glow); }
+  .fgb-lb-top-2 .fgb-wheel-lb-pos { color: #d4d4d8; text-shadow: 0 0 12px rgba(212,212,216,0.5); }
+  .fgb-lb-top-3 .fgb-wheel-lb-pos { color: #cd7f32; text-shadow: 0 0 12px rgba(205,127,50,0.5); }
+  .fgb-wheel-lb-nick {
+    font-family: var(--fgb-display); font-size: 15px; font-weight: 800;
+    color: var(--fgb-white); letter-spacing: 0.02em;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .fgb-wheel-lb-level {
+    font-family: var(--fgb-display); font-size: 10px; font-weight: 700;
+    padding: 3px 8px; border-radius: 999px; letter-spacing: 0.06em;
+    text-transform: uppercase; border: 1px solid currentColor;
+  }
+  .fgb-wheel-lb-points {
+    font-family: var(--fgb-display); font-size: 16px; font-weight: 900;
+    color: var(--fgb-gold); text-shadow: 0 0 10px var(--fgb-gold-glow);
+    min-width: 56px; text-align: right;
+  }
+
+  /* ---------- Modal risultato ---------- */
+  .fgb-wheel-modal-backdrop {
+    position: fixed; inset: 0; z-index: 9999;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    animation: fgbFadeIn 0.25s ease;
+  }
+  @keyframes fgbFadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .fgb-wheel-modal {
+    width: min(440px, 100%);
+    background: linear-gradient(155deg, #141418, #0b0b0e);
+    border: 2px solid var(--fgb-gold); border-radius: 20px;
+    padding: 28px 24px; text-align: center; position: relative; overflow: hidden;
+    box-shadow: 0 0 40px var(--fgb-gold-glow), 0 24px 60px rgba(0,0,0,0.8),
+                inset 0 1px 0 rgba(255,255,255,0.08);
+    animation: fgbPopIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes fgbPopIn { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .fgb-wheel-modal::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 0%, rgba(250,204,21,0.22), transparent 60%);
+    pointer-events: none;
+  }
+  .fgb-wheel-modal-icon {
+    font-size: 64px; margin-bottom: 8px; position: relative;
+    filter: drop-shadow(0 0 24px var(--fgb-gold-glow));
+    animation: fgbIconBounce 0.6s ease;
+  }
+  @keyframes fgbIconBounce {
+    0%   { transform: scale(0.3) rotate(-30deg); }
+    60%  { transform: scale(1.15) rotate(8deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  .fgb-wheel-modal-kicker {
+    font-family: var(--fgb-display); font-size: 12px; font-weight: 800;
+    letter-spacing: 0.16em; color: var(--fgb-red); margin-bottom: 6px; position: relative;
+  }
+  .fgb-wheel-modal-title {
+    font-family: var(--fgb-display); font-size: 28px; font-weight: 900;
+    color: var(--fgb-gold); letter-spacing: 0.02em; margin: 0 0 10px;
+    text-shadow: 0 0 20px var(--fgb-gold-glow); line-height: 1.1; position: relative;
+  }
+  .fgb-wheel-modal-desc {
+    font-size: 14px; color: var(--fgb-dim); margin: 0 0 20px;
+    line-height: 1.5; position: relative;
+  }
+  .fgb-wheel-modal-btn {
+    width: 100%; padding: 14px 20px;
+    background: linear-gradient(135deg, var(--fgb-red), var(--fgb-red-soft));
+    color: var(--fgb-white); font-family: var(--fgb-display); font-weight: 800;
+    font-size: 16px; letter-spacing: 0.06em; border: none; border-radius: 10px;
+    cursor: pointer; position: relative;
+    box-shadow: 0 0 20px var(--fgb-red-glow);
+    transition: transform 0.15s ease, box-shadow 0.2s ease;
+  }
+  .fgb-wheel-modal-btn:hover { transform: translateY(-1px); box-shadow: 0 0 30px var(--fgb-red-glow); }
+
+  /* ---------- Toast ---------- */
+  .fgb-wheel-toast {
+    position: fixed; top: 20px; left: 50%;
+    transform: translateX(-50%) translateY(-120px);
+    z-index: 9998;
+    background: linear-gradient(135deg, #141418, #0b0b0e);
+    border: 1px solid var(--fgb-gold); border-radius: 10px;
+    padding: 12px 20px;
+    font-family: var(--fgb-display); font-weight: 800; font-size: 14px;
+    color: var(--fgb-gold);
+    box-shadow: 0 0 20px var(--fgb-gold-glow), 0 12px 32px rgba(0,0,0,0.7);
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
+  }
+  .fgb-wheel-toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ---------- Responsive mobile-first ---------- */
+  @media (max-width: 480px) {
+    .fgb-wheel-section { padding: 10px; border-radius: 12px; }
+    .fgb-wheel-header { padding: 12px; gap: 8px; }
+    .fgb-wheel-title { font-size: 20px; }
+    .fgb-wheel-points-value { font-size: 22px; }
+    .fgb-wheel-spin-btn { font-size: 18px; padding: 16px 18px; gap: 8px; }
+    .fgb-wheel-spin-btn-cost { font-size: 13px; }
+    .fgb-wheel-lb-row {
+      grid-template-columns: 34px 1fr auto;
+      gap: 8px; padding: 8px 10px;
+    }
+    .fgb-wheel-lb-level { display: none; }
+    .fgb-wheel-lb-nick { font-size: 14px; }
+    .fgb-wheel-lb-points { font-size: 15px; min-width: 44px; }
+    .fgb-wheel-lb-pos { font-size: 17px; }
+    .fgb-wheel-modal { padding: 22px 18px; }
+    .fgb-wheel-modal-title { font-size: 22px; }
+    .fgb-wheel-modal-icon { font-size: 52px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fgb-wheel-boost-banner,
+    .fgb-wheel-modal,
+    .fgb-wheel-modal-icon { animation: none !important; }
+  }
+</style>
+
+<!-- ===================== JAVASCRIPT ===================== -->
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     1) CONFIGURAZIONE RUOTA — modificabile a caldo
+     ------------------------------------------------------------
+     • spinCost       : costo in punti per girare
+     • baseSpins      : giri completi minimi prima dell'atterraggio
+     • spinDurationMs : durata animazione
+     • slices[]       : elenco spicchi
+         id            → identificativo logico (usato per premi)
+         icon          → emoji mostrata nella ruota
+         label         → etichetta completa (per modale)
+         labelIfShirt  → etichetta alternativa se hasShirt=true
+         short         → etichetta breve mostrata in ruota
+         color         → colore spicchio
+         weights       → pesi relativi per i 3 profili di probabilità
+                         (boosted75 / standard / noDeposit)
+     ============================================================ */
+    const WHEEL_CONFIG = {
+    spinCost: 100,
+    baseSpins: 6,
+    spinDurationMs: 4500,
+    slices: [
+      {
+        id: 'combo15', icon: '🏆',
+        label: 'Sconto Combo Maglia+Felpa 15%',
+        labelIfShirt: 'Sconto Felpa 15%',
+        short: 'COMBO 15%', color: '#E61E1E',
+        weights: { boosted75: 3, standard: 2, noDeposit: 0 }
+      },
+      {
+        id: 'ship', icon: '🚚',
+        label: 'Priorità Lotto 1 / Consegna',
+        short: 'PRIORITÀ', color: '#B91C1C',
+        weights: { boosted75: 12, standard: 10, noDeposit: 5 }
+      },
+      {
+        id: 'stickers', icon: '🏷️',
+        label: 'Adesivi FGB in Omaggio',
+        short: 'ADESIVI', color: '#FACC15',
+        weights: { boosted75: 13, standard: 10, noDeposit: 10 }
+      },
+      {
+        id: 'pts50', icon: '💰',
+        label: '+50 Punti Bonus',
+        short: '+50 PT', color: '#DC2626',
+        weights: { boosted75: 25, standard: 10, noDeposit: 5 }
+      },
+      {
+        id: 'nope', icon: '😅',
+        label: 'Riprova!',
+        short: 'RIPROVA', color: '#374151',
+        weights: { boosted75: 25, standard: 55, noDeposit: 75 }
+      },
+      {
+        id: 'disc10', icon: '🎁',
+        label: 'Sconto Combo Maglia+Felpa 10%',
+        labelIfShirt: 'Sconto Felpa 10%',
+        short: 'SCONTO 10%', color: '#F97316',
+        weights: { boosted75: 5, standard: 3, noDeposit: 0 }
+      },
+      {
+        id: 'pts100', icon: '💎',
+        label: '+100 Punti Bonus',
+        short: '+100 PT', color: '#EAB308',
+        weights: { boosted75: 10, standard: 5, noDeposit: 5 }
+      },
+      {
+        id: 'disc5', icon: '⚡',
+        label: 'Sconto Combo Maglia+Felpa 5%',
+        labelIfShirt: 'Sconto Felpa 5%',
+        short: 'SCONTO 5%', color: '#7F1D1D',
+        weights: { boosted75: 7, standard: 5, noDeposit: 0 }
+      }
+    ]
+  };
+
+  /* ============================================================
+     2) STATO UTENTE (default demo — override con setUser())
+     ============================================================ */
+  const state = {
+    points: 350,
+    level: 'membro',          // 'ospite' | 'membro' | 'vip' | 'fuorigiri'
+    isTemporary: false,
+    profileComplete: true,
+    hasShirt: false,          // se true → labelIfShirt al posto di label
+    hasDeposit: true,
+    firstSpinBoost: true,     // se true → profilo 'boosted75' al prossimo tiro
+    spinning: false
+  };
+
+  let leaderboard = [];
+
+  /* ============================================================
+     3) RIFERIMENTI DOM
+     ============================================================ */
+  const els = {};
+  function cacheEls() {
+    els.section     = document.getElementById('fgb-wheel-section');
+    els.points      = document.getElementById('fgbWheelPoints');
+    els.levelBadge  = document.getElementById('fgbWheelLevelBadge');
+    els.boostBanner = document.getElementById('fgbWheelBoostBanner');
+    els.svg         = document.getElementById('fgbWheelSvg');
+    els.wrap        = document.getElementById('fgbWheelWrap');
+    els.pointer     = document.getElementById('fgbWheelPointer');
+    els.lock        = document.getElementById('fgbWheelLock');
+    els.spinBtn     = document.getElementById('fgbWheelSpinBtn');
+    els.hint        = document.getElementById('fgbWheelHint');
+    els.lbTable     = document.getElementById('fgbWheelLbTable');
+    els.lbMeta      = document.getElementById('fgbWheelLbMeta');
+    els.profileBtn  = document.getElementById('fgbWheelProfileBtn');
+  }
+
+  /* ============================================================
+     4) COSTRUZIONE SVG RUOTA
+     ------------------------------------------------------------
+     Convenzione: angolo 0 = ore 12 (top), senso orario.
+     Slice 0 è centrato in alto. Lo spicchio i copre
+     [i*45 - 22.5, i*45 + 22.5] (gradi dal top, orari).
+     In coordinate SVG (0 = destra) → -90° = top.
+     ============================================================ */
+  function buildWheelSVG() {
+    const n = WHEEL_CONFIG.slices.length;
+    const anglePer = 360 / n;
+    const cx = 200, cy = 200, r = 170;
+    let html = '';
+
+    // Anello esterno decorativo
+    html += `<circle cx="${cx}" cy="${cy}" r="${r + 14}" fill="none" stroke="#E61E1E" stroke-width="3" opacity="0.45"/>`;
+    html += `<circle cx="${cx}" cy="${cy}" r="${r + 6}"  fill="none" stroke="#FACC15" stroke-width="1.5" opacity="0.55"/>`;
+
+    // Spicchi
+    WHEEL_CONFIG.slices.forEach((slice, i) => {
+      const startSvg = -90 + i * anglePer - anglePer / 2;
+      const endSvg   = -90 + i * anglePer + anglePer / 2;
+      const sRad = startSvg * Math.PI / 180;
+      const eRad = endSvg   * Math.PI / 180;
+      const x1 = cx + r * Math.cos(sRad);
+      const y1 = cy + r * Math.sin(sRad);
+      const x2 = cx + r * Math.cos(eRad);
+      const y2 = cy + r * Math.sin(eRad);
+      const largeArc = 0;
+      const d = `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+      html += `<path d="${d}" fill="${slice.color}" stroke="#0b0b0e" stroke-width="3"/>`;
+
+      // Emoji grande al 72% del raggio
+      const midRad = ((startSvg + endSvg) / 2) * Math.PI / 180;
+      const iconR = r * 0.72;
+      const ix = cx + iconR * Math.cos(midRad);
+      const iy = cy + iconR * Math.sin(midRad);
+      html += `<text x="${ix.toFixed(2)}" y="${iy.toFixed(2)}" text-anchor="middle" dominant-baseline="middle" font-size="26">${slice.icon}</text>`;
+
+      // Etichetta breve ruotata lungo il raggio (leggibile dal centro verso l'esterno)
+      const textR = r * 0.40;
+      const tx = cx + textR * Math.cos(midRad);
+      const ty = cy + textR * Math.sin(midRad);
+      const midSvgDeg = (startSvg + endSvg) / 2;
+      html += `<text x="${tx.toFixed(2)}" y="${ty.toFixed(2)}" text-anchor="middle" dominant-baseline="middle" font-size="10" font-weight="800" fill="#ffffff" transform="rotate(${midSvgDeg.toFixed(2)} ${tx.toFixed(2)} ${ty.toFixed(2)})" style="letter-spacing:0.02em;text-shadow:0 1px 2px rgba(0,0,0,0.6)">${escapeXml(slice.short || slice.label)}</text>`;
+    });
+
+    // Mozzo centrale
+    html += `<circle cx="${cx}" cy="${cy}" r="${(r * 0.16).toFixed(1)}" fill="#0b0b0e" stroke="#FACC15" stroke-width="4"/>`;
+    html += `<circle cx="${cx}" cy="${cy}" r="${(r * 0.09).toFixed(1)}" fill="#E61E1E"/>`;
+
+    els.svg.innerHTML = html;
+  }
+
+  function escapeXml(s) {
+    return String(s).replace(/[<>&'"]/g, c => ({
+      '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;'
+    }[c]));
+  }
+
+  /* ============================================================
+     5) RENDERING HEADER + CONTROLLI + CLASSIFICA
+     ============================================================ */
+  function renderHeader() {
+    els.points.textContent = state.points;
+
+    const levelMap = {
+      ospite:     { label: 'Ospite',     cls: 'fgb-wheel-level-ospite' },
+      membro:     { label: 'Membro',     cls: 'fgb-wheel-level-membro' },
+      vip:        { label: 'VIP',        cls: 'fgb-wheel-level-vip' },
+      fuorigiri:  { label: 'Fuorigiri',  cls: 'fgb-wheel-level-fuorigiri' }
+    };
+    const lv = levelMap[state.level] || levelMap.ospite;
+    els.levelBadge.className = 'fgb-wheel-level-badge ' + lv.cls;
+    els.levelBadge.innerHTML = lv.label +
+      (state.isTemporary ? '<span class="fgb-wheel-temp-badge">TEMP</span>' : '');
+
+    els.boostBanner.hidden = !state.firstSpinBoost;
+  }
+
+  function renderControls() {
+    const locked = !state.profileComplete;
+    els.lock.hidden = !locked;
+
+    const labelEl = els.spinBtn.querySelector('.fgb-wheel-spin-btn-label');
+
+    if (locked) {
+      els.spinBtn.disabled = true;
+      labelEl.textContent = 'BLOCCATO';
+      els.hint.textContent = 'Completa il profilo per sbloccare la ruota.';
+      return;
+    }
+
+    if (state.spinning) {
+      els.spinBtn.disabled = true;
+      labelEl.textContent = 'GIRA';
+      els.hint.textContent = 'La ruota sta girando...';
+      return;
+    }
+
+    if (state.points < WHEEL_CONFIG.spinCost) {
+      els.spinBtn.disabled = true;
+      labelEl.textContent = 'GIRA LA RUOTA';
+      els.hint.textContent = `Ti servono ancora ${WHEEL_CONFIG.spinCost - state.points} punti per girare.`;
+      return;
+    }
+
+    els.spinBtn.disabled = false;
+    labelEl.textContent = 'GIRA LA RUOTA';
+    els.hint.textContent = '';
+  }
+
+  function renderLeaderboard() {
+    if (!leaderboard.length) {
+      els.lbTable.innerHTML =
+        '<div style="text-align:center;padding:20px;color:#9a9aa3;' +
+        'font-family:var(--fgb-display);font-size:13px;letter-spacing:0.04em">' +
+        'Nessun pilota in classifica.</div>';
+      els.lbMeta.textContent = '0 piloti';
+      return;
+    }
+    els.lbMeta.textContent = leaderboard.length + ' piloti';
+
+    let html = '';
+    leaderboard.slice(0, 20).forEach((entry, idx) => {
+      const pos = idx + 1;
+      const posCls = pos === 1 ? 'fgb-lb-top-1'
+                   : pos === 2 ? 'fgb-lb-top-2'
+                   : pos === 3 ? 'fgb-lb-top-3' : '';
+      const posIcon = pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : pos;
+      html +=
+        `<div class="fgb-wheel-lb-row ${posCls}">` +
+          `<div class="fgb-wheel-lb-pos">${posIcon}</div>` +
+          `<div class="fgb-wheel-lb-nick">@${escapeXml(entry.nickname)}</div>` +
+          `<div class="fgb-wheel-lb-level" style="color:${levelColor(entry.level)}">${escapeXml(entry.level || 'ospite')}</div>` +
+          `<div class="fgb-wheel-lb-points">${Number(entry.points).toLocaleString('it-IT')}</div>` +
+        `</div>`;
+    });
+    els.lbTable.innerHTML = html;
+  }
+
+  function levelColor(level) {
+    return ({
+      ospite:    '#9a9aa3',
+      membro:    '#38bdf8',
+      vip:       '#FACC15',
+      fuorigiri: '#ff3b00'
+    })[level] || '#9a9aa3';
+  }
+
+  /* ============================================================
+     6) LOGICA DI ESTRAZIONE PESATA
+     ============================================================ */
+  function pickSliceIndex(profile) {
+    const weights = WHEEL_CONFIG.slices.map(s => s.weights[profile] ?? 0);
+    const total = weights.reduce((a, b) => a + b, 0);
+    if (total <= 0) return Math.floor(Math.random() * weights.length);
+    let r = Math.random() * total;
+    for (let i = 0; i < weights.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return i;
+    }
+    return weights.length - 1;
+  }
+
+  function activeProfile() {
+    if (state.firstSpinBoost) return 'boosted75';
+    if (!state.hasDeposit && state.level === 'ospite') return 'noDeposit';
+    return 'standard';
+  }
+
+  /* ============================================================
+     7) ANIMAZIONE SPIN (easing realistico + tick + glow)
+     ============================================================ */
+  let currentRotation = 0;   // gradi cumulativi (normalizzati dopo ogni spin)
+  let animationId = null;
+  let lastPointerSlice = -1;
+  let audioCtx = null;
+
+  // Easing realistico: decelerazione violenta in coda (simula attrito)
+  function easeOutQuart(t) { return 1 - Math.pow(1 - t, 4); }
+
+  // Determina lo spicchio che si trova sotto il puntatore dato R gradi
+  function sliceAtPointer(rotation) {
+    const n = WHEEL_CONFIG.slices.length;
+    const anglePer = 360 / n;
+    const r = ((rotation % 360) + 360) % 360;
+    const u = (360 - r) % 360;
+    return Math.floor(((u + anglePer / 2) % 360) / anglePer) % n;
+  }
+
+  function animateSpin(winningIndex) {
+    const n = WHEEL_CONFIG.slices.length;
+    const anglePer = 360 / n;
+
+    // Angolo finale di riposo: il centro dello spicchio vincente deve
+    // cadere sotto il puntatore (0° dal top).
+    // Dopo una rotazione oraria R, il punto a θ (dal top) va a θ + R.
+    // Serve θ + R ≡ 0 (mod 360) → R ≡ -θ (mod 360).
+    // Centro spicchio i: θ = i*anglePer + anglePer/2
+    const winningCenter = winningIndex * anglePer + anglePer / 2;
+    const finalRestAngle = (360 - winningCenter) % 360;
+
+    const currentMod = ((currentRotation % 360) + 360) % 360;
+    const deltaToTarget = ((finalRestAngle - currentMod) + 360) % 360;
+    const totalDelta = WHEEL_CONFIG.baseSpins * 360 + deltaToTarget;
+
+    const startRotation = currentRotation;
+    const startTime = performance.now();
+    const duration = WHEEL_CONFIG.spinDurationMs;
+    lastPointerSlice = sliceAtPointer(startRotation);
+
+    function frame(now) {
+      const elapsed = now - startTime;
+      const t = Math.min(elapsed / duration, 1);
+      const eased = easeOutQuart(t);
+      currentRotation = startRotation + totalDelta * eased;
+      els.svg.style.transform = `rotate(${currentRotation}deg)`;
+
+      // Tick del puntatore quando cambia spicchio
+      const curSlice = sliceAtPointer(currentRotation);
+      if (curSlice !== lastPointerSlice) {
+        lastPointerSlice = curSlice;
+        triggerTick(t);
+      }
+
+      if (t < 1) {
+        animationId = requestAnimationFrame(frame);
+      } else {
+        currentRotation = startRotation + totalDelta;
+        els.svg.style.transform = `rotate(${currentRotation}deg)`;
+        animationId = null;
+        onSpinComplete(winningIndex);
+      }
+    }
+
+    animationId = requestAnimationFrame(frame);
+  }
+
+  function triggerTick(t) {
+    // Tick decrescente con l'avanzare della decelerazione
+    const intensity = 0.35 + 0.65 * (1 - t);
+    if (els.pointer) {
+      els.pointer.classList.remove('tick');
+      void els.pointer.offsetWidth;              // force reflow
+      els.pointer.classList.add('tick');
+      setTimeout(() => els.pointer.classList.remove('tick'), 80);
+    }
+    playTickSound(intensity);
+  }
+
+  function playTickSound(intensity) {
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+      }
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.value = 780 + Math.random() * 180;
+      gain.gain.value = 0.035 * intensity;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.04);
+      osc.stop(audioCtx.currentTime + 0.05);
+    } catch (e) { /* audio non disponibile: silent */ }
+  }
+
+  function onSpinComplete(winningIndex) {
+    const slice = WHEEL_CONFIG.slices[winningIndex];
+    const label = (slice.labelIfShirt && state.hasShirt) ? slice.labelIfShirt : slice.label;
+
+    // Normalizza rotazione (evita overflow dopo molte giocate)
+    currentRotation = ((currentRotation % 360) + 360) % 360;
+    els.svg.style.transform = `rotate(${currentRotation}deg)`;
+
+    // Glow vittoria
+    els.wrap.classList.add('winning');
+    setTimeout(() => els.wrap.classList.remove('winning'), 950);
+
+    // Smonta stato
+    state.spinning = false;
+    els.spinBtn.classList.remove('spinning');
+
+    // Applica costo + eventuali premi in punti
+    state.points = Math.max(0, state.points - WHEEL_CONFIG.spinCost);
+    if (slice.id === 'pts50')  state.points += 50;
+    if (slice.id === 'pts100') state.points += 100;
+
+    // Il boost del 1° tiro si consuma sempre dopo un giro
+    state.firstSpinBoost = false;
+
+    renderHeader();
+    renderControls();
+    showResultModal(slice, label);
+
+    if (typeof window.FGBWheel.onResult === 'function') {
+      window.FGBWheel.onResult({ slice, label, points: state.points });
+    }
+  }
+
+  /* ============================================================
+     8) MODALE RISULTATO + TOAST
+     ============================================================ */
+  function showResultModal(slice, label) {
+    const isWin = slice.id !== 'nope';
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'fgb-wheel-modal-backdrop';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.innerHTML =
+      `<div class="fgb-wheel-modal">` +
+        `<div class="fgb-wheel-modal-icon">${isWin ? slice.icon : '😅'}</div>` +
+        `<div class="fgb-wheel-modal-kicker">${isWin ? 'HAI VINTO' : 'NESSUN PREMIO'}</div>` +
+        `<h3 class="fgb-wheel-modal-title">${escapeXml(label)}</h3>` +
+        `<p class="fgb-wheel-modal-desc">${isWin
+          ? 'Il tuo premio è stato registrato. Riceverai i dettagli via email o WhatsApp.'
+          : 'Riprova! Ti restano ancora punti per girare di nuovo.'}</p>` +
+        `<button type="button" class="fgb-wheel-modal-btn" id="fgbWheelModalClose">CHIUDI</button>` +
+      `</div>`;
+    document.body.appendChild(backdrop);
+
+    const close = () => {
+      if (backdrop.parentNode) document.body.removeChild(backdrop);
+    };
+    backdrop.querySelector('#fgbWheelModalClose').addEventListener('click', close);
+    backdrop.addEventListener('click', e => { if (e.target === backdrop) close(); });
+    document.addEventListener('keydown', function escHandler(e) {
+      if (e.key === 'Escape') { close(); document.removeEventListener('keydown', escHandler); }
+    });
+  }
+
+  function showToast(message) {
+    let toast = document.querySelector('.fgb-wheel-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.className = 'fgb-wheel-toast';
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    requestAnimationFrame(() => toast.classList.add('show'));
+    setTimeout(() => toast.classList.remove('show'), 2500);
+  }
+
+  /* ============================================================
+     9) HANDLER SPIN
+     ============================================================ */
+  function handleSpin() {
+    if (state.spinning) return;
+    if (!state.profileComplete) {
+      showToast('Completa prima il profilo!');
+      return;
+    }
+    if (state.points < WHEEL_CONFIG.spinCost) {
+      showToast(`Punti insufficienti (${state.points}/${WHEEL_CONFIG.spinCost})`);
+      return;
+    }
+
+    state.spinning = true;
+    els.spinBtn.classList.add('spinning');
+    renderControls();
+
+    const profile = activeProfile();
+    const winningIndex = pickSliceIndex(profile);
+
+    if (typeof window.FGBWheel.onSpinStart === 'function') {
+      window.FGBWheel.onSpinStart({ profile, winningIndex });
+    }
+
+    animateSpin(winningIndex);
+  }
+
+  /* ============================================================
+     10) INIZIALIZZAZIONE
+     ============================================================ */
+  function init() {
+    cacheEls();
+    buildWheelSVG();
+    renderHeader();
+    renderControls();
+    renderLeaderboard();
+
+    els.spinBtn.addEventListener('click', handleSpin);
+
+    els.profileBtn.addEventListener('click', () => {
+      if (typeof window.FGBWheel.onRequestProfileComplete === 'function') {
+        window.FGBWheel.onRequestProfileComplete();
+      } else {
+        showToast('Apri il tuo profilo per completarlo.');
+      }
+    });
+  }
+
+  /* ============================================================
+     11) API PUBBLICA
+     ============================================================ */
+  window.FGBWheel = {
+    config: WHEEL_CONFIG,
+
+    setUser(user) {
+      Object.assign(state, user || {});
+      renderHeader();
+      renderControls();
+    },
+
+    addPoints(n) {
+      state.points = Math.max(0, state.points + Number(n || 0));
+      renderHeader();
+      renderControls();
+    },
+
+    setLeaderboard(entries) {
+      leaderboard = (entries || []).slice().sort((a, b) => Number(b.points) - Number(a.points));
+      renderLeaderboard();
+    },
+
+    refresh() {
+      renderHeader();
+      renderControls();
+      renderLeaderboard();
+    },
+
+    /* Callback opzionali — il tuo Store può sovrascriverli */
+    onSpinStart: null,             // ({ profile, winningIndex }) => {}
+    onResult:    null,             // ({ slice, label, points }) => {}
+    onRequestProfileComplete: null // () => {}
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+
+      <!-- Store Ufficiale FGB -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Store Ufficiale Fuori Giri Bikers</h2>
+          <span class="muted-tag">Prenotazione diretta Staff</span>
+        </div>
+        <div id="storeGrid" class="store-grid"></div>
+      </div>
+
+      <!-- Mercatino Bikers Moderato -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Mercatino Bikers</h2>
+          <button type="button" class="btn-primary-sm" id="btnToggleMercatinoForm">+ Pubblica Annuncio</button>
+        </div>
+        <p class="card-desc">Tutti gli annunci vengono verificati e approvati dal Portale Admin prima della pubblicazione.</p>
+
+        <div class="filter-pills" id="mercatinoFilters">
+          <button type="button" class="pill-btn active" data-merc-cat="Tutti">Tutti</button>
+          <button type="button" class="pill-btn" data-merc-cat="Moto Intere">Moto Intere</button>
+          <button type="button" class="pill-btn" data-merc-cat="Scarichi & Motore">Scarichi &amp; Motore</button>
+          <button type="button" class="pill-btn" data-merc-cat="Abbigliamento & Caschi">Abbigliamento &amp; Caschi</button>
+          <button type="button" class="pill-btn" data-merc-cat="Accessori & Ricambi">Accessori &amp; Ricambi</button>
+        </div>
+
+        <form id="mercatinoForm" class="stack-form hidden">
+          <div class="form-row">
+            <input type="text" id="mercTitle" placeholder="Titolo annuncio *" required />
+            <select id="mercCat">
+              <option value="Moto Intere">Moto Intere</option>
+              <option value="Scarichi & Motore">Scarichi &amp; Motore</option>
+              <option value="Abbigliamento & Caschi">Abbigliamento &amp; Caschi</option>
+              <option value="Accessori & Ricambi">Accessori &amp; Ricambi</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <input type="text" id="mercPrice" placeholder="Prezzo (es. 150€) *" required />
+            <input type="text" id="mercContact" placeholder="Tuo contatto WhatsApp / Tel *" required />
+          </div>
+          <textarea id="mercDesc" rows="2" placeholder="Descrizione e condizioni..."></textarea>
+          <label class="file-label">
+            Foto articolo (compressione automatica + cloud):
+            <input type="file" id="mercPhotoInput" accept="image/*" />
+          </label>
+          <button type="submit" class="btn-accent">Invia in Approvazione Admin</button>
+        </form>
+
+        <div id="mercatinoList" class="store-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== SPICCHIO 4: 4ª PARTNER ==================== -->
+    <section class="cockpit-page" id="page-4" data-gear="4">
+      <div class="page-header">
+        <span class="gear-chip">4ª MARCIA · VANTAGGI</span>
+        <h1>Partner Ufficiali &amp; Vantaggi per Livello</h1>
+      </div>
+
+      <div class="glass-card level-legend-card">
+        <p id="partnerLevelExplanation"></p>
+      </div>
+
+      <div id="partnersGrid" class="partners-grid"></div>
+    </section>
+
+    <!-- ==================== SPICCHIO 5: 5ª IL MIO BOX ==================== -->
+    <section class="cockpit-page" id="page-5" data-gear="5">
+      <div class="page-header">
+        <span class="gear-chip">5ª MARCIA · IL MIO BOX</span>
+        <h1>Tessera Pilota, Garage &amp; Progressione</h1>
+      </div>
+
+      <!-- Tessera Pilota (Rider Card) con foto una tantum e cornice dinamica -->
+      <div class="glass-card" id="passportCard"></div>
+
+      <!-- Garage Moto & Scadenze -->
+      <div class="glass-card" id="garageCard">
+        <div class="card-head">
+          <h2>La Mia Moto &amp; Scadenze</h2>
+          <span class="muted-tag" id="garageOwnerTag">Area Membro</span>
+        </div>
+        <div id="garageContent"></div>
+      </div>
+
+      <!-- Progressione Sconto Maglia & Upgrade -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Progressione Sconto Maglia &amp; Gradi FGB</h2>
+          <span class="muted-tag">Validazione Direzione Gara</span>
+        </div>
+        <div id="clubRulesList" class="stack-list"></div>
+        <div class="sub-block">
+          <p class="card-desc">I livelli (<strong>VIP</strong> con Maglia Ufficiale e <strong>FUORIGIRI</strong> a ciclo bimestrale) vengono gestiti e validati dall'Admin. Contatta lo staff per ritirare la Maglia o richiedere la tua Club Key.</p>
+          <button type="button" class="btn-whatsapp" id="btnRequestUpgradeWa">Richiedi Maglia / Club Key allo Staff</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SPICCHIO 6: 6ª FUORIGIRI ==================== -->
+    <section class="cockpit-page" id="page-6" data-gear="6">
+      <div class="page-header">
+        <span class="gear-chip">6ª MARCIA · AREA RISERVATA FUORIGIRI</span>
+        <h1>Vantaggi, Convenzioni &amp; Come Salire di Grado</h1>
+      </div>
+
+      <div id="fuorigiriVaultContainer"></div>
+    </section>
+
+    <!-- FOOTER LEGALE & COMPLIANCE SEMPRE VISIBILE -->
     <footer class="cockpit-legal-footer">
-      Fuori Giri Bikers · Digital Cockpit · v52 + Profilo Pilota &amp; Ruota FGB
+      <div class="legal-links-row">
+        <a href="policy.html?doc=privacy" target="_blank" rel="noopener" class="legal-footer-btn">Privacy Policy</a>
+        <span aria-hidden="true">·</span>
+        <a href="policy.html?doc=cookie" target="_blank" rel="noopener" class="legal-footer-btn">Cookie Policy</a>
+        <span aria-hidden="true">·</span>
+        <a href="policy.html?doc=regolamento" target="_blank" rel="noopener" class="legal-footer-btn">Regolamento Club</a>
+        <span aria-hidden="true">·</span>
+        <button type="button" class="legal-footer-btn" id="btnFooterInstallApp">📲 Come Installare l'App</button>
+        <button type="button" class="legal-footer-btn hidden" id="btnReopenInstallBanner">Mostra Banner Installa</button>
+      </div>
+      <div class="legal-copy">
+        © 2026 Fuori Giri Bikers · Campania Riders Community · Tutti i diritti riservati.
+      </div>
     </footer>
+
   </main>
 
-  <!-- QUICK FAB MENU -->
-  <div class="quick-fab-wrap">
-    <div id="quickActionMenu" class="quick-menu hidden">
-      <button type="button" class="quick-item" data-jump-page="2">📅 Calendario</button>
-      <button type="button" class="quick-item" data-jump-page="3">🎰 Ruota Store</button>
-      <button type="button" class="quick-item" data-jump-page="5">🪪 Tessera Pilota</button>
-      <button type="button" class="quick-item" data-jump-profile="1">👤 Il Mio Profilo</button>
-      <button type="button" class="quick-item" id="btnQuickLogout">🚪 Esci / Reset</button>
+  <!-- ==================== DOCK CONTAGIRI IN BASSO A 6 SPICCHI ==================== -->
+  <div class="hud-dock-wrapper">
+    <div class="tachometer-hud" id="tachometerHud">
+      <svg class="tacho-svg" viewBox="0 0 420 220" aria-label="Cruscotto Contagiri 6 Marce">
+        <defs>
+          <linearGradient id="ledContinuousGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="var(--accent)" />
+            <stop offset="65%" stop-color="#ff9800" />
+            <stop offset="100%" stop-color="#ff1744" />
+          </linearGradient>
+        </defs>
+        <path class="led-track-bg" d="M 32 196 A 178 178 0 0 1 388 196" />
+        <path class="led-strip-active" id="ledStripActive" d="M 32 196 A 178 178 0 0 1 388 196" />
+        <g id="tachoSectorsGroup"></g>
+        <g id="tachoNeedleGroup" transform="rotate(-82 210 196)">
+          <polygon class="tacho-needle" points="207,196 210,32 213,196" />
+        </g>
+      </svg>
+
+      <div class="gear-readout-center" id="gearReadoutCenter">
+        <div class="gear-number" id="gearNumberDisplay">1</div>
+        <div class="rpm-readout" id="rpmNumberDisplay">0 RPM</div>
+      </div>
+
+      <div class="quick-fab-anchor">
+        <div class="quick-menu hidden" id="quickActionMenu">
+          <button type="button" class="quick-item sos-item" id="btnQuickSos">🆘 SOS Strada GPS</button>
+          <button type="button" class="quick-item" data-jump-page="2">🗳️ Sondaggio Uscita</button>
+          <button type="button" class="quick-item" data-jump-page="5">🪪 Tessera Pilota</button>
+          <button type="button" class="quick-item" id="btnQuickWa">💬 Chat Staff WhatsApp</button>
+          <button type="button" class="quick-item" id="btnQuickWaGroup">👥 Entra nel Gruppo WhatsApp</button>
+        </div>
+        <button type="button" class="quick-fab-btn" id="btnQuickFab" aria-label="Azioni rapide">+</button>
+      </div>
     </div>
-    <button type="button" class="quick-fab" id="btnQuickFab" aria-label="Menu rapido">☰</button>
   </div>
 
-  <!-- MODALE LOGIN / ACCESSO -->
-  <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
-    <div class="modal-card glass-card">
-      <div class="card-head">
-        <h2 id="authModalTitle">Accesso Pilota</h2>
-        <button type="button" class="btn-close" id="btnCloseAuth">✕</button>
+  <!-- MODALE LOGIN / REGISTRAZIONE CON CLUB KEY & RECUPERO -->
+  <div class="modal-backdrop hidden" id="authModal">
+    <div class="modal-card glass-panel">
+      <div class="modal-head">
+        <h3 id="authModalTitle">Accesso Rider FGB</h3>
+        <button type="button" class="modal-close" data-close-modal="authModal">✕</button>
       </div>
-      <form id="authForm" class="stack-form">
-        <div class="f-field">
-          <label for="authUsername">Username *</label>
-          <input type="text" id="authUsername" placeholder="es. marco_fgb" required minlength="2" />
-        </div>
-        <div class="btn-row">
-          <button type="submit" class="btn-accent">Entra nel Cockpit</button>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-auth-mode="login">Accedi</button>
+        <button type="button" class="auth-tab" data-auth-mode="register">Attiva con Key</button>
+        <button type="button" class="auth-tab" data-auth-mode="recover">Recupera</button>
+      </div>
+
+      <form id="loginForm" class="stack-form">
+        <input type="text" id="loginUser" placeholder="Username o Email *" required autocomplete="username" />
+        <input type="password" id="loginPass" placeholder="Password *" required autocomplete="current-password" />
+        <button type="submit" class="btn-accent">Entra nel Cockpit</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;">
+          <button type="button" class="legal-footer-btn" id="btnSwitchToRecover">🔑 Password o Key dimenticata?</button>
+          <button type="button" class="legal-footer-btn" id="btnSwitchToRegister">Nuovo Rider? Attiva Tessera →</button>
         </div>
       </form>
+
+      <form id="registerForm" class="stack-form hidden">
+        <div class="info-banner" style="font-size:0.8rem;padding:8px 10px;">
+          Hai già creato un profilo in passato? <button type="button" class="inline-policy-link" id="btnAlreadyRegisteredSwitch" style="background:none;border:none;cursor:pointer;font-weight:800;padding:0;">Vai subito ad ACCEDI →</button>
+        </div>
+        <div class="key-preset-row">
+          <button type="button" class="btn-outline" id="btnSetKeyMember" data-fill-key="FGB-2026-RIDER">🔑 Key Membro (FGB-2026-RIDER)</button>
+          <button type="button" class="btn-outline" id="btnSetKeyVip">👑 Ho una Key VIP / Wildcard</button>
+        </div>
+        <input type="text" id="regClubKey" placeholder="Inserisci Key Membro o Club Key VIP *" required style="text-transform:uppercase;border-color:var(--accent);" />
+        <div id="regKeyRoleHint" class="hint-text"></div>
+        <input type="text" id="regUser" placeholder="Scegli Username (es. rossi46) *" required />
+        <input type="text" id="regName" placeholder="Nome o Nickname *" required />
+        <input type="tel" id="regPhone" placeholder="Numero WhatsApp (es. 3331234567 o +39...) *" required autocomplete="tel" />
+        <input type="email" id="regEmail" placeholder="La tua Email (obbligatoria) *" required autocomplete="email" />
+        <select id="regZona">
+          <option value="Caserta">Provincia: Caserta</option>
+          <option value="Napoli">Provincia: Napoli</option>
+          <option value="Benevento">Provincia: Benevento</option>
+          <option value="Avellino">Provincia: Avellino</option>
+          <option value="Salerno">Provincia: Salerno</option>
+        </select>
+        <input type="text" id="regMoto" placeholder="La tua Moto (es. Kawasaki Z800e)" />
+        <input type="password" id="regPass" placeholder="Scegli Password (min. 6 caratteri) *" required />
+        <button type="submit" class="btn-accent">Attiva Tessera Pilota</button>
+        <button type="button" class="btn-whatsapp" id="btnAuthRequestKeyWa">💬 Chiedi la tua Key su WhatsApp</button>
+      </form>
+
+      <form id="recoverForm" class="stack-form hidden">
+        <p class="card-desc" style="margin:0;font-size:0.83rem;">
+          Inserisci il tuo <strong>Username</strong> e l'<strong>Email o Numero WhatsApp</strong> registrato per reimpostare subito la password e recuperare l'accesso.
+        </p>
+        <input type="text" id="recUser" placeholder="Il tuo Username *" required />
+        <input type="text" id="recContact" placeholder="Email o Telefono registrato *" required />
+        <input type="password" id="recNewPass" placeholder="Nuova Password (min. 6 caratteri) *" minlength="6" required />
+        <button type="submit" class="btn-accent">Reimposta Password e Accedi</button>
+        <button type="button" class="btn-whatsapp" id="btnForgotPassWa">💬 Non ricordi i dati? Chiedi Reset su WhatsApp</button>
+      </form>
+
+      <div id="loggedAccountBox" class="hidden stack-form">
+        <p id="loggedAccountSummary"></p>
+        <button type="button" class="btn-outline" id="btnLogout">Esci e torna Ospite</button>
+      </div>
+
+      <div id="authFeedback" class="feedback-msg"></div>
     </div>
   </div>
 
-  <!-- TOAST -->
-  <div id="cockpitToast" class="cockpit-toast hidden" role="status" aria-live="polite"></div>
+  <!-- MODALE LETTURA INTERNA (EVENTI, NOTIZIE, PRIVACY, COOKIE, REGOLAMENTO) -->
+  <div class="modal-backdrop hidden" id="readerModal">
+    <div class="modal-card glass-panel modal-lg">
+      <div class="modal-head">
+        <h3 id="readerTitle">Dettaglio</h3>
+        <button type="button" class="modal-close" data-close-modal="readerModal">✕</button>
+      </div>
+      <div id="readerBody" class="reader-body"></div>
+    </div>
+  </div>
 
-  <script type="module" src="wheel.js"></script>
-  <script type="module" src="app.js"></script>
+  <!-- OVERLAY TESSERA STORIE IG A SCHERMO INTERO -->
+  <div class="ig-story-overlay hidden" id="igStoryModal">
+    <div style="width:min(400px, 100%);display:flex;flex-direction:column;gap:14px;align-items:center;">
+      <div style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent);letter-spacing:0.08em;">
+        FUORI GIRI BIKERS · OFFICIAL LICENSE
+      </div>
+      <div id="igStoryCardTarget" style="width:100%;"></div>
+      <div style="font-size:0.8rem;color:#b8c2d8;text-align:center;">
+        Fai uno screenshot ora e condividilo nelle Storie taggando <strong>@fuori.giri.bikers</strong>!
+      </div>
+      <button type="button" class="btn-outline" id="btnCloseIgStory" style="width:100%;">Chiudi Anteprima Storia</button>
+    </div>
+  </div>
+
+  <script src="dati.js?v=52"></script>
+  <script type="module" src="app.js?v=52"></script>
+  <script src="fx-3d.js?v=52" defer></script>
+  <script src="fgb-cockpit-pro.js?v=52" defer></script>
+  <script src="fgb-meteo.js?v=52" defer></script>
+  <script src="fgb-season-pack.js?v=52" defer></script>
+  <script src="fgb-wheel-integration.js"></script>
 </body>
 </html>
