@@ -17,6 +17,7 @@ import {
   fgbMergeRsvpUscita,
   fgbMergePresenzeSettimana,
   fgbProtectStateWithLocal
+  syncMemberProfileUpdateFirebase
 } from "./firebase-sync.js?v=52";
 
 const SECTORS = [
@@ -134,6 +135,8 @@ try {
 } catch (e) {}
 
 function saveRiderSession(member, token = "") {
+  try { window.currentUser = member || null; if (member) localStorage.setItem("fgb_user", JSON.stringify(member)); else localStorage.removeItem("fgb_user"); } catch (e) {}
+  try { if (typeof updateTopbarProfileButtons === "function") updateTopbarProfileButtons(); } catch (e) {}
   sessionUser = member;
   sessionToken = token || sessionToken;
   try {
@@ -142,6 +145,8 @@ function saveRiderSession(member, token = "") {
 }
 
 function clearRiderSession() {
+  try { window.currentUser = null; localStorage.removeItem("fgb_user"); } catch (e) {}
+  try { if (typeof updateTopbarProfileButtons === "function") updateTopbarProfileButtons(); } catch (e) {}
   sessionUser = null;
   sessionToken = "";
   try {
@@ -1375,6 +1380,11 @@ function renderHomeSponsorCarousel() {
 
 // ==================== RENDER COMPLETO ====================
 function renderAll() {
+  if (!window.__fgbProfileInited) {
+    window.__fgbProfileInited = true;
+    try { initProfileSection(); } catch (e) { console.warn("initProfileSection", e); }
+  }
+  try { if (sessionUser) { window.currentUser = sessionUser; localStorage.setItem("fgb_user", JSON.stringify(sessionUser)); } updateTopbarProfileButtons(); } catch (e) {}
   renderHeaderAndAccess();
   renderPage1Club();
   renderPage2Uscite();
@@ -3796,3 +3806,316 @@ document.addEventListener("DOMContentLoaded", async () => {
     { passive: true }
   );
 });
+
+/* ============================================================
+   PROFILO PILOTA · NAVIGAZIONE + FORM + STORICO RUOTA
+   ============================================================ */
+let previousGearBeforeProfile = 3;
+const WHEEL_HISTORY_KEY = "fgb_wheel_history_v1";
+
+function _isSessionLogged() {
+  return Boolean(sessionUser && sessionUser.username);
+}
+
+function updateTopbarProfileButtons() {
+  const btnAccedi  = document.getElementById("btnOpenAuth");
+  const btnProfilo = document.getElementById("btnOpenProfile");
+  const logged = _isSessionLogged();
+  if (btnAccedi)  btnAccedi.classList.toggle("hidden", logged);
+  if (btnProfilo) btnProfilo.classList.toggle("hidden", !logged);
+}
+
+function navigateToProfile() {
+  if (!_isSessionLogged()) {
+    if (typeof showCockpitToast === "function") showCockpitToast("Effettua l'accesso per aprire il tuo profilo.", true);
+    try { typeof openAuthModal === "function" && openAuthModal("login"); } catch (e) {}
+    return;
+  }
+
+  const activePage = document.querySelector(".cockpit-page.active");
+  if (activePage && activePage.id !== "page-profile") {
+    const g = Number(activePage.dataset.gear);
+    if (g >= 1 && g <= 6) previousGearBeforeProfile = g;
+  }
+
+  document.querySelectorAll(".cockpit-page").forEach(p => p.classList.remove("active"));
+  const profilePage = document.getElementById("page-profile");
+  if (profilePage) {
+    profilePage.classList.add("active");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  loadProfileForm();
+  renderProfileStatus();
+  renderProfileHistory();
+
+  const backBtn = document.getElementById("btnProfileBack");
+  if (backBtn) {
+    const sec = (window.SECTORS || []).find(s => s.gear === previousGearBeforeProfile);
+    const label = sec ? sec.label : "Torna indietro";
+    backBtn.textContent = `← Torna a ${label}`;
+  }
+}
+window.navigateToProfile = navigateToProfile;
+
+function navigateBackFromProfile() {
+  if (typeof navigateToGear === "function") {
+    navigateToGear(previousGearBeforeProfile || 3);
+  } else {
+    document.querySelectorAll(".cockpit-page").forEach(p => p.classList.remove("active"));
+    const target = document.querySelector(`.cockpit-page[data-gear="${previousGearBeforeProfile || 3}"]`);
+    target?.classList.add("active");
+  }
+}
+
+function loadProfileForm() {
+  const u = sessionUser || {};
+  const set = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val ?? "";
+  };
+  set("profileUsername", u.username || "");
+  set("profileName",     u.name || u.nome || "");
+  set("profilePhone",    u.phone || u.telefono || u.tel || "");
+  set("profileEmail",    u.email || "");
+  set("profileMoto",     u.moto || "");
+  set("profileSize",     u.size || u.taglia || "");
+}
+
+function validateProfileForm() {
+  const name  = (document.getElementById("profileName")?.value || "").trim();
+  const phone = (document.getElementById("profilePhone")?.value || "").trim();
+  const email = (document.getElementById("profileEmail")?.value || "").trim();
+  const moto  = (document.getElementById("profileMoto")?.value || "").trim();
+  const size  = document.getElementById("profileSize")?.value || "";
+  const errors = [];
+  if (name.length < 2) errors.push("Il nome deve avere almeno 2 caratteri.");
+  if (!phone || phone.replace(/[^0-9+]/g, "").length < 8)
+    errors.push("Numero WhatsApp non valido (min. 8 cifre).");
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    errors.push("Email non valida.");
+  if (moto.length < 2) errors.push("Inserisci la tua moto.");
+  if (!["XS", "S", "M", "L", "XL", "XXL"].includes(size))
+    errors.push("Seleziona una taglia abbigliamento.");
+  return { errors, values: { name, phone, telefono: phone, email, moto, size } };
+}
+
+async function saveProfileForm(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  if (!_isSessionLogged()) {
+    if (typeof showCockpitToast === "function") showCockpitToast("Devi essere loggato per salvare.", true);
+    return;
+  }
+
+  const msgEl = document.getElementById("profileSaveMsg");
+  const { errors, values } = validateProfileForm();
+  if (errors.length) {
+    if (msgEl) {
+      msgEl.textContent = "⚠️ " + errors[0];
+      msgEl.classList.remove("hidden");
+      msgEl.style.color = "#ff8a75";
+    }
+    return;
+  }
+
+  Object.assign(sessionUser, values);
+  saveRiderSession(sessionUser, sessionToken);
+
+  try {
+    await syncMemberProfileUpdateFirebase(sessionUser.username, values);
+  } catch (err) {
+    console.warn("[profilo] sync Firebase fallito:", err);
+  }
+
+  try {
+    if (window.FGB_CONFIG?.workerUrl && sessionToken) {
+      fetch(`${window.FGB_CONFIG.workerUrl}/action`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${sessionToken}`
+        },
+        body: JSON.stringify({
+          type: "update_profile",
+          token: sessionToken,
+          payload: { username: sessionUser.username, updates: values }
+        })
+      }).catch(() => {});
+    }
+  } catch (e) {}
+
+  try {
+    if (window.FGBWheel && typeof window.FGBWheel.setUser === "function") {
+      const level = (typeof getUserLevel === "function" ? getUserLevel() : (sessionUser.livello || sessionUser.level || "Ospite")) || "Ospite";
+      window.FGBWheel.setUser({
+        level: String(level).toLowerCase(),
+        profileComplete: Boolean(values.phone && values.email && values.moto),
+        hasShirt: Boolean(sessionUser.hasOfficialJersey || sessionUser.haMaglia)
+      });
+    }
+  } catch (e) {}
+
+  if (msgEl) {
+    msgEl.textContent = "✓ Profilo salvato correttamente";
+    msgEl.classList.remove("hidden");
+    msgEl.style.color = "#18e07f";
+    setTimeout(() => msgEl.classList.add("hidden"), 3000);
+  }
+  if (typeof showCockpitToast === "function") showCockpitToast("Profilo aggiornato!", false);
+  renderProfileStatus();
+}
+
+function renderProfileStatus() {
+  const level = (typeof getUserLevel === "function" ? getUserLevel() : (sessionUser?.livello || sessionUser?.level || "Ospite")) || "Ospite";
+  const lvLower = String(level).toLowerCase();
+
+  const badge = document.getElementById("profileLevelBadge");
+  if (badge) {
+    badge.className = "level-pill level-" + lvLower;
+    badge.textContent = level;
+  }
+
+  const levelText = document.getElementById("profileLevelText");
+  if (levelText) levelText.textContent = level;
+
+  const points = Number(sessionUser?.points || sessionUser?.punti || 0);
+  const nextThreshold =
+    lvLower === "ospite" ? 100 :
+    lvLower === "membro" ? 500 :
+    lvLower === "vip"    ? 1000 : 1000;
+  const pct = Math.min(100, Math.max(0, (points / nextThreshold) * 100));
+
+  const ptText = document.getElementById("profilePointsText");
+  if (ptText) ptText.textContent = `${points.toLocaleString("it-IT")} / ${nextThreshold}`;
+
+  const bar = document.getElementById("profileProgressBar");
+  if (bar) bar.style.width = pct.toFixed(1) + "%";
+
+  const boostBox = document.getElementById("profileBoostBox");
+  const hasBoost = Boolean(sessionUser?.boost75Attivo || sessionUser?.firstSpinBoost);
+  if (boostBox) boostBox.classList.toggle("hidden", !hasBoost);
+}
+
+function loadWheelHistory() {
+  try {
+    const raw = localStorage.getItem(WHEEL_HISTORY_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
+
+function pushWheelHistory(entry) {
+  try {
+    const arr = loadWheelHistory();
+    arr.push(entry);
+    if (arr.length > 100) arr.splice(0, arr.length - 100);
+    localStorage.setItem(WHEEL_HISTORY_KEY, JSON.stringify(arr));
+  } catch (e) {}
+}
+
+function renderProfileHistory() {
+  const history = loadWheelHistory();
+  const countEl = document.getElementById("profileHistoryCount");
+  const listEl  = document.getElementById("profileHistoryList");
+
+  if (countEl) countEl.textContent = history.length + " giri";
+  if (!listEl) return;
+
+  if (!history.length) {
+    listEl.innerHTML = '<div class="hint-text" style="text-align:center;padding:18px;">Nessun giro registrato. Gira la ruota nello Store!</div>';
+    return;
+  }
+
+  const recent = history.slice(-10).reverse();
+  listEl.innerHTML = recent.map(h => {
+    const d = new Date(h.timestamp || Date.now());
+    const dateStr = d.toLocaleDateString("it-IT", {
+      day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
+    });
+    const deltaTxt =
+      h.pointsDelta > 0 ? `+${h.pointsDelta} PT`
+      : h.pointsDelta < 0 ? `${h.pointsDelta} PT`
+      : `${h.pointsAfter || 0} PT`;
+    const deltaColor =
+      h.pointsDelta > 0 ? "#18e07f"
+      : h.pointsDelta < 0 ? "#ff8a75" : "#9a9aa3";
+
+    return `
+      <div class="leaderboard-row">
+        <div style="min-width:0;">
+          <div style="font-weight:700;font-size:0.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            ${h.icon ? h.icon + " " : ""}${typeof escapeHtml === "function" ? escapeHtml(h.label || "Premio") : (h.label || "Premio")}
+          </div>
+          <div style="font-size:0.74rem;color:var(--text-muted);">${dateStr}</div>
+        </div>
+        <div style="font-family:var(--font-display);font-weight:800;font-size:0.9rem;color:${deltaColor};white-space:nowrap;">
+          ${deltaTxt}
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function initProfileSection() {
+  document.getElementById("profileForm")?.addEventListener("submit", saveProfileForm);
+  document.getElementById("btnProfileBack")?.addEventListener("click", navigateBackFromProfile);
+  document.getElementById("btnOpenProfile")?.addEventListener("click", navigateToProfile);
+
+  document.querySelectorAll("[data-jump-profile]").forEach(el => {
+    el.addEventListener("click", () => {
+      document.getElementById("quickActionMenu")?.classList.add("hidden");
+      document.getElementById("btnQuickFab")?.classList.remove("open");
+      navigateToProfile();
+    });
+  });
+
+  updateTopbarProfileButtons();
+
+  if (window.FGBWheel) {
+    const prevProfileCb = window.FGBWheel.onRequestProfileComplete;
+    window.FGBWheel.onRequestProfileComplete = () => {
+      if (typeof prevProfileCb === "function") { try { prevProfileCb(); } catch (e) {} }
+      navigateToProfile();
+    };
+
+    const prevResultCb = window.FGBWheel.onResult;
+    window.FGBWheel.onResult = (result) => {
+      if (typeof prevResultCb === "function") { try { prevResultCb(result); } catch (e) {} }
+
+      if (sessionUser) {
+        sessionUser.points = Number(result.points || 0);
+        saveRiderSession(sessionUser, sessionToken);
+      }
+
+      const cost = 100;
+      const reward = result.slice?.id === "pts50" ? 50
+                   : result.slice?.id === "pts100" ? 100 : 0;
+
+      pushWheelHistory({
+        timestamp: Date.now(),
+        sliceId: result.slice?.id || null,
+        icon: result.slice?.icon || "🎰",
+        label: result.label || "Premio",
+        pointsDelta: reward - cost,
+        pointsAfter: result.points
+      });
+
+      if (document.getElementById("page-profile")?.classList.contains("active")) {
+        renderProfileStatus();
+        renderProfileHistory();
+      }
+    };
+
+    if (sessionUser) {
+      const level = (typeof getUserLevel === "function" ? getUserLevel() : (sessionUser.livello || sessionUser.level || "Ospite")) || "Ospite";
+      window.FGBWheel.setUser({
+        points: Number(sessionUser.points || sessionUser.punti || 0),
+        level: String(level).toLowerCase(),
+        isTemporary: Boolean(sessionUser.fuorigiriExpiresAt),
+        profileComplete: Boolean((sessionUser.phone || sessionUser.telefono || sessionUser.tel) && sessionUser.email && sessionUser.moto),
+        hasShirt: Boolean(sessionUser.hasOfficialJersey || sessionUser.haMaglia),
+        hasDeposit: Boolean(sessionUser.hasDeposit ?? true),
+        firstSpinBoost: Boolean(sessionUser.boost75Attivo || sessionUser.firstSpinBoost)
+      });
+    }
+  }
+}

@@ -104,6 +104,7 @@
       <span class="level-pill level-ospite" id="userLevelBadge">Ospite</span>
       <a href="vetrina.html" class="btn-outline" style="padding:7px 11px;font-size:0.78rem;text-decoration:none;display:inline-flex;align-items:center;gap:4px;" title="Apri il Sito Espositivo Pubblico">🌐 Sito Club</a>
       <button type="button" class="btn-primary-sm" id="btnOpenAuth">Accedi</button>
+      <button type="button" class="btn-primary-sm hidden" id="btnOpenProfile" title="Il mio profilo">👤 Profilo</button>
       <a href="https://chat.whatsapp.com/BSJu4Nxtct177UZXEaVQyP" target="_blank" rel="noopener" class="btn-primary-sm" style="background:#25D366;color:#07130b;text-decoration:none;display:inline-flex;align-items:center;gap:5px;font-weight:800;">
         <span>Gruppo WhatsApp</span>
       </a>
@@ -1518,6 +1519,108 @@
     </section>
 
     <!-- FOOTER LEGALE & COMPLIANCE SEMPRE VISIBILE -->
+    <!-- ==================== PAGINA PROFILO PILOTA ==================== -->
+    <section class="cockpit-page" id="page-profile" data-gear="profile">
+      <div class="page-header">
+        <span class="gear-chip">PROFILO · PILOTA FGB</span>
+        <h1>Il Mio Profilo</h1>
+      </div>
+
+      <!-- FORM DATI BASE -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Dati Base</h2>
+          <span class="muted-tag">Obbligatori per girare la ruota</span>
+        </div>
+        <form id="profileForm" class="stack-form" novalidate>
+          <div class="f-field">
+            <label for="profileUsername">Username Account (non modificabile)</label>
+            <input type="text" id="profileUsername" readonly class="profile-readonly-input" />
+          </div>
+          <div class="form-row">
+            <div class="f-field">
+              <label for="profileName">Nome / @Nickname visualizzato *</label>
+              <input type="text" id="profileName" placeholder="Es. Marco Rossi" required minlength="2" />
+            </div>
+            <div class="f-field">
+              <label for="profilePhone">Numero WhatsApp *</label>
+              <input type="tel" id="profilePhone" placeholder="+39 333 123 4567" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="f-field">
+              <label for="profileEmail">Email *</label>
+              <input type="email" id="profileEmail" placeholder="tua@email.com" required />
+            </div>
+            <div class="f-field">
+              <label for="profileMoto">Moto *</label>
+              <input type="text" id="profileMoto" placeholder="Es. Yamaha MT-07" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="f-field">
+              <label for="profileSize">Taglia Abbigliamento *</label>
+              <select id="profileSize" required>
+                <option value="">Seleziona...</option>
+                <option value="XS">XS</option>
+                <option value="S">S</option>
+                <option value="M">M</option>
+                <option value="L">L</option>
+                <option value="XL">XL</option>
+                <option value="XXL">XXL</option>
+              </select>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn-accent" id="btnSaveProfile">💾 Salva Profilo</button>
+            <span id="profileSaveMsg" class="hint-text hidden"></span>
+          </div>
+        </form>
+      </div>
+
+      <!-- STATO UTENTE -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Stato Account</h2>
+          <span class="level-pill level-ospite" id="profileLevelBadge">Ospite</span>
+        </div>
+        <div id="profileStatusBox">
+          <div class="stat-box">
+            <span>Livello Attuale</span>
+            <strong id="profileLevelText">Ospite</strong>
+          </div>
+          <div style="margin-top:14px;">
+            <div style="display:flex;justify-content:space-between;font-size:0.82rem;color:var(--text-muted);margin-bottom:6px;">
+              <span>Punti Confermati</span>
+              <span id="profilePointsText">0 / 500</span>
+            </div>
+            <div class="level-progress-bar-bg">
+              <div class="level-progress-bar-fill" id="profileProgressBar" style="width:0%;"></div>
+            </div>
+          </div>
+          <div id="profileBoostBox" class="hidden" style="margin-top:14px;">
+            <span class="badge-amber">⚡ BOOST 75% ATTIVO — 1° tiro potenziato</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- STORICO RUOTA -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h2>Storico Ruota della Fortuna</h2>
+          <span class="muted-tag" id="profileHistoryCount">0 giri</span>
+        </div>
+        <div id="profileHistoryList" class="stack-list">
+          <div class="hint-text" style="text-align:center;padding:18px;">Nessun giro registrato.</div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn-outline" id="btnProfileBack">← Torna indietro</button>
+      </div>
+    </section>
+
+
     <footer class="cockpit-legal-footer">
       <div class="legal-links-row">
         <a href="policy.html?doc=privacy" target="_blank" rel="noopener" class="legal-footer-btn">Privacy Policy</a>
@@ -1565,6 +1668,7 @@
           <button type="button" class="quick-item sos-item" id="btnQuickSos">🆘 SOS Strada GPS</button>
           <button type="button" class="quick-item" data-jump-page="2">🗳️ Sondaggio Uscita</button>
           <button type="button" class="quick-item" data-jump-page="5">🪪 Tessera Pilota</button>
+          <button type="button" class="quick-item" data-jump-profile="1">👤 Il Mio Profilo</button>
           <button type="button" class="quick-item" id="btnQuickWa">💬 Chat Staff WhatsApp</button>
           <button type="button" class="quick-item" id="btnQuickWaGroup">👥 Entra nel Gruppo WhatsApp</button>
         </div>

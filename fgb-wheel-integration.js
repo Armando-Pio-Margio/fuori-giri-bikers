@@ -53,6 +53,15 @@
     let cur = null;
     try {
       cur = window.currentUser || JSON.parse(localStorage.getItem('fgb_user') || 'null');
+      if (!cur) {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.endsWith('fgb_rider_session_v2')) {
+            const parsed = JSON.parse(localStorage.getItem(k) || 'null');
+            if (parsed && parsed.member) { cur = parsed.member; break; }
+          }
+        }
+      }
     } catch (e) {}
 
     const uid = (cur && (cur.uid || cur.username || cur.id)) || 'guest';
@@ -60,7 +69,7 @@
     const rec = users[uid] || {
       uid,
       nickname: (cur && (cur.username || cur.nome)) || 'pilota',
-      base_tier: ((cur && cur.livello) || 'ospite').toLowerCase(),
+      base_tier: ((cur && (cur.livello || cur.level || cur.tier || cur.ruolo)) || 'ospite').toLowerCase(),
       punti_confermati: 0,
       punti_sospesi: 0,
       ha_maglia: Boolean(cur && cur.haMaglia),
@@ -121,7 +130,8 @@
     };
 
     window.FGBWheel.onRequestProfileComplete = () => {
-      if (typeof window.showGear === 'function') window.showGear(0);
+      if (typeof window.navigateToProfile === 'function') window.navigateToProfile();
+      else if (typeof window.showGear === 'function') window.showGear(0);
       else window.location.hash = '#/profilo';
     };
   }
