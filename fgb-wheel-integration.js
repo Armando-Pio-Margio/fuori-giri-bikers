@@ -202,11 +202,17 @@
         });
         saveUsers(latestUsers);
 
+        // Salva anche nella scheda personale membro dell'Admin (stessa struttura di app.js / admin.js)
         try {
-          if (window.firebase && window.firebase.database) {
-            await window.firebase.database().ref('fgb_2027_users/' + targetUid).update({
-              email, telefono, moto
-            });
+          if (typeof window.syncMemberProfileToCloud === 'function') {
+            window.syncMemberProfileToCloud({ username: targetUid, email, telefono, moto });
+          } else if (window.firebase && window.firebase.database) {
+            const db = window.firebase.database();
+            db.ref('fgb_2027_users/' + targetUid).update({ email, telefono, moto }).catch(() => {});
+            const cleanUser = String(targetUid).trim().toLowerCase();
+            if (cleanUser && cleanUser !== 'guest') {
+              db.ref('membri/' + cleanUser).update({ email, telefono, moto }).catch(() => {});
+            }
           }
         } catch (err) {}
 
@@ -261,16 +267,16 @@
     }
 
     const eff = getEffectiveLevel(rec);
+    // VINCOLO OBBLIGATORIO: la ruota resta BLOCCATA col lucchetto finché non completi Email, Telefono e Moto
     const hasTel   = Boolean((cur && (cur.telefono || cur.phone || cur.tel)) || rec.telefono);
     const hasEmail = Boolean((cur && cur.email) || rec.email);
     const hasMoto  = Boolean((cur && cur.moto) || rec.moto);
     const isComplete = hasTel && hasEmail && hasMoto;
 
-    // FIX: forza sempre lo sblocco visivo dell'overlay lucchetto quando il profilo è completo
     const lockEl = document.getElementById('fgbWheelLock');
     if (lockEl) {
       lockEl.hidden = isComplete;
-      lockEl.style.display = isComplete ? 'none' : '';
+      lockEl.style.display = isComplete ? 'none' : 'flex';
     }
 
     window.FGBWheel.setUser({
@@ -279,7 +285,7 @@
       isTemporary: eff.isTemporary,
       profileComplete: isComplete,
       hasShirt: Boolean(rec.ha_maglia),
-      hasDeposit: rec.stato_preordine === 'online_approvato' || rec.stato_preordine === 'a_mano_approvato',
+      hasDeposit: rec.stato_preordine === 'online_approvato' || rec.stato_preordine === 'combo_approvato' || rec.stato_preordine === 'a_mano_approvato',
       firstSpinBoost: Boolean(rec.boost_75_attivo)
     });
 
