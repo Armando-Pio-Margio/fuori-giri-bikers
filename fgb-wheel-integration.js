@@ -422,6 +422,83 @@
       cfg.promo_caparra_deadline = isoString;
       saveCfg(cfg);
       return cfg;
+    },
+
+    getLogs() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_LOGS) || '[]');
+      } catch (e) { return []; }
+    },
+
+    pulisciCaparreAManoScadute() {
+      const users = getUsers();
+      const now = Date.now();
+      const setteGiorni = 7 * 24 * 60 * 60 * 1000;
+      let changed = 0;
+      Object.values(users).forEach(u => {
+        if (u && u.stato_preordine === 'a_mano_in_attesa' && u.richiesta_at && (now - u.richiesta_at) > setteGiorni) {
+          u.stato_preordine = 'scaduta';
+          u.punti_sospesi = 0;
+          changed++;
+        }
+      });
+      if (changed > 0) saveUsers(users);
+      return changed;
+    },
+
+    chiudiFinestraERevocaNonConfermati() {
+      const users = getUsers();
+      let revocati = 0;
+      Object.keys(users).forEach(uid => {
+        const u = users[uid];
+        if (!u) return;
+        if (u.stato_preordine !== 'prezzo_confermato' && u.stato_preordine !== 'nessuno') {
+          u.stato_preordine = 'revocato';
+          u.temp_tier = null;
+          u.scadenza_temp_tier = null;
+          u.boost_75_attivo = false;
+          u.miglior_sconto_perc = 0;
+          u.punti_sospesi = 0;
+          revocati++;
+        }
+      });
+      saveUsers(users);
+      try { if (window.firebase && window.firebase.database) window.firebase.database().ref('fgb_2027_users').set(users); } catch (e) {}
+      return revocati;
+    },
+
+    registraRichiesta(uid, nickname, tipo) {
+      const users = getUsers();
+      const existing = users[uid] || {
+        uid,
+        nickname: nickname || uid,
+        base_tier: 'ospite',
+        punti_confermati: 0,
+        punti_sospesi: 0,
+        ha_maglia: false,
+        boost_75_attivo: false,
+        miglior_sconto_perc: 0,
+        temp_tier: null,
+        scadenza_temp_tier: null
+      };
+      existing.richiesta_at = Date.now();
+      if (tipo === 'solo_interesse') {
+        existing.stato_preordine = 'solo_interesse';
+        existing.punti_sospesi = 40;
+      } else if (tipo === 'a_mano') {
+        existing.stato_preordine = 'a_mano_in_attesa';
+        existing.punti_sospesi = 0;
+      } else if (tipo === 'combo') {
+        existing.stato_preordine = 'in_attesa_verifica_combo';
+        existing.punti_sospesi = 0;
+      } else {
+        existing.stato_preordine = 'in_attesa_verifica';
+        existing.punti_sospesi = 0;
+      }
+      users[uid] = existing;
+      saveUsers(users);
+      try { if (window.firebase && window.firebase.database) window.firebase.database().ref('fgb_2027_users/' + uid).set(existing); } catch (e) {}
+      return existing;
     }
   };
 

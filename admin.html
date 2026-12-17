@@ -845,5 +845,188 @@
   <script type="module" src="admin.js?v=52"></script>
   <script src="fx-3d.js?v=52" defer></script>
   <script src="fgb-wheel-integration.js"></script>
+
+  <!-- ============================================================
+       FGB · PANNELLO ADMIN RUOTA & PREORDINI 2027 (AGGIUNTA AUTONOMA)
+       Non modifica nessun tab o script esistente di admin.html/admin.js
+       ============================================================ -->
+  <button type="button" id="fgbAdminWheelFab"
+    style="position:fixed;right:18px;bottom:18px;z-index:9998;background:#ff3b00;color:#fff;border:none;border-radius:999px;padding:12px 18px;font-weight:700;font-size:0.9rem;cursor:pointer;box-shadow:0 10px 28px rgba(255,59,0,0.45);">
+    🎡 Ruota &amp; Preordini 2027
+  </button>
+
+  <div id="fgbAdminWheelModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.8);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:14px;">
+    <div style="width:100%;max-width:980px;max-height:90vh;overflow:auto;background:#121216;color:#f4f4f6;border:1px solid rgba(255,59,0,0.4);border-radius:18px;padding:20px;box-shadow:0 24px 64px rgba(0,0,0,0.7);font-family:inherit;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;border-bottom:1px solid #26262e;padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0;font-size:1.25rem;color:#ff3b00;">🎡 Controllo Ruota, Preordini 2027 &amp; Status Temporanei</h2>
+          <div style="font-size:0.82rem;color:#aaa;margin-top:2px;">Controllo manuale totale su caparre, punti, boost 75%, status temporanei e revoche.</div>
+        </div>
+        <button type="button" id="fgbAdminWheelClose" style="background:none;border:none;color:#aaa;font-size:1.7rem;cursor:pointer;line-height:1;">&times;</button>
+      </div>
+
+      <!-- 3 Interruttori Globali -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:18px;">
+        <div style="background:#191920;border:1px solid #2c2c36;border-radius:12px;padding:12px;">
+          <div style="font-weight:700;font-size:0.85rem;margin-bottom:6px;">📅 Scadenza Promo Caparra</div>
+          <input type="datetime-local" id="fgbAdmDeadline" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #333;background:#0d0d10;color:#fff;margin-bottom:8px;" />
+          <button type="button" id="fgbAdmSaveDeadline" style="width:100%;padding:8px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:600;cursor:pointer;">Salva Scadenza</button>
+        </div>
+
+        <div style="background:#191920;border:1px solid #2c2c36;border-radius:12px;padding:12px;">
+          <div style="font-weight:700;font-size:0.85rem;margin-bottom:6px;">💶 Prezzo Definitivo Felpa (€)</div>
+          <input type="number" step="0.5" min="1" id="fgbAdmFinalPrice" placeholder="es. 45" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #333;background:#0d0d10;color:#fff;margin-bottom:8px;" />
+          <button type="button" id="fgbAdmPublishPrice" style="width:100%;padding:8px;border:none;border-radius:8px;background:#16a34a;color:#fff;font-weight:600;cursor:pointer;">Pubblica Prezzo (+24h/+48h)</button>
+        </div>
+
+        <div style="background:#191920;border:1px solid #451a1a;border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div style="font-weight:700;font-size:0.85rem;color:#f87171;margin-bottom:4px;">🛑 Kill Switch Globale</div>
+            <div style="font-size:0.76rem;color:#bbb;margin-bottom:8px;">Revoca status temporaneo, sconti e punti sospesi a tutti i non confermati.</div>
+          </div>
+          <button type="button" id="fgbAdmKillSwitch" style="width:100%;padding:8px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-weight:700;cursor:pointer;">Chiudi Finestra &amp; Revoca</button>
+        </div>
+      </div>
+
+      <div id="fgbAdmStatusMsg" style="font-size:0.85rem;min-height:18px;margin-bottom:10px;color:#4ade80;"></div>
+
+      <!-- Tabella Membri / Preordini -->
+      <div style="margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h3 style="margin:0;font-size:1rem;">👥 Membri &amp; Preordini (Profilo + Ruota)</h3>
+          <button type="button" id="fgbAdmRefresh" style="padding:6px 12px;border:1px solid #333;border-radius:8px;background:#1c1c24;color:#fff;cursor:pointer;font-size:0.8rem;">↻ Aggiorna</button>
+        </div>
+        <div style="overflow-x:auto;border:1px solid #26262e;border-radius:12px;">
+          <table style="width:100%;border-collapse:collapse;font-size:0.82rem;text-align:left;">
+            <thead>
+              <tr style="background:#1c1c24;color:#bbb;">
+                <th style="padding:9px;">Pilota</th>
+                <th style="padding:9px;">Profilo (Email / Tel / Moto)</th>
+                <th style="padding:9px;">Livello Base / Temp</th>
+                <th style="padding:9px;">Stato</th>
+                <th style="padding:9px;">Punti / Sconto</th>
+                <th style="padding:9px;">Azioni Admin</th>
+              </tr>
+            </thead>
+            <tbody id="fgbAdmUsersBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Log Tiri Ruota -->
+      <div>
+        <h3 style="margin:0 0 8px;font-size:1rem;">📜 Ultimi Tiri Ruota</h3>
+        <div id="fgbAdmLogsBox" style="max-height:180px;overflow:auto;background:#0d0d10;border:1px solid #26262e;border-radius:10px;padding:10px;font-size:0.8rem;color:#ccc;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const fab = document.getElementById('fgbAdminWheelFab');
+      const modal = document.getElementById('fgbAdminWheelModal');
+      const closeBtn = document.getElementById('fgbAdminWheelClose');
+      const msgEl = document.getElementById('fgbAdmStatusMsg');
+      const bodyEl = document.getElementById('fgbAdmUsersBody');
+      const logsEl = document.getElementById('fgbAdmLogsBox');
+      const deadlineInput = document.getElementById('fgbAdmDeadline');
+      const priceInput = document.getElementById('fgbAdmFinalPrice');
+
+      function showMsg(txt, ok) {
+        msgEl.style.color = ok === false ? '#f87171' : '#4ade80';
+        msgEl.textContent = txt;
+      }
+
+      function renderPanel() {
+        const api = window.FGBPreorderAdmin;
+        if (!api) return;
+        api.pulisciCaparreAManoScadute && api.pulisciCaparreAManoScadute();
+        const cfg = api.getCfg();
+        if (cfg.promo_caparra_deadline) deadlineInput.value = cfg.promo_caparra_deadline.slice(0, 16);
+        if (cfg.final_hoodie_price != null) priceInput.value = cfg.final_hoodie_price;
+
+        const users = Object.values(api.getUsers() || {});
+        if (!users.length) {
+          bodyEl.innerHTML = '<tr><td colspan="6" style="padding:14px;color:#888;text-align:center;">Nessun utente registrato nella ruota ancora.</td></tr>';
+        } else {
+          const now = Date.now();
+          bodyEl.innerHTML = users.map(u => {
+            const tempActive = u.temp_tier && u.scadenza_temp_tier && now < u.scadenza_temp_tier;
+            const daysLeft = tempActive ? Math.ceil((u.scadenza_temp_tier - now) / 86400000) : 0;
+            const levelHtml = tempActive
+              ? `<span style="color:#aaa;">${u.base_tier || 'ospite'}</span> → <strong style="color:#ff3b00;">${u.temp_tier.toUpperCase()} (${daysLeft}gg)</strong>`
+              : `<strong>${(u.base_tier || 'ospite').toUpperCase()}</strong>`;
+            const prof = [u.email || '—', u.telefono || '—', u.moto || '—'].join('<br/>');
+            return `
+              <tr style="border-top:1px solid #23232b;">
+                <td style="padding:9px;"><strong>${u.nickname || u.uid}</strong><br/><span style="color:#777;font-size:0.75rem;">${u.uid}</span></td>
+                <td style="padding:9px;font-size:0.76rem;color:#ccc;">${prof}</td>
+                <td style="padding:9px;">${levelHtml}</td>
+                <td style="padding:9px;">${u.stato_preordine || 'nessuno'}${u.boost_75_attivo ? ' <span style="color:#facc15;">⚡75%</span>' : ''}</td>
+                <td style="padding:9px;"><strong>${u.punti_confermati || 0} pt</strong><br/><span style="color:#888;">sosp: ${u.punti_sospesi || 0} · max: ${u.miglior_sconto_perc || 0}%</span></td>
+                <td style="padding:9px;display:flex;flex-wrap:wrap;gap:4px;">
+                  <button data-act="dig" data-uid="${u.uid}" style="padding:4px 7px;border:none;border-radius:6px;background:#2563eb;color:#fff;cursor:pointer;font-size:0.72rem;">Digitale</button>
+                  <button data-act="combo" data-uid="${u.uid}" style="padding:4px 7px;border:none;border-radius:6px;background:#9333ea;color:#fff;cursor:pointer;font-size:0.72rem;">Combo</button>
+                  <button data-act="mano" data-uid="${u.uid}" style="padding:4px 7px;border:none;border-radius:6px;background:#0d9488;color:#fff;cursor:pointer;font-size:0.72rem;">A Mano</button>
+                  <button data-act="conf" data-uid="${u.uid}" style="padding:4px 7px;border:none;border-radius:6px;background:#16a34a;color:#fff;cursor:pointer;font-size:0.72rem;">Conferma</button>
+                  <button data-act="rev" data-uid="${u.uid}" style="padding:4px 7px;border:none;border-radius:6px;background:#dc2626;color:#fff;cursor:pointer;font-size:0.72rem;">Revoca</button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        const logs = (api.getLogs ? api.getLogs() : []) || [];
+        if (!logs.length) {
+          logsEl.innerHTML = '<span style="color:#777;">Nessun tiro registrato.</span>';
+        } else {
+          logsEl.innerHTML = logs.slice(0, 50).map(l => {
+            const dt = new Date(l.timestamp || Date.now()).toLocaleString('it-IT');
+            return `<div style="padding:4px 0;border-bottom:1px solid #1d1d24;"><strong>${l.nickname || l.uid}</strong> · ${l.label || l.sliceId} · pt dopo: <strong>${l.pointsAfter}</strong> <span style="color:#777;float:right;">${dt}</span></div>`;
+          }).join('');
+        }
+      }
+
+      fab.onclick = () => { modal.style.display = 'flex'; renderPanel(); };
+      closeBtn.onclick = () => { modal.style.display = 'none'; };
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+      document.getElementById('fgbAdmRefresh').onclick = renderPanel;
+
+      document.getElementById('fgbAdmSaveDeadline').onclick = () => {
+        if (!deadlineInput.value) return showMsg('Inserisci una data valida.', false);
+        window.FGBPreorderAdmin.setDeadline(deadlineInput.value);
+        showMsg('✅ Scadenza aggiornata: ' + deadlineInput.value);
+      };
+
+      document.getElementById('fgbAdmPublishPrice').onclick = () => {
+        const val = Number(priceInput.value);
+        if (!val || val <= 0) return showMsg('Inserisci un prezzo valido.', false);
+        window.FGBPreorderAdmin.pubblicaPrezzoDefinitivo(val);
+        showMsg('✅ Prezzo definitivo pubblicato: ' + val + '€ (timer +24h / +48h avviato)');
+      };
+
+      document.getElementById('fgbAdmKillSwitch').onclick = () => {
+        if (!confirm('Vuoi revocare status temporaneo, sconti e punti sospesi a tutti i non confermati?')) return;
+        const n = window.FGBPreorderAdmin.chiudiFinestraERevocaNonConfermati();
+        showMsg('🛑 Kill Switch eseguito: ' + n + ' utenti revocati.');
+        renderPanel();
+      };
+
+      bodyEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-act]');
+        if (!btn) return;
+        const uid = btn.dataset.uid;
+        const act = btn.dataset.act;
+        const api = window.FGBPreorderAdmin;
+        if (act === 'dig') { api.approvaCaparraDigitale(uid, false); showMsg('✅ Caparra Digitale approvata per ' + uid); }
+        else if (act === 'combo') { api.approvaCaparraDigitale(uid, true); showMsg('✅ Combo Maglia+Felpa approvata per ' + uid); }
+        else if (act === 'mano') { api.approvaCaparraAMano(uid); showMsg('✅ Caparra a mano approvata per ' + uid); }
+        else if (act === 'conf') { api.confermaPrezzoFinale(uid); showMsg('✅ Prezzo finale confermato per ' + uid); }
+        else if (act === 'rev') { api.revocaPreordine(uid); showMsg('🛑 Preordine revocato per ' + uid); }
+        renderPanel();
+      });
+    })();
+  </script>
+
 </body>
 </html>
