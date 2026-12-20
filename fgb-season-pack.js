@@ -972,6 +972,7 @@
 
   const canPlaySound = () => {
     if (prefersReduced || document.hidden) return false;
+    try { if (localStorage.getItem("fgb_pro_audio_enabled") === "false") return false; } catch (e) {}
     const now = performance.now();
     if (now - lastSoundTime < MIN_SOUND_GAP) return false;
     lastSoundTime = now;

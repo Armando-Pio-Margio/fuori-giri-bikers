@@ -14,6 +14,164 @@
   <link rel="stylesheet" href="style.css?v=52" />
 </head>
 <body>
+
+<!-- ============================================================
+     FGB · SPLASH SCREEN (auto-rimovente)
+     Incolla questo blocco subito dopo <body>.
+     Modifica solo la costante APP_VERSION per aggiornare il badge.
+     ============================================================ -->
+<div id="fgbSplash" role="presentation" aria-hidden="true">
+  <img src="logo-fgb.png?v=53" alt="" class="fgb-splash-logo" />
+  <div class="fgb-splash-title">BENVENUTO NEL MONDO <span>FGB</span></div>
+  <div class="fgb-splash-version" id="fgbSplashVersion"></div>
+</div>
+
+<style>
+  /* ---------- Overlay ---------- */
+  #fgbSplash {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: #070b14;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    pointer-events: none;               /* non blocca scroll né click */
+    opacity: 1;
+    transition: opacity 0.35s ease;
+    will-change: opacity;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  #fgbSplash.fgb-splash-out {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* ---------- Logo: fade-in + scale-in + glow ---------- */
+  .fgb-splash-logo {
+    width: 140px;
+    height: 140px;
+    object-fit: contain;
+    opacity: 0;
+    transform: scale(0.86);
+    filter: drop-shadow(0 0 0 rgba(230, 57, 70, 0));
+    animation: fgbSplashLogoIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.05s forwards;
+  }
+  @keyframes fgbSplashLogoIn {
+    0% {
+      opacity: 0;
+      transform: scale(0.86);
+      filter: drop-shadow(0 0 0 rgba(230, 57, 70, 0));
+    }
+    70% {
+      filter: drop-shadow(0 0 14px rgba(230, 57, 70, 0.55))
+              drop-shadow(0 0 4px rgba(255, 255, 255, 0.28));
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+      filter: drop-shadow(0 0 10px rgba(230, 57, 70, 0.45))
+              drop-shadow(0 0 3px rgba(255, 255, 255, 0.18));
+    }
+  }
+
+  /* ---------- Titolo: slide-up ---------- */
+  .fgb-splash-title {
+    font-family: 'Barlow Condensed', 'Chakra Petch', 'Rajdhani', system-ui, sans-serif;
+    font-weight: 800;
+    font-size: clamp(15px, 4.2vw, 22px);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #ffffff;
+    text-align: center;
+    padding: 0 18px;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(8px);
+    animation: fgbSplashTitleIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
+  }
+  .fgb-splash-title span {
+    color: #e63946;
+    text-shadow: 0 0 12px rgba(230, 57, 70, 0.6);
+  }
+  @keyframes fgbSplashTitleIn {
+    0%   { opacity: 0; transform: translateY(8px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ---------- Badge versione (in basso) ---------- */
+  .fgb-splash-version {
+    position: absolute;
+    bottom: calc(28px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.55);
+    padding: 6px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.02);
+    white-space: nowrap;
+    opacity: 0;
+    animation: fgbSplashVersionIn 0.45s ease 0.6s forwards;
+  }
+  @keyframes fgbSplashVersionIn {
+    to { opacity: 1; }
+  }
+
+  /* ---------- Reduced motion ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    .fgb-splash-logo,
+    .fgb-splash-title,
+    .fgb-splash-version {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+    }
+    #fgbSplash { transition-duration: 0.01ms !important; }
+  }
+</style>
+
+<script>
+  (function () {
+    "use strict";
+
+    /* ⬇️ UNICO PUNTO DA MODIFICARE PER LA VERSIONE */
+    const APP_VERSION = "v53 · 2026";
+
+    const INTRO_MS = 1350;   // durata fase visibile (logo + titolo)
+    const FADE_MS  = 350;    // durata fade-out
+
+    const splash = document.getElementById("fgbSplash");
+    if (!splash) return;
+
+    // Popola il badge versione dalla costante
+    const vEl = document.getElementById("fgbSplashVersion");
+    if (vEl) vEl.textContent = APP_VERSION;
+
+    // Espone la versione anche globalmente (utile altrove)
+    window.FGB_APP_VERSION = APP_VERSION;
+
+    // Fade-out e rimozione dal DOM
+    setTimeout(function () {
+      splash.classList.add("fgb-splash-out");
+
+      setTimeout(function () {
+        if (splash && splash.parentNode) {
+          splash.parentNode.removeChild(splash);
+        }
+      }, FADE_MS);
+    }, INTRO_MS);
+  })();
+</script>
+<!-- ==================== FINE FGB SPLASH SCREEN ==================== -->
+
   <div class="ambient-bg" aria-hidden="true"></div>
 
   <!-- WELCOME GATE RACING INIZIALE (PRIVACY/COOKIE + 3 MODALITÀ DI ACCESSO + KEY WA) -->
@@ -1222,6 +1380,7 @@
 
   function playTickSound(intensity) {
     try {
+      if (localStorage.getItem("fgb_pro_audio_enabled") === "false") return;
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
