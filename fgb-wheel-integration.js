@@ -34,7 +34,8 @@
     if (_fsReadyPromise) return _fsReadyPromise;
     _fsReadyPromise = (async () => {
       try {
-        const cfg = (window.FGB_CONFIG && (window.FGB_CONFIG.firebaseConfig || window.FGB_CONFIG.firebase)) || null;
+        const cfgObj = (typeof FGB_CONFIG !== 'undefined' ? FGB_CONFIG : window.FGB_CONFIG) || null;
+        const cfg = (cfgObj && (cfgObj.firebaseConfig || cfgObj.firebase)) || null;
         if (!cfg || !cfg.projectId) return null;
         const appMod = await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js');
         const fsMod  = await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js');
@@ -164,9 +165,7 @@
   function saveCfg(cfg) {
     localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(cfg));
     try {
-      if (window.firebase && window.firebase.database) {
-        fsSaveCfg(cfg);
-      }
+      fsSaveCfg(cfg);
     } catch (e) {}
   }
 
@@ -425,9 +424,7 @@
 
       // Salvataggio cloud NON bloccante (in background) così puoi rigirare subito
       try {
-        if (window.firebase && window.firebase.database) {
-          fsSaveUser(uid, target);
-        }
+        fsSaveUser(uid, target);
       } catch (e) {}
     };
 
@@ -470,7 +467,7 @@
       u.approvato_at = now;
       users[uid] = u;
       saveUsers(users);
-      try { if (window.firebase && window.firebase.database) fsSaveUser(uid, u); } catch (e) {}
+      try { fsSaveUser(uid, u); } catch (e) {}
       return u;
     },
 
@@ -489,7 +486,7 @@
       u.approvato_at = Date.now();
       users[uid] = u;
       saveUsers(users);
-      try { if (window.firebase && window.firebase.database) fsSaveUser(uid, u); } catch (e) {}
+      try { fsSaveUser(uid, u); } catch (e) {}
       return u;
     },
 
@@ -511,7 +508,7 @@
       u.conferma_prezzo_at = null;
       users[uid] = u;
       saveUsers(users);
-      try { if (window.firebase && window.firebase.database) fsSaveUser(uid, u); } catch (e) {}
+      try { fsSaveUser(uid, u); } catch (e) {}
       return u;
     },
 
@@ -531,7 +528,7 @@
       u.conferma_prezzo_at = Date.now();
       users[uid] = u;
       saveUsers(users);
-      try { if (window.firebase && window.firebase.database) fsSaveUser(uid, u); } catch (e) {}
+      try { fsSaveUser(uid, u); } catch (e) {}
       return u;
     },
 
@@ -547,7 +544,7 @@
       u.punti_sospesi = 0;
       users[uid] = u;
       saveUsers(users);
-      try { if (window.firebase && window.firebase.database) fsSaveUser(uid, u); } catch (e) {}
+      try { fsSaveUser(uid, u); } catch (e) {}
       return u;
     },
 
@@ -605,7 +602,7 @@
         }
       });
       saveUsers(users);
-      try { if (window.firebase && window.firebase.database) window.firebase.database().ref('fgb_2027_users').set(users); } catch (e) {}
+      try { Object.keys(users).forEach(function (k) { fsSaveUser(k, users[k]); }); } catch (e) {}
       return revocati;
     },
 
@@ -639,7 +636,7 @@
       }
       users[uid] = existing;
       saveUsers(users);
-      try { if (window.firebase && window.firebase.database) fsSaveUser(uid, existing); } catch (e) {}
+      try { fsSaveUser(uid, existing); } catch (e) {}
       return existing;
     }
   };
