@@ -1,6 +1,77 @@
+
+async function copyTextToClipboard(text, successMsg = "Copiato!") {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(successMsg);
+  } catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    showToast(successMsg);
+  }
+}
+
+
+function showToast(msg, isError = false) {
+  let t = document.getElementById("fgbAdminToast");
+  if (!t) {
+    t = document.createElement("div");
+    t.id = "fgbAdminToast";
+    t.style.cssText = "position:fixed;bottom:140px;left:50%;transform:translateX(-50%);z-index:99999;padding:10px 18px;border-radius:12px;font-weight:700;font-size:0.86rem;color:#080c14;box-shadow:0 10px 28px rgba(0,0,0,0.45);transition:opacity 0.25s;";
+    document.body.appendChild(t);
+  }
+  t.style.background = isError ? "#ff4d4d" : "#18e07f";
+  t.textContent = msg;
+  t.style.opacity = "1";
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.style.opacity = "0"; }, 3000);
+}
+
 // ============================================================================
 // OTTIMIZZAZIONE VIEWPORT IPHONE / SAFARI / PWA HOME (SAFE AREA + SCROLL FONDO)
 // ============================================================================
+// === PROTEZIONE ADMIN (SHA-256 + Anti-Accesso Pubblico) ===
+async function fgbSha256(text) {
+    const data = new TextEncoder().encode(String(text || '').trim());
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(hashBuffer))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
+}
+
+async function fgbVerifyAdminPassword(inputPassword) {
+    const expectedHash = (window.FGB_CONFIG && window.FGB_CONFIG.adminPasswordHash) || "";
+    if (!expectedHash || expectedHash.startsWith("INSERISCI_QUI")) {
+        console.error("Configurare adminPasswordHash in firebase-config.js");
+        return false;
+    }
+    const inputHash = await fgbSha256(inputPassword);
+    return inputHash === expectedHash;
+}
+
+// Blocca la vista pubblica su /admin se manca la gate key o la sessione admin
+(async function fgbProtectAdminGate() {
+    const isAdminPage = location.pathname.toLowerCase().includes('admin');
+    if (!isAdminPage) return;
+
+    const alreadyAuthed = sessionStorage.getItem('fgb_admin_authed') === '1';
+    const expectedGateHash = (window.FGB_CONFIG && window.FGB_CONFIG.adminGateKeyHash) || "";
+
+    if (alreadyAuthed) return;
+
+    if (expectedGateHash && !expectedGateHash.startsWith("INSERISCI_QUI")) {
+        const params = new URLSearchParams(location.search);
+        const gateKey = params.get('gate') || '';
+        const gateHash = gateKey ? await fgbSha256(gateKey) : '';
+        if (gateHash !== expectedGateHash) {
+            // Reindirizza silenziosamente alla home senza esporre il pannello
+            location.replace('index.html');
+        }
+    }
+})();
 function applyMobileViewportLayoutFix() {
   if (!document.getElementById("fgbMobileSafeAreaStyle")) {
     const st = document.createElement("style");
@@ -2042,7 +2113,7 @@ function renderEventsAdmin() {
       if (!state.eventi[idx]) return;
       state.eventi[idx].stato = "passato";
       markDirty();
-      renderEventiAdmin();
+      renderEventsAdmin();
       showToast("Evento spostato nell'Albo d'Oro: ricorda di cliccare Salva Modifiche sul Cloud.");
     });
   });
@@ -3027,7 +3098,7 @@ function renderSpecialInitiativesAdmin() {
       });
 
       markDirty();
-      renderEventiAdmin();
+      renderEventsAdmin();
       showToast("Iniziativa copiata nell'Albo d'Oro: salva sul Cloud per pubblicarla.");
     });
   });
