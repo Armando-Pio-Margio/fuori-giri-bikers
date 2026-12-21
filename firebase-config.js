@@ -12,10 +12,10 @@ Object.assign(window.FGB_CONFIG, {
     // SICUREZZA: SOLO HASH SHA-256 della tua NUOVA password admin (mai la password in chiaro!)
     // Per generarlo: apri la console del browser (F12) e incolla:
     // crypto.subtle.digest('SHA-256', new TextEncoder().encode('LA_TUA_NUOVA_PASSWORD')).then(b=>console.log(Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')))
-    adminPasswordHash: "INSERISCI_QUI_L_HASH_SHA256_DELLA_NUOVA_PASSWORD",
+    adminPasswordHash: "e9c14658a216ea24bfac4616be83e86242659851ca31d553bb405ee0df207959",
 
     // Chiave segreta URL opzionale per sbloccare il form login su /admin (es: /admin?gate=fgb2026)
-    adminGateKeyHash: "INSERISCI_QUI_L_HASH_SHA256_OPPURE_LASCIA_VUOTO",
+    adminGateKeyHash: "e9c14658a216ea24bfac4616be83e86242659851ca31d553bb405ee0df207959",
 
     // Chiave esatta attesa da firebase-sync.js (fixato da `firebase` a `firebaseConfig`)
     firebaseConfig: {
